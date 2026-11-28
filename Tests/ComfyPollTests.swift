@@ -147,7 +147,7 @@ struct ComfyPollTests {
     /// The prompt ends between a poll and the `/queue` read, and the history check that
     /// follows drops. That's a blip, not a lost prompt: the next poll finds the output.
     @Test func aDroppedRecheckAfterAnEmptyQueueIsNotALostPrompt() async throws {
-        let checkPoll = ComfyUIClient.pollsPerQueueCheck
+        let checkPoll = ComfyPollPolicy.pollsPerQueueCheck
         StubComfyServer.serve { path, hits in
             switch path {
             case "/prompt": Self.submitted
@@ -169,7 +169,7 @@ struct ComfyPollTests {
             Issue.record("expected unreachable, got \(String(describing: error))")
             return
         }
-        #expect(StubComfyServer.hits("/history/p1") < ComfyUIClient.maxConsecutiveHistoryFailures)
+        #expect(StubComfyServer.hits("/history/p1") < ComfyPollPolicy.maxConsecutiveFailures)
     }
 
     /// The window opens when the first failed poll was sent, not when its timeout came back:
@@ -185,7 +185,7 @@ struct ComfyPollTests {
     /// A recheck that comes back as something other than JSON (a proxy's error page) decides
     /// nothing: the next poll finds the output.
     @Test func anUnreadableRecheckAfterAnEmptyQueueIsNotALostPrompt() async throws {
-        let checkPoll = ComfyUIClient.pollsPerQueueCheck
+        let checkPoll = ComfyPollPolicy.pollsPerQueueCheck
         StubComfyServer.serve { path, hits in
             switch path {
             case "/prompt": Self.submitted
@@ -194,6 +194,20 @@ struct ComfyPollTests {
             }
         }
         #expect(try await generate() == ["out.png"])
+    }
+
+    /// A ComfyUI-compatible server's error record that carries only its status fails the
+    /// job on that poll, not at the deadline.
+    @Test func aStatusOnlyErrorRecordFailsTheJob() async {
+        StubComfyServer.serve { path, _ in
+            path == "/prompt" ? Self.submitted : .status(200, #"{"p1":{"status":{"status_str":"error","messages":[]}}}"#)
+        }
+        let error = await #expect(throws: ComfyUIError.self) { try await generate() }
+        guard case .executionFailed? = error else {
+            Issue.record("expected executionFailed, got \(String(describing: error))")
+            return
+        }
+        #expect(StubComfyServer.hits("/history/p1") == 1)
     }
 
     @Test func aServerThatKeepsFailingFailsTheJobAtTheLimit() async {
@@ -205,6 +219,6 @@ struct ComfyPollTests {
             Issue.record("expected the 503, got \(String(describing: error))")
             return
         }
-        #expect(StubComfyServer.hits("/history/p1") == ComfyUIClient.maxConsecutiveHistoryFailures)
+        #expect(StubComfyServer.hits("/history/p1") == ComfyPollPolicy.maxConsecutiveFailures)
     }
 }

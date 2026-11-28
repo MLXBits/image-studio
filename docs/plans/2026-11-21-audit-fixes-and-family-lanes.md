@@ -1,9 +1,9 @@
 # Audit Fixes and Family Queues: Improvement Plan
 
-> **Status (2026-11-27):** PRs 1–6 (#128–#131, #133, #134) and PR 4a (#132) are
-> merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
-> 2026-11-27) takes the "Later" items and the deferred minors: PRs 7, 8 and 9a
-> (#135–#137) are merged, PR 9b is in review, and PR 10 is last. A second
+> **Status (2026-11-28): complete.** PRs 1–6 (#128–#131, #133, #134) and PR 4a
+> (#132) are merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
+> 2026-11-27) took the "Later" items and the deferred minors: PRs 7, 8, 9a, 9b and 10
+> (#135–#137, #139, #140) are merged, and their in-app checks pass. A second
 > architecture review ran against `43dad04`; Part 4 assesses it and orders the next
 > PRs (4–6). Its decisions were settled on 2026-11-25.
 > Before you start a PR, check its file and symbol references against the current `main`.
@@ -626,7 +626,7 @@ PRs, each with the usual checks:
       tests now build items from one sidecar.
 - [x] AGENTS.md: the naming table, recipe steps 5 and 10, and the conformance
       example.
-- [ ] In-app: in each family, the gallery shows that family's images and their
+- [x] In-app: in each family, the gallery shows that family's images and their
       upscales, search finds an image by prompt and by LoRA name, and the metadata
       panel and Adjust Boxes (Ideogram) work. Queue history survives a relaunch in
       every family.
@@ -715,7 +715,7 @@ Decisions (settled 2026-11-27):
       (Flux too), `PromptSection`, `FolderSection`, `GuidanceSlider` and `SeedField`.
       The settings forms share the canvas, reset, guidance and ComfyUI file-row
       sections. jscpd falls from 2.72% (1453 lines) to 1.79% (949).
-- [ ] In-app. Open each family's panel: the prompt, image input (browse, drop, paste,
+- [x] In-app. Open each family's panel: the prompt, image input (browse, drop, paste,
       remove, strength), folder, steps and seed, and guidance rows look and work as
       before; Flux's image input has no gap above the Choose Image button. In
       Settings → Models, open every row: each shows its own form, FLUX.2, Krea 2,
@@ -735,8 +735,17 @@ jobs stay separate: they are on-disk history, not form state.
 
 ### PR 10: ComfyUI seams (C7, C10)
 
-- [ ] The poll and blip policy as its own tested type.
-- [ ] A test seam for the progress socket loop.
+- [x] The poll and blip policy as its own tested type. `ComfyPollPolicy`
+      (`Utilities/ComfyPollPolicy.swift`) holds the poll's counters and takes the clock
+      as an argument: it decides done, failed, check `/queue` or poll again.
+      `ComfyUIClient.generate` only fetches, sleeps and acts on it
+      (`ComfyPollPolicyTests`, 10 tests; `ComfyPollTests` still cover the wiring).
+- [x] A test seam for the progress socket loop. `ProgressTracker` reads through
+      `ComfyProgressSocket`, which `URLSessionWebSocketTask` satisfies; tests pass a
+      scripted socket (`ComfyProgressTrackerTests`: frames to snapshots, a dropped
+      socket, stop mid-read, a bad base URL and the connect URL).
+- [x] In-app. Run one ComfyUI job: live progress shows the node and step, and the
+      job lands. Stop a second one mid-run: it ends at once.
 
 **Out of scope:** collapsing `PreviewState` into one job case (D4, and review C3),
 the full `ParamsState` protocol (D8; the narrow one is D9), family facts

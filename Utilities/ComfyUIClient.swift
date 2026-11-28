@@ -50,12 +50,6 @@ final class ComfyUIClient {
         let error: ComfyUIError
     }
 
-    /// Consecutive failed `/history` polls tolerated before giving up: about a minute at the default 1 Hz poll when each
-    /// failure is quick. A poll that waits out its timeout is slow, so ``ComfyPollTiming/blipWindow`` caps the time too.
-    static let maxConsecutiveHistoryFailures = 60
-    /// Polls without a history record between checks that `/queue` still holds the prompt: about 10 s at the default rate.
-    static let pollsPerQueueCheck = 10
-
     private let config: Config
     /// Unique id for this client; sent as `client_id` so the server can attribute runs.
     let clientID = UUID().uuidString
@@ -167,64 +161,36 @@ final class ComfyUIClient {
     }
 
     /// Polls `/history/{promptID}` until the prompt ends and returns its outputs. Throws when it fails on the server,
-    /// when the server has lost it, after too many failed polls in a row, or at the deadline.
+    /// when the server has lost it, after too many failed polls in a row, or at the deadline. ``ComfyPollPolicy``
+    /// makes every decision; this loop fetches, sleeps and acts on it.
     private func awaitOutputs(
         promptID: String, totalSteps: Int, timing: ComfyPollTiming, onProgress: (ComfyUIProgress) -> Void
     ) async throws -> [ComfyOutputFile] {
-        // A transient LAN blip drops a /history fetch without failing the server-side run, so one bad poll must not kill an hour-long
-        // job. Failed polls in a row are tolerated (any successful fetch resets them) until there are
-        // `maxConsecutiveHistoryFailures` of them or `timing.blipWindow` has passed since the first, whichever comes first.
-        var consecutiveFetchFailures = 0
-        var firstFailureAt: Date?
-        var pollsWithoutRecord = 0
-        let deadline = Date().addingTimeInterval(timing.maxWait)
-        while Date() < deadline {
+        var policy = ComfyPollPolicy(timing: timing, startedAt: Date())
+        while !policy.isPastDeadline(at: Date()) {
             if Task.isCancelled {
                 throw CancellationError()
             }
-            // The window opens when the first failed poll was sent: a vanished host fails a poll only once its request times out.
             let sentAt = Date()
+            let next: ComfyPollPolicy.Next
             do {
-                let record = try await fetchHistory(promptID: promptID)
-                consecutiveFetchFailures = 0
-                firstFailureAt = nil
-
-                switch record.completed {
-                case true?:
-                    guard !record.outputs.isEmpty else { throw ComfyUIError.noImageOutput }
-                    onProgress(ComfyUIProgress(currentStep: totalSteps, totalSteps: totalSteps, isDenoising: true))
-                    return record.outputs
-                // A failed prompt surfaces here two ways, both of which must fail the job — polling that only looks for a
-                // success never returns and Image Studio sits at "Generating…" until 1h or manual cancel:
-                //   1. `completed == false` with an execution_error entry in status.messages (e.g. CUDA OOM) — this build's shape;
-                //   2. no `completed` key but a terminal error message present — older ComfyUI writes only {"status": "error"}.
-                case false?:
-                    let detail = (record.errorMessage ?? record.statusMessage).flatMap { $0.isEmpty ? nil : $0 }
-                    throw ComfyUIError.executionFailed(detail ?? "the server reported an execution failure with no details")
-                case nil:
-                    if let message = record.errorMessage {
-                        throw ComfyUIError.executionFailed(message)
-                    }
-                    // Still queued or running, or lost: `/history` answers {} for all three, so ask `/queue` now and then.
-                    if !record.found {
-                        pollsWithoutRecord += 1
-                        if pollsWithoutRecord >= Self.pollsPerQueueCheck {
-                            pollsWithoutRecord = 0
-                            try await failIfLost(promptID: promptID)
-                        }
-                    }
-                }
-
-                try? await Task.sleep(nanoseconds: timing.intervalNanoseconds)
+                next = try await policy.answered(fetchHistory(promptID: promptID))
             } catch let failure as HistoryFetchFailure {
-                consecutiveFetchFailures += 1
-                let failingSince = firstFailureAt ?? sentAt
-                firstFailureAt = failingSince
-                guard consecutiveFetchFailures < Self.maxConsecutiveHistoryFailures,
-                      Date().timeIntervalSince(failingSince) < timing.blipWindow else { throw failure.error }
-                // Keep the poll rhythm instead of hot-looping a dead endpoint.
-                try? await Task.sleep(nanoseconds: timing.intervalNanoseconds)
+                next = policy.failed(failure.error, sentAt: sentAt, now: Date())
             }
+            switch next {
+            case let .done(outputs):
+                onProgress(ComfyUIProgress(currentStep: totalSteps, totalSteps: totalSteps, isDenoising: true))
+                return outputs
+            case let .fail(error):
+                throw error
+            case .checkQueue:
+                try await failIfLost(promptID: promptID)
+            case .poll:
+                break
+            }
+            // Keep the poll rhythm, also after a failure, instead of hot-looping a dead endpoint.
+            try? await Task.sleep(nanoseconds: timing.intervalNanoseconds)
         }
         throw ComfyUIError.unreachable("timed out waiting for prompt")
     }
@@ -291,45 +257,7 @@ final class ComfyUIClient {
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
             throw HistoryFetchFailure(error: .decodeFailed("/history answered with something other than a JSON object"))
         }
-        guard let record = json[promptID] as? [String: Any] else {
-            return HistoryRecord() // queued, running or unknown → empty object
-        }
-
-        var out = HistoryRecord(found: true)
-        if let statusObj = record["status"] as? [String: Any] {
-            out.completed = statusObj["completed"] as? Bool
-            out.statusMessage = statusObj["status_str"] as? String
-
-            // Real failure diagnostics live in `messages`: entries `[kind, payload]` where kind mentions error. The OOM shape is an
-            // "execution_error" whose payload is a dict (exception_type / node_id / exception_message / traceback). Do NOT JSON-serialize
-            // the whole payload: it embeds every live input tensor of the failing node (~5 MB for one 1920×1088 latent) and would bloat
-            // job.log. Keep only selected fields; unrecognized payloads fall back to a bounded raw slice.
-            if let messages = statusObj["messages"] as? [[Any]] {
-                for entry in messages {
-                    guard entry.count >= 2,
-                          let kind = entry[0] as? String,
-                          kind.lowercased().contains("error") || kind.lowercased().contains("exception") else { continue }
-                    out.errorMessage = Self.formatErrorMessage(kind: kind, payload: entry[1])
-                    break
-                }
-            }
-        }
-        if let nodes = record["outputs"] as? [String: Any] {
-            for (_, nodeOut) in nodes {
-                guard let outDict = nodeOut as? [String: Any],
-                      let images = outDict["images"] as? [[String: Any]] else { continue }
-                for img in images {
-                    if let fn = img["filename"] as? String, !fn.isEmpty {
-                        out.outputs.append(ComfyOutputFile(
-                            filename: fn,
-                            subfolder: (img["subfolder"] as? String) ?? "",
-                            type: (img["type"] as? String) ?? "output"
-                        ))
-                    }
-                }
-            }
-        }
-        return out
+        return HistoryRecord(json, promptID: promptID)
     }
 
     // MARK: - Image fetch

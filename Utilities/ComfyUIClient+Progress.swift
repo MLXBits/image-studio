@@ -13,14 +13,24 @@ import os
 // stream merely paints live progress between polls, so a dead socket degrades to the old
 // coarse "Generating…" behavior instead of breaking the run.
 
-/// Mutable state of a ``ComfyUIClient/ProgressTracker``, shared by its caller (`start`/`stop`) and
-/// its websocket read loop, which runs on the URL session's queue. Lives behind the tracker's lock.
+/// The live-progress websocket, as ``ComfyUIClient/ProgressTracker`` reads it. A
+/// `URLSessionWebSocketTask` in the app; a scripted socket in tests.
+nonisolated protocol ComfyProgressSocket: Sendable {
+    /// The next frame. Throws once the connection drops or the socket is closed.
+    func receive() async throws -> URLSessionWebSocketTask.Message
+    func close()
+}
+
+nonisolated extension URLSessionWebSocketTask: ComfyProgressSocket {
+    func close() {
+        cancel(with: .normalClosure, reason: nil)
+    }
+}
+
+/// What ``ComfyUIClient/ProgressTracker/stop()`` ends: the open socket and its read loop.
 nonisolated private struct ProgressTrackerState {
-    var task: URLSessionWebSocketTask?
-    /// Last-running-node id; only ever read to build the current snapshot.
-    var lastNodeID: String?
-    /// Distinct node ids in first-seen order; grown as `executing` frames arrive.
-    var executedNodes: [String] = []
+    var socket: (any ComfyProgressSocket)?
+    var reader: Task<Void, Never>?
 }
 
 extension ComfyUIClient {
@@ -99,80 +109,82 @@ extension ComfyUIClient {
             }
         }
 
-        private let baseURL: String
-        private let state = OSAllocatedUnfairLock(initialState: ProgressTrackerState())
-        private let continuation: AsyncStream<LiveProgress>.Continuation
-
-        /// Yields a snapshot each time the server reports one. Terminates when the socket closes;
-        /// consumers stop reading on job completion regardless.
-        let progressStream: AsyncStream<LiveProgress>
-
-        init(baseURL: String) {
-            self.baseURL = baseURL
-            let (stream, continuation) = AsyncStream.makeStream(of: LiveProgress.self)
-            self.progressStream = stream
-            self.continuation = continuation
-        }
-
-        /// Opens the socket bound to `clientID` and begins reading. Returns nil if the base URL is not
-        /// a parseable http(s) URL (the tracker then yields nothing and callers fall back to polling).
-        @discardableResult
-        func start(clientId: String) -> Bool {
-            guard var comps = URLComponents(string: baseURL), comps.scheme?.hasPrefix("http") == true else {
-                continuation.finish()
-                return false
-            }
+        /// The socket URL for `baseURL`: `ws`, or `wss` over TLS, on the same path prefix
+        /// as the HTTP calls, addressed to `clientId`. Nil unless `baseURL` is http(s).
+        static func connectURL(baseURL: String, clientId: String) -> URL? {
+            guard var comps = URLComponents(string: baseURL), comps.scheme?.hasPrefix("http") == true else { return nil }
             comps.scheme = (comps.scheme ?? "").lowercased() == "https" ? "wss" : "ws"
             // Append rather than replace, so a reverse-proxy prefix (`/comfy`) survives — the HTTP
             // calls append their endpoint paths to the same base.
             comps.path += "/ws"
             comps.queryItems = [URLQueryItem(name: "clientId", value: clientId)]
-            guard let connectURL = comps.url else {
-                continuation.finish()
-                return false
-            }
+            return comps.url
+        }
 
+        /// Opens a websocket on its own session: the handshake times out, the stream doesn't.
+        static func openWebSocket(_ url: URL) -> any ComfyProgressSocket {
             let cfg = URLSessionConfiguration.default
             cfg.timeoutIntervalForRequest = 60 // handshake only; the stream itself is unbounded
             cfg.timeoutIntervalForResource = .infinity
-            let task = URLSession(configuration: cfg).webSocketTask(with: connectURL)
-            state.withLock { $0.task = task }
+            let task = URLSession(configuration: cfg).webSocketTask(with: url)
             task.resume()
-            receiveLoop(task: task)
+            return task
+        }
+
+        /// Drains `socket`, yielding a snapshot for each progress-relevant frame, and ends the
+        /// stream when the socket drops or closes.
+        private static func read(_ socket: any ComfyProgressSocket, into continuation: AsyncStream<LiveProgress>.Continuation) async {
+            var lastNodeID: String?
+            var executedNodes: [String] = []
+            while !Task.isCancelled, let message = try? await socket.receive() {
+                if let snap = decode(payloadData(from: message), lastNodeID: &lastNodeID, executedNodes: &executedNodes) {
+                    continuation.yield(snap)
+                }
+            }
+            continuation.finish()
+        }
+
+        /// Yields a snapshot each time the server reports one. Terminates when the socket closes;
+        /// consumers stop reading on job completion regardless.
+        let progressStream: AsyncStream<LiveProgress>
+
+        private let baseURL: String
+        private let connect: @Sendable (URL) -> any ComfyProgressSocket
+        private let state = OSAllocatedUnfairLock(initialState: ProgressTrackerState())
+        private let continuation: AsyncStream<LiveProgress>.Continuation
+
+        /// `connect` opens the socket for a URL; tests pass a scripted one.
+        init(baseURL: String, connect: @escaping @Sendable (URL) -> any ComfyProgressSocket = openWebSocket) {
+            self.baseURL = baseURL
+            self.connect = connect
+            let (stream, continuation) = AsyncStream.makeStream(of: LiveProgress.self)
+            self.progressStream = stream
+            self.continuation = continuation
+        }
+
+        /// Opens the socket bound to `clientID` and begins reading. Returns false if the base URL is not
+        /// a parseable http(s) URL (the tracker then yields nothing and callers fall back to polling).
+        @discardableResult
+        func start(clientId: String) -> Bool {
+            guard let url = Self.connectURL(baseURL: baseURL, clientId: clientId) else {
+                continuation.finish()
+                return false
+            }
+            let socket = connect(url)
+            let reader = Task { [continuation] in
+                await Self.read(socket, into: continuation)
+            }
+            state.withLock { $0 = ProgressTrackerState(socket: socket, reader: reader) }
             return true
         }
 
-        /// Recursively drains the socket, yielding a snapshot for each progress-relevant frame.
-        private func receiveLoop(task: URLSessionWebSocketTask) {
-            task.receive { [weak self] result in
-                guard let self else { return }
-                switch result {
-                case let .success(message):
-                    let snap = self.state.withLock { st in
-                        Self.decode(
-                            Self.payloadData(from: message),
-                            lastNodeID: &st.lastNodeID,
-                            executedNodes: &st.executedNodes
-                        )
-                    }
-                    if let snap {
-                        self.continuation.yield(snap)
-                    }
-                    self.receiveLoop(task: task) // keep reading either way
-                case .failure:
-                    self.continuation.finish()
-                @unknown default:
-                    break
-                }
-            }
-        }
-
         func stop() {
-            let task = state.withLock { st in
-                defer { st.task = nil }
-                return st.task
+            let open = state.withLock { st in
+                defer { st = ProgressTrackerState() }
+                return st
             }
-            task?.cancel(with: .normalClosure, reason: nil)
+            open.reader?.cancel()
+            open.socket?.close()
             continuation.finish()
         }
     }
