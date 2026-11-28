@@ -1,9 +1,9 @@
 # Audit Fixes and Family Queues: Improvement Plan
 
-> **Status (2026-11-27):** PRs 1–6 (#128–#131, #133, #134) and PR 4a (#132) are
+> **Status (2026-11-28):** PRs 1–6 (#128–#131, #133, #134) and PR 4a (#132) are
 > merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
-> 2026-11-27) takes the "Later" items and the deferred minors: PRs 7, 8 and 9a
-> (#135–#137) are merged, PR 9b is in review, and PR 10 is last. A second
+> 2026-11-27) takes the "Later" items and the deferred minors: PRs 7, 8, 9a and 9b
+> (#135–#137, #139) are merged, and PR 10 is last. A second
 > architecture review ran against `43dad04`; Part 4 assesses it and orders the next
 > PRs (4–6). Its decisions were settled on 2026-11-25.
 > Before you start a PR, check its file and symbol references against the current `main`.
@@ -715,7 +715,7 @@ Decisions (settled 2026-11-27):
       (Flux too), `PromptSection`, `FolderSection`, `GuidanceSlider` and `SeedField`.
       The settings forms share the canvas, reset, guidance and ComfyUI file-row
       sections. jscpd falls from 2.72% (1453 lines) to 1.79% (949).
-- [ ] In-app. Open each family's panel: the prompt, image input (browse, drop, paste,
+- [x] In-app. Open each family's panel: the prompt, image input (browse, drop, paste,
       remove, strength), folder, steps and seed, and guidance rows look and work as
       before; Flux's image input has no gap above the Choose Image button. In
       Settings → Models, open every row: each shows its own form, FLUX.2, Krea 2,
