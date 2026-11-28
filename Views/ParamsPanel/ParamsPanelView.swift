@@ -187,7 +187,7 @@ struct ParamsPanelView: View {
             Divider()
             SectionContainerView(
                 title: "Guidance",
-                info: "How closely the model follows your prompt. Higher = stricter adherence but" +
+                info: "How closely the model follows your prompt. Higher = stricter adherence but " +
                     "can over-saturate. 3–7 is typical for base models. Distilled Klein models always use 1.0."
             ) {
                 GuidanceSlider(guidance: $params.guidance, hint: "Higher = follows prompt more strictly")

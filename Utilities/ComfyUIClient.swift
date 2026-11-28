@@ -50,21 +50,26 @@ final class ComfyUIClient {
         let error: ComfyUIError
     }
 
+    /// The one session every client sends its requests on. A client is made for every run and
+    /// model refresh, and a session lives until it is invalidated, so one per client would leak.
+    /// First model load into VRAM can be slow; allow generous timeouts.
+    static let sharedSession: URLSession = {
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 60
+        cfg.timeoutIntervalForResource = 1800
+        return URLSession(configuration: cfg)
+    }()
+
     private let config: Config
     /// Unique id for this client; sent as `client_id` so the server can attribute runs.
     let clientID = UUID().uuidString
-    private var session: URLSession
+    private(set) var session: URLSession = sharedSession
     private var base: String {
         config.baseURL
     }
 
     init(config: Config) {
         self.config = config
-        let cfg = URLSessionConfiguration.default
-        // First model load into VRAM can be slow; allow generous timeouts.
-        cfg.timeoutIntervalForRequest = 60
-        cfg.timeoutIntervalForResource = 1800
-        session = URLSession(configuration: cfg)
     }
 
     private func headers() -> [String: String] {

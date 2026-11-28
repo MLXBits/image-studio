@@ -13,12 +13,23 @@ nonisolated final class ScriptedProgressSocket: ComfyProgressSocket {
         var waitsWhenDrained: Bool
         var waiter: CheckedContinuation<Message, any Error>?
         var closed = false
+        var receives = 0
     }
 
     private let state: OSAllocatedUnfairLock<State>
 
     var isClosed: Bool {
         state.withLock { $0.closed }
+    }
+
+    /// How many times the reader asked for a frame.
+    var receives: Int {
+        state.withLock { $0.receives }
+    }
+
+    /// Whether a read is parked, waiting for a frame or the close.
+    var isWaiting: Bool {
+        state.withLock { $0.waiter != nil }
     }
 
     init(_ frames: [Message], waitsWhenDrained: Bool = false) {
@@ -28,6 +39,7 @@ nonisolated final class ScriptedProgressSocket: ComfyProgressSocket {
     func receive() async throws -> Message {
         try await withCheckedThrowingContinuation { continuation in
             let result: Result<Message, any Error>? = state.withLock { s in
+                s.receives += 1
                 if s.closed {
                     return .failure(URLError(.cancelled))
                 }
@@ -105,9 +117,45 @@ struct ComfyProgressTrackerTests {
         #expect(t.start(clientId: "c1"))
         var iterator = t.progressStream.makeAsyncIterator()
         #expect(await iterator.next()?.nodeID == "6")
+        // Stop while the second read is parked, not before the reader gets to it.
+        for _ in 0 ..< 400 where !socket.isWaiting {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(socket.isWaiting)
         t.stop()
         #expect(await iterator.next() == nil)
         #expect(socket.isClosed)
+        // The reader asked once for the frame and once more for the read that stop
+        // ended; a reader that kept going after the close would ask again and again.
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(socket.receives == 2)
+    }
+
+    /// A tracker opens one socket in its life: a second start, or one after stop,
+    /// opens nothing.
+    @Test func aTrackerOpensOneSocket() {
+        let opened = OSAllocatedUnfairLock(initialState: 0)
+        let t = Tracker(baseURL: "http://127.0.0.1:8188") { _ in
+            opened.withLock { $0 += 1 }
+            return ScriptedProgressSocket([], waitsWhenDrained: true)
+        }
+        #expect(t.start(clientId: "c1"))
+        #expect(!t.start(clientId: "c1"))
+        t.stop()
+        #expect(!t.start(clientId: "c1"))
+        #expect(opened.withLock { $0 } == 1)
+    }
+
+    /// Every run's socket comes from one shared session, so no run leaves a session
+    /// behind that is never invalidated.
+    @Test func everySocketSharesOneSession() throws {
+        let url = try #require(URL(string: "ws://127.0.0.1:1/ws"))
+        let sockets = [Tracker.openWebSocket(url), Tracker.openWebSocket(url)]
+        defer { sockets.forEach { $0.close() } }
+        for socket in sockets {
+            let web = try #require(socket as? ComfyWebSocket)
+            #expect(web.session === Tracker.socketSession)
+        }
     }
 
     /// A base URL that isn't http(s) opens no socket, and the stream ends at once.

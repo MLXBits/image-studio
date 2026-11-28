@@ -14,21 +14,31 @@ import os
 // coarse "Generating…" behavior instead of breaking the run.
 
 /// The live-progress websocket, as ``ComfyUIClient/ProgressTracker`` reads it. A
-/// `URLSessionWebSocketTask` in the app; a scripted socket in tests.
+/// ``ComfyWebSocket`` in the app; a scripted socket in tests.
 nonisolated protocol ComfyProgressSocket: Sendable {
     /// The next frame. Throws once the connection drops or the socket is closed.
     func receive() async throws -> URLSessionWebSocketTask.Message
     func close()
 }
 
-nonisolated extension URLSessionWebSocketTask: ComfyProgressSocket {
+/// A websocket task, with the session that made it.
+nonisolated struct ComfyWebSocket: ComfyProgressSocket {
+    let session: URLSession
+    let task: URLSessionWebSocketTask
+
+    func receive() async throws -> URLSessionWebSocketTask.Message {
+        try await task.receive()
+    }
+
     func close() {
-        cancel(with: .normalClosure, reason: nil)
+        task.cancel(with: .normalClosure, reason: nil)
     }
 }
 
 /// What ``ComfyUIClient/ProgressTracker/stop()`` ends: the open socket and its read loop.
 nonisolated private struct ProgressTrackerState {
+    /// Set by the first `start` or by `stop`: a tracker opens one socket in its life.
+    var used = false
     var socket: (any ComfyProgressSocket)?
     var reader: Task<Void, Never>?
 }
@@ -47,6 +57,16 @@ extension ComfyUIClient {
     /// /prompt body so the socket is addressed correctly. Safe to discard — no global state; a dead
     /// connection only loses live progress, never the result (polling still decides completion).
     nonisolated final class ProgressTracker: Sendable {
+        /// The one session every progress socket opens on. A session lives until it is
+        /// invalidated, so one per run would leak a session with each run. The handshake
+        /// times out; the stream doesn't.
+        static let socketSession: URLSession = {
+            let cfg = URLSessionConfiguration.default
+            cfg.timeoutIntervalForRequest = 60 // handshake only; the stream itself is unbounded
+            cfg.timeoutIntervalForResource = .infinity
+            return URLSession(configuration: cfg)
+        }()
+
         /// Extracts the JSON payload as `Data` from a websocket frame. ComfyUI sends its frames as text (`.string`) — not binary — so
         /// handling
         /// only `.data` silently drops every `executing`/`progress` message and live progress never reaches the UI. Accept both shapes;
@@ -121,14 +141,11 @@ extension ComfyUIClient {
             return comps.url
         }
 
-        /// Opens a websocket on its own session: the handshake times out, the stream doesn't.
+        /// Opens a websocket on ``socketSession``.
         static func openWebSocket(_ url: URL) -> any ComfyProgressSocket {
-            let cfg = URLSessionConfiguration.default
-            cfg.timeoutIntervalForRequest = 60 // handshake only; the stream itself is unbounded
-            cfg.timeoutIntervalForResource = .infinity
-            let task = URLSession(configuration: cfg).webSocketTask(with: url)
+            let task = socketSession.webSocketTask(with: url)
             task.resume()
-            return task
+            return ComfyWebSocket(session: socketSession, task: task)
         }
 
         /// Drains `socket`, yielding a snapshot for each progress-relevant frame, and ends the
@@ -163,9 +180,15 @@ extension ComfyUIClient {
         }
 
         /// Opens the socket bound to `clientID` and begins reading. Returns false if the base URL is not
-        /// a parseable http(s) URL (the tracker then yields nothing and callers fall back to polling).
+        /// a parseable http(s) URL (the tracker then yields nothing and callers fall back to polling), and
+        /// on any call after the first: a second socket would leak the first and feed the same stream.
         @discardableResult
         func start(clientId: String) -> Bool {
+            let first = state.withLock { st in
+                defer { st.used = true }
+                return !st.used
+            }
+            guard first else { return false }
             guard let url = Self.connectURL(baseURL: baseURL, clientId: clientId) else {
                 continuation.finish()
                 return false
@@ -174,13 +197,16 @@ extension ComfyUIClient {
             let reader = Task { [continuation] in
                 await Self.read(socket, into: continuation)
             }
-            state.withLock { $0 = ProgressTrackerState(socket: socket, reader: reader) }
+            state.withLock { st in
+                st.socket = socket
+                st.reader = reader
+            }
             return true
         }
 
         func stop() {
             let open = state.withLock { st in
-                defer { st = ProgressTrackerState() }
+                defer { st = ProgressTrackerState(used: true) }
                 return st
             }
             open.reader?.cancel()

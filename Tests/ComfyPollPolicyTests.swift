@@ -122,6 +122,12 @@ struct ComfyPollPolicyTests {
         #expect(p.answered(Record(found: true, statusMessage: "success")) == .poll)
     }
 
+    /// The window is closed at exactly its length.
+    @Test func theWindowEndsAtExactlyItsLength() {
+        var p = policy(blipWindow: 60)
+        #expect(p.failed(blip, sentAt: at(0), now: at(60)) == .fail(blip))
+    }
+
     @Test func theRunTimesOutAtMaxWait() {
         let p = policy(maxWait: 100)
         #expect(!p.isPastDeadline(at: at(99)))
