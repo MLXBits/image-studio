@@ -3,7 +3,7 @@
 > **Status (2026-11-28):** PRs 1–6 (#128–#131, #133, #134) and PR 4a (#132) are
 > merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
 > 2026-11-27) takes the "Later" items and the deferred minors: PRs 7, 8, 9a and 9b
-> (#135–#137, #139) are merged, and PR 10 is last. A second
+> (#135–#137, #139) are merged, and PR 10 is in review. A second
 > architecture review ran against `43dad04`; Part 4 assesses it and orders the next
 > PRs (4–6). Its decisions were settled on 2026-11-25.
 > Before you start a PR, check its file and symbol references against the current `main`.
@@ -735,8 +735,17 @@ jobs stay separate: they are on-disk history, not form state.
 
 ### PR 10: ComfyUI seams (C7, C10)
 
-- [ ] The poll and blip policy as its own tested type.
-- [ ] A test seam for the progress socket loop.
+- [x] The poll and blip policy as its own tested type. `ComfyPollPolicy`
+      (`Utilities/ComfyPollPolicy.swift`) holds the poll's counters and takes the clock
+      as an argument: it decides done, failed, check `/queue` or poll again.
+      `ComfyUIClient.generate` only fetches, sleeps and acts on it
+      (`ComfyPollPolicyTests`, 10 tests; `ComfyPollTests` still cover the wiring).
+- [x] A test seam for the progress socket loop. `ProgressTracker` reads through
+      `ComfyProgressSocket`, which `URLSessionWebSocketTask` satisfies; tests pass a
+      scripted socket (`ComfyProgressTrackerTests`: frames to snapshots, a dropped
+      socket, stop mid-read, a bad base URL and the connect URL).
+- [ ] In-app. Run one ComfyUI job: live progress shows the node and step, and the
+      job lands. Stop a second one mid-run: it ends at once.
 
 **Out of scope:** collapsing `PreviewState` into one job case (D4, and review C3),
 the full `ParamsState` protocol (D8; the narrow one is D9), family facts

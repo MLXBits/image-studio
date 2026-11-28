@@ -78,6 +78,7 @@
 		24636A27FCA3C0A9B76AE57D /* LoraBaseModelHeuristicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E9882E2488E7CDE2179ECBE /* LoraBaseModelHeuristicTests.swift */; };
 		2471B94524D33EBA00254C01 /* run_tool.py in Resources */ = {isa = PBXBuildFile; fileRef = D49F253E7F154C0A4D4D3FBE /* run_tool.py */; };
 		26DBA64F521BB9CA740B15A8 /* ModelGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA8A7CCF3AB8478A31ACD834 /* ModelGuide.swift */; };
+		26F1710E4965C930FF46FFE6 /* ComfyProgressTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AAB5462216579DACD7C1668 /* ComfyProgressTrackerTests.swift */; };
 		281711E6E2FF4B5B0E742953 /* ModelDefaultsView+FormKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07D1607090AF3726CB37B85 /* ModelDefaultsView+FormKind.swift */; };
 		28A278E311B31F4464A171CC /* LogTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB287891C14528C187C1AC45 /* LogTextView.swift */; };
 		2B1DBF0BA62DC080B51D9BF8 /* BBoxGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C451A131125F4F21A38D20 /* BBoxGeometryTests.swift */; };
@@ -111,6 +112,7 @@
 		385DBB5EE8F63148DF22E8DC /* FamilyFormsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A285B757E4B5AE0AE0162B /* FamilyFormsTests.swift */; };
 		3990D357A4FEA083CD53B224 /* ModelDefaultsView+Rows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E4D8EFC1BACB33C690D6C2 /* ModelDefaultsView+Rows.swift */; };
 		39FB05E51886E08ECB5A2CDA /* ZImageJobRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A742DE26429AC83DE8D166 /* ZImageJobRunner.swift */; };
+		39FD4626CB7FA5EC67A98E51 /* ComfyPollPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFCB8BD906FD6DB610956957 /* ComfyPollPolicyTests.swift */; };
 		3AF0A186931B9DD5DE124DAE /* ComfySeedVR2WorkflowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDEE759E1BCCC5C90FFF5675 /* ComfySeedVR2WorkflowTests.swift */; };
 		3AFED2C263CCBA74B59D34C4 /* ScenarioBatchQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D9BC624F6CEF346F6A7F07E /* ScenarioBatchQueue.swift */; };
 		3B99A4928633B8D1F563F68A /* ModelDefaultsView+ZImageForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00F416C559B37939372672BB /* ModelDefaultsView+ZImageForm.swift */; };
@@ -387,6 +389,7 @@
 		F53A51C8D815ACD734E924F1 /* RuntimeManifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EDF816D33CA89864D3ACE3A /* RuntimeManifest.swift */; };
 		F7381B712009ADD1034BB1F9 /* JobRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07C86B92053779C5988498B /* JobRunner.swift */; };
 		F746EF59CF755C513993BBC9 /* ClipboardImageMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75FBF47724D9699F42B96FD1 /* ClipboardImageMonitor.swift */; };
+		F8FA37446561E6BEAD153546 /* ComfyPollPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D81C7372AB845A47BF72151 /* ComfyPollPolicy.swift */; };
 		F93392996A4F3521EE07554F /* IdeogramElementCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD144A29CF391319E64E65A /* IdeogramElementCard.swift */; };
 		F943D9C54740C1D10C9337B8 /* GalleryErrorAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9DD0980C286E2535878F1DE /* GalleryErrorAlerts.swift */; };
 		FA29AEEB00D982A7EA7EF2BF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4582D2C62E4D086CBB7454 /* AppDelegate.swift */; };
@@ -538,6 +541,7 @@
 		4C83CC76DB2AC90901835601 /* ScrollZoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollZoomTests.swift; sourceTree = "<group>"; };
 		4D5D2DCCB4927A75BE00CA61 /* Qwen21Metadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qwen21Metadata.swift; sourceTree = "<group>"; };
 		4D5E99B9AEBD37F3DD9DBFA9 /* SupportNudge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportNudge.swift; sourceTree = "<group>"; };
+		4D81C7372AB845A47BF72151 /* ComfyPollPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfyPollPolicy.swift; sourceTree = "<group>"; };
 		4FC7445FBA2C696BE4141103 /* GalleryRating.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryRating.swift; sourceTree = "<group>"; };
 		502FC77E6C94D5C5CAA181B2 /* BBoxTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BBoxTemplates.swift; sourceTree = "<group>"; };
 		50DCB8CA23D73F1BD0AAF97C /* ImagePasteboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePasteboard.swift; sourceTree = "<group>"; };
@@ -637,6 +641,7 @@
 		874CD195F06DAABC0E167B4D /* RuntimeSelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeSelfTest.swift; sourceTree = "<group>"; };
 		89BFE2281C9D0F3F494471F9 /* FileAccessPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileAccessPath.swift; sourceTree = "<group>"; };
 		8A4582D2C62E4D086CBB7454 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		8AAB5462216579DACD7C1668 /* ComfyProgressTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfyProgressTrackerTests.swift; sourceTree = "<group>"; };
 		8B26244A619EF7BFE99AE9FB /* PromptHistoryPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptHistoryPickerView.swift; sourceTree = "<group>"; };
 		8B2A8574EE932E2F7883D31C /* ImageMetadataInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageMetadataInfo.swift; sourceTree = "<group>"; };
 		8B8D8F6C6D0A83EFFA1B519D /* PidDecodeToggleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PidDecodeToggleView.swift; sourceTree = "<group>"; };
@@ -805,6 +810,7 @@
 		FF03D33ABE80325E929DCC2B /* FirstRunPathsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunPathsTests.swift; sourceTree = "<group>"; };
 		FF8DCF0B4C390F01F3C03025 /* ModelGuideTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelGuideTests.swift; sourceTree = "<group>"; };
 		FFC15B4AC3BB449915BCF5FD /* RAMFit+Color.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RAMFit+Color.swift"; sourceTree = "<group>"; };
+		FFCB8BD906FD6DB610956957 /* ComfyPollPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfyPollPolicyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -825,6 +831,7 @@
 				FB118099AF60B10874CBCC28 /* BackgroundSignals.swift */,
 				9E13B8A515FD7C7D6D2D87A5 /* BuildFlavor.swift */,
 				75FBF47724D9699F42B96FD1 /* ClipboardImageMonitor.swift */,
+				4D81C7372AB845A47BF72151 /* ComfyPollPolicy.swift */,
 				EB9B23607A627A711FA11B06 /* ComfyTemplate.swift */,
 				82875BD1B5EFD824360452C5 /* ComfyTemplateExcision.swift */,
 				794168A8FCC11CA35BD77BBC /* ComfyUIClient.swift */,
@@ -1007,8 +1014,10 @@
 				A16F7D1849D8521828052228 /* ComfyInsertLorasTests.swift */,
 				A21C08C353EB1404BCEB46BC /* ComfyLoraNameResolutionTests.swift */,
 				380C7514480291DBF50A4F23 /* ComfyPhaseLabelTests.swift */,
+				FFCB8BD906FD6DB610956957 /* ComfyPollPolicyTests.swift */,
 				698FB58D03CB6D017D11A62B /* ComfyPollTests.swift */,
 				B2D1921B86C433025600FEB8 /* ComfyProgressDecodeTests.swift */,
+				8AAB5462216579DACD7C1668 /* ComfyProgressTrackerTests.swift */,
 				A61F691D881632B05FDE3B45 /* ComfyRouteTests.swift */,
 				CDEE759E1BCCC5C90FFF5675 /* ComfySeedVR2WorkflowTests.swift */,
 				9A2923FC771E89E8E3C9E978 /* ComfySystemStatsTests.swift */,
@@ -1604,6 +1613,7 @@
 				F746EF59CF755C513993BBC9 /* ClipboardImageMonitor.swift in Sources */,
 				BBB620776EC9224152F2768A /* ColorPaletteEditor.swift in Sources */,
 				CFE9109A3F6CD4F2AF7D281F /* ComfyModelStore.swift in Sources */,
+				F8FA37446561E6BEAD153546 /* ComfyPollPolicy.swift in Sources */,
 				FC4F0096A6D7242749B7B338 /* ComfyRoute.swift in Sources */,
 				A171644FF19AE8EEDC54A6AE /* ComfyTemplate.swift in Sources */,
 				E5D54277D7E9E665A2E49761 /* ComfyTemplateExcision.swift in Sources */,
@@ -1856,8 +1866,10 @@
 				19EA0413535B8C3E795881B7 /* ComfyInsertLorasTests.swift in Sources */,
 				0E9571F6EEBDEE1180FF13BE /* ComfyLoraNameResolutionTests.swift in Sources */,
 				1492B971154B10054F350898 /* ComfyPhaseLabelTests.swift in Sources */,
+				39FD4626CB7FA5EC67A98E51 /* ComfyPollPolicyTests.swift in Sources */,
 				9AA64E5B4317DA0158444BDC /* ComfyPollTests.swift in Sources */,
 				B03C0AC9840CDD3F79D00434 /* ComfyProgressDecodeTests.swift in Sources */,
+				26F1710E4965C930FF46FFE6 /* ComfyProgressTrackerTests.swift in Sources */,
 				C02748BB7B79369A4CDED2C8 /* ComfyRouteTests.swift in Sources */,
 				3AF0A186931B9DD5DE124DAE /* ComfySeedVR2WorkflowTests.swift in Sources */,
 				8BFB2DCB624469B736F6435A /* ComfySystemStatsTests.swift in Sources */,
