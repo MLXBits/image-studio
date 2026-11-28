@@ -105,7 +105,7 @@ struct Img2ImgInputView: View {
                         .onChange(of: imageStrength) { _, v in imageStrength = round(v / 0.05) * 0.05 }
                         .accessibilityLabel("Image strength")
                         .accessibilityValue(String(format: "%.0f%%", imageStrength * 100))
-                        .accessibilityHint("How much the reference image influences the output. Lower = more faithful to original.")
+                        .accessibilityHint("How much the reference image influences the output. Higher = closer to the original.")
                     Text(String(format: "%.0f%%", imageStrength * 100))
                         .font(.caption2).monospacedDigit().frame(width: 30)
                 }

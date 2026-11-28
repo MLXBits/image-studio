@@ -35,7 +35,7 @@ struct PromptImageFormTests {
     }
 
     @Test func krea2KeepsEverySharedFieldThroughASave() {
-        let settings = AppSettings()
+        let settings = AppSettings(stored: .init())
         let form = filled(Krea2ParamsPanelState())
         settings.lastForms.krea2 = form.snapshot()
         let restored = Krea2ParamsPanelState()
@@ -45,7 +45,7 @@ struct PromptImageFormTests {
     }
 
     @Test func zimageKeepsEverySharedFieldAndItsVariantThroughASave() {
-        let settings = AppSettings()
+        let settings = AppSettings(stored: .init())
         let form = filled(ZImageParamsPanelState())
         form.variant = .zimage
         settings.lastForms.zimage = form.snapshot()
