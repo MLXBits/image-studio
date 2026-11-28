@@ -8,12 +8,11 @@ struct Qwen21ParamsPanelView: View {
     @Bindable var params: Qwen21ParamsPanelState
     /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
     var onQueueScenarioBatch: ([String]) -> Void = { _ in }
+    /// Whether the clipboard holds an image, from the hosting panel's monitor.
+    var clipboardHasImage = false
     @Environment(AppSettings.self) private var settings
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
-
-    @StateObject private var clipboardMonitor =
-        ClipboardImageMonitor(imageExtensions: ["png", "jpg", "jpeg", "webp"])
 
     private var showsSizePicker: Bool {
         !(params.isEditMode && params.matchReferenceSize)
@@ -88,15 +87,13 @@ struct Qwen21ParamsPanelView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     EditImageListView(
                         paths: $params.editImagePaths, maxCount: Qwen21Job.maxReferences,
-                        clipboardHasImage: clipboardMonitor.hasImage, pastePrefix: "pasted-qwen21"
+                        clipboardHasImage: clipboardHasImage, pastePrefix: "pasted-qwen21"
                     )
                     Toggle("Match the size of the last reference", isOn: $params.matchReferenceSize)
                         .font(.caption)
                         .help("Off: generate at the size below instead.")
                 }
             }
-            .onAppear { clipboardMonitor.start() }
-            .onDisappear { clipboardMonitor.stop() }
         }
 
         Divider()

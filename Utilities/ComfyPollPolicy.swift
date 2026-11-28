@@ -86,8 +86,14 @@ struct ComfyPollPolicy {
             if let message = record.errorMessage {
                 return .fail(.executionFailed(message))
             }
-            if record.statusMessage?.lowercased() == "error" {
+            // The same servers may end a run with only its status, success or error.
+            switch record.statusMessage?.lowercased() {
+            case "error":
                 return .fail(.executionFailed(Self.noDetails))
+            case "success":
+                return record.outputs.isEmpty ? .fail(.noImageOutput) : .done(record.outputs)
+            default:
+                break
             }
             // Queued, running and lost all answer {}: only `/queue` tells them apart.
             guard !record.found else { return .poll }

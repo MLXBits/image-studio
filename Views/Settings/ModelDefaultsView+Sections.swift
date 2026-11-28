@@ -15,6 +15,15 @@ struct ComfyModelFiles {
 extension ModelDefaultsView {
     static let canvasFallbackNote = "Falls back to the global default size in Generation if not overridden here."
 
+    /// The footer under a ComfyUI family's server files, with `extra` as its middle sentence.
+    static func comfyFilesFooterText(_ extra: String? = nil) -> String {
+        [
+            "Runs on the remote box using these files.",
+            extra,
+            "Local mflux and this config are saved independently, so switching back never loses either.",
+        ].compactMap(\.self).joined(separator: " ")
+    }
+
     /// The width and height overrides.
     func canvasSection(model: FluxModelVariant, defaults d: ModelDefaults, note: String = canvasFallbackNote) -> some View {
         Section {
@@ -66,9 +75,8 @@ extension ModelDefaultsView {
     }
 
     /// The footer under a ComfyUI family's server files.
-    func comfyFilesFooter(_ extra: String = "") -> some View {
-        Text("Runs on the remote box using these files. \(extra)Local mflux and this config are saved independently, "
-            + "so switching back never loses either.")
+    func comfyFilesFooter(_ extra: String? = nil) -> some View {
+        Text(Self.comfyFilesFooterText(extra))
             .font(.caption).foregroundStyle(.tertiary)
     }
 

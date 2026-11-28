@@ -14,6 +14,7 @@ nonisolated final class ScriptedProgressSocket: ComfyProgressSocket {
         var waiter: CheckedContinuation<Message, any Error>?
         var closed = false
         var receives = 0
+        var concurrentReceives = 0
     }
 
     private let state: OSAllocatedUnfairLock<State>
@@ -25,6 +26,12 @@ nonisolated final class ScriptedProgressSocket: ComfyProgressSocket {
     /// How many times the reader asked for a frame.
     var receives: Int {
         state.withLock { $0.receives }
+    }
+
+    /// Reads started while another was still parked. The tracker has one reader, so
+    /// every test expects none.
+    var concurrentReceives: Int {
+        state.withLock { $0.concurrentReceives }
     }
 
     /// Whether a read is parked, waiting for a frame or the close.
@@ -47,6 +54,12 @@ nonisolated final class ScriptedProgressSocket: ComfyProgressSocket {
                     return .success(s.frames.removeFirst())
                 }
                 if s.waitsWhenDrained {
+                    // One reader at a time: a second would orphan the first's continuation,
+                    // so it fails at once and is counted instead.
+                    guard s.waiter == nil else {
+                        s.concurrentReceives += 1
+                        return .failure(URLError(.badServerResponse))
+                    }
                     s.waiter = continuation
                     return nil
                 }
@@ -129,6 +142,7 @@ struct ComfyProgressTrackerTests {
         // ended; a reader that kept going after the close would ask again and again.
         try? await Task.sleep(for: .milliseconds(100))
         #expect(socket.receives == 2)
+        #expect(socket.concurrentReceives == 0)
     }
 
     /// A tracker opens one socket in its life: a second start, or one after stop,
@@ -144,6 +158,20 @@ struct ComfyProgressTrackerTests {
         t.stop()
         #expect(!t.start(clientId: "c1"))
         #expect(opened.withLock { $0 } == 1)
+    }
+
+    /// A stop that lands while start is opening the socket still closes it.
+    @Test func aStopDuringStartClosesTheSocket() async {
+        let socket = ScriptedProgressSocket([], waitsWhenDrained: true)
+        let tracker = OSAllocatedUnfairLock<Tracker?>(initialState: nil)
+        let t = Tracker(baseURL: "http://127.0.0.1:8188") { _ in
+            tracker.withLock { $0 }?.stop()
+            return socket
+        }
+        tracker.withLock { $0 = t }
+        #expect(!t.start(clientId: "c1"))
+        #expect(socket.isClosed)
+        #expect(await snapshots(of: t).isEmpty)
     }
 
     /// Every run's socket comes from one shared session, so no run leaves a session

@@ -29,7 +29,7 @@ extension ModelDefaultsView {
                         placeholder: "qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors", key: Qwen21RunnerSpec.enhancerClipKey
                     )
                 } footer: {
-                    comfyFilesFooter("The enhancer CLIP is only loaded for jobs with Enhance prompt on. ")
+                    comfyFilesFooter("The enhancer CLIP is only loaded for jobs with Enhance prompt on.")
                 }
             }
 

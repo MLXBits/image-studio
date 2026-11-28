@@ -39,6 +39,8 @@ nonisolated struct ComfyWebSocket: ComfyProgressSocket {
 nonisolated private struct ProgressTrackerState {
     /// Set by the first `start` or by `stop`: a tracker opens one socket in its life.
     var used = false
+    /// Set by `stop`, so a socket that `start` was still opening is closed, not kept.
+    var stopped = false
     var socket: (any ComfyProgressSocket)?
     var reader: Task<Void, Never>?
 }
@@ -180,8 +182,9 @@ extension ComfyUIClient {
         }
 
         /// Opens the socket bound to `clientID` and begins reading. Returns false if the base URL is not
-        /// a parseable http(s) URL (the tracker then yields nothing and callers fall back to polling), and
-        /// on any call after the first: a second socket would leak the first and feed the same stream.
+        /// a parseable http(s) URL (the tracker then yields nothing and callers fall back to polling), on
+        /// any call after the first (a second socket would leak the first and feed the same stream), and
+        /// when `stop` ran while the socket was opening (it is closed at once).
         @discardableResult
         func start(clientId: String) -> Bool {
             let first = state.withLock { st in
@@ -197,16 +200,22 @@ extension ComfyUIClient {
             let reader = Task { [continuation] in
                 await Self.read(socket, into: continuation)
             }
-            state.withLock { st in
+            let kept = state.withLock { st in
+                guard !st.stopped else { return false }
                 st.socket = socket
                 st.reader = reader
+                return true
             }
-            return true
+            if !kept {
+                reader.cancel()
+                socket.close()
+            }
+            return kept
         }
 
         func stop() {
             let open = state.withLock { st in
-                defer { st = ProgressTrackerState(used: true) }
+                defer { st = ProgressTrackerState(used: true, stopped: true) }
                 return st
             }
             open.reader?.cancel()

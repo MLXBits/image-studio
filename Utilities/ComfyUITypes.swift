@@ -50,7 +50,9 @@ extension ComfyUIClient {
         var statusMessage: String? // raw `status_str` label — reads "success" on completion, so not an error indicator by itself.
         /// Best available diagnostic from `status.messages` (the entry whose kind contains "error"/"exception"), else nil.
         var errorMessage: String?
-        var completed: Bool? // from record["status"]["completed"]; nil = still running / not present yet
+        /// From record["status"]["completed"]. Nil = still running or not present yet; a fork's
+        /// status-only record ("success" or "error") still ends the run, see ``ComfyPollPolicy``.
+        var completed: Bool?
         var outputs: [ComfyOutputFile] = []
     }
 }

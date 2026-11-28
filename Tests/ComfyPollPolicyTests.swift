@@ -105,6 +105,12 @@ struct ComfyPollPolicyTests {
         #expect(p.failed(blip, sentAt: at(60), now: at(61)) == .fail(blip))
     }
 
+    /// The window is closed at exactly its length.
+    @Test func theWindowEndsAtExactlyItsLength() {
+        var p = policy(blipWindow: 60)
+        #expect(p.failed(blip, sentAt: at(0), now: at(60)) == .fail(blip))
+    }
+
     /// A fork or ComfyUI-compatible server may write only an error status, with neither
     /// `completed` nor a diagnostic. The run fails at once instead of polling until the deadline.
     @Test func aStatusOnlyErrorFails() {
@@ -116,16 +122,18 @@ struct ComfyPollPolicyTests {
         }
     }
 
-    /// Only an error status fails: a success status without `completed` keeps polling.
-    @Test func aSuccessStatusIsNotAFailure() {
+    /// The same servers may write a success status without `completed`: it ends the run
+    /// like `completed == true` does, instead of polling until the deadline.
+    @Test func aStatusOnlySuccessEndsTheRun() {
         var p = policy()
-        #expect(p.answered(Record(found: true, statusMessage: "success")) == .poll)
+        #expect(p.answered(Record(found: true, statusMessage: "success", outputs: [output])) == .done([output]))
+        #expect(p.answered(Record(found: true, statusMessage: "success")) == .fail(.noImageOutput))
     }
 
-    /// The window is closed at exactly its length.
-    @Test func theWindowEndsAtExactlyItsLength() {
-        var p = policy(blipWindow: 60)
-        #expect(p.failed(blip, sentAt: at(0), now: at(60)) == .fail(blip))
+    /// Any other status is still a running record.
+    @Test func anUnknownStatusKeepsPolling() {
+        var p = policy()
+        #expect(p.answered(Record(found: true, statusMessage: "running")) == .poll)
     }
 
     @Test func theRunTimesOutAtMaxWait() {
