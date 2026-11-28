@@ -2,8 +2,8 @@
 
 > **Status (2026-11-27):** PRs 1–6 (#128–#131, #133, #134) and PR 4a (#132) are
 > merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
-> 2026-11-27) takes the "Later" items and the deferred minors: PRs 7 and 8 (#135,
-> #136) are merged, and PR 9a is next. A second
+> 2026-11-27) takes the "Later" items and the deferred minors: PRs 7, 8 and 9a
+> (#135–#137) are merged, and PR 9b is next, then PR 10. A second
 > architecture review ran against `43dad04`; Part 4 assesses it and orders the next
 > PRs (4–6). Its decisions were settled on 2026-11-25.
 > Before you start a PR, check its file and symbol references against the current `main`.
@@ -643,7 +643,7 @@ Rulings:
   must still match files from before "ideogram4_", and Flux's "image" prefix is
   not what makes an image Flux's: any name no family claims is.
 
-### PR 9a: One last-used form per family, per profile (C4c, C8; the one-way door)
+### PR 9a: One last-used form per family, per profile (C4c, C8; the one-way door) (merged, #137)
 
 Decisions (settled 2026-11-27):
 - Each family's last-used form goes into the profile, as one `lastForms` object
