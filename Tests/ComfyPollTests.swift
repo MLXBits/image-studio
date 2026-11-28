@@ -196,6 +196,20 @@ struct ComfyPollTests {
         #expect(try await generate() == ["out.png"])
     }
 
+    /// A ComfyUI-compatible server's error record that carries only its status fails the
+    /// job on that poll, not at the deadline.
+    @Test func aStatusOnlyErrorRecordFailsTheJob() async {
+        StubComfyServer.serve { path, _ in
+            path == "/prompt" ? Self.submitted : .status(200, #"{"p1":{"status":{"status_str":"error","messages":[]}}}"#)
+        }
+        let error = await #expect(throws: ComfyUIError.self) { try await generate() }
+        guard case .executionFailed? = error else {
+            Issue.record("expected executionFailed, got \(String(describing: error))")
+            return
+        }
+        #expect(StubComfyServer.hits("/history/p1") == 1)
+    }
+
     @Test func aServerThatKeepsFailingFailsTheJobAtTheLimit() async {
         StubComfyServer.serve { path, _ in
             path == "/prompt" ? Self.submitted : .status(503, "busy")

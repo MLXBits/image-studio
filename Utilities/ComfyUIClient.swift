@@ -257,45 +257,7 @@ final class ComfyUIClient {
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
             throw HistoryFetchFailure(error: .decodeFailed("/history answered with something other than a JSON object"))
         }
-        guard let record = json[promptID] as? [String: Any] else {
-            return HistoryRecord() // queued, running or unknown → empty object
-        }
-
-        var out = HistoryRecord(found: true)
-        if let statusObj = record["status"] as? [String: Any] {
-            out.completed = statusObj["completed"] as? Bool
-            out.statusMessage = statusObj["status_str"] as? String
-
-            // Real failure diagnostics live in `messages`: entries `[kind, payload]` where kind mentions error. The OOM shape is an
-            // "execution_error" whose payload is a dict (exception_type / node_id / exception_message / traceback). Do NOT JSON-serialize
-            // the whole payload: it embeds every live input tensor of the failing node (~5 MB for one 1920×1088 latent) and would bloat
-            // job.log. Keep only selected fields; unrecognized payloads fall back to a bounded raw slice.
-            if let messages = statusObj["messages"] as? [[Any]] {
-                for entry in messages {
-                    guard entry.count >= 2,
-                          let kind = entry[0] as? String,
-                          kind.lowercased().contains("error") || kind.lowercased().contains("exception") else { continue }
-                    out.errorMessage = Self.formatErrorMessage(kind: kind, payload: entry[1])
-                    break
-                }
-            }
-        }
-        if let nodes = record["outputs"] as? [String: Any] {
-            for (_, nodeOut) in nodes {
-                guard let outDict = nodeOut as? [String: Any],
-                      let images = outDict["images"] as? [[String: Any]] else { continue }
-                for img in images {
-                    if let fn = img["filename"] as? String, !fn.isEmpty {
-                        out.outputs.append(ComfyOutputFile(
-                            filename: fn,
-                            subfolder: (img["subfolder"] as? String) ?? "",
-                            type: (img["type"] as? String) ?? "output"
-                        ))
-                    }
-                }
-            }
-        }
-        return out
+        return HistoryRecord(json, promptID: promptID)
     }
 
     // MARK: - Image fetch

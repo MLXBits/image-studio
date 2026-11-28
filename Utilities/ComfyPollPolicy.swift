@@ -44,6 +44,8 @@ struct ComfyPollPolicy {
     /// Polls without a history record between checks that `/queue` still holds the
     /// prompt: about 10 s at the standard rate.
     static let pollsPerQueueCheck = 10
+    /// The diagnostic when a failed record says nothing more than that it failed.
+    static let noDetails = "the server reported an execution failure with no details"
 
     private let deadline: Date
     private let blipWindow: TimeInterval
@@ -69,17 +71,23 @@ struct ComfyPollPolicy {
         switch record.completed {
         case true?:
             return record.outputs.isEmpty ? .fail(.noImageOutput) : .done(record.outputs)
-        // A failed prompt surfaces two ways, and both must fail the job; a poll that
+        // A failed prompt surfaces three ways, and all must fail the job; a poll that
         // looks only for success sits at "Generating…" until the deadline:
         //   1. `completed == false` with an execution_error in status.messages (CUDA OOM);
-        //   2. no `completed` key but an error message: older ComfyUI writes only
-        //      {"status": "error"}.
+        //   2. no `completed` key but an error message;
+        //   3. no `completed` key and no message, only an error status. Upstream ComfyUI
+        //      always writes `completed` beside `status_str`; this guards forks and other
+        //      ComfyUI-compatible servers that write {"status": "error"} or
+        //      {"status": {"status_str": "error"}}.
         case false?:
             let detail = (record.errorMessage ?? record.statusMessage).flatMap { $0.isEmpty ? nil : $0 }
-            return .fail(.executionFailed(detail ?? "the server reported an execution failure with no details"))
+            return .fail(.executionFailed(detail ?? Self.noDetails))
         case nil:
             if let message = record.errorMessage {
                 return .fail(.executionFailed(message))
+            }
+            if record.statusMessage?.lowercased() == "error" {
+                return .fail(.executionFailed(Self.noDetails))
             }
             // Queued, running and lost all answer {}: only `/queue` tells them apart.
             guard !record.found else { return .poll }

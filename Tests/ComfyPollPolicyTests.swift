@@ -105,6 +105,23 @@ struct ComfyPollPolicyTests {
         #expect(p.failed(blip, sentAt: at(60), now: at(61)) == .fail(blip))
     }
 
+    /// A fork or ComfyUI-compatible server may write only an error status, with neither
+    /// `completed` nor a diagnostic. The run fails at once instead of polling until the deadline.
+    @Test func aStatusOnlyErrorFails() {
+        let noDetails = ComfyUIError.executionFailed("the server reported an execution failure with no details")
+        for answer in [#"{"p1":{"status":{"status_str":"error"}}}"#, #"{"p1":{"status":"error"}}"#] {
+            let json = try? JSONSerialization.jsonObject(with: Data(answer.utf8)) as? [String: Any]
+            var p = policy()
+            #expect(p.answered(Record(json ?? [:], promptID: "p1")) == .fail(noDetails), "\(answer)")
+        }
+    }
+
+    /// Only an error status fails: a success status without `completed` keeps polling.
+    @Test func aSuccessStatusIsNotAFailure() {
+        var p = policy()
+        #expect(p.answered(Record(found: true, statusMessage: "success")) == .poll)
+    }
+
     @Test func theRunTimesOutAtMaxWait() {
         let p = policy(maxWait: 100)
         #expect(!p.isPastDeadline(at: at(99)))
