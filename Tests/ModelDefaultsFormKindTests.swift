@@ -25,6 +25,13 @@ struct ModelDefaultsFormKindTests {
         }
     }
 
+    /// The footer spaces its own sentences, so a caller's extra sentence never runs into the next.
+    @Test func theComfyFooterSpacesItsSentences() {
+        #expect(ModelDefaultsView.comfyFilesFooterText().contains("files. Local mflux"))
+        #expect(ModelDefaultsView.comfyFilesFooterText("The CLIP loads on demand.")
+            .contains("files. The CLIP loads on demand. Local mflux"))
+    }
+
     /// The forms with ComfyUI pickers ask the server for its files when they open.
     @Test func onlyTheComfyFormsDiscoverServerFiles() {
         #expect(Kind(.model(.flux2Klein9B)).discoversServerFiles)

@@ -125,6 +125,45 @@ struct PromptImageFormTests {
         #expect(form.seed == 7)
     }
 
+    /// A sidecar without LoRAs (written before they were recorded) keeps the form's own.
+    @Test func aSidecarWithoutLorasKeepsTheFormsLoras() {
+        let form = filled(Krea2ParamsPanelState())
+        var meta = Krea2Metadata.from(job: Krea2Job(prompt: "a fox"))
+        meta.loras = nil
+        form.apply(metadata: meta, newSeed: false)
+        #expect(form.loras.map(\.path) == ["/loras/a.safetensors"])
+    }
+
+    /// A saved Z-Image form holding another family's variant falls back to Turbo.
+    @Test func aZImageFormWithAnotherFamilysVariantFallsBackToTurbo() throws {
+        let json = Data(#"{"variant":"krea2","prompt":"a fox"}"#.utf8)
+        let form = try JSONDecoder().decode(ZImageFormState.self, from: json)
+        #expect(form.variant == .zimageTurbo)
+        #expect(form.prompt == "a fox")
+    }
+
+    /// A generated image taken as the img2img source replaces a wildcard prompt with
+    /// the prompt it was made from; a plain prompt stays.
+    @Test func aGeneratedSourceReplacesAWildcardPrompt() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let image = dir.appendingPathComponent("k.png").path
+        MetadataSidecar.write(Krea2Metadata.from(job: Krea2Job(prompt: "a red fox", negativePrompt: "blur")), for: image)
+
+        let form = Krea2ParamsPanelState()
+        form.prompt = "a {red|blue} fox"
+        form.adoptResolvedPromptForImg2Img(at: image)
+        #expect(form.prompt == "a red fox")
+        #expect(form.negativePrompt == "blur")
+
+        form.prompt = "a plain fox"
+        form.negativePrompt = ""
+        form.adoptResolvedPromptForImg2Img(at: image)
+        #expect(form.prompt == "a plain fox")
+        #expect(form.negativePrompt.isEmpty)
+    }
+
     /// An old sidecar without the optional fields replays as the form's defaults.
     @Test func aSparseSidecarReplaysAsDefaults() {
         let form = filled(Krea2ParamsPanelState())

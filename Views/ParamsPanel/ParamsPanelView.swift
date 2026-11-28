@@ -52,11 +52,20 @@ struct ParamsPanelView: View {
                 case .ideogram4:
                     Ideogram4ParamsPanelView(params: forms.ideogram4)
                 case .krea2:
-                    Krea2ParamsPanelView(params: forms.krea2, onQueueScenarioBatch: onQueueScenarioBatch)
+                    Krea2ParamsPanelView(
+                        params: forms.krea2, onQueueScenarioBatch: onQueueScenarioBatch,
+                        clipboardHasImage: clipboardMonitor.hasImage
+                    )
                 case .zimage:
-                    ZImageParamsPanelView(params: forms.zimage, onQueueScenarioBatch: onQueueScenarioBatch)
+                    ZImageParamsPanelView(
+                        params: forms.zimage, onQueueScenarioBatch: onQueueScenarioBatch,
+                        clipboardHasImage: clipboardMonitor.hasImage
+                    )
                 case .qwen21:
-                    Qwen21ParamsPanelView(params: forms.qwen21, onQueueScenarioBatch: onQueueScenarioBatch)
+                    Qwen21ParamsPanelView(
+                        params: forms.qwen21, onQueueScenarioBatch: onQueueScenarioBatch,
+                        clipboardHasImage: clipboardMonitor.hasImage
+                    )
                 case .seedvr2:
                     EmptyView() // upscaler has no params panel — driven by the Upscale sheet
                 }
@@ -131,18 +140,10 @@ struct ParamsPanelView: View {
                     .foregroundStyle(.secondary)
             }
         } else {
-            SectionContainerView(
-                title: "Image Input",
-                info: "Optional reference image for image-to-image generation. " +
-                    "Drag an image here or click to browse. Higher strength = " +
-                    "closer to the original image. Lower strength = more creative, " +
-                    "prompt dominates."
-            ) {
-                Img2ImgInputView(
-                    imagePath: $params.imagePath, imageStrength: $params.imageStrength,
-                    clipboardHasImage: clipboardMonitor.hasImage, pastePrefix: "pasted-image"
-                ) { params.adoptImg2ImgSource($0, settings: settings) }
-            }
+            Img2ImgInputView(
+                imagePath: $params.imagePath, imageStrength: $params.imageStrength,
+                clipboardHasImage: clipboardMonitor.hasImage, pastePrefix: "pasted-image"
+            ) { params.adoptImg2ImgSource($0, settings: settings) }
         }
 
         Divider()
@@ -187,7 +188,7 @@ struct ParamsPanelView: View {
             Divider()
             SectionContainerView(
                 title: "Guidance",
-                info: "How closely the model follows your prompt. Higher = stricter adherence but" +
+                info: "How closely the model follows your prompt. Higher = stricter adherence but " +
                     "can over-saturate. 3–7 is typical for base models. Distilled Klein models always use 1.0."
             ) {
                 GuidanceSlider(guidance: $params.guidance, hint: "Higher = follows prompt more strictly")

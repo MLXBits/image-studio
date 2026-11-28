@@ -13,4 +13,13 @@ struct ComfyClientRobustnessTests {
         #expect(ComfyModelStore.shouldStartFetch(requested: "http://b:8188", inFlight: "http://a:8188"))
         #expect(ComfyModelStore.shouldStartFetch(requested: "http://a:8188", inFlight: nil))
     }
+
+    /// A client is made for every run and every model refresh; one shared session means
+    /// none leaves a session behind that is never invalidated.
+    @Test func `every client shares one session`() {
+        let a = ComfyUIClient(config: .init(baseURL: "http://a:8188"))
+        let b = ComfyUIClient(config: .init(baseURL: "http://b:8188"))
+        #expect(a.session === ComfyUIClient.sharedSession)
+        #expect(b.session === ComfyUIClient.sharedSession)
+    }
 }

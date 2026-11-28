@@ -8,12 +8,11 @@ struct Krea2ParamsPanelView: View {
     @Bindable var params: Krea2ParamsPanelState
     /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
     var onQueueScenarioBatch: ([String]) -> Void = { _ in }
+    /// Whether the clipboard holds an image, from the hosting panel's monitor.
+    var clipboardHasImage = false
     @Environment(AppSettings.self) private var settings
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
-
-    @StateObject private var clipboardMonitor =
-        ClipboardImageMonitor(imageExtensions: ["png", "jpg", "jpeg", "webp"])
 
     private var cfgOn: Bool {
         params.guidance != 1.0
@@ -44,19 +43,10 @@ struct Krea2ParamsPanelView: View {
 
         Divider()
 
-        SectionContainerView(
-            title: "Image Input",
-            info: "Optional reference image for image-to-image generation. Drag an image "
-                + "here or click to browse. Higher strength = closer to the original image. "
-                + "Lower strength = more creative, prompt dominates."
-        ) {
-            Img2ImgInputView(
-                imagePath: $params.imagePath, imageStrength: $params.imageStrength,
-                clipboardHasImage: clipboardMonitor.hasImage, pastePrefix: "pasted-krea2"
-            ) { params.adoptImg2ImgSource($0, settings: settings) }
-        }
-        .onAppear { clipboardMonitor.start() }
-        .onDisappear { clipboardMonitor.stop() }
+        Img2ImgInputView(
+            imagePath: $params.imagePath, imageStrength: $params.imageStrength,
+            clipboardHasImage: clipboardHasImage, pastePrefix: "pasted-krea2"
+        ) { params.adoptImg2ImgSource($0, settings: settings) }
 
         Divider()
 

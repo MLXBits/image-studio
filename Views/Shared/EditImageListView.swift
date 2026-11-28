@@ -32,7 +32,7 @@ struct EditImageListView: View {
     @Binding var paths: [String]
     /// Most images the model accepts; nil = no cap.
     var maxCount: Int?
-    /// Whether the clipboard holds an image, from the panel's own monitor.
+    /// Whether the clipboard holds an image, from the params panel's monitor.
     var clipboardHasImage: Bool
     /// Temp-file prefix for pasted images.
     var pastePrefix: String = "pasted-edit"

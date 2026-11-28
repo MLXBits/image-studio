@@ -8,12 +8,11 @@ struct ZImageParamsPanelView: View {
     @Bindable var params: ZImageParamsPanelState
     /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
     var onQueueScenarioBatch: ([String]) -> Void = { _ in }
+    /// Whether the clipboard holds an image, from the hosting panel's monitor.
+    var clipboardHasImage = false
     @Environment(AppSettings.self) private var settings
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
-
-    @StateObject private var clipboardMonitor =
-        ClipboardImageMonitor(imageExtensions: ["png", "jpg", "jpeg", "webp"])
 
     /// Learned-time estimate for the current Z-Image configuration.
     private var estimate: TimingStore.Estimate? {
@@ -42,19 +41,10 @@ struct ZImageParamsPanelView: View {
 
         Divider()
 
-        SectionContainerView(
-            title: "Image Input",
-            info: "Optional reference image for image-to-image generation. Drag an image "
-                + "here or click to browse. Higher strength = closer to the original image. "
-                + "Lower strength = more creative, prompt dominates."
-        ) {
-            Img2ImgInputView(
-                imagePath: $params.imagePath, imageStrength: $params.imageStrength,
-                clipboardHasImage: clipboardMonitor.hasImage, pastePrefix: "pasted-zimage"
-            ) { params.adoptImg2ImgSource($0, settings: settings) }
-        }
-        .onAppear { clipboardMonitor.start() }
-        .onDisappear { clipboardMonitor.stop() }
+        Img2ImgInputView(
+            imagePath: $params.imagePath, imageStrength: $params.imageStrength,
+            clipboardHasImage: clipboardHasImage, pastePrefix: "pasted-zimage"
+        ) { params.adoptImg2ImgSource($0, settings: settings) }
 
         Divider()
 

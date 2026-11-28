@@ -1,15 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// The img2img source: one image added by browsing, dropping or pasting, and
-/// the strength the output keeps it with. Shared by the Flux, Krea 2 and
-/// Z-Image panels. Every path goes through `settings.adoptSourceImage(_:)`.
+/// The "Image Input" section with the img2img source: one image added by browsing,
+/// dropping or pasting, and the strength the output keeps it with. Shared by the
+/// Flux, Krea 2 and Z-Image panels. Every path goes through `settings.adoptSourceImage(_:)`.
 struct Img2ImgInputView: View {
     private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp"]
+    private static let info = "Optional reference image for image-to-image generation. Drag an image "
+        + "here or click to browse. Higher strength = closer to the original image. "
+        + "Lower strength = more creative, prompt dominates."
 
     @Binding var imagePath: String
     @Binding var imageStrength: Double
-    /// Whether the clipboard holds an image, from the panel's own monitor.
+    /// Whether the clipboard holds an image, from the params panel's monitor.
     var clipboardHasImage: Bool
     /// Temp-file prefix for pasted images.
     var pastePrefix: String
@@ -22,6 +25,12 @@ struct Img2ImgInputView: View {
     @State private var pasteError: String?
 
     var body: some View {
+        SectionContainerView(title: "Image Input", info: Self.info) {
+            input
+        }
+    }
+
+    private var input: some View {
         VStack(alignment: .leading, spacing: 6) {
             if imagePath.isEmpty {
                 addButtons
