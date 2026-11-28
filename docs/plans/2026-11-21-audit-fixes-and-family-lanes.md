@@ -1,9 +1,9 @@
 # Audit Fixes and Family Queues: Improvement Plan
 
-> **Status (2026-11-28):** PRs 1–6 (#128–#131, #133, #134) and PR 4a (#132) are
-> merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
-> 2026-11-27) takes the "Later" items and the deferred minors: PRs 7, 8, 9a and 9b
-> (#135–#137, #139) are merged, and PR 10 is in review. A second
+> **Status (2026-11-28): complete.** PRs 1–6 (#128–#131, #133, #134) and PR 4a
+> (#132) are merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
+> 2026-11-27) took the "Later" items and the deferred minors: PRs 7, 8, 9a, 9b and 10
+> (#135–#137, #139, #140) are merged, and their in-app checks pass. A second
 > architecture review ran against `43dad04`; Part 4 assesses it and orders the next
 > PRs (4–6). Its decisions were settled on 2026-11-25.
 > Before you start a PR, check its file and symbol references against the current `main`.
@@ -626,7 +626,7 @@ PRs, each with the usual checks:
       tests now build items from one sidecar.
 - [x] AGENTS.md: the naming table, recipe steps 5 and 10, and the conformance
       example.
-- [ ] In-app: in each family, the gallery shows that family's images and their
+- [x] In-app: in each family, the gallery shows that family's images and their
       upscales, search finds an image by prompt and by LoRA name, and the metadata
       panel and Adjust Boxes (Ideogram) work. Queue history survives a relaunch in
       every family.
@@ -744,7 +744,7 @@ jobs stay separate: they are on-disk history, not form state.
       `ComfyProgressSocket`, which `URLSessionWebSocketTask` satisfies; tests pass a
       scripted socket (`ComfyProgressTrackerTests`: frames to snapshots, a dropped
       socket, stop mid-read, a bad base URL and the connect URL).
-- [ ] In-app. Run one ComfyUI job: live progress shows the node and step, and the
+- [x] In-app. Run one ComfyUI job: live progress shows the node and step, and the
       job lands. Stop a second one mid-run: it ends at once.
 
 **Out of scope:** collapsing `PreviewState` into one job case (D4, and review C3),
