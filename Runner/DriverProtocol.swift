@@ -29,7 +29,7 @@ struct DriverOutput: Codable {
 struct DriverGenerateRequest: Codable {
     var cmd: String = "generate"
     var id: String
-    /// Model family adapter in the driver: "flux2", "krea2", "ideogram4",
+    /// Model family adapter in the driver: "flux2", "flux3", "krea2", "ideogram4",
     /// "z_image" (Turbo vs base resolved from `modelVariantRaw`), or "qwen21".
     var family: String
     /// Warm-instance identity: family + resolved model + quantize + LoRA
@@ -41,7 +41,7 @@ struct DriverGenerateRequest: Codable {
     var model: String
     /// Present only when falling back to in-memory quantization (BF16 base).
     var quantize: Int?
-    /// Qwen-Image 2.1 only: the registry entry whose config the repo loads as (`--base-model`).
+    /// Qwen-Image 2.1 and FLUX 3 only: the registry entry whose config the repo loads as (`--base-model`).
     var baseModel: String?
     var loraPaths: [String]
     var loraScales: [Double]
@@ -55,7 +55,7 @@ struct DriverGenerateRequest: Codable {
     var guidance: Double
     var imagePath: String?
     var imageStrength: Double?
-    /// Qwen-Image 2.1 edit references, in prompt order.
+    /// Qwen-Image 2.1 and FLUX 3 edit references, in prompt order.
     var imagePaths: [String]?
     /// Qwen-Image 2.1 edits only: rewrite the instruction with the resident Qwen3-VL first. Encoded as `enhance_prompt`.
     var enhancePrompt: Bool?

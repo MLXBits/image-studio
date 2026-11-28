@@ -3,8 +3,8 @@
 Runs inside the mflux tool venv (interpreter discovered from the
 mflux-generate-flux2 shim's shebang) and keeps one model resident between
 jobs so back-to-back generations skip the model load. Supports the flux2,
-krea2, ideogram4, z_image, and qwen21 families (one warm model at a time,
-fingerprint-keyed).
+flux3, krea2, ideogram4, z_image, and qwen21 families (one warm model at a
+time, fingerprint-keyed).
 
 Protocol: newline-delimited JSON. Requests on stdin (hello, generate, cancel,
 unload, ping, quit); events on the *original* stdout (ready, loading, loaded,
@@ -40,6 +40,15 @@ _current_id = None
 
 EMBED_CACHE_LIMIT = 8
 
+# The model method each family's encode wrapper replaces (see WarmModel). Families
+# not listed keep their text encoder resident and need no wrapper.
+_ENCODE_METHODS = {
+    "flux2": "_encode_prompt_pair",
+    "flux3": "_encode_prompt",
+    "krea2": "_encode_prompts",
+    "qwen21": "_encode_prompt",
+}
+
 
 def emit(obj):
     with _emit_lock:
@@ -53,11 +62,11 @@ def emit(obj):
 class WarmModel:
     """A resident model plus the machinery that makes text-encoder eviction
     safe. flux2 gets a driver-side embedding cache (its encoder has none);
-    krea2 relies on its native prompt_cache with a reload-on-miss wrapper.
-    ideogram4's encoder config is weight-layout-dependent, so its TE is never
-    evicted (its native prompt_cache still skips re-encodes). qwen21 gets a
-    driver-side cache keyed by prompt and reference pixels (mflux caches only
-    reference-free prompts), so seed rolls of an edit skip the encoder too."""
+    krea2 and flux3 rely on their native prompt_cache with a reload-on-miss
+    wrapper. ideogram4's encoder config is weight-layout-dependent, so its TE
+    is never evicted (its native prompt_cache still skips re-encodes). qwen21
+    gets a driver-side cache keyed by prompt and reference pixels (mflux caches
+    only reference-free prompts), so seed rolls of an edit skip the encoder too."""
 
     def __init__(self, model, fingerprint, family, model_path):
         self.model = model
@@ -67,15 +76,20 @@ class WarmModel:
         self.embed_cache = OrderedDict()
         # qwen21: drop the encoder as soon as the job's one prompt is encoded.
         self.evict_after_encode = False
-        if family == "flux2":
-            self._orig_encode = model._encode_prompt_pair
-            model._encode_prompt_pair = self._flux2_cached_encode
-        elif family == "krea2":
-            self._orig_encode = model._encode_prompts
-            model._encode_prompts = self._krea2_ensured_encode
-        elif family == "qwen21":
-            self._orig_encode = model._encode_prompt
-            model._encode_prompt = self._qwen21_cached_encode
+        self._encode_method = _ENCODE_METHODS.get(family)
+        if self._encode_method is not None:
+            wrapper = {
+                "flux2": self._flux2_cached_encode,
+                "qwen21": self._qwen21_cached_encode,
+            }.get(family, self._native_cache_encode)
+            self._orig_encode = getattr(model, self._encode_method)
+            setattr(model, self._encode_method, wrapper)
+
+    def restore_encode(self):
+        """Removes the instance-level encode wrapper, so no cycle keeps the model
+        (and its weights) alive after the driver drops its reference."""
+        if self._encode_method is not None:
+            setattr(self.model, self._encode_method, self._orig_encode)
 
     def _flux2_cached_encode(self, *, prompt, negative_prompt, guidance):
         import mlx.core as mx
@@ -93,17 +107,17 @@ class WarmModel:
             self.embed_cache.popitem(last=False)
         return result
 
-    def _krea2_ensured_encode(self, *, prompt, negative_prompt, guidance):
-        """Krea2's encoder checks its prompt_cache before touching the text
-        encoder, so cached prompts survive eviction for free; a cache miss
-        with the encoder gone fails, and we reload + retry."""
+    def _native_cache_encode(self, *args, **kwargs):
+        """Krea 2's and FLUX 3's encoders check their prompt_cache before
+        touching the text encoder, so cached prompts survive eviction for free;
+        a cache miss with the encoder gone fails, and we reload + retry."""
         try:
-            return self._orig_encode(prompt=prompt, negative_prompt=negative_prompt, guidance=guidance)
+            return self._orig_encode(*args, **kwargs)
         except Exception:
             if self.model.text_encoder is not None:
                 raise
             self.ensure_text_encoder()
-            return self._orig_encode(prompt=prompt, negative_prompt=negative_prompt, guidance=guidance)
+            return self._orig_encode(*args, **kwargs)
 
     def _qwen21_cached_encode(self, prompt, images):
         import hashlib
@@ -157,6 +171,14 @@ class WarmModel:
             from mflux.models.flux2.weights.flux2_weight_definition import Flux2KleinWeightDefinition
 
             return Flux2KleinWeightDefinition, Qwen3TextEncoder(**self.model.model_config.text_encoder_overrides)
+        if self.family == "flux3":
+            from mflux.models.flux2.model.flux2_text_encoder.qwen3_text_encoder import Qwen3TextEncoder
+            from mflux.models.flux3.flux3_initializer import Flux3Initializer
+
+            # Klein and Klein Base differ only in the transformer; the definition carries
+            # the text encoder's layer cap and Qwen3-VL key transform either way.
+            definition = Flux3Initializer.weight_definition(self.model.model_config)
+            return definition, Qwen3TextEncoder(**self.model.model_config.text_encoder_overrides)
         if self.family == "krea2":
             from mflux.models.krea2.model.krea2_text_encoder.text_encoder import Krea2TextEncoder
             from mflux.models.krea2.weights.krea2_weight_definition import Krea2WeightDefinition
@@ -264,14 +286,7 @@ def _unload(reason):
         return
     import mlx.core as mx
 
-    # Remove the instance-level encode wrapper so no cycle keeps the model
-    # (and its weights) alive after we drop our reference.
-    if _warm.family == "flux2":
-        _warm.model._encode_prompt_pair = _warm._orig_encode
-    elif _warm.family == "krea2":
-        _warm.model._encode_prompts = _warm._orig_encode
-    elif _warm.family == "qwen21":
-        _warm.model._encode_prompt = _warm._orig_encode
+    _warm.restore_encode()
     _warm = None
     gc.collect()
     mx.clear_cache()
@@ -293,6 +308,25 @@ def _construct_model(req):
         from mflux.models.flux2.variants import Flux2Klein
 
         return Flux2Klein(model_config=ModelConfig.from_name(model_name=req["model"]), **kwargs)
+    if family == "flux3":
+        from mflux.cli.defaults import defaults as ui_defaults
+        from mflux.models.common.resolution.config_resolution import ConfigResolution
+        from mflux.models.flux3.variants import Flux3KleinEdit
+
+        # The CLI's resolution: the parser's builtin-name vs path split, then the
+        # family's restricted resolve with the named base. The app always sends one:
+        # the mflux-community repo names match no alias mflux can infer from.
+        # Always the edit class: it serves text-to-image too (see _generate_image),
+        # so switching modes keeps the model resident.
+        model_path = None if req["model"] in ui_defaults.model_choices() else req["model"]
+        config = ConfigResolution.resolve_restricted(
+            req["model"],
+            "flux3-image-klein",
+            model_path=model_path,
+            extra_keys=("flux3-image-klein-base",),
+            base_model=req.get("base_model"),
+        )
+        return Flux3KleinEdit(model_config=config, model_path=model_path, **kwargs)
     if family == "krea2":
         from mflux.models.krea2.variants.txt2img.krea2 import Krea2
 
@@ -337,6 +371,10 @@ def _construct_model(req):
 
 
 def _latent_creator(family):
+    if family == "flux3":
+        from mflux.models.flux3.latent_creator.flux3_latent_creator import Flux3LatentCreator
+
+        return Flux3LatentCreator
     if family == "krea2":
         from mflux.models.krea2.latent_creator import Krea2LatentCreator
 
@@ -412,6 +450,19 @@ def _generate_kwargs(req, seed, prompt):
             "scheduler": "flow_match_euler_discrete",
             **pid,
         }
+    if family == "flux3":
+        # No init image, negative prompt, scheduler or PiD: neither FLUX 3 class takes
+        # them. Guidance reaches only the Base checkpoint; the distilled one drops it.
+        # An edit adds its references, as the CLI's --image-paths.
+        return {
+            "seed": seed,
+            "prompt": prompt,
+            "num_inference_steps": req["steps"],
+            "height": req["height"],
+            "width": req["width"],
+            "guidance": req.get("guidance"),
+            **({"image_paths": req["image_paths"]} if req.get("image_paths") else {}),
+        }
     if family == "krea2":
         return {
             "seed": seed,
@@ -468,6 +519,17 @@ def _generate_kwargs(req, seed, prompt):
     }
 
 
+def _generate_image(model, req):
+    """The generate_image a request runs. The resident FLUX 3 model is always the
+    edit class; a text-to-image request runs Flux3Klein's generate_image on it
+    instead. The two classes share one core and one set of weights."""
+    if req.get("family") == "flux3" and not req.get("image_paths"):
+        from mflux.models.flux3.variants import Flux3Klein
+
+        return lambda **kwargs: Flux3Klein.generate_image(model, **kwargs)
+    return model.generate_image
+
+
 def _generate_once(req):
     import mlx.core as mx
 
@@ -498,6 +560,7 @@ def _generate_once(req):
             )
         )
 
+    generate_image = _generate_image(model, req)
     rewritten = set()
     for out in req["outputs"]:
         prompt = out.get("prompt") or req["prompt"]
@@ -508,7 +571,7 @@ def _generate_once(req):
             # for the first.
             warm.ensure_text_encoder()
             rewritten.add(prompt)
-        image = model.generate_image(**_generate_kwargs(req, out["seed"], prompt))
+        image = generate_image(**_generate_kwargs(req, out["seed"], prompt))
         ImageUtil.save_image(image=image, path=out["path"], export_json_metadata=False)
         emit({"event": "image", "seed": out["seed"], "path": out["path"]})
 
