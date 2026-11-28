@@ -9,7 +9,6 @@ struct Qwen21ParamsPanelView: View {
     /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
     var onQueueScenarioBatch: ([String]) -> Void = { _ in }
     @Environment(AppSettings.self) private var settings
-    @Environment(GalleryStore.self) private var gallery
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
@@ -52,8 +51,7 @@ struct Qwen21ParamsPanelView: View {
             info: params.isEditMode
                 ? "Describe the edit. Refer to the references as image 1, image 2, … in list order."
                 : "Describe the image. Qwen Image 2.1 Turbo runs 8 steps without guidance.\n\n"
-                + "Wildcards: {red|black|white} makes Generate run one job per option "
-                + "(up to 10), in order. Smaller groups cycle; a batch count overrides."
+                + PromptSection.wildcardHelp
         ) {
             VStack(alignment: .leading, spacing: 8) {
                 GrowingPromptField(
@@ -77,10 +75,7 @@ struct Qwen21ParamsPanelView: View {
                 }
             }
         } accessory: {
-            HStack(spacing: 6) {
-                ScenarioGeneratorButton(onSelect: { params.prompt = $0 }, onQueue: onQueueScenarioBatch)
-                PromptHistoryButton { params.prompt = $0 }
-            }
+            PromptAccessoryButtons(prompt: $params.prompt, onQueueScenarioBatch: onQueueScenarioBatch)
         }
 
         if params.isEditMode {
@@ -106,14 +101,7 @@ struct Qwen21ParamsPanelView: View {
 
         Divider()
 
-        SectionContainerView(
-            title: "Folder",
-            info: "Organizes generated images into named subfolders inside your output "
-                + "directory. Leave as Default to keep everything in one place."
-        ) {
-            FolderComboBox(text: $params.board, options: gallery.boards.filter { $0 != "Default" }, placeholder: "Default")
-                .accessibilityLabel("Output group")
-        }
+        FolderSection(board: $params.board)
 
         if showsSizePicker {
             Divider()

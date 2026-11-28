@@ -7,6 +7,12 @@ import SwiftUI
 // model source, low-RAM streaming, and LoRAs.
 
 extension ModelDefaultsView {
+    /// The ComfyUI template's own file names, shown until the server's are picked.
+    private static let krea2Files = ComfyModelFiles(
+        unet: "krea2_turbo_fp8_scaled.safetensors", clip: "qwen3vl_4b_fp8_scaled.safetensors",
+        vae: "qwen_image_vae.safetensors"
+    )
+
     func krea2FormContent(models: ComfyModelStore) -> some View {
         let model = FluxModelVariant.krea2
         let d = settings.defaults(for: model)
@@ -16,16 +22,9 @@ extension ModelDefaultsView {
             if settings.comfyBackendEnabled[ModelFamily.krea2.id] == true {
                 Section {
                     comfyServerRow(models: models)
-
-                    comfyFileRow("UNet model", \.comfyUNet, options: models.unets, placeholder: "krea2_turbo_fp8_scaled.safetensors")
-                    comfyFileRow("CLIP encoder", \.comfyClip, options: models.clips, placeholder: "qwen3vl_4b_fp8_scaled.safetensors")
-                    comfyFileRow("VAE", \.comfyVae, options: models.vaes, placeholder: "qwen_image_vae.safetensors")
+                    comfyModelFileRows(models: models, placeholders: Self.krea2Files, key: ModelFamily.krea2.id)
                 } footer: {
-                    Text(
-                        "Runs on the remote box using these files. Local mflux and this config are saved independently, " +
-                            "so switching back never loses either."
-                    )
-                    .font(.caption).foregroundStyle(.tertiary)
+                    comfyFilesFooter()
                 }
             }
 
@@ -37,31 +36,12 @@ extension ModelDefaultsView {
                     modelRepoField(model: model, current: d.modelRepoOverride)
                     lowRamToggle(model: model, current: d.lowRam)
                 } else {
-                    Text(
-                        "Steps, guidance, and LoRAs are sent to the server per job from the Krea 2 params panel — " +
-                            "they don't apply on the mflux side here."
-                    )
-                    .font(.caption).foregroundStyle(.secondary)
+                    comfyPerJobNote(panel: "Krea 2")
                 }
             }
 
-            Section {
-                widthPicker(model: model, defaults: d)
-                heightPicker(model: model, defaults: d)
-            } header: {
-                Text("Canvas")
-            } footer: {
-                Text("Falls back to the global default size in Generation if not overridden here.")
-                    .font(.caption).foregroundStyle(.tertiary)
-            }
-
-            Section {
-                Button("Reset to Defaults", role: .destructive) {
-                    settings.updateDefaults(ModelDefaults(), for: model)
-                }
-                .foregroundStyle(.red)
-                .accessibilityLabel("Reset Krea 2 Turbo to built-in defaults")
-            }
+            canvasSection(model: model, defaults: d)
+            resetSection(model: model)
         }
         .formStyle(.grouped)
         .id(model)
@@ -117,7 +97,7 @@ extension ModelDefaultsView {
     /// `rawValue` for per-variant rows (FLUX.2).
     func comfyFileRow(
         _ label: String, _ map: ReferenceWritableKeyPath<AppSettings, [String: String]>, options: [String], placeholder: String,
-        key: String = ModelFamily.krea2.id
+        key: String
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.caption).foregroundStyle(.secondary)

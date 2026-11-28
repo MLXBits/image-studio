@@ -78,15 +78,11 @@ extension ModelDefaultsView {
                 }
             }
 
-            Section {
-                Button("Reset to Defaults", role: .destructive) {
-                    settings.seedVR2Use7B = false
-                    settings.seedVR2Quantize = 8
-                    settings.seedVR2Scale = 2
-                    settings.seedVR2Softness = 0.0
-                }
-                .foregroundStyle(.red)
-                .accessibilityLabel("Reset SeedVR2 to built-in defaults")
+            resetSection(name: "SeedVR2") {
+                settings.seedVR2Use7B = false
+                settings.seedVR2Quantize = 8
+                settings.seedVR2Scale = 2
+                settings.seedVR2Softness = 0.0
             }
         }
         .formStyle(.grouped)

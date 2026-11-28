@@ -161,9 +161,14 @@ Adding Z-Image touched 24 files. In dependency order:
    `snapshot()` and its line in `FamilyForms.snapshot()`, its restore from
    `settings.lastForms.<family>` in `applyDefaults`, its save in its
    `GenerateAction` generate, and its saved LoRAs in `ContentView.adoptFamilyForm`.
-7. `Views/<Family>/` — params panel and panel state.
-8. `Views/Settings/ModelDefaultsView+<Family>Form.swift`, then register it in
-   `ModelDefaultsView.swift`.
+7. `Views/<Family>/` — params panel and panel state. A family with Krea 2's and
+   Z-Image's fields conforms its state to `PromptImagePanelState` and its saved
+   form to `PromptImageForm` (`Stores/PromptImageForm.swift`), which save,
+   restore, decode and replay those fields.
+8. `Views/Settings/ModelDefaultsView+<Family>Form.swift`, built from the shared
+   sections in `ModelDefaultsView+Sections.swift`, then its case in
+   `ModelDefaultsView.FormKind` (`ModelDefaultsView+FormKind.swift`) and in
+   `ModelDefaultsView.formBody`.
 9. Wire the surfaces that switch on family: `App/FamilyRegistry.swift` (a
    `FamilyQueue` field, built in `init(driver:)`, and its entry in `members` in
    run order: the hand-off, Stop, retry, the gallery's landing handler, profile
@@ -212,7 +217,9 @@ shared pieces, as every family does: the store extension's queue operations,
 `FamilyQueueDrawerView<Spec>` (one `case` in `ContentView.queueSheet`),
 `JobStepwisePreviewView` and `JobCompletedPreviewView`
 (`Views/Shared/JobPreviewViews.swift`, through `PreviewPaneView.jobPreview`),
-`StepsSeedRow`, and `EditImageListView` for a reference list.
+`StepsSeedRow` and `SeedField`, `EditImageListView` for a reference list,
+`Img2ImgInputView` for an img2img source, and `PromptSection`, `FolderSection`
+and `GuidanceSlider` (`Views/Shared/PanelSections.swift`).
 
 ## Icon buttons and hit targets
 

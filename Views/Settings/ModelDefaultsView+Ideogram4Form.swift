@@ -109,13 +109,7 @@ extension ModelDefaultsView {
     }
 
     private func ideogramResetSection() -> some View {
-        Section {
-            Button("Reset to Defaults", role: .destructive) {
-                resetIdeogramDefaults()
-            }
-            .foregroundStyle(.red)
-            .accessibilityLabel("Reset Ideogram 4 to built-in defaults")
-        }
+        resetSection(name: "Ideogram 4") { resetIdeogramDefaults() }
     }
 
     /// A binding to one of Ideogram's Settings → Models defaults, `defaultValue` when unset.

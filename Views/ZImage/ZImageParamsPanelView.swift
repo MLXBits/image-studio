@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// Z-Image submission form. Text-to-image (+ optional img2img init image):
@@ -6,18 +5,13 @@ import SwiftUI
 /// Turbo variant is guidance-free (no guidance slider, no negative prompt); the
 /// base variant adds classifier-free guidance and a negative prompt.
 struct ZImageParamsPanelView: View {
-    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp"]
-
     @Bindable var params: ZImageParamsPanelState
     /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
     var onQueueScenarioBatch: ([String]) -> Void = { _ in }
     @Environment(AppSettings.self) private var settings
-    @Environment(GalleryStore.self) private var gallery
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
-    @State private var isImageDropTargeted: Bool = false
-    @State private var pasteError: String?
     @StateObject private var clipboardMonitor =
         ClipboardImageMonitor(imageExtensions: ["png", "jpg", "jpeg", "webp"])
 
@@ -32,42 +26,19 @@ struct ZImageParamsPanelView: View {
     }
 
     var body: some View {
-        SectionContainerView(
-            title: "Prompt",
+        PromptSection(
+            prompt: $params.prompt,
+            negativePrompt: $params.negativePrompt,
             info: params.isTurbo
                 ? "Describe what you want to generate. Z-Image Turbo is distilled and runs "
-                + "guidance-free for fast, single-pass generation.\n\n"
-                + "Wildcards: {red|black|white} makes Generate run one job per option "
-                + "(up to 10), in order. Smaller groups cycle; a batch count overrides."
+                + "guidance-free for fast, single-pass generation."
                 : "Describe what you want to generate. Base Z-Image uses classifier-free "
-                + "guidance; add a negative prompt to steer away from elements.\n\n"
-                + "Wildcards: {red|black|white} makes Generate run one job per option "
-                + "(up to 10), in order. Smaller groups cycle; a batch count overrides."
-        ) {
-            GrowingPromptField(
-                text: $params.prompt,
-                placeholder: "Describe your image…",
-                label: "Prompt",
-                hint: "Describe the image you want to generate",
-                tokenSoftCap: params.variant.promptTokenSoftCap
-            )
-            if !params.isTurbo {
-                GrowingPromptField(
-                    text: $params.negativePrompt,
-                    placeholder: "Negative prompt (optional)…",
-                    label: "Negative prompt",
-                    hint: "Describe elements to avoid"
-                )
-            }
-        } accessory: {
-            HStack(spacing: 6) {
-                ScenarioGeneratorButton(
-                    onSelect: { params.prompt = $0 },
-                    onQueue: onQueueScenarioBatch
-                )
-                PromptHistoryButton { params.prompt = $0 }
-            }
-        }
+                + "guidance; add a negative prompt to steer away from elements.",
+            tokenSoftCap: params.variant.promptTokenSoftCap,
+            showsNegativePrompt: !params.isTurbo,
+            negativePromptHint: "Describe elements to avoid",
+            onQueueScenarioBatch: onQueueScenarioBatch
+        )
 
         Divider()
 
@@ -77,27 +48,17 @@ struct ZImageParamsPanelView: View {
                 + "here or click to browse. Higher strength = closer to the original image. "
                 + "Lower strength = more creative, prompt dominates."
         ) {
-            img2ImgSection
+            Img2ImgInputView(
+                imagePath: $params.imagePath, imageStrength: $params.imageStrength,
+                clipboardHasImage: clipboardMonitor.hasImage, pastePrefix: "pasted-zimage"
+            ) { params.adoptImg2ImgSource($0, settings: settings) }
         }
         .onAppear { clipboardMonitor.start() }
         .onDisappear { clipboardMonitor.stop() }
-        .errorAlert("Could not paste image", message: $pasteError)
 
         Divider()
 
-        SectionContainerView(
-            title: "Folder",
-            info: "Organizes generated images into named subfolders inside your output "
-                + "directory. Leave as Default to keep everything in one place."
-        ) {
-            FolderComboBox(
-                text: $params.board,
-                options: gallery.boards.filter { $0 != "Default" },
-                placeholder: "Default"
-            )
-            .accessibilityLabel("Output group")
-            .accessibilityHint("Subfolder name for organizing generated images")
-        }
+        FolderSection(board: $params.board)
 
         Divider()
 
@@ -116,7 +77,14 @@ struct ZImageParamsPanelView: View {
         Divider()
 
         SectionContainerView(title: nil, info: nil) {
-            stepsAndSeedRow
+            StepsSeedRow(
+                steps: $params.steps, seed: $params.seed, model: params.variant,
+                stepsInfo: params.isTurbo
+                    ? "Z-Image Turbo is distilled for ~8 steps. More steps add compute "
+                    + "with diminishing returns; fewer may reduce quality."
+                    : "Base Z-Image needs more steps than the Turbo variant — 30–50 is "
+                    + "typical. More steps = more compute with diminishing quality returns."
+            )
         }
 
         if !params.isTurbo {
@@ -126,7 +94,7 @@ struct ZImageParamsPanelView: View {
                 info: "How closely the model follows your prompt. Higher = stricter adherence "
                     + "but can over-saturate. 3–5 is typical. Z-Image Turbo runs guidance-free."
             ) {
-                guidanceRow
+                GuidanceSlider(guidance: $params.guidance, hint: "Higher = follows prompt more strictly.")
             }
         }
 
@@ -144,199 +112,5 @@ struct ZImageParamsPanelView: View {
             }
         )
         .padding(.bottom, 8)
-    }
-
-    // MARK: - Steps + Seed (one row)
-
-    private var stepsAndSeedRow: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Spacer(minLength: 0)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 3) {
-                    Text("Steps").font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
-                    InfoButton(
-                        title: "Denoising Steps",
-                        description: params.isTurbo
-                            ? "Z-Image Turbo is distilled for ~8 steps. More steps add compute "
-                            + "with diminishing returns; fewer may reduce quality."
-                            : "Base Z-Image needs more steps than the Turbo variant — 30–50 is "
-                            + "typical. More steps = more compute with diminishing quality returns."
-                    )
-                }
-                Stepper(value: $params.steps, in: 1 ... params.variant.maxSteps) {
-                    TextField("", value: $params.steps, format: .number)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(.body, design: .monospaced))
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 60)
-                        .onSubmit { params.steps = params.variant.clampedSteps(params.steps) }
-                }
-                .accessibilityLabel("Steps")
-                .accessibilityValue("\(params.steps)")
-            }
-
-            Divider().frame(height: 44)
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 3) {
-                    Text("Seed").font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
-                    InfoButton(
-                        title: "Random Seed",
-                        description: "The same seed + prompt produces the same image every time. "
-                            + "Use -1 for a unique result each run."
-                    )
-                }
-                HStack(spacing: 4) {
-                    TextField("-1", value: $params.seed, format: .number.grouping(.never))
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(.body, design: .monospaced))
-                        .frame(width: 100)
-                        .accessibilityLabel("Seed")
-                        .accessibilityHint("Use -1 for random")
-                    Button {
-                        params.seed = Int.random(in: 0 ..< 1_000_000_000)
-                    } label: {
-                        Image(systemName: "dice").font(.caption)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Pick random seed")
-                    Button {
-                        params.seed = -1
-                    } label: {
-                        Image(systemName: "arrow.counterclockwise").font(.caption)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Reset to random (-1)")
-                }
-            }
-            Spacer(minLength: 0)
-        }
-    }
-
-    // MARK: - Guidance (base only)
-
-    private var guidanceRow: some View {
-        HStack(spacing: 6) {
-            Slider(value: $params.guidance, in: 1.0 ... 15.0, step: 0.5)
-                .accessibilityLabel("Guidance")
-                .accessibilityValue(String(format: "%.1f", params.guidance))
-                .accessibilityHint("Higher = follows prompt more strictly.")
-            Text(String(format: "%.1f", params.guidance))
-                .font(.system(.caption, design: .monospaced))
-                .frame(width: 28)
-        }
-    }
-
-    // MARK: - Img2img
-
-    private var img2ImgSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !params.imagePath.isEmpty {
-                HStack(spacing: 4) {
-                    Spacer()
-                    Button {
-                        params.imagePath = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Remove reference image")
-                }
-            }
-
-            if params.imagePath.isEmpty {
-                HStack(spacing: 6) {
-                    Button { browseImage() } label: {
-                        HStack {
-                            Image(systemName: "photo.badge.plus")
-                            Text("Choose Image…")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityLabel("Choose reference image")
-                    .accessibilityHint("Opens a file picker to select an image for img2img generation")
-
-                    if clipboardMonitor.hasImage {
-                        Button { pasteImage() } label: {
-                            Image(systemName: "doc.on.clipboard")
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 4)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .keyboardShortcut(KeyboardShortcutCatalog.pasteImage)
-                        .accessibilityLabel("Paste image from clipboard")
-                        .help("Paste image from clipboard (\(KeyboardShortcutCatalog.pasteImage.symbols))")
-                    }
-                }
-            } else {
-                HStack(spacing: 8) {
-                    if let img = NSImage(contentsOfFile: params.imagePath) {
-                        Image(nsImage: img)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 48, height: 48)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .thumbnailHoverPreview(imagePath: params.imagePath)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(URL(fileURLWithPath: params.imagePath).lastPathComponent)
-                            .font(.caption).lineLimit(1).truncationMode(.middle)
-                        HStack(spacing: 4) {
-                            Text("Strength").font(.caption2).foregroundStyle(.secondary)
-                            InfoButton(
-                                title: "Image Strength",
-                                description: "How faithfully the output follows the original image."
-                                    + " High strength (75–95%) = stays close to the original, subtle"
-                                    + " changes. Low strength (15–30%) = more creative freedom, prompt"
-                                    + " dominates. Think of it as image preservation, not prompt strength."
-                            )
-                            Slider(value: $params.imageStrength, in: 0.05 ... 0.95)
-                                .onChange(of: params.imageStrength) { _, v in params.imageStrength = round(v / 0.05) * 0.05 }
-                                .accessibilityLabel("Image strength")
-                                .accessibilityValue(String(format: "%.0f%%", params.imageStrength * 100))
-                                .accessibilityHint("How much the reference image influences the output. Lower = more faithful to original.")
-                            Text(String(format: "%.0f%%", params.imageStrength * 100))
-                                .font(.caption2).monospacedDigit().frame(width: 30)
-                        }
-                    }
-                }
-            }
-        }
-        .imageDropTarget(extensions: Self.imageExtensions, isTargeted: $isImageDropTargeted) { paths in
-            guard let path = paths.first else { return }
-            params.adoptImg2ImgSource(path, settings: settings)
-        }
-        .dropHighlight(isImageDropTargeted)
-    }
-
-    // MARK: - Img2img helpers
-
-    private func pasteImage() {
-        do {
-            if let path = try ImagePasteboard.pastedImagePath(tempPrefix: "pasted-zimage", extensions: Self.imageExtensions) {
-                params.adoptImg2ImgSource(path, settings: settings)
-            }
-        } catch {
-            pasteError = "The pasted image could not be saved: \(error.localizedDescription)"
-        }
-    }
-
-    private func browseImage() {
-        let panel = NSOpenPanel()
-        panel.allowsOtherFileTypes = true
-        panel.title = "Select Reference Image"
-        panel.startInLibrary(settings.outputDir)
-        if panel.runModal() == .OK, let url = panel.url {
-            let ext = url.pathExtension.lowercased()
-            if Self.imageExtensions.contains(ext) {
-                params.imagePath = settings.adoptSourceImage(url.path)
-            }
-        }
     }
 }

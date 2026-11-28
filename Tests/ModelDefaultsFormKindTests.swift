@@ -1,0 +1,38 @@
+@testable import MLXBits_Image_Studio
+import Testing
+
+/// Settings → Models picks each row's form by family, in one exhaustive switch,
+/// so a new family can't fall through to Flux's form unnoticed.
+@MainActor
+struct ModelDefaultsFormKindTests {
+    private typealias Kind = ModelDefaultsView.FormKind
+
+    @Test func eachModelShowsItsFamilysForm() {
+        #expect(Kind(.model(.flux3Klein)) == .flux(.flux3Klein))
+        #expect(Kind(.model(.flux3KleinBase)) == .flux(.flux3KleinBase))
+        #expect(Kind(.model(.ideogram4)) == .ideogram4)
+        #expect(Kind(.model(.krea2)) == .krea2)
+        #expect(Kind(.model(.zimageTurbo)) == .zimage(.zimageTurbo))
+        #expect(Kind(.model(.zimage)) == .zimage(.zimage))
+        #expect(Kind(.model(.qwen21Turbo)) == .qwen21)
+        #expect(Kind(.seedVR2) == .seedVR2)
+    }
+
+    /// FLUX.2 runs on ComfyUI too, so it gets the form with the server's file pickers.
+    @Test func flux2ShowsTheComfyForm() {
+        for model in FluxModelVariant.builtIn {
+            #expect(Kind(.model(model)) == .flux2(model))
+        }
+    }
+
+    /// The forms with ComfyUI pickers ask the server for its files when they open.
+    @Test func onlyTheComfyFormsDiscoverServerFiles() {
+        #expect(Kind(.model(.flux2Klein9B)).discoversServerFiles)
+        #expect(Kind(.model(.krea2)).discoversServerFiles)
+        #expect(Kind(.model(.qwen21Turbo)).discoversServerFiles)
+        #expect(Kind(.seedVR2).discoversServerFiles)
+        #expect(!Kind(.model(.flux3Klein)).discoversServerFiles)
+        #expect(!Kind(.model(.ideogram4)).discoversServerFiles)
+        #expect(!Kind(.model(.zimage)).discoversServerFiles)
+    }
+}

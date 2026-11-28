@@ -1,4 +1,3 @@
-// swiftlint:disable file_length
 import AppKit
 import SwiftUI
 
@@ -15,8 +14,6 @@ private struct OverlayScrollerApplicator: NSViewRepresentable {
 }
 
 struct ParamsPanelView: View {
-    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp"]
-
     /// Every family's form. Flux's is drawn here; each other family's goes to its own panel.
     let forms: FamilyForms
     /// Turns a batch of scenario-generated prompts into one image job apiece.
@@ -26,12 +23,9 @@ struct ParamsPanelView: View {
     /// Flux's form, bound for the controls drawn here.
     @Bindable private var params: ParamsPanelState
     @Environment(AppSettings.self) private var settings
-    @Environment(GalleryStore.self) private var gallery
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
-    @State private var isImageDropTargeted: Bool = false
-    @State private var pasteError: String?
     @State private var showingTemplatePicker: Bool = false
     @StateObject private var clipboardMonitor =
         ClipboardImageMonitor(imageExtensions: ["png", "jpg", "jpeg", "webp"])
@@ -75,7 +69,6 @@ struct ParamsPanelView: View {
         .contentMargins(.trailing, 5, for: .scrollContent)
         .onAppear { clipboardMonitor.start() }
         .onDisappear { clipboardMonitor.stop() }
-        .errorAlert("Could not paste image", message: $pasteError)
     }
 
     // MARK: - Flux content
@@ -105,23 +98,14 @@ struct ParamsPanelView: View {
             title: "Prompt",
             info: "Describe what you want to generate. Be specific about subjects, " +
                 "lighting, style, and mood. More detail generally produces better results.\n\n" +
-                "Wildcards: {red|black|white} makes Generate run one job per option " +
-                "(up to 10), in order. Smaller groups cycle; a batch count overrides."
+                PromptSection.wildcardHelp
         ) {
             promptEditor
             if params.sendsNegativePrompt {
                 negativePromptEditor
             }
         } accessory: {
-            // Explicit HStack: the accessory slot right-aligns its content as
-            // a whole; a bare two-view tuple would spread across the row.
-            HStack(spacing: 6) {
-                ScenarioGeneratorButton(
-                    onSelect: { params.prompt = $0 },
-                    onQueue: onQueueScenarioBatch
-                )
-                PromptHistoryButton { params.prompt = $0 }
-            }
+            PromptAccessoryButtons(prompt: $params.prompt, onQueueScenarioBatch: onQueueScenarioBatch)
         }
 
         // Image input
@@ -154,19 +138,16 @@ struct ParamsPanelView: View {
                     "closer to the original image. Lower strength = more creative, " +
                     "prompt dominates."
             ) {
-                img2ImgSection
+                Img2ImgInputView(
+                    imagePath: $params.imagePath, imageStrength: $params.imageStrength,
+                    clipboardHasImage: clipboardMonitor.hasImage, pastePrefix: "pasted-image"
+                ) { params.adoptImg2ImgSource($0, settings: settings) }
             }
         }
 
         Divider()
 
-        SectionContainerView(
-            title: "Folder",
-            info: "Organizes generated images into named subfolders inside your output " +
-                "directory. Leave as Default to keep everything in one place."
-        ) {
-            boardRow
-        }
+        FolderSection(board: $params.board)
 
         Divider()
 
@@ -191,7 +172,15 @@ struct ParamsPanelView: View {
         Divider()
 
         SectionContainerView(title: nil, info: nil) {
-            stepsAndSeedRow
+            StepsSeedRow(
+                steps: $params.steps, seed: $params.seed, model: params.model,
+                stepsInfo: "Number of denoising iterations. Distilled models (Klein 4B/9B) work"
+                    + " well at 4 steps. Base models need 30–50. More steps = more compute"
+                    + " time with diminishing quality returns.",
+                seedInfo: "Controls the randomness of generation. The same seed + prompt"
+                    + " produces the same image every time — great for iteration."
+                    + " Use -1 for a unique result each run."
+            )
         }
 
         if params.takesGuidance {
@@ -201,7 +190,7 @@ struct ParamsPanelView: View {
                 info: "How closely the model follows your prompt. Higher = stricter adherence but" +
                     "can over-saturate. 3–7 is typical for base models. Distilled Klein models always use 1.0."
             ) {
-                guidanceRow
+                GuidanceSlider(guidance: $params.guidance, hint: "Higher = follows prompt more strictly")
             }
         }
 
@@ -330,193 +319,6 @@ struct ParamsPanelView: View {
         return String(resolved.dropFirst(params.negativePrompt.count))
     }
 
-    // MARK: - Steps + Seed (one row, always visible)
-
-    private var stepsAndSeedRow: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Spacer(minLength: 0)
-            // Steps
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 3) {
-                    Text("Steps").font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
-                    InfoButton(
-                        title: "Denoising Steps",
-                        description: "Number of denoising iterations. Distilled models (Klein 4B/9B) work"
-                            + " well at 4 steps. Base models need 30–50. More steps = more compute"
-                            + " time with diminishing quality returns."
-                    )
-                }
-                Stepper(value: $params.steps, in: 1 ... params.model.maxSteps) {
-                    TextField("", value: $params.steps, format: .number)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(.body, design: .monospaced))
-                        .multilineTextAlignment(.trailing)
-                        .frame(width: 60)
-                        .onSubmit { params.steps = params.model.clampedSteps(params.steps) }
-                }
-                .accessibilityLabel("Steps")
-                .accessibilityValue("\(params.steps)")
-                .accessibilityHint("Number of denoising iterations")
-            }
-
-            Divider().frame(height: 44)
-
-            // Seed
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 3) {
-                    Text("Seed").font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
-                    InfoButton(
-                        title: "Random Seed",
-                        description: "Controls the randomness of generation. The same seed + prompt"
-                            + " produces the same image every time — great for iteration."
-                            + " Use -1 for a unique result each run."
-                    )
-                }
-                HStack(spacing: 4) {
-                    TextField("-1", value: $params.seed, format: .number.grouping(.never))
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(.body, design: .monospaced))
-                        .frame(width: 100)
-                        .accessibilityLabel("Seed")
-                        .accessibilityHint("Use -1 for random")
-                    Button {
-                        params.seed = Int.random(in: 0 ..< 1_000_000_000)
-                    } label: {
-                        Image(systemName: "dice").font(.caption)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Pick random seed")
-                    Button {
-                        params.seed = -1
-                    } label: {
-                        Image(systemName: "arrow.counterclockwise").font(.caption)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Reset to random (-1)")
-                }
-            }
-            Spacer(minLength: 0)
-        }
-    }
-
-    // MARK: - Guidance (base models only)
-
-    private var guidanceRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Slider(value: $params.guidance, in: 1.0 ... 15.0, step: 0.5)
-                    .accessibilityLabel("Guidance")
-                    .accessibilityValue(String(format: "%.1f", params.guidance))
-                    .accessibilityHint("Higher = follows prompt more strictly")
-                Text(String(format: "%.1f", params.guidance))
-                    .font(.system(.caption, design: .monospaced))
-                    .frame(width: 28)
-            }
-        }
-    }
-
-    // MARK: - Img2img
-
-    private var img2ImgSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                if !params.imagePath.isEmpty {
-                    Spacer()
-                    Button {
-                        params.imagePath = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Remove reference image")
-                }
-            }
-
-            if params.imagePath.isEmpty {
-                HStack(spacing: 6) {
-                    Button { browseImage() } label: {
-                        HStack {
-                            Image(systemName: "photo.badge.plus")
-                            Text("Choose Image…")
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .accessibilityLabel("Choose reference image")
-                    .accessibilityHint("Opens a file picker to select an image for img2img generation")
-
-                    if clipboardMonitor.hasImage {
-                        Button { pasteImage() } label: {
-                            Image(systemName: "doc.on.clipboard")
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 4)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .keyboardShortcut(KeyboardShortcutCatalog.pasteImage)
-                        .accessibilityLabel("Paste image from clipboard")
-                        .help("Paste image from clipboard (\(KeyboardShortcutCatalog.pasteImage.symbols))")
-                    }
-                }
-            } else {
-                HStack(spacing: 8) {
-                    if let img = NSImage(contentsOfFile: params.imagePath) {
-                        Image(nsImage: img)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 48, height: 48)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .thumbnailHoverPreview(imagePath: params.imagePath)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(URL(fileURLWithPath: params.imagePath).lastPathComponent)
-                            .font(.caption).lineLimit(1).truncationMode(.middle)
-                        HStack(spacing: 4) {
-                            Text("Strength").font(.caption2).foregroundStyle(.secondary)
-                            InfoButton(
-                                title: "Image Strength",
-                                description: "How faithfully the output follows the original image."
-                                    + " High strength (75–95%) = stays close to the original, subtle"
-                                    + " changes. Low strength (15–30%) = more creative freedom, prompt"
-                                    + " dominates. Think of it as image preservation, not prompt strength."
-                            )
-                            Slider(value: $params.imageStrength, in: 0.05 ... 0.95)
-                                .onChange(of: params.imageStrength) { _, v in params.imageStrength = round(v / 0.05) * 0.05 }
-                                .accessibilityLabel("Image strength")
-                                .accessibilityValue(String(format: "%.0f%%", params.imageStrength * 100))
-                                .accessibilityHint("How much the reference image influences the output. Lower = more faithful to original.")
-                            Text(String(format: "%.0f%%", params.imageStrength * 100))
-                                .font(.caption2).monospacedDigit().frame(width: 30)
-                        }
-                    }
-                }
-            }
-        }
-        .imageDropTarget(extensions: Self.imageExtensions, isTargeted: $isImageDropTargeted) { paths in
-            guard let path = paths.first else { return }
-            params.adoptImg2ImgSource(path, settings: settings)
-        }
-        .dropHighlight(isImageDropTargeted)
-    }
-
-    // MARK: - Board row
-
-    private var boardRow: some View {
-        HStack(spacing: 6) {
-            FolderComboBox(
-                text: $params.board,
-                options: gallery.boards.filter { $0 != "Default" },
-                placeholder: "Default"
-            )
-            .accessibilityLabel("Output group")
-            .accessibilityHint("Subfolder name for organizing generated images")
-        }
-    }
-
     // MARK: - Mode picker (Generate vs Edit, Flux.2 only)
 
     private var modePickerRow: some View {
@@ -600,41 +402,11 @@ struct ParamsPanelView: View {
             }
         }
     }
-
-    /// The pasted image's path, or `nil` (with ``pasteError`` set when saving it failed).
-    private func imagePathFromPasteboard(tempPrefix: String) -> String? {
-        do {
-            return try ImagePasteboard.pastedImagePath(tempPrefix: tempPrefix, extensions: Self.imageExtensions)
-        } catch {
-            pasteError = "The pasted image could not be saved: \(error.localizedDescription)"
-            return nil
-        }
-    }
-
-    private func pasteImage() {
-        if let path = imagePathFromPasteboard(tempPrefix: "pasted-image") {
-            params.adoptImg2ImgSource(path, settings: settings)
-        }
-    }
-
-    private func browseImage() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = []
-        panel.allowsOtherFileTypes = true
-        panel.title = "Select Reference Image"
-        panel.startInLibrary(settings.outputDir)
-        if panel.runModal() == .OK, let url = panel.url {
-            let ext = url.pathExtension.lowercased()
-            if Self.imageExtensions.contains(ext) {
-                params.imagePath = settings.adoptSourceImage(url.path)
-            }
-        }
-    }
 }
 
 extension View {
     /// Highlights a drop target with an accent-colored rounded overlay while `active`.
-    /// Shared by the Flux and Krea 2 params panels.
+    /// Shared by the img2img input and the edit reference list.
     func dropHighlight(_ active: Bool) -> some View {
         overlay {
             if active {
@@ -648,8 +420,7 @@ extension View {
 
     /// Shows the full-size image at `imagePath` in a popover after a 250 ms hover
     /// delay. No-ops when `imagePath` is empty or not a readable image. Shared by
-    /// the Flux and Krea 2 img2img reference thumbnails and the Flux.2 edit-image
-    /// list rows.
+    /// the img2img reference thumbnail and the edit-image list rows.
     func thumbnailHoverPreview(imagePath: String) -> some View {
         modifier(ThumbnailHoverPreview(imagePath: imagePath))
     }

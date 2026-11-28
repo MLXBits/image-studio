@@ -1,0 +1,42 @@
+import Foundation
+
+extension ModelDefaultsView {
+    /// The form a Settings → Models row shows. Chosen by family in one
+    /// exhaustive switch, so a new family is a compile error here instead of
+    /// a silent fall-through to Flux's form.
+    enum FormKind: Equatable {
+        /// FLUX.2: the form with ComfyUI file pickers for each variant.
+        case flux2(FluxModelVariant)
+        /// Every other Flux model, FLUX 3 among them.
+        case flux(FluxModelVariant)
+        case ideogram4
+        case krea2
+        case zimage(FluxModelVariant)
+        case qwen21
+        case seedVR2
+
+        /// True for the forms with ComfyUI file pickers, which ask the server
+        /// for its files when they open.
+        var discoversServerFiles: Bool {
+            switch self {
+            case .flux2, .krea2, .qwen21, .seedVR2: true
+            case .flux, .ideogram4, .zimage: false
+            }
+        }
+
+        init(_ selection: Selection) {
+            guard case let .model(model) = selection else {
+                self = .seedVR2
+                return
+            }
+            switch model.family {
+            case .flux: self = FluxModelVariant.builtIn.contains(model) ? .flux2(model) : .flux(model)
+            case .ideogram4: self = .ideogram4
+            case .krea2: self = .krea2
+            case .zimage: self = .zimage(model)
+            case .qwen21: self = .qwen21
+            case .seedvr2: self = .seedVR2
+            }
+        }
+    }
+}

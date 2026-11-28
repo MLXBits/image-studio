@@ -149,38 +149,22 @@ struct ModelDefaultsView: View {
 
     // MARK: - Per-model form
 
-    @ViewBuilder
     private var modelForm: some View {
-        if case .seedVR2 = selection {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+        let kind = FormKind(selection)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if kind == .seedVR2 {
                     manageDownloadsButton.padding([.horizontal, .top])
-                    seedVR2FormContent(models: comfyModels)
-                }
-            }
-            .task { await ensureComfyDiscovery() }
-        } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                } else {
                     modelHeader
                     Divider()
-                    if selectedModel.isIdeogram4 {
-                        ideogram4FormContent()
-                    } else if selectedModel.isKrea2 {
-                        krea2FormContent(models: comfyModels)
-                            .task { await ensureComfyDiscovery() }
-                    } else if selectedModel.isZImage {
-                        zimageFormContent(model: selectedModel)
-                    } else if selectedModel.isQwen21 {
-                        qwen21FormContent(models: comfyModels)
-                            .task { await ensureComfyDiscovery() }
-                    } else if FluxModelVariant.builtIn.contains(selectedModel) {
-                        flux2FormContent(model: selectedModel, defaults: settings.defaults(for: selectedModel), models: comfyModels)
-                            .task { await ensureComfyDiscovery() }
-                    } else {
-                        formContent(model: selectedModel, defaults: settings.defaults(for: selectedModel))
-                    }
                 }
+                formBody(kind)
+            }
+        }
+        .task(id: kind) {
+            if kind.discoversServerFiles {
+                await ensureComfyDiscovery()
             }
         }
     }
@@ -262,6 +246,26 @@ struct ModelDefaultsView: View {
             }
         }
         .controlSize(.small)
+    }
+
+    @ViewBuilder
+    private func formBody(_ kind: FormKind) -> some View {
+        switch kind {
+        case let .flux2(model):
+            flux2FormContent(model: model, defaults: settings.defaults(for: model), models: comfyModels)
+        case let .flux(model):
+            formContent(model: model, defaults: settings.defaults(for: model))
+        case .ideogram4:
+            ideogram4FormContent()
+        case .krea2:
+            krea2FormContent(models: comfyModels)
+        case let .zimage(model):
+            zimageFormContent(model: model)
+        case .qwen21:
+            qwen21FormContent(models: comfyModels)
+        case .seedVR2:
+            seedVR2FormContent(models: comfyModels)
+        }
     }
 
     /// Trigger ComfyUI model discovery when a remote-capable form (Krea 2, SeedVR2) appears, but only if some family is in

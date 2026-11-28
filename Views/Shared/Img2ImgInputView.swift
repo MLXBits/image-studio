@@ -1,0 +1,138 @@
+import AppKit
+import SwiftUI
+
+/// The img2img source: one image added by browsing, dropping or pasting, and
+/// the strength the output keeps it with. Shared by the Flux, Krea 2 and
+/// Z-Image panels. Every path goes through `settings.adoptSourceImage(_:)`.
+struct Img2ImgInputView: View {
+    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp"]
+
+    @Binding var imagePath: String
+    @Binding var imageStrength: Double
+    /// Whether the clipboard holds an image, from the panel's own monitor.
+    var clipboardHasImage: Bool
+    /// Temp-file prefix for pasted images.
+    var pastePrefix: String
+    /// Takes a dropped or pasted image. The form adopts it and, when it was
+    /// generated, its resolved prompt.
+    var onAdopt: (String) -> Void
+
+    @Environment(AppSettings.self) private var settings
+    @State private var isDropTargeted: Bool = false
+    @State private var pasteError: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if imagePath.isEmpty {
+                addButtons
+            } else {
+                HStack(spacing: 4) {
+                    Spacer()
+                    Button {
+                        imagePath = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.iconButton)
+                    .accessibilityLabel("Remove reference image")
+                }
+                pickedImage
+            }
+        }
+        .imageDropTarget(extensions: Self.imageExtensions, isTargeted: $isDropTargeted) { paths in
+            guard let path = paths.first else { return }
+            onAdopt(path)
+        }
+        .dropHighlight(isDropTargeted)
+        .errorAlert("Could not paste image", message: $pasteError)
+    }
+
+    private var addButtons: some View {
+        HStack(spacing: 6) {
+            Button { browseImage() } label: {
+                HStack {
+                    Image(systemName: "photo.badge.plus")
+                    Text("Choose Image…")
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .accessibilityLabel("Choose reference image")
+            .accessibilityHint("Opens a file picker to select an image for img2img generation")
+
+            if clipboardHasImage {
+                Button { pasteImage() } label: {
+                    Image(systemName: "doc.on.clipboard")
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .keyboardShortcut(KeyboardShortcutCatalog.pasteImage)
+                .accessibilityLabel("Paste image from clipboard")
+                .help("Paste image from clipboard (\(KeyboardShortcutCatalog.pasteImage.symbols))")
+            }
+        }
+    }
+
+    private var pickedImage: some View {
+        HStack(spacing: 8) {
+            if let img = NSImage(contentsOfFile: imagePath) {
+                Image(nsImage: img)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .thumbnailHoverPreview(imagePath: imagePath)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(URL(fileURLWithPath: imagePath).lastPathComponent)
+                    .font(.caption).lineLimit(1).truncationMode(.middle)
+                HStack(spacing: 4) {
+                    Text("Strength").font(.caption2).foregroundStyle(.secondary)
+                    InfoButton(
+                        title: "Image Strength",
+                        description: "How faithfully the output follows the original image."
+                            + " High strength (75–95%) = stays close to the original, subtle"
+                            + " changes. Low strength (15–30%) = more creative freedom, prompt"
+                            + " dominates. Think of it as image preservation, not prompt strength."
+                    )
+                    Slider(value: $imageStrength, in: 0.05 ... 0.95)
+                        .onChange(of: imageStrength) { _, v in imageStrength = round(v / 0.05) * 0.05 }
+                        .accessibilityLabel("Image strength")
+                        .accessibilityValue(String(format: "%.0f%%", imageStrength * 100))
+                        .accessibilityHint("How much the reference image influences the output. Higher = closer to the original.")
+                    Text(String(format: "%.0f%%", imageStrength * 100))
+                        .font(.caption2).monospacedDigit().frame(width: 30)
+                }
+            }
+        }
+    }
+
+    private func pasteImage() {
+        do {
+            if let path = try ImagePasteboard.pastedImagePath(tempPrefix: pastePrefix, extensions: Self.imageExtensions) {
+                onAdopt(path)
+            }
+        } catch {
+            pasteError = "The pasted image could not be saved: \(error.localizedDescription)"
+        }
+    }
+
+    private func browseImage() {
+        let panel = NSOpenPanel()
+        panel.allowsOtherFileTypes = true
+        panel.title = "Select Reference Image"
+        panel.startInLibrary(settings.outputDir)
+        if panel.runModal() == .OK, let url = panel.url {
+            let ext = url.pathExtension.lowercased()
+            if Self.imageExtensions.contains(ext) {
+                imagePath = settings.adoptSourceImage(url.path)
+            }
+        }
+    }
+}
