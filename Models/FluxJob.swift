@@ -77,6 +77,13 @@ final class FluxJob: Identifiable {
         return "\(m) · \(w) · \(steps) steps"
     }
 
+    /// The variant this job runs as: a custom checkpoint's target, else the picked
+    /// model (``ParamsPanelState/loadsAs`` for the queued job). Its rules decide the
+    /// CLI, the flags and the warm-driver adapter.
+    var loadsAs: FluxModelVariant {
+        model == .custom ? customBaseModel : model
+    }
+
     init(
         id: UUID = UUID(),
         model: FluxModelVariant = .flux2Klein9B,

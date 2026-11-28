@@ -60,17 +60,105 @@ struct Flux3ModelRouteTests {
         #expect(args[iBase + 1] == expectedKey)
     }
 
-    // MARK: - Executor routing
+    // MARK: - Warm driver
 
-    @Test func flux3FallsBackToTheCliSubprocess() {
-        // The warm driver resolves models via ModelConfig.from_name with no base-model
-        // parameter; a community repo ID can't be inferred ("Cannot infer base_model")
-        // and the flux2 branch would load FLUX 3 weights into the wrong variant class.
+    /// FLUX 3 text-to-image runs on the warm driver like FLUX.2, through the driver's own
+    /// "flux3" adapter. The community repo names match no alias mflux can infer from, so the
+    /// request names the root config, as the CLI's `--base-model` does.
+    @Test(arguments: [
+        (FluxModelVariant.flux3Klein, "mflux-community/flux-3-image-klein-mflux-q8", "flux3-image-klein"),
+        (FluxModelVariant.flux3KleinBase, "mflux-community/flux-3-image-klein-base-mflux-q8", "flux3-image-klein-base"),
+    ])
+    func flux3TextToImageRunsOnTheWarmDriver(model: FluxModelVariant, repo: String, baseKey: String) throws {
+        let request = try #require(FluxRunnerSpec.driverRequest(job: job(model: model, quantize: 8), ctx: ctx, settings: settings()))
+        #expect(request.family == "flux3")
+        #expect(request.model == repo)
+        #expect(request.baseModel == baseKey)
+        #expect(request.quantize == nil)
+        // The family leads the fingerprint, so a FLUX 3 job never reuses a resident FLUX.2 model.
+        #expect(request.fingerprint.hasPrefix("flux3|\(baseKey)|\(repo)|"))
+    }
+
+    @Test func flux2RequestsKeepTheirAdapterAndNameTheirBaseModel() throws {
+        let request = try #require(FluxRunnerSpec.driverRequest(
+            job: job(model: .flux2Klein9B, quantize: 8),
+            ctx: ctx,
+            settings: settings()
+        ))
+        #expect(request.family == "flux2")
+        #expect(request.baseModel == "flux2-klein-9b")
+        #expect(request.fingerprint.hasPrefix("flux2|"))
+    }
+
+    /// A repo override's name need not carry an alias mflux can infer from, so the warm
+    /// request names the variant it stands in for, as the CLI's `--base-model` does.
+    @Test(arguments: [FluxModelVariant.flux2Klein4B, .flux3KleinBase])
+    func aRepoOverrideRunsWarmAsTheVariantItReplaces(model: FluxModelVariant) throws {
+        let s = settings()
+        var defaults = s.defaults(for: model)
+        defaults.modelRepoOverride = "org/my-tune"
+        s.updateDefaults(defaults, for: model)
+        let request = try #require(FluxRunnerSpec.driverRequest(job: job(model: model, quantize: 8), ctx: ctx, settings: s))
+        #expect(request.model == "org/my-tune")
+        #expect(request.baseModel == model.mfluxModelID)
+        #expect(request.quantize == nil)
+    }
+
+    /// One override shared by two variants must not let the second reuse the first's resident
+    /// model: the base model the driver resolves it as is part of the warm identity.
+    @Test func oneOverrideForTwoVariantsKeepsTwoFingerprints() throws {
+        let s = settings()
         for model in [FluxModelVariant.flux3Klein, .flux3KleinBase] {
-            #expect(FluxRunnerSpec.driverRequest(job: job(model: model, quantize: 8), ctx: ctx, settings: settings()) == nil)
+            var defaults = s.defaults(for: model)
+            defaults.modelRepoOverride = "org/my-tune"
+            s.updateDefaults(defaults, for: model)
         }
-        // Control: FLUX.2 still uses the warm driver for a plain txt2img job.
-        #expect(FluxRunnerSpec.driverRequest(job: job(model: .flux2Klein9B, quantize: 8), ctx: ctx, settings: settings()) != nil)
+        let klein = try #require(FluxRunnerSpec.driverRequest(job: job(model: .flux3Klein, quantize: 8), ctx: ctx, settings: s))
+        let base = try #require(FluxRunnerSpec.driverRequest(job: job(model: .flux3KleinBase, quantize: 8), ctx: ctx, settings: s))
+        #expect(klein.model == base.model)
+        #expect(klein.fingerprint != base.fingerprint)
+    }
+
+    /// The warm request drops what `buildArgs` drops for FLUX 3: a stale FLUX.2 LoRA, an
+    /// img2img source and PiD decode all survive a model switch in the job's state.
+    @Test func theWarmRequestDropsWhatTheFlux3CliDrops() throws {
+        let lora = LoraEntry(path: "/tmp/style.safetensors", strength: 0.8)
+        let stale = FluxJob(model: .flux3Klein, prompt: "a panda", loras: [lora], quantize: 8, imagePath: "/tmp/stale.png", pidDecode: true)
+        let request = try #require(FluxRunnerSpec.driverRequest(job: stale, ctx: ctx, settings: settings()))
+        let clean = try #require(FluxRunnerSpec.driverRequest(job: job(model: .flux3Klein, quantize: 8), ctx: ctx, settings: settings()))
+        #expect(request.loraPaths.isEmpty)
+        #expect(request.fingerprint == clean.fingerprint)
+        #expect(request.imagePath == nil)
+        #expect(request.imageStrength == nil)
+        #expect(!request.pidDecode)
+    }
+
+    /// An edit runs on the warm driver with its references, under the same fingerprint as a
+    /// text-to-image job: one resident model serves both modes, so switching between them
+    /// never reloads. FLUX.2 and FLUX 3 alike.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux3KleinBase, .flux2Klein9B, .flux2KleinBase4B])
+    func editsShareTheWarmModelWithTextToImage(model: FluxModelVariant) throws {
+        let edit = FluxJob(model: model, prompt: "x", quantize: 8, isEditMode: true, editImagePaths: ["/tmp/a.png", "/tmp/b.png"])
+        let request = try #require(FluxRunnerSpec.driverRequest(job: edit, ctx: ctx, settings: settings()))
+        let txt2img = try #require(FluxRunnerSpec.driverRequest(job: job(model: model, quantize: 8), ctx: ctx, settings: settings()))
+        #expect(request.imagePaths == ["/tmp/a.png", "/tmp/b.png"])
+        #expect(request.imagePath == nil)
+        #expect(request.fingerprint == txt2img.fingerprint)
+        #expect(txt2img.imagePaths == nil)
+    }
+
+    /// An edit with no reference stays on the CLI, which handles it its own way.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux2Klein9B])
+    func anEditWithNoReferenceStaysOnTheCli(model: FluxModelVariant) {
+        let edit = FluxJob(model: model, prompt: "x", quantize: 8, isEditMode: true)
+        #expect(FluxRunnerSpec.driverRequest(job: edit, ctx: ctx, settings: settings()) == nil)
+    }
+
+    /// Low RAM streams weights from disk, one-shot by design, for every FLUX model.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux3KleinBase, .flux2Klein9B])
+    func lowRamStaysOnTheCli(model: FluxModelVariant) {
+        let lowRam = FluxJob(model: model, prompt: "x", quantize: 8, lowRam: true)
+        #expect(FluxRunnerSpec.driverRequest(job: lowRam, ctx: ctx, settings: settings()) == nil)
     }
 
     // MARK: - CLI quirk gating

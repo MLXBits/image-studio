@@ -60,19 +60,18 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
     static func tool(job: FluxJob) -> PythonTool {
         // A custom checkpoint runs through whatever family it loads as, so its target's
         // variant decides — a flux3 fine-tune needs the flux3 CLI.
-        let m = job.model == .custom ? job.customBaseModel : job.model
-        if m.isFlux3 {
+        if job.loadsAs.isFlux3 {
             return job.isEditMode ? .flux3Edit : .flux3
         }
         return job.isEditMode ? .flux2Edit : .flux2
     }
 
-    /// Exactly what the run reads: enabled Flux LoRAs, the custom folder only
+    /// Exactly what the run reads: the LoRAs it applies, the custom folder only
     /// for the custom model, and the images of the job's mode.
     static func accessPaths(job: FluxJob) -> [String] {
-        let loras = job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }.map(\.path)
+        let loras = appliedLoras(job: job).map(\.path)
         let model = job.model == .custom ? [job.customModelRepo] : []
-        let images = job.isEditMode ? job.editImagePaths : [job.imagePath]
+        let images = job.isEditMode ? job.editImagePaths : [initImagePath(job: job)].compactMap(\.self)
         return (loras + model + images).filter(FileAccessPath.isLocal)
     }
 
@@ -99,17 +98,18 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         MetadataSidecar.write(meta, for: path)
     }
 
-    /// Driver eligibility + request. Edit mode drives a different mflux class,
-    /// low-RAM must stream from disk (one-shot by design), custom repos need
-    /// `--base-model` semantics the driver doesn't replicate, and FLUX 3's
-    /// community repo IDs can't be resolved by the driver at all: its
-    /// `_construct_model` calls `ModelConfig.from_name` with no base-model
-    /// parameter, so a name matching no alias dies with "Cannot infer
-    /// base_model" — and the flux2 branch would load FLUX 3 weights into the
-    /// wrong variant class. All four fall back to the CLI subprocess, which
-    /// passes `--base-model` explicitly (see `modelArgs`).
+    /// Driver eligibility + request. Low-RAM must stream from disk (one-shot by
+    /// design), and an edit with no reference is left to the CLI's handling. Custom
+    /// checkpoints stay on the CLI too: the driver resolves a named base model the
+    /// way the CLI does, so they could follow, but none has run warm yet. Edits run
+    /// on the same resident model and fingerprint as text-to-image jobs: the driver
+    /// switches the model's mflux class per mode. The request always names the
+    /// variant's registry entry in `baseModel`, as `--base-model` does in
+    /// ``modelArgs``: FLUX 3's community repos and a repo override match no alias
+    /// mflux can infer from. LoRAs, the img2img source and PiD follow the same rules
+    /// as ``buildArgs``.
     static func driverRequest(job: FluxJob, ctx: JobRunContext, settings: AppSettings) -> DriverGenerateRequest? {
-        guard !job.isEditMode, !job.lowRam, job.model != .custom, !job.model.isFlux3 else { return nil }
+        guard !job.isEditMode || !job.editImagePaths.isEmpty, !job.lowRam, job.model != .custom else { return nil }
 
         // Resolve the model argument exactly like buildArgs (``modelRoute``), with the
         // in-memory quantize only on the registry fallback.
@@ -121,15 +121,20 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         case .custom, .registry: job.model.mfluxModelID
         }
         let quantizeArg = inMemoryQuantize(route: route, job: job)
-
-        let loras = job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
+        let family = job.loadsAs.isFlux3 ? "flux3" : "flux2"
+        let baseModel = job.model.mfluxModelID
+        let loras = appliedLoras(job: job)
+        let imagePath = initImagePath(job: job)
 
         return DriverGenerateRequest(
             id: job.id.uuidString,
-            family: "flux2",
-            fingerprint: "flux2|\(model)|q\(quantizeArg ?? 0)|\(RunnerSupport.driverLoraKey(loras))",
+            family: family,
+            // The base model too, as Z-Image keys its variant: one repo override shared by
+            // two variants loads as two different configs.
+            fingerprint: "\(family)|\(baseModel)|\(model)|q\(quantizeArg ?? 0)|\(RunnerSupport.driverLoraKey(loras))",
             model: model,
             quantize: quantizeArg,
+            baseModel: baseModel,
             loraPaths: loras.map(\.path),
             loraScales: loras.map(\.strength),
             prompt: job.prompt,
@@ -138,12 +143,13 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             height: job.height,
             steps: job.steps,
             guidance: job.guidance,
-            imagePath: job.imagePath.isEmpty ? nil : job.imagePath,
-            imageStrength: job.imagePath.isEmpty ? nil : job.imageStrength,
+            imagePath: imagePath,
+            imageStrength: imagePath == nil ? nil : job.imageStrength,
+            imagePaths: job.isEditMode ? job.editImagePaths : nil,
             preset: nil,
             strictCaptionValidation: nil,
             cfgEnd: nil,
-            pidDecode: job.pidDecode,
+            pidDecode: usesPidDecode(job: job),
             pidDegradeSigma: job.pidDegradeSigma,
             outputs: RunnerSupport.driverOutputs(ctx: ctx, seeds: job.seeds),
             stepwiseDir: ctx.stepwiseDir.path,
@@ -152,6 +158,31 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             modelVariantRaw: job.model.rawValue,
             selectionKey: job.selection.key
         )
+    }
+
+    /// The LoRAs the run applies: the enabled, valid Flux ones, and none for FLUX 3.
+    /// LoRA entries carry no per-model scope, so a Flux.2 LoRA can remain enabled when
+    /// the target is FLUX 3, whose layers it doesn't map onto. Drop it rather than hand
+    /// mflux weights for the wrong model (same treatment as stale img2img state).
+    static func appliedLoras(job: FluxJob) -> [LoraEntry] {
+        guard !job.loadsAs.isFlux3 else { return [] }
+        return job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
+    }
+
+    /// The img2img source, or nil: none set, edit mode (its references go in
+    /// `--image-paths`), or FLUX 3. FLUX 3's txt2img CLI accepts an init image but
+    /// never reads it, so passing one would silently drop the user's reference. The
+    /// params panel hides img2img for FLUX 3; this drops any stale state that survived
+    /// a model switch.
+    static func initImagePath(job: FluxJob) -> String? {
+        guard !job.isEditMode, !job.imagePath.isEmpty, !job.loadsAs.isFlux3 else { return nil }
+        return job.imagePath
+    }
+
+    /// Whether the run decodes with PiD. Neither FLUX 3 CLI implements it; the flag
+    /// would be silently ignored.
+    static func usesPidDecode(job: FluxJob) -> Bool {
+        job.pidDecode && !job.loadsAs.isFlux3
     }
 
     /// `--pid-decode` when enabled. Split out of `buildArgs` purely to keep that
@@ -266,7 +297,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         // A custom checkpoint inherits its target's capabilities, so judge prompt and
         // guidance support on the variant that actually runs. FLUX 3 rejects
         // `--negative-prompt` outright (a hard CLI error), unlike every other target.
-        let effective = job.model == .custom ? job.customBaseModel : job.model
+        let effective = job.loadsAs
         if job.model.sendsNegativePrompt(loadsAs: effective), !job.negativePrompt.isEmpty {
             args += ["--negative-prompt", job.negativePrompt]
         }
@@ -305,31 +336,21 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             if !job.editImagePaths.isEmpty {
                 args += ["--image-paths"] + job.editImagePaths
             }
-        } else if !job.imagePath.isEmpty, !effective.isFlux3 {
-            // FLUX 3's txt2img CLI accepts an init image but never reads it — passing one
-            // would silently drop the user's reference. The params panel hides img2img for
-            // this variant; this drops any stale state that survived a model switch.
+        } else if let imagePath = initImagePath(job: job) {
             args += [
-                "--image-path", job.imagePath,
+                "--image-path", imagePath,
                 "--image-strength", String(format: "%.2f", job.imageStrength),
             ]
         }
 
-        // LoRA entries carry no per-model scope, so a Flux.2 LoRA can remain enabled when
-        // the target is FLUX 3 — its layers don't map onto that architecture. Drop it rather
-        // than hand mflux weights for the wrong model (same treatment as stale img2img state).
-        let enabledLoras = job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux && !effective.isFlux3 }
-        if !enabledLoras.isEmpty {
-            args += ["--lora-paths"] + enabledLoras.map(\.path)
-            args += ["--lora-scales"] + enabledLoras.map { String(format: "%.2f", $0.strength) }
+        let loras = appliedLoras(job: job)
+        if !loras.isEmpty {
+            args += ["--lora-paths"] + loras.map(\.path)
+            args += ["--lora-scales"] + loras.map { String(format: "%.2f", $0.strength) }
         }
 
         args += ["--stepwise-image-output-dir", ctx.stepwiseDir.path]
-
-        // Neither FLUX 3 CLI implements PiD decode; the flag would be silently ignored.
-        if !effective.isFlux3 {
-            args += pidArgs(pidDecode: job.pidDecode, degradeSigma: job.pidDegradeSigma)
-        }
+        args += pidArgs(pidDecode: usesPidDecode(job: job), degradeSigma: job.pidDegradeSigma)
 
         return args
     }
@@ -355,7 +376,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
     static func comfyGraph(job: FluxJob, settings: AppSettings, client: ComfyUIClient) async throws -> ComfyGraph? {
         // Custom checkpoints run as their target variant (as `buildArgs` does), so the template and the
         // model-file settings follow the target.
-        let variant = job.model == .custom ? job.customBaseModel : job.model
+        let variant = job.loadsAs
         // Reference selection follows the job's edit mode, exactly like `buildArgs`/`accessPaths`: edit mode
         // uses `editImagePaths`; otherwise the single `imagePath` (i2i). Stale state left in the inactive
         // mode's field must not affect routing.
