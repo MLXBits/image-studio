@@ -694,7 +694,7 @@ Decisions (settled 2026-11-27):
       rather than 1024, as `resetForm` and Krea 2 already do. The split-prompt
       branch saves only the prompt, as before.
 - [x] AGENTS.md recipe step 6.
-- [ ] In-app, on a copy of your profiles. A build with PR 9a migrates the profiles
+- [x] In-app (2026-11-27), on a copy of your profiles. A build with PR 9a migrates the profiles
       it opens, and a build without it then starts their forms from defaults.
       Open each profile and confirm each family's form comes back as it was,
       including Flux's and Ideogram's size and precision. Settings → Models →
