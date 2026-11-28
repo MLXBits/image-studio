@@ -330,9 +330,18 @@ def _construct_model(req):
 
     flux = _FLUX_FAMILIES.get(family)
     if flux is not None:
+        import inspect
+
+        from mflux.models.common.resolution.config_resolution import ConfigResolution
+
+        resolve = getattr(ConfigResolution, "resolve_restricted", None)
+        if resolve is None or "base_model" not in inspect.signature(resolve).parameters:
+            # mflux before 0.19.2 takes no named base here: load by name, as this driver
+            # always did for FLUX.2. FLUX 3 needs 0.23, so only FLUX.2 reaches this.
+            return flux.model_class(edit=False)(model_config=ModelConfig.from_name(model_name=req["model"]), **kwargs)
+
         from mflux.cli.defaults import defaults as ui_defaults
         from mflux.models.common.config.model_config import AVAILABLE_MODELS
-        from mflux.models.common.resolution.config_resolution import ConfigResolution
 
         # Both FLUX CLIs' resolution: the parser's builtin-name vs path split, then a
         # restricted resolve over the generation's registry entries with the named base.

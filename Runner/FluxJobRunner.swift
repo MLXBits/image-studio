@@ -122,16 +122,19 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         }
         let quantizeArg = inMemoryQuantize(route: route, job: job)
         let family = job.loadsAs.isFlux3 ? "flux3" : "flux2"
+        let baseModel = job.model.mfluxModelID
         let loras = appliedLoras(job: job)
         let imagePath = initImagePath(job: job)
 
         return DriverGenerateRequest(
             id: job.id.uuidString,
             family: family,
-            fingerprint: "\(family)|\(model)|q\(quantizeArg ?? 0)|\(RunnerSupport.driverLoraKey(loras))",
+            // The base model too, as Z-Image keys its variant: one repo override shared by
+            // two variants loads as two different configs.
+            fingerprint: "\(family)|\(baseModel)|\(model)|q\(quantizeArg ?? 0)|\(RunnerSupport.driverLoraKey(loras))",
             model: model,
             quantize: quantizeArg,
-            baseModel: job.model.mfluxModelID,
+            baseModel: baseModel,
             loraPaths: loras.map(\.path),
             loraScales: loras.map(\.strength),
             prompt: job.prompt,

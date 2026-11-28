@@ -23,7 +23,12 @@ def model_choices():
     from mflux.models.common.config.model_config import AVAILABLE_MODELS
     return tuple(AVAILABLE_MODELS)
 ''',
-    "models/common/config/__init__.py": "class ModelConfig:\n    pass\n",
+    "models/common/config/__init__.py": '''
+class ModelConfig:
+    @staticmethod
+    def from_name(model_name):
+        return {"from_name": model_name}
+''',
     "models/common/config/model_config.py": '''
 AVAILABLE_MODELS = {key: object() for key in [
     "flux2-klein-4b", "flux2-klein-9b", "flux2-klein-base-4b", "flux2-klein-base-9b",
@@ -155,6 +160,18 @@ class FluxDriverTests(unittest.TestCase):
         model = self.construct("flux2", "flux2-klein-9b", "flux2-klein-9b")
         self.assertIsNone(model.model_path)
         self.assertIsNone(self.resolution.calls[0]["model_path"])
+
+    def test_an_mflux_with_no_named_base_loads_flux2_by_name_as_before(self):
+        # Before 0.19.2, resolve_restricted takes no base_model; FLUX.2 must keep running warm there.
+        original = self.resolution.resolve_restricted
+        self.resolution.resolve_restricted = staticmethod(lambda model_name, registry_key, model_path=None: None)
+        try:
+            model = self.construct("flux2", "mflux-community/flux2-klein-9b-mflux-q4", "flux2-klein-9b")
+        finally:
+            self.resolution.resolve_restricted = original
+        self.assertEqual(type(model).__name__, "Flux2Klein")
+        self.assertEqual(model.model_config, {"from_name": "mflux-community/flux2-klein-9b-mflux-q4"})
+        self.assertIsNone(model.model_path)
 
     # MARK: - One resident model serves both modes
 

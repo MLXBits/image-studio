@@ -76,7 +76,7 @@ struct Flux3ModelRouteTests {
         #expect(request.baseModel == baseKey)
         #expect(request.quantize == nil)
         // The family leads the fingerprint, so a FLUX 3 job never reuses a resident FLUX.2 model.
-        #expect(request.fingerprint.hasPrefix("flux3|\(repo)|"))
+        #expect(request.fingerprint.hasPrefix("flux3|\(baseKey)|\(repo)|"))
     }
 
     @Test func flux2RequestsKeepTheirAdapterAndNameTheirBaseModel() throws {
@@ -102,6 +102,21 @@ struct Flux3ModelRouteTests {
         #expect(request.model == "org/my-tune")
         #expect(request.baseModel == model.mfluxModelID)
         #expect(request.quantize == nil)
+    }
+
+    /// One override shared by two variants must not let the second reuse the first's resident
+    /// model: the base model the driver resolves it as is part of the warm identity.
+    @Test func oneOverrideForTwoVariantsKeepsTwoFingerprints() throws {
+        let s = settings()
+        for model in [FluxModelVariant.flux3Klein, .flux3KleinBase] {
+            var defaults = s.defaults(for: model)
+            defaults.modelRepoOverride = "org/my-tune"
+            s.updateDefaults(defaults, for: model)
+        }
+        let klein = try #require(FluxRunnerSpec.driverRequest(job: job(model: .flux3Klein, quantize: 8), ctx: ctx, settings: s))
+        let base = try #require(FluxRunnerSpec.driverRequest(job: job(model: .flux3KleinBase, quantize: 8), ctx: ctx, settings: s))
+        #expect(klein.model == base.model)
+        #expect(klein.fingerprint != base.fingerprint)
     }
 
     /// The warm request drops what `buildArgs` drops for FLUX 3: a stale FLUX.2 LoRA, an
