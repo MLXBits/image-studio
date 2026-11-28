@@ -392,8 +392,8 @@ struct SettingsView: View {
     /// smaller Macs (per the warm-driver plan: caution at ≤32 GB).
     private var warmModelFooter: String {
         var text = "Runs generations in a persistent driver so the model stays loaded between "
-            + "jobs — back-to-back generations skip the model load. Low-RAM jobs, FLUX.2 edits and "
-            + "FLUX custom checkpoints still use the one-shot CLI. 0 min = never evict on idle."
+            + "jobs — back-to-back generations skip the model load. Low-RAM jobs and FLUX custom "
+            + "checkpoints still use the one-shot CLI. 0 min = never evict on idle."
         let physicalGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
         if physicalGB <= 33 {
             text += String(

@@ -98,18 +98,17 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         MetadataSidecar.write(meta, for: path)
     }
 
-    /// Driver eligibility + request. A FLUX.2 edit drives a different mflux class,
-    /// low-RAM must stream from disk (one-shot by design), and custom repos need
-    /// `--base-model` semantics the driver doesn't replicate; all three fall back
-    /// to the CLI subprocess. FLUX 3 runs on the driver's own "flux3" adapter. Its
-    /// community repo names match no alias mflux can infer from, so the request
-    /// names the root config in `baseModel`, as `--base-model` does in ``modelArgs``.
-    /// Its edits run warm too, on the same resident model and fingerprint as its
-    /// text-to-image jobs; an edit with no reference is left to the CLI's error.
-    /// LoRAs, the img2img source and PiD follow the same rules as ``buildArgs``.
+    /// Driver eligibility + request. Low-RAM must stream from disk (one-shot by
+    /// design), and custom repos need `--base-model` semantics the driver doesn't
+    /// replicate; both fall back to the CLI subprocess, as does an edit with no
+    /// reference. Edits run on the same resident model and fingerprint as
+    /// text-to-image jobs: the driver switches the model's mflux class per mode.
+    /// FLUX 3 runs on the driver's own "flux3" adapter. Its community repo names
+    /// match no alias mflux can infer from, so the request names the root config in
+    /// `baseModel`, as `--base-model` does in ``modelArgs``. LoRAs, the img2img
+    /// source and PiD follow the same rules as ``buildArgs``.
     static func driverRequest(job: FluxJob, ctx: JobRunContext, settings: AppSettings) -> DriverGenerateRequest? {
-        let warmEdit = job.model.isFlux3 && !job.editImagePaths.isEmpty
-        guard !job.isEditMode || warmEdit, !job.lowRam, job.model != .custom else { return nil }
+        guard !job.isEditMode || !job.editImagePaths.isEmpty, !job.lowRam, job.model != .custom else { return nil }
 
         // Resolve the model argument exactly like buildArgs (``modelRoute``), with the
         // in-memory quantize only on the registry fallback.

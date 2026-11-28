@@ -104,11 +104,11 @@ struct Flux3ModelRouteTests {
         #expect(!request.pidDecode)
     }
 
-    /// A FLUX 3 edit runs on the warm driver with its references, under the same fingerprint
-    /// as a text-to-image job: one resident model serves both modes, so switching between
-    /// them never reloads.
-    @Test(arguments: [FluxModelVariant.flux3Klein, .flux3KleinBase])
-    func flux3EditsShareTheWarmModelWithTextToImage(model: FluxModelVariant) throws {
+    /// An edit runs on the warm driver with its references, under the same fingerprint as a
+    /// text-to-image job: one resident model serves both modes, so switching between them
+    /// never reloads. FLUX.2 and FLUX 3 alike.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux3KleinBase, .flux2Klein9B, .flux2KleinBase4B])
+    func editsShareTheWarmModelWithTextToImage(model: FluxModelVariant) throws {
         let edit = FluxJob(model: model, prompt: "x", quantize: 8, isEditMode: true, editImagePaths: ["/tmp/a.png", "/tmp/b.png"])
         let request = try #require(FluxRunnerSpec.driverRequest(job: edit, ctx: ctx, settings: settings()))
         let txt2img = try #require(FluxRunnerSpec.driverRequest(job: job(model: model, quantize: 8), ctx: ctx, settings: settings()))
@@ -118,15 +118,10 @@ struct Flux3ModelRouteTests {
         #expect(txt2img.imagePaths == nil)
     }
 
-    /// An edit with no reference stays on the CLI, which rejects it with its own message.
-    @Test func aFlux3EditWithNoReferenceStaysOnTheCli() {
-        let edit = FluxJob(model: .flux3Klein, prompt: "x", quantize: 8, isEditMode: true)
-        #expect(FluxRunnerSpec.driverRequest(job: edit, ctx: ctx, settings: settings()) == nil)
-    }
-
-    /// FLUX.2 edits drive a different mflux class and stay on the one-shot CLI.
-    @Test func flux2EditsStayOnTheCli() {
-        let edit = FluxJob(model: .flux2Klein9B, prompt: "x", quantize: 8, isEditMode: true, editImagePaths: ["/tmp/a.png"])
+    /// An edit with no reference stays on the CLI, which handles it its own way.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux2Klein9B])
+    func anEditWithNoReferenceStaysOnTheCli(model: FluxModelVariant) {
+        let edit = FluxJob(model: model, prompt: "x", quantize: 8, isEditMode: true)
         #expect(FluxRunnerSpec.driverRequest(job: edit, ctx: ctx, settings: settings()) == nil)
     }
 

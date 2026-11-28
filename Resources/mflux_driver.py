@@ -49,6 +49,16 @@ _ENCODE_METHODS = {
     "qwen21": "_encode_prompt",
 }
 
+# Families whose text-to-image and edit classes are built by one initializer, so an
+# instance of either holds the same state and only the methods differ:
+# (module, text-to-image class, edit class). See _generate_image. Each pair encodes
+# prompts identically, so the encode wrapper, bound to whichever class loaded the
+# model, serves both modes.
+_MODE_CLASSES = {
+    "flux2": ("mflux.models.flux2.variants", "Flux2Klein", "Flux2KleinEdit"),
+    "flux3": ("mflux.models.flux3.variants", "Flux3Klein", "Flux3KleinEdit"),
+}
+
 
 def emit(obj):
     with _emit_lock:
@@ -311,13 +321,11 @@ def _construct_model(req):
     if family == "flux3":
         from mflux.cli.defaults import defaults as ui_defaults
         from mflux.models.common.resolution.config_resolution import ConfigResolution
-        from mflux.models.flux3.variants import Flux3KleinEdit
+        from mflux.models.flux3.variants import Flux3Klein
 
         # The CLI's resolution: the parser's builtin-name vs path split, then the
         # family's restricted resolve with the named base. The app always sends one:
         # the mflux-community repo names match no alias mflux can infer from.
-        # Always the edit class: it serves text-to-image too (see _generate_image),
-        # so switching modes keeps the model resident.
         model_path = None if req["model"] in ui_defaults.model_choices() else req["model"]
         config = ConfigResolution.resolve_restricted(
             req["model"],
@@ -326,7 +334,7 @@ def _construct_model(req):
             extra_keys=("flux3-image-klein-base",),
             base_model=req.get("base_model"),
         )
-        return Flux3KleinEdit(model_config=config, model_path=model_path, **kwargs)
+        return Flux3Klein(model_config=config, model_path=model_path, **kwargs)
     if family == "krea2":
         from mflux.models.krea2.variants.txt2img.krea2 import Krea2
 
@@ -438,18 +446,20 @@ def _generate_kwargs(req, seed, prompt):
     if pid and req.get("pid_degrade_sigma"):
         pid["pid_degrade_sigma"] = float(req["pid_degrade_sigma"])
     if family == "flux2":
-        return {
+        common = {
             "seed": seed,
             "prompt": prompt,
             "num_inference_steps": req["steps"],
             "height": req["height"],
             "width": req["width"],
             "guidance": req.get("guidance", 1.0),
-            "image_path": req.get("image_path"),
-            "image_strength": req.get("image_strength"),
             "scheduler": "flow_match_euler_discrete",
-            **pid,
         }
+        if req.get("image_paths"):
+            # An edit, as the edit CLI calls it: references only. Its class takes no
+            # init image or PiD (the CLI parses --pid-decode and ignores it).
+            return {**common, "image_paths": req["image_paths"]}
+        return {**common, "image_path": req.get("image_path"), "image_strength": req.get("image_strength"), **pid}
     if family == "flux3":
         # No init image, negative prompt, scheduler or PiD: neither FLUX 3 class takes
         # them. Guidance reaches only the Base checkpoint; the distilled one drops it.
@@ -520,13 +530,15 @@ def _generate_kwargs(req, seed, prompt):
 
 
 def _generate_image(model, req):
-    """The generate_image a request runs. The resident FLUX 3 model is always the
-    edit class; a text-to-image request runs Flux3Klein's generate_image on it
-    instead. The two classes share one core and one set of weights."""
-    if req.get("family") == "flux3" and not req.get("image_paths"):
-        from mflux.models.flux3.variants import Flux3Klein
+    """The generate_image a request runs. A _MODE_CLASSES family keeps one resident
+    model for both modes: it takes the class of the request's mode, the edit class
+    when the request has references, so switching modes never reloads."""
+    classes = _MODE_CLASSES.get(req.get("family"))
+    if classes is not None:
+        import importlib
 
-        return lambda **kwargs: Flux3Klein.generate_image(model, **kwargs)
+        module, txt2img, edit = classes
+        model.__class__ = getattr(importlib.import_module(module), edit if req.get("image_paths") else txt2img)
     return model.generate_image
 
 

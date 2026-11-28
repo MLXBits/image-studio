@@ -55,7 +55,7 @@ struct DriverGenerateRequest: Codable {
     var guidance: Double
     var imagePath: String?
     var imageStrength: Double?
-    /// Qwen-Image 2.1 and FLUX 3 edit references, in prompt order.
+    /// Qwen-Image 2.1 and FLUX edit references, in prompt order.
     var imagePaths: [String]?
     /// Qwen-Image 2.1 edits only: rewrite the instruction with the resident Qwen3-VL first. Encoded as `enhance_prompt`.
     var enhancePrompt: Bool?
