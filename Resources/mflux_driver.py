@@ -52,6 +52,28 @@ _ENCODE_WRAPPERS = {
 }
 
 
+class _RecentCache(OrderedDict):
+    """A prompt_cache that keeps only the EMBED_CACHE_LIMIT most recently used
+    entries. mflux's own is a plain dict that grows by one entry per distinct
+    prompt, and a warm model never drops it. A read or a write counts as use; an
+    evicted prompt is encoded again through the reload-on-miss wrapper."""
+
+    def __init__(self, entries=()):
+        self.limit = EMBED_CACHE_LIMIT
+        super().__init__(entries)
+
+    def __getitem__(self, key):
+        value = super().__getitem__(key)
+        self.move_to_end(key)
+        return value
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self.move_to_end(key)
+        while len(self) > self.limit:
+            self.popitem(last=False)
+
+
 class _FluxFamily(NamedTuple):
     """A FLUX generation's text-to-image and edit classes, and the registry entry its
     CLIs run when --model is omitted. The two classes are built by one initializer, so
@@ -88,8 +110,8 @@ def emit(obj):
 class WarmModel:
     """A resident model plus the machinery that makes text-encoder eviction
     safe. flux2 gets a driver-side embedding cache (its encoder has none);
-    krea2 and flux3 rely on their native prompt_cache with a reload-on-miss
-    wrapper. ideogram4's encoder config is weight-layout-dependent, so its TE
+    krea2 and flux3 rely on their native prompt_cache, bounded by _RecentCache,
+    with a reload-on-miss wrapper. ideogram4's encoder config is weight-layout-dependent, so its TE
     is never evicted (its native prompt_cache still skips re-encodes). qwen21
     gets a driver-side cache keyed by prompt and reference pixels (mflux caches
     only reference-free prompts), so seed rolls of an edit skip the encoder too."""
@@ -106,6 +128,9 @@ class WarmModel:
         if self._encode_method is not None:
             self._orig_encode = getattr(model, self._encode_method)
             setattr(model, self._encode_method, getattr(self, wrapper))
+        if wrapper == "_native_cache_encode":
+            # The native cache is the only one these families have; keep it bounded.
+            model.prompt_cache = _RecentCache(model.prompt_cache)
 
     def restore_encode(self):
         """Deletes the instance-level encode wrapper, which uncovers the class's

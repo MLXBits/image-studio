@@ -55,6 +55,7 @@ class _Base:
         self.model_path = model_path
         self.kwargs = kwargs
         self.text_encoder = object()
+        self.prompt_cache = {{}}
 
     def generate_image(self, **kwargs):
         return (type(self).__name__, kwargs)
@@ -198,7 +199,7 @@ class FluxDriverTests(unittest.TestCase):
     def test_each_wrapped_family_installs_and_removes_its_wrapper(self):
         for family, (method, wrapper) in self.driver._ENCODE_WRAPPERS.items():
             with self.subTest(family=family):
-                model = type("Model", (), {method: lambda self, *a, **k: "orig"})()
+                model = type("Model", (), {method: lambda self, *a, **k: "orig", "prompt_cache": {}})()
                 warm = self.driver.WarmModel(model, "fp", family, "repo")
                 self.assertEqual(getattr(model, method), getattr(warm, wrapper))
                 warm.restore_encode()
@@ -209,6 +210,7 @@ class FluxDriverTests(unittest.TestCase):
 
         class Model:
             text_encoder = None
+            prompt_cache = {}
 
             def _encode_prompt(self, prompt):
                 calls.append(prompt)
@@ -221,6 +223,23 @@ class FluxDriverTests(unittest.TestCase):
         warm.ensure_text_encoder = lambda: setattr(model, "text_encoder", object())
         self.assertEqual(model._encode_prompt("a panda"), "encoded")
         self.assertEqual(calls, ["a panda", "a panda"])
+
+    def test_a_native_prompt_cache_keeps_only_the_most_recently_used_prompts(self):
+        limit = self.driver.EMBED_CACHE_LIMIT
+        for family in ["flux3", "krea2"]:
+            with self.subTest(family=family):
+                model = type("Model", (), {"_encode_prompt": lambda s, p: p, "_encode_prompts": lambda s, **k: k})()
+                model.prompt_cache = {"kept from load": 0}
+                self.driver.WarmModel(model, "fp", family, "repo")
+                cache = model.prompt_cache
+                self.assertEqual(cache["kept from load"], 0)
+                for i in range(limit + 2):
+                    cache[f"p{i}"] = i
+                    _ = cache["p0"]  # read on every job: stays
+                self.assertEqual(len(cache), limit)
+                self.assertIn("p0", cache)
+                self.assertNotIn("kept from load", cache)
+                self.assertNotIn("p1", cache)
 
     # MARK: - Generate kwargs match each CLI's call
 
