@@ -1,10 +1,10 @@
 import Foundation
 
 /// Persistable snapshot of the Krea 2 form, remembered across app launches.
-/// Decoded defensively (every field `decodeIfPresent ?? default`) so adding a
-/// field never silently wipes a saved snapshot. Seed is intentionally not stored
+/// Decoded defensively (a missing or malformed field keeps its default) so adding
+/// a field never silently wipes a saved snapshot. Seed is intentionally not stored
 /// — generation defaults to a fresh random seed on launch, matching Flux.
-struct Krea2FormState: Codable {
+struct Krea2FormState: Codable, PromptImageForm {
     var prompt: String = ""
     var negativePrompt: String = ""
     var width: Int = 1024
@@ -24,27 +24,16 @@ struct Krea2FormState: Codable {
     init() {}
 
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        prompt = (try? c.decode(String.self, forKey: .prompt)) ?? ""
-        negativePrompt = (try? c.decode(String.self, forKey: .negativePrompt)) ?? ""
-        width = (try? c.decode(Int.self, forKey: .width)) ?? 1024
-        height = (try? c.decode(Int.self, forKey: .height)) ?? 1024
-        steps = (try? c.decode(Int.self, forKey: .steps)) ?? 8
-        guidance = (try? c.decode(Double.self, forKey: .guidance)) ?? 1.0
-        quantize = (try? c.decode(Int.self, forKey: .quantize)) ?? 8
-        loras = (try? c.decode([LoraEntry].self, forKey: .loras)) ?? []
-        imagePath = (try? c.decode(String.self, forKey: .imagePath)) ?? ""
-        imageStrength = (try? c.decode(Double.self, forKey: .imageStrength)) ?? 0.75
-        board = (try? c.decode(String.self, forKey: .board)) ?? ""
-        pidDecode = (try? c.decode(Bool.self, forKey: .pidDecode)) ?? false
-        pidDegradeSigma = (try? c.decode(Double.self, forKey: .pidDegradeSigma)) ?? 0.0
+        try decodeSharedFields(from: decoder)
     }
 }
 
 /// Observable form state for the Krea 2 Turbo params panel.
 @Observable
 @MainActor
-final class Krea2ParamsPanelState {
+final class Krea2ParamsPanelState: PromptImagePanelState {
+    typealias Sidecar = Krea2Metadata
+
     var prompt: String = ""
     var negativePrompt: String = ""
     var width: Int = 1024
@@ -74,18 +63,7 @@ final class Krea2ParamsPanelState {
         // Restore the last-used form across launches when present; otherwise fall
         // back to the model defaults from Settings → Models.
         if let s = settings.lastForms.krea2 {
-            prompt = s.prompt
-            negativePrompt = s.negativePrompt
-            width = s.width
-            height = s.height
-            steps = s.steps
-            guidance = s.guidance
-            quantize = s.quantize
-            imagePath = s.imagePath
-            imageStrength = s.imageStrength
-            board = s.board
-            pidDecode = s.pidDecode
-            pidDegradeSigma = s.pidDegradeSigma
+            takeSharedFields(from: s)
             loras = s.loras.isEmpty ? library.defaultLoras(for: .krea2) : s.loras
             seed = -1
             return
@@ -104,60 +82,15 @@ final class Krea2ParamsPanelState {
     /// Captures the current form for cross-launch persistence (seed excluded).
     func snapshot() -> Krea2FormState {
         var s = Krea2FormState()
-        s.prompt = prompt
-        s.negativePrompt = negativePrompt
-        s.width = width
-        s.height = height
-        s.steps = steps
-        s.guidance = guidance
-        s.quantize = quantize
-        s.loras = loras
-        s.imagePath = imagePath
-        s.imageStrength = imageStrength
-        s.board = board
-        s.pidDecode = pidDecode
-        s.pidDegradeSigma = pidDegradeSigma
+        s.copySharedFields(from: self)
         return s
-    }
-
-    /// The one adoption path for a new img2img source (drop, paste, "Use in img2img"):
-    /// routes `path` through `settings.adoptSourceImage(_:)`, then adopts its resolved prompt.
-    func adoptImg2ImgSource(_ path: String, settings: AppSettings) {
-        imagePath = settings.adoptSourceImage(path)
-        adoptResolvedPromptForImg2Img(at: path)
-    }
-
-    /// Adopts a generated candidate's resolved prompt when it becomes the
-    /// img2img reference and the prompt box still holds wildcards, so
-    /// refinement varies the exact base instead of re-sampling.
-    func adoptResolvedPromptForImg2Img(at path: String) {
-        guard WildcardExpander.containsWildcards(prompt),
-              let meta = MetadataSidecar.read(Krea2Metadata.self, for: path) else { return }
-        prompt = meta.prompt
-        negativePrompt = meta.negativePrompt ?? ""
     }
 
     /// Replays a completed generation's settings back into the form.
     /// `newSeed == true` (Remix) resets the seed to random; otherwise the original
     /// seed is restored. LoRAs are restored when present in the sidecar.
     func apply(metadata meta: Krea2Metadata, newSeed: Bool) {
-        prompt = meta.prompt
-        negativePrompt = meta.negativePrompt ?? ""
-        width = meta.width
-        height = meta.height
-        steps = meta.steps
-        guidance = meta.guidance
-        quantize = meta.quantize
-        if let savedLoras = meta.loras {
-            loras = savedLoras
-        }
-        imagePath = meta.imagePath ?? ""
-        imageStrength = meta.imageStrength ?? 0.75
-        board = meta.board ?? ""
-        pidDecode = meta.pidDecode ?? false
-        pidDegradeSigma = meta.pidDegradeSigma ?? 0.0
-        batchSeeds = []
-        seed = newSeed ? -1 : meta.seed
+        applySharedFields(of: meta, newSeed: newSeed)
     }
 
     /// Builds a job. `resolvedPrompt` supplies fully-resolved prompt text for

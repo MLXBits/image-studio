@@ -3,7 +3,7 @@
 > **Status (2026-11-27):** PRs 1–6 (#128–#131, #133, #134) and PR 4a (#132) are
 > merged, and their in-app checks pass. The final sweep (PRs 7–10, settled
 > 2026-11-27) takes the "Later" items and the deferred minors: PRs 7, 8 and 9a
-> (#135–#137) are merged, and PR 9b is next, then PR 10. A second
+> (#135–#137) are merged, PR 9b is in review, and PR 10 is last. A second
 > architecture review ran against `43dad04`; Part 4 assesses it and orders the next
 > PRs (4–6). Its decisions were settled on 2026-11-25.
 > Before you start a PR, check its file and symbol references against the current `main`.
@@ -703,14 +703,35 @@ Decisions (settled 2026-11-27):
 
 ### PR 9b: Descriptor and shared form code (C4b, Phase 3b)
 
-- [ ] `FamilyDescriptor`, the per-family factory PR 8 deferred to here (see its
+- [x] ~~`FamilyDescriptor`, the per-family factory PR 8 deferred to here (see its
       rulings): the params panel, the settings form and the settings snapshot.
-      Move the `DimensionConstraints` family switch onto it if it fits.
-- [ ] The shared form core for Krea 2 and Z-Image, and the settings forms' ComfyUI
-      pickers.
+      Move the `DimensionConstraints` family switch onto it if it fits.~~
+      Dropped (settled 2026-11-27, see the ruling below). Settings → Models now picks
+      its form through `ModelDefaultsView.FormKind`, an exhaustive switch on family,
+      in place of the `isKrea2`/`isZImage` if-chain that fell through to Flux's form.
+- [x] The shared form core for Krea 2 and Z-Image, and the settings forms' ComfyUI
+      pickers. `PromptImageForm` and `PromptImagePanelState` save, restore, decode
+      and replay the fields both forms share. The panels share `Img2ImgInputView`
+      (Flux too), `PromptSection`, `FolderSection`, `GuidanceSlider` and `SeedField`.
+      The settings forms share the canvas, reset, guidance and ComfyUI file-row
+      sections. jscpd falls from 2.72% (1453 lines) to 1.79% (949).
+- [ ] In-app. Open each family's panel: the prompt, image input (browse, drop, paste,
+      remove, strength), folder, steps and seed, and guidance rows look and work as
+      before; Flux's image input has no gap above the Choose Image button. In
+      Settings → Models, open every row: each shows its own form, FLUX.2, Krea 2,
+      Qwen and SeedVR2 still list the server's files with ComfyUI on, and Reset
+      clears that row only. Fill in a Krea 2 form and a Z-Image form, then quit and
+      relaunch: each comes back as you left it. Remix and Apply Settings on a Krea 2
+      image and a Z-Image image restore the prompt, size, image input and PiD.
 
 Ruling: PR 9 is split. 9a holds the one-way migration alone, so it can be reviewed
 and checked on its own. 9b is a two-way refactor on top of it.
+
+Ruling (2026-11-27): no `FamilyDescriptor`. Built as AnyView factories, it would
+replace the params panel's exhaustive `switch`, which already fails to compile when a
+family is added, with a lookup the compiler does not check. The duplication lay in
+the panels and forms themselves, so 9b shares those instead. Krea 2's and Z-Image's
+jobs stay separate: they are on-disk history, not form state.
 
 ### PR 10: ComfyUI seams (C7, C10)
 

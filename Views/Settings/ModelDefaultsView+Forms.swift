@@ -11,15 +11,7 @@ extension ModelDefaultsView {
         Form {
             Section("Generation") {
                 stepsPicker(model: model, current: d.steps)
-                if !model.isDistilled {
-                    guidancePicker(model: model, current: d.guidance)
-                } else {
-                    LabeledContent("Guidance") {
-                        Text("Fixed at 1.0 (distilled)")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                }
+                guidanceRow(model: model, current: d.guidance)
                 quantizePicker(model: model, current: d.quantize)
                 modelRepoField(model: model, current: d.modelRepoOverride)
                 lowRamToggle(model: model, current: d.lowRam)
@@ -33,23 +25,8 @@ extension ModelDefaultsView {
                 }
             }
 
-            Section {
-                widthPicker(model: model, defaults: d)
-                heightPicker(model: model, defaults: d)
-            } header: {
-                Text("Canvas")
-            } footer: {
-                Text("Falls back to the global default size in Generation if not overridden here.")
-                    .font(.caption).foregroundStyle(.tertiary)
-            }
-
-            Section {
-                Button("Reset to Defaults", role: .destructive) {
-                    settings.updateDefaults(ModelDefaults(), for: model)
-                }
-                .foregroundStyle(.red)
-                .accessibilityLabel("Reset \(model.displayName) to built-in defaults")
-            }
+            canvasSection(model: model, defaults: d)
+            resetSection(model: model)
         }
         .formStyle(.grouped)
         .id(model) // force re-render when model changes

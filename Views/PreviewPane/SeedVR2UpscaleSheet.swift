@@ -143,26 +143,7 @@ struct SeedVR2UpscaleSheet: View {
                 )
             }
             HStack(spacing: 4) {
-                TextField("-1", value: $seed, format: .number.grouping(.never))
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(.body, design: .monospaced))
-                    .frame(width: 100)
-                    .accessibilityLabel("Seed")
-                    .accessibilityHint("Use -1 for random")
-                Button {
-                    seed = Int.random(in: 0 ..< 1_000_000_000)
-                } label: {
-                    Image(systemName: "dice").font(.caption)
-                }
-                .buttonStyle(.iconButton)
-                .accessibilityLabel("Pick random seed")
-                Button {
-                    seed = -1
-                } label: {
-                    Image(systemName: "arrow.counterclockwise").font(.caption)
-                }
-                .buttonStyle(.iconButton)
-                .accessibilityLabel("Reset to random (-1)")
+                SeedField(seed: $seed)
                 Spacer()
             }
         }

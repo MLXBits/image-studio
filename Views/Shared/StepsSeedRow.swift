@@ -7,6 +7,7 @@ struct StepsSeedRow: View {
     /// Supplies the step range and clamping.
     let model: FluxModelVariant
     let stepsInfo: String
+    var seedInfo = "The same seed + prompt produces the same image every time. Use -1 for a unique result each run."
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -29,6 +30,7 @@ struct StepsSeedRow: View {
                 }
                 .accessibilityLabel("Steps")
                 .accessibilityValue("\(steps)")
+                .accessibilityHint("Number of denoising iterations")
             }
 
             Divider().frame(height: 44)
@@ -36,36 +38,42 @@ struct StepsSeedRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 3) {
                     Text("Seed").font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
-                    InfoButton(
-                        title: "Random Seed",
-                        description: "The same seed + prompt produces the same image every time. "
-                            + "Use -1 for a unique result each run."
-                    )
+                    InfoButton(title: "Random Seed", description: seedInfo)
                 }
-                HStack(spacing: 4) {
-                    TextField("-1", value: $seed, format: .number.grouping(.never))
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(.body, design: .monospaced))
-                        .frame(width: 100)
-                        .accessibilityLabel("Seed")
-                        .accessibilityHint("Use -1 for random")
-                    Button {
-                        seed = Int.random(in: 0 ..< 1_000_000_000)
-                    } label: {
-                        Image(systemName: "dice").font(.caption)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Pick random seed")
-                    Button {
-                        seed = -1
-                    } label: {
-                        Image(systemName: "arrow.counterclockwise").font(.caption)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Reset to random (-1)")
-                }
+                SeedField(seed: $seed)
             }
             Spacer(minLength: 0)
+        }
+    }
+}
+
+/// The seed field, with a dice for a random seed and a reset back to -1 (a new
+/// seed each run).
+struct SeedField: View {
+    @Binding var seed: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField("-1", value: $seed, format: .number.grouping(.never))
+                .textFieldStyle(.roundedBorder)
+                .font(.system(.body, design: .monospaced))
+                .frame(width: 100)
+                .accessibilityLabel("Seed")
+                .accessibilityHint("Use -1 for random")
+            Button {
+                seed = Int.random(in: 0 ..< 1_000_000_000)
+            } label: {
+                Image(systemName: "dice").font(.caption)
+            }
+            .buttonStyle(.iconButton)
+            .accessibilityLabel("Pick random seed")
+            Button {
+                seed = -1
+            } label: {
+                Image(systemName: "arrow.counterclockwise").font(.caption)
+            }
+            .buttonStyle(.iconButton)
+            .accessibilityLabel("Reset to random (-1)")
         }
     }
 }

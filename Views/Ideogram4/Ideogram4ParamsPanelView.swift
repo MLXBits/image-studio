@@ -174,31 +174,10 @@ struct Ideogram4ParamsPanelView: View {
     private var seedSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                // Matches the Flux.2 seed control: numeric field (-1 = random),
-                // dice for a concrete random seed, reset arrow back to -1.
-                TextField("-1", value: $params.seed, format: .number.grouping(.never))
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(.body, design: .monospaced))
-                    .frame(width: 100)
-                    .accessibilityLabel("Seed")
-                    .accessibilityHint("Use -1 for random")
+                SeedField(seed: $params.seed)
                     // Persist on edit, not just on generate, so a pasted seed survives
                     // a restart even if the user never hits Generate.
                     .onChange(of: params.seed) { _, v in settings.lastForms.ideogram4.seed = v }
-                Button {
-                    params.seed = Int.random(in: 0 ..< 1_000_000_000)
-                } label: {
-                    Image(systemName: "dice").font(.caption)
-                }
-                .buttonStyle(.iconButton)
-                .accessibilityLabel("Pick random seed")
-                Button {
-                    params.seed = -1
-                } label: {
-                    Image(systemName: "arrow.counterclockwise").font(.caption)
-                }
-                .buttonStyle(.iconButton)
-                .accessibilityLabel("Reset to random (-1)")
 
                 Spacer()
 
