@@ -41,7 +41,7 @@ struct DriverGenerateRequest: Codable {
     var model: String
     /// Present only when falling back to in-memory quantization (BF16 base).
     var quantize: Int?
-    /// Qwen-Image 2.1 and FLUX 3 only: the registry entry whose config the repo loads as (`--base-model`).
+    /// Qwen-Image 2.1 and FLUX only: the registry entry whose config the repo loads as (`--base-model`).
     var baseModel: String?
     var loraPaths: [String]
     var loraScales: [Double]

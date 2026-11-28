@@ -79,15 +79,29 @@ struct Flux3ModelRouteTests {
         #expect(request.fingerprint.hasPrefix("flux3|\(repo)|"))
     }
 
-    @Test func flux2RequestsKeepTheirAdapterAndNameNoBaseModel() throws {
+    @Test func flux2RequestsKeepTheirAdapterAndNameTheirBaseModel() throws {
         let request = try #require(FluxRunnerSpec.driverRequest(
             job: job(model: .flux2Klein9B, quantize: 8),
             ctx: ctx,
             settings: settings()
         ))
         #expect(request.family == "flux2")
-        #expect(request.baseModel == nil)
+        #expect(request.baseModel == "flux2-klein-9b")
         #expect(request.fingerprint.hasPrefix("flux2|"))
+    }
+
+    /// A repo override's name need not carry an alias mflux can infer from, so the warm
+    /// request names the variant it stands in for, as the CLI's `--base-model` does.
+    @Test(arguments: [FluxModelVariant.flux2Klein4B, .flux3KleinBase])
+    func aRepoOverrideRunsWarmAsTheVariantItReplaces(model: FluxModelVariant) throws {
+        let s = settings()
+        var defaults = s.defaults(for: model)
+        defaults.modelRepoOverride = "org/my-tune"
+        s.updateDefaults(defaults, for: model)
+        let request = try #require(FluxRunnerSpec.driverRequest(job: job(model: model, quantize: 8), ctx: ctx, settings: s))
+        #expect(request.model == "org/my-tune")
+        #expect(request.baseModel == model.mfluxModelID)
+        #expect(request.quantize == nil)
     }
 
     /// The warm request drops what `buildArgs` drops for FLUX 3: a stale FLUX.2 LoRA, an

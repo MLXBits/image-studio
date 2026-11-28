@@ -99,14 +99,15 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
     }
 
     /// Driver eligibility + request. Low-RAM must stream from disk (one-shot by
-    /// design), and custom repos need `--base-model` semantics the driver doesn't
-    /// replicate; both fall back to the CLI subprocess, as does an edit with no
-    /// reference. Edits run on the same resident model and fingerprint as
-    /// text-to-image jobs: the driver switches the model's mflux class per mode.
-    /// FLUX 3 runs on the driver's own "flux3" adapter. Its community repo names
-    /// match no alias mflux can infer from, so the request names the root config in
-    /// `baseModel`, as `--base-model` does in ``modelArgs``. LoRAs, the img2img
-    /// source and PiD follow the same rules as ``buildArgs``.
+    /// design), and an edit with no reference is left to the CLI's handling. Custom
+    /// checkpoints stay on the CLI too: the driver resolves a named base model the
+    /// way the CLI does, so they could follow, but none has run warm yet. Edits run
+    /// on the same resident model and fingerprint as text-to-image jobs: the driver
+    /// switches the model's mflux class per mode. The request always names the
+    /// variant's registry entry in `baseModel`, as `--base-model` does in
+    /// ``modelArgs``: FLUX 3's community repos and a repo override match no alias
+    /// mflux can infer from. LoRAs, the img2img source and PiD follow the same rules
+    /// as ``buildArgs``.
     static func driverRequest(job: FluxJob, ctx: JobRunContext, settings: AppSettings) -> DriverGenerateRequest? {
         guard !job.isEditMode || !job.editImagePaths.isEmpty, !job.lowRam, job.model != .custom else { return nil }
 
@@ -120,7 +121,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         case .custom, .registry: job.model.mfluxModelID
         }
         let quantizeArg = inMemoryQuantize(route: route, job: job)
-        let family = job.model.isFlux3 ? "flux3" : "flux2"
+        let family = job.loadsAs.isFlux3 ? "flux3" : "flux2"
         let loras = appliedLoras(job: job)
         let imagePath = initImagePath(job: job)
 
@@ -130,7 +131,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             fingerprint: "\(family)|\(model)|q\(quantizeArg ?? 0)|\(RunnerSupport.driverLoraKey(loras))",
             model: model,
             quantize: quantizeArg,
-            baseModel: job.model.baseModelKey,
+            baseModel: job.model.mfluxModelID,
             loraPaths: loras.map(\.path),
             loraScales: loras.map(\.strength),
             prompt: job.prompt,

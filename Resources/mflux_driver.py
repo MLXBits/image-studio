@@ -21,6 +21,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
+from typing import NamedTuple
 
 # Protocol stream = a private dup of the original stdout. Everything else that
 # writes to fd 1 (mflux prints, HF download bars) lands on stderr instead.
@@ -40,23 +41,38 @@ _current_id = None
 
 EMBED_CACHE_LIMIT = 8
 
-# The model method each family's encode wrapper replaces (see WarmModel). Families
-# not listed keep their text encoder resident and need no wrapper.
-_ENCODE_METHODS = {
-    "flux2": "_encode_prompt_pair",
-    "flux3": "_encode_prompt",
-    "krea2": "_encode_prompts",
-    "qwen21": "_encode_prompt",
+# Each family's encode wrapper (see WarmModel): the model method it replaces and the
+# WarmModel method that replaces it. Families not listed keep their text encoder
+# resident and need no wrapper.
+_ENCODE_WRAPPERS = {
+    "flux2": ("_encode_prompt_pair", "_flux2_cached_encode"),
+    "flux3": ("_encode_prompt", "_native_cache_encode"),
+    "krea2": ("_encode_prompts", "_native_cache_encode"),
+    "qwen21": ("_encode_prompt", "_qwen21_cached_encode"),
 }
 
-# Families whose text-to-image and edit classes are built by one initializer, so an
-# instance of either holds the same state and only the methods differ:
-# (module, text-to-image class, edit class). See _generate_image. Each pair encodes
-# prompts identically, so the encode wrapper, bound to whichever class loaded the
-# model, serves both modes.
-_MODE_CLASSES = {
-    "flux2": ("mflux.models.flux2.variants", "Flux2Klein", "Flux2KleinEdit"),
-    "flux3": ("mflux.models.flux3.variants", "Flux3Klein", "Flux3KleinEdit"),
+
+class _FluxFamily(NamedTuple):
+    """A FLUX generation's text-to-image and edit classes, and the registry entry its
+    CLIs run when --model is omitted. The two classes are built by one initializer, so
+    an instance of either holds the same state and only the methods differ (see
+    _generate_image). Each pair encodes prompts identically, so the encode wrapper,
+    bound to the class that loaded the model, serves both modes."""
+
+    module: str
+    txt2img: str
+    edit: str
+    default_key: str
+
+    def model_class(self, edit):
+        import importlib
+
+        return getattr(importlib.import_module(self.module), self.edit if edit else self.txt2img)
+
+
+_FLUX_FAMILIES = {
+    "flux2": _FluxFamily("mflux.models.flux2.variants", "Flux2Klein", "Flux2KleinEdit", "flux2-klein-4b"),
+    "flux3": _FluxFamily("mflux.models.flux3.variants", "Flux3Klein", "Flux3KleinEdit", "flux3-image-klein"),
 }
 
 
@@ -86,20 +102,17 @@ class WarmModel:
         self.embed_cache = OrderedDict()
         # qwen21: drop the encoder as soon as the job's one prompt is encoded.
         self.evict_after_encode = False
-        self._encode_method = _ENCODE_METHODS.get(family)
+        self._encode_method, wrapper = _ENCODE_WRAPPERS.get(family, (None, None))
         if self._encode_method is not None:
-            wrapper = {
-                "flux2": self._flux2_cached_encode,
-                "qwen21": self._qwen21_cached_encode,
-            }.get(family, self._native_cache_encode)
             self._orig_encode = getattr(model, self._encode_method)
-            setattr(model, self._encode_method, wrapper)
+            setattr(model, self._encode_method, getattr(self, wrapper))
 
     def restore_encode(self):
-        """Removes the instance-level encode wrapper, so no cycle keeps the model
-        (and its weights) alive after the driver drops its reference."""
+        """Deletes the instance-level encode wrapper, which uncovers the class's
+        method again, so no cycle keeps the model (and its weights) alive after the
+        driver drops its reference."""
         if self._encode_method is not None:
-            setattr(self.model, self._encode_method, self._orig_encode)
+            delattr(self.model, self._encode_method)
 
     def _flux2_cached_encode(self, *, prompt, negative_prompt, guidance):
         import mlx.core as mx
@@ -176,19 +189,20 @@ class WarmModel:
         self.model.bits = bits
 
     def _te_definition_and_encoder(self):
-        if self.family == "flux2":
+        if self.family in _FLUX_FAMILIES:
             from mflux.models.flux2.model.flux2_text_encoder.qwen3_text_encoder import Qwen3TextEncoder
+
+            # Both FLUX generations encode with Qwen3; the definition says how to load it.
+            encoder = Qwen3TextEncoder(**self.model.model_config.text_encoder_overrides)
+            if self.family == "flux3":
+                from mflux.models.flux3.flux3_initializer import Flux3Initializer
+
+                # Klein and Klein Base differ only in the transformer; the definition carries
+                # the text encoder's layer cap and Qwen3-VL key transform either way.
+                return Flux3Initializer.weight_definition(self.model.model_config), encoder
             from mflux.models.flux2.weights.flux2_weight_definition import Flux2KleinWeightDefinition
 
-            return Flux2KleinWeightDefinition, Qwen3TextEncoder(**self.model.model_config.text_encoder_overrides)
-        if self.family == "flux3":
-            from mflux.models.flux2.model.flux2_text_encoder.qwen3_text_encoder import Qwen3TextEncoder
-            from mflux.models.flux3.flux3_initializer import Flux3Initializer
-
-            # Klein and Klein Base differ only in the transformer; the definition carries
-            # the text encoder's layer cap and Qwen3-VL key transform either way.
-            definition = Flux3Initializer.weight_definition(self.model.model_config)
-            return definition, Qwen3TextEncoder(**self.model.model_config.text_encoder_overrides)
+            return Flux2KleinWeightDefinition, encoder
         if self.family == "krea2":
             from mflux.models.krea2.model.krea2_text_encoder.text_encoder import Krea2TextEncoder
             from mflux.models.krea2.weights.krea2_weight_definition import Krea2WeightDefinition
@@ -314,27 +328,26 @@ def _construct_model(req):
     }
     from mflux.models.common.config import ModelConfig
 
-    if family == "flux2":
-        from mflux.models.flux2.variants import Flux2Klein
-
-        return Flux2Klein(model_config=ModelConfig.from_name(model_name=req["model"]), **kwargs)
-    if family == "flux3":
+    flux = _FLUX_FAMILIES.get(family)
+    if flux is not None:
         from mflux.cli.defaults import defaults as ui_defaults
+        from mflux.models.common.config.model_config import AVAILABLE_MODELS
         from mflux.models.common.resolution.config_resolution import ConfigResolution
-        from mflux.models.flux3.variants import Flux3Klein
 
-        # The CLI's resolution: the parser's builtin-name vs path split, then the
-        # family's restricted resolve with the named base. The app always sends one:
-        # the mflux-community repo names match no alias mflux can infer from.
+        # Both FLUX CLIs' resolution: the parser's builtin-name vs path split, then a
+        # restricted resolve over the generation's registry entries with the named base.
+        # The app always sends one: FLUX 3's community repos and a repo override match
+        # no alias mflux can infer from.
         model_path = None if req["model"] in ui_defaults.model_choices() else req["model"]
+        siblings = tuple(k for k in AVAILABLE_MODELS if k.startswith(f"{family}-") and k != flux.default_key)
         config = ConfigResolution.resolve_restricted(
             req["model"],
-            "flux3-image-klein",
+            flux.default_key,
             model_path=model_path,
-            extra_keys=("flux3-image-klein-base",),
+            extra_keys=siblings,
             base_model=req.get("base_model"),
         )
-        return Flux3Klein(model_config=config, model_path=model_path, **kwargs)
+        return flux.model_class(edit=False)(model_config=config, model_path=model_path, **kwargs)
     if family == "krea2":
         from mflux.models.krea2.variants.txt2img.krea2 import Krea2
 
@@ -445,34 +458,27 @@ def _generate_kwargs(req, seed, prompt):
     # --pid-decode but not yet the degrade_sigma parameter.
     if pid and req.get("pid_degrade_sigma"):
         pid["pid_degrade_sigma"] = float(req["pid_degrade_sigma"])
-    if family == "flux2":
-        common = {
+    if family in _FLUX_FAMILIES:
+        flux2 = family == "flux2"
+        # FLUX 3 resolves guidance per checkpoint (the distilled one drops it) and takes
+        # no scheduler.
+        kwargs = {
             "seed": seed,
             "prompt": prompt,
             "num_inference_steps": req["steps"],
             "height": req["height"],
             "width": req["width"],
-            "guidance": req.get("guidance", 1.0),
-            "scheduler": "flow_match_euler_discrete",
+            "guidance": req.get("guidance", 1.0 if flux2 else None),
+            **({"scheduler": "flow_match_euler_discrete"} if flux2 else {}),
         }
         if req.get("image_paths"):
-            # An edit, as the edit CLI calls it: references only. Its class takes no
-            # init image or PiD (the CLI parses --pid-decode and ignores it).
-            return {**common, "image_paths": req["image_paths"]}
-        return {**common, "image_path": req.get("image_path"), "image_strength": req.get("image_strength"), **pid}
-    if family == "flux3":
-        # No init image, negative prompt, scheduler or PiD: neither FLUX 3 class takes
-        # them. Guidance reaches only the Base checkpoint; the distilled one drops it.
-        # An edit adds its references, as the CLI's --image-paths.
-        return {
-            "seed": seed,
-            "prompt": prompt,
-            "num_inference_steps": req["steps"],
-            "height": req["height"],
-            "width": req["width"],
-            "guidance": req.get("guidance"),
-            **({"image_paths": req["image_paths"]} if req.get("image_paths") else {}),
-        }
+            # An edit, as the edit CLIs call it: references only. No edit class takes an
+            # init image or PiD (the FLUX.2 edit CLI parses --pid-decode and ignores it).
+            return {**kwargs, "image_paths": req["image_paths"]}
+        if flux2:
+            # Only FLUX.2's text-to-image class takes an init image and PiD.
+            kwargs.update(image_path=req.get("image_path"), image_strength=req.get("image_strength"), **pid)
+        return kwargs
     if family == "krea2":
         return {
             "seed": seed,
@@ -530,15 +536,12 @@ def _generate_kwargs(req, seed, prompt):
 
 
 def _generate_image(model, req):
-    """The generate_image a request runs. A _MODE_CLASSES family keeps one resident
-    model for both modes: it takes the class of the request's mode, the edit class
-    when the request has references, so switching modes never reloads."""
-    classes = _MODE_CLASSES.get(req.get("family"))
-    if classes is not None:
-        import importlib
-
-        module, txt2img, edit = classes
-        model.__class__ = getattr(importlib.import_module(module), edit if req.get("image_paths") else txt2img)
+    """The generate_image a request runs. A FLUX family keeps one resident model for
+    both modes: it takes the class of the request's mode, the edit class when the
+    request has references, so switching modes never reloads."""
+    flux = _FLUX_FAMILIES.get(req.get("family"))
+    if flux is not None:
+        model.__class__ = flux.model_class(edit=bool(req.get("image_paths")))
     return model.generate_image
 
 
