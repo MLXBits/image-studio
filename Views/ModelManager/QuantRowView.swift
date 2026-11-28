@@ -44,11 +44,14 @@ struct QuantRowView: View {
                 }
             }
             if isRunning, let run {
+                // Its own line, set off from the pills above and centred in the pane.
                 HStack(spacing: 12) {
                     DownloadRunningView(
                         cancel: cancel, progress: DownloadElapsedText(run: run, hubDir: settings.hfHubDir)
                     )
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 6)
             }
             if case let .failed(message)? = run?.phase, let run {
                 DownloadFailureView(message: message, log: run.log)
