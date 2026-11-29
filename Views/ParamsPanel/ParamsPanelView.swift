@@ -167,12 +167,18 @@ struct ParamsPanelView: View {
 
         SectionContainerView(title: nil, info: nil) {
             VStack(alignment: .leading, spacing: 6) {
-                DimensionPickerView(
-                    width: $params.width,
-                    height: $params.height,
-                    constraints: params.model.dimensionConstraints,
-                    estimate: fluxEstimate
-                )
+                if params.showsSizePicker {
+                    DimensionPickerView(
+                        width: $params.width,
+                        height: $params.height,
+                        constraints: params.model.dimensionConstraints,
+                        estimate: fluxEstimate
+                    )
+                } else {
+                    Text("FLUX 3 edits take the first reference image's size.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 // Neither FLUX 3 CLI implements PiD decode.
                 if !params.loadsAs.isFlux3 {
                     PidDecodeToggleView(

@@ -47,8 +47,8 @@
         1
       ],
       "latent_image": [
-        "44",
-        0
+        "17",
+        2
       ]
     },
     "class_type": "KSampler"
@@ -98,14 +98,6 @@
       ]
     },
     "class_type": "ReferenceMultiLatent"
-  },
-  "44": {
-    "inputs": {
-      "width": 1024,
-      "height": 1024,
-      "batch_size": 1
-    },
-    "class_type": "EmptyFlux2LatentImage"
   },
   "46": {
     "inputs": {

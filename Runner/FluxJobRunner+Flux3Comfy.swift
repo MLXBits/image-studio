@@ -51,15 +51,18 @@ extension FluxRunnerSpec {
             "steps": job.steps,
             // Distilled has no CFG branch; Base guides with the job's guidance.
             "cfg": variant.isDistilled ? 1.0 : job.guidance,
-            // Edits too: local mflux always sizes an edit with --width/--height.
-            "width": job.width,
-            "height": job.height,
             "unet_name": files[0],
             "clip_name": files[1],
             "vae_name": files[2],
             // SaveImage's prefix must be `mlxbits/<family>`: ComfyUI splits it into subfolder + filename.
             "save_subfolder": "mlxbits/flux3",
         ]
+        // An edit takes its first reference's size (`FluxJob.followsReferenceSize`): its template samples
+        // ReferenceMultiLatent's latent, so only text-to-image has a size.
+        if refs.isEmpty {
+            params["width"] = job.width
+            params["height"] = job.height
+        }
         if job.upsamplePrompt {
             params["upsample_prompt"] = job.prompt
             params["upsampler_clip_name"] = settings.comfyClip[flux3UpsamplerClipKey] ?? ""

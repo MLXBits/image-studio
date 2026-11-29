@@ -83,6 +83,12 @@ final class FluxJob: Identifiable {
     /// The variant this job runs as: a custom checkpoint's target, else the picked
     /// model (``ParamsPanelState/loadsAs`` for the queued job). Its rules decide the
     /// CLI, the flags and the warm-driver adapter.
+    /// A FLUX 3 edit takes its first reference's size, the canvas BFL's pipeline and mflux default to: FLUX 3
+    /// edits the reference whose grid matches the canvas, so a size matching another reference copies that one.
+    var followsReferenceSize: Bool {
+        isEditMode && loadsAs.isFlux3 && !editImagePaths.isEmpty
+    }
+
     var loadsAs: FluxModelVariant {
         model == .custom ? customBaseModel : model
     }

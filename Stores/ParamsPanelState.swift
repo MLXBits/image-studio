@@ -65,6 +65,11 @@ final class ParamsPanelState {
         !model.isDistilled && loadsAs.supportsGuidance
     }
 
+    /// False for a FLUX 3 edit, which takes its first reference's size (`FluxJob.followsReferenceSize`).
+    var showsSizePicker: Bool {
+        !(isEditMode && loadsAs.isFlux3)
+    }
+
     var canGenerate: Bool {
         !prompt.trimmingCharacters(in: .whitespaces).isEmpty && (!isEditMode || !editImagePaths.isEmpty)
     }

@@ -98,26 +98,31 @@ struct Flux3ComfyTemplateTests {
     func paramMapCoversTheJob(key: String) throws {
         let (_, map) = try Self.load(key)
         for name in [
-            "encoder_prompt", "upsample_prompt", "upsampler_clip_name", "seed", "steps", "cfg", "width", "height",
+            "encoder_prompt", "upsample_prompt", "upsampler_clip_name", "seed", "steps", "cfg",
             "unet_name", "clip_name", "vae_name", "save_subfolder",
         ] {
             #expect(map.params[name] != nil, "\(key): \(name)")
         }
-        #expect((map.params["source_image"] != nil) == Self.editKeys.contains(key))
+        let isEdit = Self.editKeys.contains(key)
+        #expect((map.params["source_image"] != nil) == isEdit)
+        // An edit takes its first reference's size, so only text-to-image has a size.
+        #expect((map.params["width"] != nil) == !isEdit)
+        #expect((map.params["height"] != nil) == !isEdit)
     }
 
     @Test(arguments: editKeys)
-    func editSamplesTheEmptyLatent(key: String) throws {
+    func editSamplesTheFirstReferencesLatent(key: String) throws {
         let (template, map) = try Self.load(key)
-        let width = try Self.target(map, "width")
-        let height = try Self.target(map, "height")
-        #expect(width.node == height.node)
-        #expect(try Self.node(template, width.node).classType == "EmptyFlux2LatentImage")
+        // FLUX 3 edits the reference whose grid matches the canvas: the canvas is the first reference's
+        // (ReferenceMultiLatent's third output), as in BFL's template and mflux.
+        let refLatentID = try #require(template.nodes.first { $0.value.classType == "ReferenceMultiLatent" }?.key)
         let sampler = try #require(template.nodes.values.first { $0.classType == "KSampler" })
-        #expect(Self.ref(sampler.inputs["latent_image"])?.0 == width.node)
+        let latent = Self.ref(sampler.inputs["latent_image"])
+        #expect(latent?.0 == refLatentID && latent?.1 == 2)
+        #expect(!template.nodes.values.contains { $0.classType == "EmptyFlux2LatentImage" })
 
         let load = try Self.target(map, "source_image").node
-        let refLatent = try #require(template.nodes.values.first { $0.classType == "ReferenceMultiLatent" })
+        let refLatent = try Self.node(template, refLatentID)
         #expect(Self.ref(refLatent.inputs["images.image0"])?.0 == load)
         let upsampler = try Self.node(template, Self.target(map, "upsample_prompt").node)
         #expect(Self.ref(upsampler.inputs["images.image1"])?.0 == load)

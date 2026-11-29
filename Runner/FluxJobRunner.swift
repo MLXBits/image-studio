@@ -139,8 +139,9 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             loraScales: loras.map(\.strength),
             prompt: job.prompt,
             negativePrompt: nil,
-            width: job.width,
-            height: job.height,
+            // Nil for a FLUX 3 edit: mflux then takes the first reference's size.
+            width: job.followsReferenceSize ? nil : job.width,
+            height: job.followsReferenceSize ? nil : job.height,
             steps: job.steps,
             guidance: job.guidance,
             imagePath: imagePath,
@@ -311,11 +312,11 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             args += ["--negative-prompt", job.negativePrompt]
         }
 
-        args += [
-            "--width", "\(job.width)",
-            "--height", "\(job.height)",
-            "--steps", "\(job.steps)",
-        ]
+        // A FLUX 3 edit sends no size: mflux then takes the first reference's (see `followsReferenceSize`).
+        if !job.followsReferenceSize {
+            args += ["--width", "\(job.width)", "--height", "\(job.height)"]
+        }
+        args += ["--steps", "\(job.steps)"]
         // FLUX 3's distilled checkpoint has no CFG branch and its CLI warns whenever
         // `--guidance` is supplied — omit it there and let mflux use the model default.
         if effective.supportsGuidance {

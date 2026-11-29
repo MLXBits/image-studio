@@ -375,6 +375,7 @@
 		EA7AE2C94F42C9E08FB7EE6F /* EventMonitors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C42C46003A1D4EFD82B0442 /* EventMonitors.swift */; };
 		EA83B400F4041AFE4F5297BA /* OpenAIChatClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 985F3C0FD2619F10E9F451D5 /* OpenAIChatClient.swift */; };
 		EAB774A3715BB49CD605209A /* EditImageListAppendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78205811D764018C1AB46A7F /* EditImageListAppendTests.swift */; };
+		EB43180E2654DBD82AB43B97 /* Flux3EditSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30972565D2E50808D971ED8C /* Flux3EditSizeTests.swift */; };
 		ED4DDCD94B96DF5BCF8E8F61 /* ZImageParamsPanelState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 050EE7381BE7F16200F99AD6 /* ZImageParamsPanelState.swift */; };
 		EEBF4E221B30F1A8CF11C79A /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85EC0C84DEFADEB7756B4B0F /* ProfileStore.swift */; };
 		EF0306EBB67FC93520FA8C03 /* StepClampTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E29C4BD5FBC92A1C2C0C6DE9 /* StepClampTests.swift */; };
@@ -502,6 +503,7 @@
 		2F563EF965605798AA7F58B6 /* SeedVR2Job.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedVR2Job.swift; sourceTree = "<group>"; };
 		2F6325B3C3F37C272F06328B /* RunnerSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerSupportTests.swift; sourceTree = "<group>"; };
 		3080256EAB6D9613685431D3 /* ComfyUITypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfyUITypes.swift; sourceTree = "<group>"; };
+		30972565D2E50808D971ED8C /* Flux3EditSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flux3EditSizeTests.swift; sourceTree = "<group>"; };
 		30CDD030ECF6A79B4E061676 /* PromptFanOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptFanOut.swift; sourceTree = "<group>"; };
 		318C96A132452AB2AC3F26D5 /* ModelDefaultsView+Forms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDefaultsView+Forms.swift"; sourceTree = "<group>"; };
 		31D1B6601E2D504919DAD2AE /* AppSettings+ModelCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppSettings+ModelCache.swift"; sourceTree = "<group>"; };
@@ -1045,6 +1047,7 @@
 				FF03D33ABE80325E929DCC2B /* FirstRunPathsTests.swift */,
 				3624C4E973C1AA0F5782EA87 /* Flux3ComfyGraphTests.swift */,
 				4408FC523702EB5BFFC7EA70 /* Flux3ComfyTemplateTests.swift */,
+				30972565D2E50808D971ED8C /* Flux3EditSizeTests.swift */,
 				8BCD27BFDBC4EE19D1F4C130 /* Flux3ModelRouteTests.swift */,
 				46D7BAF347C2E496244BE37F /* FluxComfyGraphTests.swift */,
 				19DD535602DB858FE783042C /* FluxTopologyTests.swift */,
@@ -1905,6 +1908,7 @@
 				7F7844363BD95FF2B2A79C7C /* FirstRunPathsTests.swift in Sources */,
 				33976319B8CF65BF6EEDFF5F /* Flux3ComfyGraphTests.swift in Sources */,
 				4F1A8296CEAF2354B7B77031 /* Flux3ComfyTemplateTests.swift in Sources */,
+				EB43180E2654DBD82AB43B97 /* Flux3EditSizeTests.swift in Sources */,
 				B9C94289EF4E8188EB1DEAC7 /* Flux3ModelRouteTests.swift in Sources */,
 				E65DCAC140BBD44168133E1F /* FluxComfyGraphTests.swift in Sources */,
 				BB5FD99CADAC038E7B9F62BA /* FluxTopologyTests.swift in Sources */,

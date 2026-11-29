@@ -193,12 +193,12 @@ struct Flux3ComfyGraphTests {
 
     // MARK: Edits
 
-    @Test func editSamplesAtJobSize() async throws {
+    @Test func editFollowsTheFirstReferencesSize() async throws {
         let graph = try await Self.graph(Self.editJob(.flux3Klein, refs: 1), Self.settings())
-        let latentID = try #require(Self.ids(ofClass: "EmptyFlux2LatentImage", in: graph).first)
-        let latent = Self.inputs(graph, latentID)
-        #expect(latent["width"] as? Int == 896 && latent["height"] as? Int == 1152)
-        #expect(try Self.refID(Self.only("KSampler", in: graph)["latent_image"]) == latentID)
+        #expect(Self.ids(ofClass: "EmptyFlux2LatentImage", in: graph).isEmpty, "the job's 896x1152 is not used")
+        let refLatentID = try #require(Self.ids(ofClass: "ReferenceMultiLatent", in: graph).first)
+        let latent = try Self.only("KSampler", in: graph)["latent_image"] as? [Any]
+        #expect(latent?.first as? String == refLatentID && latent?.last as? Int == 2)
         #expect(try Self.only("LoadImage", in: graph)["image"] as? String == StubUploadProtocol.uploadedName)
         Self.expectNoDanglingRefs(graph)
     }

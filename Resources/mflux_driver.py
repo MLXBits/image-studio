@@ -500,8 +500,9 @@ def _generate_kwargs(req, seed, prompt):
             "seed": seed,
             "prompt": prompt,
             "num_inference_steps": req["steps"],
-            "height": req["height"],
-            "width": req["width"],
+            # A FLUX 3 edit sends no size: the edit class then takes the first reference's.
+            "height": req.get("height"),
+            "width": req.get("width"),
             "guidance": req.get("guidance", 1.0 if flux2 else None),
             **({"scheduler": "flow_match_euler_discrete"} if flux2 else {}),
         }

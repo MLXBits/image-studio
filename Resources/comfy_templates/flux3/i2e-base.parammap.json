@@ -27,14 +27,6 @@
     "node": "7",
     "input": "cfg"
   },
-  "width": {
-    "node": "44",
-    "input": "width"
-  },
-  "height": {
-    "node": "44",
-    "input": "height"
-  },
   "unet_name": {
     "node": "59",
     "input": "unet_name"

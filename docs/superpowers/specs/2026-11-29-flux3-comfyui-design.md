@@ -47,8 +47,16 @@ that the BFL reference workflow uses, as a per-job option.
 - No negative prompt (`sendsNegativePrompt` excludes FLUX 3), no img2img, no
   PiD: the same rules as local.
 - mflux allows at most 10 edit references (`MAX_REFERENCES`).
-- Local edits always pass `--width`/`--height`, so the output is the job's
-  size, not the reference's.
+- **FLUX 3 edits take the first reference's size, on both backends.**
+  (Revised 2026-11-29 after the end-to-end run.) FLUX 3 builds the edit on
+  the reference whose grid matches the output canvas. With the job's size,
+  an edit whose size matched another reference copied that reference
+  unchanged. BFL's pipeline and mflux default the canvas to the first
+  reference. So local runs send no `--width`/`--height` for a FLUX 3 edit,
+  ComfyUI samples `ReferenceMultiLatent`'s latent (the first reference at
+  about 1 MP), and the panel hides the size picker for FLUX 3 edits. A large
+  single reference can come out bigger locally, because mflux keeps up to
+  4 MP.
 - Base has a CFG branch (guidance defaults to 3.5). Distilled has none (cfg 1).
 
 ## Approaches considered
@@ -75,9 +83,9 @@ that the BFL reference workflow uses, as a per-job option.
      template. The plan replaced the switch design.)
    - The edit upsampler's system prompt loses the export's double escaping.
    - Add a `.parammap.json` beside each template.
-   - Edits sample the template's `EmptyFlux2LatentImage` at the job's width
-     and height. They do not use the latent that `ReferenceMultiLatent`
-     outputs, which takes the first reference's size.
+   - Edits sample `ReferenceMultiLatent`'s third output: the first
+     reference's latent, zeroed. This is BFL's own wiring. The unused
+     `EmptyFlux2LatentImage` is removed, and edit parammaps carry no size.
    - Base takes cfg from the job's guidance. Distilled stays at cfg 1.
    - The edit templates keep one reference slot: a `LoadImage` going into
      `ReferenceMultiLatent`'s `images.image0` and the upsampler's
@@ -114,7 +122,8 @@ that the BFL reference workflow uses, as a per-job option.
      removed.
    - Reference slots being added.
    - Base cfg comes from guidance; distilled cfg is 1.
-   - Edit latent size is the job's size.
+   - Edits sample the first reference's latent, and the job's size is
+     never sent.
 
 ## Left to the builder
 

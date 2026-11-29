@@ -309,4 +309,36 @@ struct Flux3ModelRouteTests {
         #expect(GenerationMetadata.from(job: FluxJob(model: .flux3Klein, upsamplePrompt: true)).upsamplePrompt == true)
         #expect(GenerationMetadata.from(job: FluxJob(model: .flux3Klein)).upsamplePrompt == nil)
     }
+
+    // MARK: - Edit size
+
+    /// FLUX 3 edits on the reference whose grid matches the canvas, so an edit takes its first reference's
+    /// size (mflux's default with no --width/--height); a job size that matched another reference would copy it.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux3KleinBase])
+    func aFlux3EditFollowsItsFirstReference(model: FluxModelVariant) throws {
+        let edit = FluxJob(
+            model: model, prompt: "x", width: 1024, height: 1024, quantize: 8, isEditMode: true,
+            editImagePaths: ["/tmp/a.png", "/tmp/b.png"]
+        )
+        #expect(edit.followsReferenceSize)
+        let args = FluxRunnerSpec.buildArgs(job: edit, ctx: ctx, settings: settings())
+        #expect(!args.contains("--width") && !args.contains("--height"))
+        let request = try #require(FluxRunnerSpec.driverRequest(job: edit, ctx: ctx, settings: settings()))
+        #expect(request.width == nil && request.height == nil)
+    }
+
+    @Test func otherRunsKeepTheirSize() throws {
+        let txt2img = FluxJob(model: .flux3Klein, prompt: "x", width: 832, height: 1216, quantize: 8)
+        let flux2Edit = FluxJob(
+            model: .flux2Klein4B, prompt: "x", width: 832, height: 1216, quantize: 8, isEditMode: true,
+            editImagePaths: ["/tmp/a.png"]
+        )
+        for job in [txt2img, flux2Edit] {
+            #expect(!job.followsReferenceSize)
+            let args = FluxRunnerSpec.buildArgs(job: job, ctx: ctx, settings: settings())
+            #expect(args.contains("--width") && args.contains("832"))
+            let request = try #require(FluxRunnerSpec.driverRequest(job: job, ctx: ctx, settings: settings()))
+            #expect(request.width == 832 && request.height == 1216)
+        }
+    }
 }
