@@ -44,4 +44,21 @@ struct ModelDefaultsFormKindTests {
         #expect(!Kind(.model(.ideogram4)).discoversServerFiles)
         #expect(!Kind(.model(.zimage)).discoversServerFiles)
     }
+
+    /// The FLUX backend is one family toggle, but each variant routes on its own files: a variant with no
+    /// server files still runs locally, so its form keeps the mflux rows (Low RAM lives only there).
+    @Test func aFluxVariantWithoutServerFilesKeepsItsLocalRows() {
+        let settings = AppSettings()
+        settings.suspendPersistence()
+        settings.comfyURL = "http://comfy-host:8188"
+        settings.comfyBackendEnabled = [ModelFamily.flux.id: true]
+        settings.comfyUNet = [FluxModelVariant.flux2Klein4B.rawValue: "unet.safetensors"]
+        settings.comfyClip = [FluxModelVariant.flux2Klein4B.rawValue: "clip.safetensors"]
+        settings.comfyVae = [FluxModelVariant.flux2Klein4B.rawValue: "vae.safetensors"]
+        #expect(!ModelDefaultsView.showsMfluxRows(.flux2Klein4B, settings: settings))
+        #expect(ModelDefaultsView.showsMfluxRows(.flux3Klein, settings: settings))
+        #expect(ModelDefaultsView.showsMfluxRows(.flux2Klein9B, settings: settings))
+        settings.comfyBackendEnabled = [ModelFamily.flux.id: false]
+        #expect(ModelDefaultsView.showsMfluxRows(.flux2Klein4B, settings: settings))
+    }
 }

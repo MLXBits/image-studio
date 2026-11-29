@@ -178,6 +178,12 @@ struct Flux3ComfyGraphTests {
         Self.expectNoDanglingRefs(graph)
     }
 
+    /// The panel disables its toggle by the same check the builder fails on.
+    @Test func upsamplerIsReadyOnlyWithItsFile() {
+        #expect(!FluxRunnerSpec.flux3UpsamplerReady(settings: Self.settings()))
+        #expect(FluxRunnerSpec.flux3UpsamplerReady(settings: Self.settings(upsampler: true)))
+    }
+
     @Test func upsamplerOnWithoutFileThrows() async throws {
         let job = FluxJob(model: .flux3Klein, prompt: "a panda", upsamplePrompt: true)
         await #expect(throws: FluxComfyGraphError.noUpsamplerClip) {
@@ -206,8 +212,24 @@ struct Flux3ComfyGraphTests {
         let refLatent = try Self.only("ReferenceMultiLatent", in: graph)
         let upsampler = try Self.only("TextGenerateV2", in: graph)
         #expect(Set((0 ... 2).compactMap { Self.refID(refLatent["images.image\($0)"]) }) == loads)
-        #expect(Set((1 ... 3).compactMap { Self.refID(upsampler["images.image\($0)"]) }) == loads)
         #expect(Self.ids(ofClass: "BatchImagesNode", in: graph).isEmpty)
+        // Order matters: the edit prompt and the upsampler's system prompt name images by ordinal. Reference k
+        // is the template's LoadImage for k = 0, then ref_<k + 1>, in the encoder (from 0) and the upsampler
+        // (from 1) alike.
+        let template = try #require(ComfyParamMap.load(familyFlowKey: "flux3/i2e-base").params["source_image"]?.node)
+        for (k, load) in [template, "ref_2", "ref_3"].enumerated() {
+            #expect(Self.refID(refLatent["images.image\(k)"]) == load, "encoder image\(k)")
+            #expect(Self.refID(upsampler["images.image\(k + 1)"]) == load, "upsampler image\(k + 1)")
+        }
+        Self.expectNoDanglingRefs(graph)
+    }
+
+    @Test func aMultiReferenceEditWithTheUpsamplerOffPrunesIt() async throws {
+        let graph = try await Self.graph(Self.editJob(.flux3Klein, refs: 3), Self.settings(upsampler: true))
+        #expect(Self.ids(ofClass: "LoadImage", in: graph).count == 3)
+        #expect(Self.ids(ofClass: "TextGenerateV2", in: graph).isEmpty)
+        #expect(Self.ids(ofClass: "CLIPLoader", in: graph).count == 1, "only the text encoder")
+        #expect(try Self.encoder(graph)["text"] as? String == "make it red")
         Self.expectNoDanglingRefs(graph)
     }
 

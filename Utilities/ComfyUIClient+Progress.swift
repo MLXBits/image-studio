@@ -257,6 +257,10 @@ extension ComfyUIClient {
         if classType.contains("TextEncode") {
             return "Encoding prompt"
         }
+        // FLUX 3's prompt upsampler and Qwen's enhancer: a text model rewrites the prompt first.
+        if classType.hasPrefix("TextGenerate") {
+            return "Rewriting prompt"
+        }
         if classType.hasPrefix("VAEEncode") {
             return "Encoding image"
         }

@@ -67,16 +67,21 @@ that the BFL reference workflow uses, as a per-job option.
    `Resources/comfy_templates/flux3/` (`t2i-base`, `t2i-distilled`,
    `i2e-base`, `i2e-distilled`).
    - Remove the bbox and layout nodes, `ImageCompare`, the `PreviewAny`
-     nodes, and the unused empty latent.
-   - One `PrimitiveStringMultiline` holds the prompt. It feeds the
-     upsampler's `TextGenerate` and the pass-through side of the
-     `ComfySwitchNode`.
+     nodes, the `ComfySwitchNode` and `BatchImagesNode`, and the prompt's
+     `PrimitiveStringMultiline`.
+   - The deprecated `TextGenerate` becomes `TextGenerateV2`. Its `prompt` is
+     a literal and its `thinking` is off. The positive encoder's `text`
+     links to its output. (As built: this follows the Qwen enhancer
+     template. The plan replaced the switch design.)
+   - The edit upsampler's system prompt loses the export's double escaping.
    - Add a `.parammap.json` beside each template.
-   - Edits sample an `EmptyFlux2LatentImage` at the job's width and height.
-     They do not use the latent that `ReferenceMultiLatent` outputs.
+   - Edits sample the template's `EmptyFlux2LatentImage` at the job's width
+     and height. They do not use the latent that `ReferenceMultiLatent`
+     outputs, which takes the first reference's size.
    - Base takes cfg from the job's guidance. Distilled stays at cfg 1.
-   - The edit templates keep one reference slot (`LoadImage` into
-     `BatchImagesNode` and `ReferenceMultiLatent`).
+   - The edit templates keep one reference slot: a `LoadImage` going into
+     `ReferenceMultiLatent`'s `images.image0` and the upsampler's
+     `images.image1`.
 2. **Routing:** a FLUX 3 flow key, `flux3/<t2i|i2e>-<base|distilled>`.
    - `AppSettings.runsOnComfy` and `FluxRunnerSpec.comfyGraph` accept FLUX 3.
    - Model files are per variant (`comfyUNet/Clip/Vae[variant.rawValue]`).
@@ -87,15 +92,18 @@ that the BFL reference workflow uses, as a per-job option.
    - It is decoded leniently and recorded in the image's sidecar.
    - A toggle in the FLUX params panel shows only when the job is FLUX 3 and
      runs on ComfyUI.
-   - Off: the switch selects the pass-through, and
-     `comfyPruneUnreachable` removes the upsampler's nodes.
-   - On: the edit upsampler also sees every reference, through
-     `BatchImagesNode`.
+   - Off: the prompt is set as a literal on the encoder's `text`, which
+     replaces its link to the upsampler, and `comfyPruneUnreachable` removes
+     the upsampler's nodes and its 9B CLIP.
+   - On: the edit upsampler also sees every reference, each on its own
+     `TextGenerateV2` `images.imageN` input. A batch would crop them all to
+     the first reference's shape.
    - Both FLUX 3 variants share one Settings row for the upsampler CLIP file.
-   - On with no file set: the job fails with a clear message.
+   - On with no file set: the job fails with a clear message. The panel
+     disables the toggle until the file is set.
 4. **References:** the graph builder adds `LoadImage` slots, plus the matching
-   `BatchImagesNode` and `ReferenceMultiLatent` inputs, for references 2 to
-   10. Each reference is uploaded once and reused across seeds. More than 10
+   `ReferenceMultiLatent` inputs (counted from 0) and upsampler inputs
+   (counted from 1), for references 2 to 10. Each reference is uploaded once and reused across seeds. More than 10
    fails the job with `tooManyReferences`.
 5. **Tests (Swift Testing, pure logic):**
    - Every parammap target exists in its template.

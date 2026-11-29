@@ -50,6 +50,12 @@ private extension ComfyModelFiles {
 }
 
 extension ModelDefaultsView {
+    /// Whether a FLUX variant's form shows its mflux rows: it does unless jobs for it run on ComfyUI. The
+    /// backend is one family toggle, but a variant without all its server files still runs locally.
+    static func showsMfluxRows(_ model: FluxModelVariant, settings: AppSettings) -> Bool {
+        !settings.runsOnComfy(model)
+    }
+
     func fluxComfyFormContent(model: FluxModelVariant, defaults d: ModelDefaults, models: ComfyModelStore) -> some View {
         let remote = settings.comfyBackendEnabled[ModelFamily.flux.id] == true
         return Form {
@@ -92,7 +98,7 @@ extension ModelDefaultsView {
             }
 
             Section {
-                if !remote {
+                if Self.showsMfluxRows(model, settings: settings) {
                     stepsPicker(model: model, current: d.steps)
                     guidanceRow(model: model, current: d.guidance)
                     quantizePicker(model: model, current: d.quantize)

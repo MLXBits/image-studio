@@ -13,6 +13,11 @@ extension FluxRunnerSpec {
         flux2FlowKey(variant: variant, hasRefs: hasRefs) ?? flux3FlowKey(variant: variant, hasRefs: hasRefs)
     }
 
+    /// The FLUX 3 prompt upsampler's CLIP file is set, so Upsample prompt can run.
+    static func flux3UpsamplerReady(settings: AppSettings) -> Bool {
+        !(settings.comfyClip[flux3UpsamplerClipKey] ?? "").isEmpty
+    }
+
     /// The FLUX 3 ComfyUI flow key — `flux3/<t2i|i2e>-<base|distilled>` — or nil for any other variant.
     static func flux3FlowKey(variant: FluxModelVariant, hasRefs: Bool) -> String? {
         guard variant.isFlux3 else { return nil }
@@ -30,8 +35,7 @@ extension FluxRunnerSpec {
         guard let key = flux3FlowKey(variant: variant, hasRefs: !refs.isEmpty),
               let files = settings.comfyFiles(key: variant.rawValue)
         else { return nil }
-        let upsamplerClip = settings.comfyClip[flux3UpsamplerClipKey] ?? ""
-        if job.upsamplePrompt, upsamplerClip.isEmpty {
+        if job.upsamplePrompt, !flux3UpsamplerReady(settings: settings) {
             throw FluxComfyGraphError.noUpsamplerClip
         }
         if refs.count > flux3MaxEditRefs {
@@ -58,7 +62,7 @@ extension FluxRunnerSpec {
         ]
         if job.upsamplePrompt {
             params["upsample_prompt"] = job.prompt
-            params["upsampler_clip_name"] = upsamplerClip
+            params["upsampler_clip_name"] = settings.comfyClip[flux3UpsamplerClipKey] ?? ""
         } else {
             // A literal replaces the encoder's link to the upsampler, which the prune below then removes.
             params["encoder_prompt"] = job.prompt

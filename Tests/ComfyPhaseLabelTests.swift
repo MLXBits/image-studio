@@ -29,6 +29,12 @@ struct ComfyPhaseLabelTests {
         #expect(label("75:61") == nil) // KSamplerSelect only picks a sampler
     }
 
+    /// FLUX 3's upsampler and Qwen's enhancer run a text model before encoding, for tens of seconds.
+    @Test func promptRewritersGetTheirOwnLabel() {
+        #expect(ComfyUIClient.phaseLabel(nodeID: "47", classType: "TextGenerateV2") == "Rewriting prompt")
+        #expect(ComfyUIClient.phaseLabel(nodeID: "18:11", classType: "TextGenerate") == "Rewriting prompt")
+    }
+
     @Test func classTypesSkipsNonNodes() {
         #expect(ComfyUIClient.classTypes(in: workflow)["_meta"] == nil)
         #expect(ComfyUIClient.classTypes(in: "not a workflow").isEmpty)

@@ -115,11 +115,15 @@ struct ParamsPanelView: View {
             }
             // mflux has no FLUX 3 upsampler: only ComfyUI's template has one.
             if params.loadsAs.isFlux3, settings.runsOnComfy(params.loadsAs) {
+                let ready = FluxRunnerSpec.flux3UpsamplerReady(settings: settings)
                 Toggle("Upsample prompt", isOn: $params.upsamplePrompt)
                     .font(.caption)
+                    .disabled(!ready)
                     .help(
-                        "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption "
+                        ready
+                            ? "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption "
                             + "before encoding. Slower."
+                            : "Set the prompt upsampler's CLIP file under FLUX.3 Klein in Settings ▸ Models first."
                     )
             }
         } accessory: {
