@@ -223,18 +223,15 @@ enum Qwen21RunnerSpec: @MainActor JobRunnerSpec {
     /// `images.image<n>`. Separate enhancer inputs, not a batch: batching crops every image to the first one's shape.
     private static func addReferences(_ graph: inout [String: Any], names: ArraySlice<String>, map: ComfyParamMap) throws {
         guard !names.isEmpty else { return }
-        guard let load = map.params["source_image"]?.node, let loadNode = graph[load] as? [String: Any],
+        guard let load = map.params["source_image"]?.node, graph[load] != nil,
               let encoder = map.params["encoder_prompt"]?.node, let enhancer = map.params["enhance_prompt"]?.node
         else { throw ComfyTemplateError.missingNode("LoadImage/TextEncodeQwenImage21/TextGenerateV2") }
-        for (offset, name) in names.enumerated() {
-            let n = offset + 2 // reference 1 is the template's own LoadImage
-            var node = loadNode
-            node["inputs"] = ["image": name]
-            graph["ref_\(n)"] = node
-            comfySetInput(&graph, node: encoder, input: "images.image_\(n)", value: ["ref_\(n)", 0])
-            // The enhancer is pruned afterwards when it's off.
-            comfySetInput(&graph, node: enhancer, input: "images.image\(n)", value: ["ref_\(n)", 0])
-        }
+        // Both inputs count references from 1 (the template's own LoadImage). The enhancer is pruned afterwards
+        // when it's off.
+        try comfyAddReferences(&graph, names: names, loadNode: load, wiring: [
+            (encoder, { "images.image_\($0 + 1)" }),
+            (enhancer, { "images.image\($0 + 1)" }),
+        ])
     }
 
     static func buildArgs(job: Qwen21Job, ctx: JobRunContext, settings: AppSettings) -> [String] {

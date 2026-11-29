@@ -192,6 +192,27 @@ func comfySetInput(_ graph: inout [String: Any], node: String, input: String, va
     graph[node] = nodeDict
 }
 
+/// Adds a LoadImage per extra edit reference: node `ref_<k + 2>`, a copy of `loadNode` reading `names[k]`. Each
+/// `wiring` entry then takes it on `entry.node` under `entry.input(k + 1)`, the input name for that reference's
+/// 0-based index (the template's own LoadImage is reference 0). Throws when `loadNode` is missing.
+func comfyAddReferences(
+    _ graph: inout [String: Any],
+    names: some Collection<String>,
+    loadNode: String,
+    wiring: [(node: String, input: (Int) -> String)]
+) throws {
+    guard let template = graph[loadNode] as? [String: Any] else { throw ComfyTemplateError.missingNode(loadNode) }
+    for (offset, name) in names.enumerated() {
+        let id = "ref_\(offset + 2)"
+        var node = template
+        node["inputs"] = ["image": name]
+        graph[id] = node
+        for entry in wiring {
+            comfySetInput(&graph, node: entry.node, input: entry.input(offset + 1), value: [id, 0])
+        }
+    }
+}
+
 /// Removes every node that no `SaveImage*` node depends on. ComfyUI runs every output node it is sent,
 /// so a branch the graph no longer uses (and the files it loads) must leave the graph, not just lose its consumer.
 func comfyPruneUnreachable(_ graph: inout [String: Any]) {
