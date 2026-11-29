@@ -251,8 +251,8 @@ struct ModelDefaultsView: View {
     @ViewBuilder
     private func formBody(_ kind: FormKind) -> some View {
         switch kind {
-        case let .flux2(model):
-            flux2FormContent(model: model, defaults: settings.defaults(for: model), models: comfyModels)
+        case let .fluxComfy(model):
+            fluxComfyFormContent(model: model, defaults: settings.defaults(for: model), models: comfyModels)
         case let .flux(model):
             formContent(model: model, defaults: settings.defaults(for: model))
         case .ideogram4:
