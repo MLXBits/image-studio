@@ -5,28 +5,18 @@
       "type": "flux3",
       "device": "default"
     },
-    "class_type": "CLIPLoader",
-    "_meta": {
-      "title": "Load CLIP",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "CLIPLoader"
   },
   "3": {
     "inputs": {
       "vae_name": "flux2-vae.safetensors"
     },
-    "class_type": "VAELoader",
-    "_meta": {
-      "title": "Load VAE",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "VAELoader"
   },
   "4": {
     "inputs": {
       "text": [
-        "52",
+        "47",
         0
       ],
       "clip": [
@@ -34,18 +24,13 @@
         0
       ]
     },
-    "class_type": "CLIPTextEncode",
-    "_meta": {
-      "title": "Positive Prompt",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "CLIPTextEncode"
   },
   "7": {
     "inputs": {
       "seed": 341993890347040,
       "steps": 50,
-      "cfg": 1,
+      "cfg": 3.5,
       "sampler_name": "euler",
       "scheduler": "simple",
       "denoise": 1,
@@ -62,16 +47,11 @@
         1
       ],
       "latent_image": [
-        "17",
-        2
+        "44",
+        0
       ]
     },
-    "class_type": "KSampler",
-    "_meta": {
-      "title": "KSampler",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "KSampler"
   },
   "8": {
     "inputs": {
@@ -84,27 +64,17 @@
         0
       ]
     },
-    "class_type": "VAEDecode",
-    "_meta": {
-      "title": "VAE Decode",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "VAEDecode"
   },
   "9": {
     "inputs": {
-      "filename_prefix": "image_flux3_klein_distilled_image_edit",
+      "filename_prefix": "image_flux3_klein_base_image_edit",
       "images": [
         "8",
         0
       ]
     },
-    "class_type": "SaveImage",
-    "_meta": {
-      "title": "Save Image",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "SaveImage"
   },
   "17": {
     "inputs": {
@@ -127,50 +97,7 @@
         0
       ]
     },
-    "class_type": "ReferenceMultiLatent",
-    "_meta": {
-      "title": "Set Reference Multi Latent",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
-  },
-  "18": {
-    "inputs": {
-      "compare_view": {
-        "__value__": [
-          "",
-          ""
-        ]
-      },
-      "image_a": [
-        "54",
-        0
-      ],
-      "image_b": [
-        "9",
-        0
-      ]
-    },
-    "class_type": "ImageCompare",
-    "_meta": {
-      "title": "Compare Images",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
-  },
-  "34": {
-    "inputs": {
-      "source": [
-        "49",
-        0
-      ]
-    },
-    "class_type": "PreviewAny",
-    "_meta": {
-      "title": "Preview as Text",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "ReferenceMultiLatent"
   },
   "44": {
     "inputs": {
@@ -178,12 +105,7 @@
       "height": 1024,
       "batch_size": 1
     },
-    "class_type": "EmptyFlux2LatentImage",
-    "_meta": {
-      "title": "Empty Flux 2 Latent",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "EmptyFlux2LatentImage"
   },
   "46": {
     "inputs": {
@@ -191,19 +113,11 @@
       "type": "flux3",
       "device": "default"
     },
-    "class_type": "CLIPLoader",
-    "_meta": {
-      "title": "Load CLIP",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "CLIPLoader"
   },
   "47": {
     "inputs": {
-      "prompt": [
-        "34",
-        0
-      ],
+      "prompt": "",
       "max_length": 3584,
       "sampling_mode": "on",
       "sampling_mode.temperature": 1,
@@ -220,140 +134,28 @@
         "46",
         0
       ],
-      "image": [
-        "50",
-        0
-      ],
       "system_prompt": [
         "48",
         0
-      ]
-    },
-    "class_type": "TextGenerate",
-    "_meta": {
-      "title": "Generate Text",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
-  },
-  "48": {
-    "inputs": {
-      "value": "You are the prompt upsampler of an image-editing model. You see the reference image(s), attached in order (the first image, the second image, ...), and the user's short request. Expand it into ONE detailed, self-contained instruction: the caption the editing model receives together with the same images. Output only the instruction as one continuous English prose block, with no greetings, explanations, Markdown, JSON, coordinates, ids or angle-bracket tokens. Read a vague or conversational request as the most plausible edit of the supplied images.\\n\\nPick the voice by task shape. When one reference stays and gets bounded changes, write an imperative editing instruction on it (\\\"Remove the ...\\\", \\\"Change the ... to ...\\\", \\\"Zoom in on ...\\\"); a whole-image transformation opens with its scope (\\\"Convert the entire image into ...\\\", \\\"Apply a ... filter over the entire scene\\\", \\\"Horizontally flip the entire image so that ...\\\", \\\"Shift the camera viewpoint to ...\\\", then where the major elements should now be). When the references are drawn into a newly composed frame (combining subjects, a new scene, a garment, object or style donor), write a generation request (\\\"Create a photograph of ...\\\", \\\"Create an anime-style illustration of ...\\\", \\\"Generate a new image featuring ...\\\") that says what to take from each image, by ordinal, and what is newly generated.\\n\\nKeep every explicit edit, constraint, count, position, style cue and piece of wording, and decide what is left open as one concrete plan. Ground everything in what is actually visible: identify each referent unambiguously by its real appearance, never mention content that is not there, and use every image the user attached. State every end state concretely (which color, how large, which pose, which material) and give new content enough appearance to be generated. Cover the knock-on effects of the change (shadows, reflections, occlusion, perspective, scale, lighting) and say what fills a removed region. A zoom-in names what stays in frame and which neighbors are cropped out; an outpainting continues the scene in the same medium. Describe the change, not the whole scene, and close an editing instruction with one compact clause naming what stays unchanged; transferred people keep their identity, face and accessories unless asked otherwise. Transcribe on-image text verbatim in its original language inside double quotes, with line breaks as \\\\n, and match the original font, size and color when replacing it. Name recognizable public figures, brands and landmarks you can see. Directions are frame-relative; use no evaluative or quality words. Typical length is 50 to 150 words.\\n\\nOutput only the instruction."
-    },
-    "class_type": "PrimitiveStringMultiline",
-    "_meta": {
-      "title": "Text (System prompt)",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
-  },
-  "49": {
-    "inputs": {
-      "prompt": "In <ref_image_0>, change the dress color <obj_1> to red",
-      "element": [
-        "55",
-        2
-      ]
-    },
-    "class_type": "Flux3LayoutPrompt",
-    "_meta": {
-      "title": "FLUX 3 Image Layout Prompt",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
-  },
-  "50": {
-    "inputs": {
-      "images.image0": [
+      ],
+      "images.image1": [
         "54",
         0
       ]
     },
-    "class_type": "BatchImagesNode",
-    "_meta": {
-      "title": "Batch Images",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "TextGenerateV2"
   },
-  "51": {
+  "48": {
     "inputs": {
-      "switch": false,
-      "on_false": [
-        "47",
-        0
-      ],
-      "on_true": [
-        "34",
-        0
-      ]
+      "value": "You are the prompt upsampler of an image-editing model. You see the reference image(s), attached in order (the first image, the second image, ...), and the user's short request. Expand it into ONE detailed, self-contained instruction: the caption the editing model receives together with the same images. Output only the instruction as one continuous English prose block, with no greetings, explanations, Markdown, JSON, coordinates, ids or angle-bracket tokens. Read a vague or conversational request as the most plausible edit of the supplied images.\n\nPick the voice by task shape. When one reference stays and gets bounded changes, write an imperative editing instruction on it (\"Remove the ...\", \"Change the ... to ...\", \"Zoom in on ...\"); a whole-image transformation opens with its scope (\"Convert the entire image into ...\", \"Apply a ... filter over the entire scene\", \"Horizontally flip the entire image so that ...\", \"Shift the camera viewpoint to ...\", then where the major elements should now be). When the references are drawn into a newly composed frame (combining subjects, a new scene, a garment, object or style donor), write a generation request (\"Create a photograph of ...\", \"Create an anime-style illustration of ...\", \"Generate a new image featuring ...\") that says what to take from each image, by ordinal, and what is newly generated.\n\nKeep every explicit edit, constraint, count, position, style cue and piece of wording, and decide what is left open as one concrete plan. Ground everything in what is actually visible: identify each referent unambiguously by its real appearance, never mention content that is not there, and use every image the user attached. State every end state concretely (which color, how large, which pose, which material) and give new content enough appearance to be generated. Cover the knock-on effects of the change (shadows, reflections, occlusion, perspective, scale, lighting) and say what fills a removed region. A zoom-in names what stays in frame and which neighbors are cropped out; an outpainting continues the scene in the same medium. Describe the change, not the whole scene, and close an editing instruction with one compact clause naming what stays unchanged; transferred people keep their identity, face and accessories unless asked otherwise. Transcribe on-image text verbatim in its original language inside double quotes, with line breaks as \\n, and match the original font, size and color when replacing it. Name recognizable public figures, brands and landmarks you can see. Directions are frame-relative; use no evaluative or quality words. Typical length is 50 to 150 words.\n\nOutput only the instruction."
     },
-    "class_type": "ComfySwitchNode",
-    "_meta": {
-      "title": "If/Else Switch",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
-  },
-  "52": {
-    "inputs": {
-      "source": [
-        "51",
-        0
-      ]
-    },
-    "class_type": "PreviewAny",
-    "_meta": {
-      "title": "Preview as Text",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "PrimitiveStringMultiline"
   },
   "54": {
     "inputs": {
       "image": "fashion_portrait_blue_silk_gown_vis.png"
     },
-    "class_type": "LoadImage",
-    "_meta": {
-      "title": "Load Image",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
-  },
-  "55": {
-    "inputs": {
-      "width": 896,
-      "height": 1152,
-      "editor_state": {
-        "__value__": [
-          {
-            "x": 128,
-            "y": 192,
-            "width": 736,
-            "height": 896,
-            "metadata": {
-              "type": "obj",
-              "text": "",
-              "desc": "dress",
-              "palette": []
-            }
-          }
-        ]
-      },
-      "last_incoming": {
-        "__value__": []
-      },
-      "background": [
-        "54",
-        0
-      ]
-    },
-    "class_type": "CreateBoundingBoxes",
-    "_meta": {
-      "title": "Create Bounding Boxes",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "LoadImage"
   },
   "58": {
     "inputs": {
@@ -363,23 +165,13 @@
         0
       ]
     },
-    "class_type": "CLIPTextEncode",
-    "_meta": {
-      "title": "Negative Prompt",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "CLIPTextEncode"
   },
   "59": {
     "inputs": {
       "unet_name": "flux3-image-klein-base-int8-convrot.safetensors",
       "weight_dtype": "default"
     },
-    "class_type": "UNETLoader",
-    "_meta": {
-      "title": "Load Diffusion Model",
-      "cnr_id": "comfy-core",
-      "ver": "0.43.0"
-    }
+    "class_type": "UNETLoader"
   }
 }
