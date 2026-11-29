@@ -41,6 +41,9 @@ final class FluxJob: Identifiable {
     /// make PiD lean less on the latent's high-frequency content and more on its own
     /// prior — the knob for when PiD over-textures. Ignored unless `pidDecode`.
     var pidDegradeSigma: Double
+    /// Run ComfyUI's FLUX 3 prompt upsampler on the prompt before encoding. Only a FLUX 3 job on ComfyUI sets
+    /// it: mflux has no FLUX 3 upsampler, so a job that runs locally clears it (`FluxRunnerSpec.willRunLocally`).
+    var upsamplePrompt: Bool
     /// Multiple seeds for batch generation. Empty array = single-seed run.
     var seeds: [Int]
 
@@ -107,6 +110,7 @@ final class FluxJob: Identifiable {
         board: String = "Default",
         pidDecode: Bool = false,
         pidDegradeSigma: Double = 0.0,
+        upsamplePrompt: Bool = false,
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -131,6 +135,7 @@ final class FluxJob: Identifiable {
         self.board = board
         self.pidDecode = pidDecode
         self.pidDegradeSigma = pidDegradeSigma
+        self.upsamplePrompt = upsamplePrompt
         self.status = .pending
         self.log = ""
         self.currentStep = 0
@@ -162,6 +167,7 @@ final class FluxJob: Identifiable {
             board: board,
             pidDecode: pidDecode,
             pidDegradeSigma: pidDegradeSigma,
+            upsamplePrompt: upsamplePrompt,
             createdAt: createdAt
         )
     }
@@ -174,7 +180,7 @@ extension FluxJob: Codable {
         case id, model, customModelRepo, customBaseModel, prompt, negativePrompt
         case width, height, seed, seeds, steps, guidance, loras, quantize, lowRam
         case imagePath, imageStrength, isEditMode, editImagePaths, board
-        case pidDecode, pidDegradeSigma
+        case pidDecode, pidDegradeSigma, upsamplePrompt
         case createdAt
     }
 
@@ -203,6 +209,7 @@ extension FluxJob: Codable {
             board: c.lenient(.board) ?? "Default",
             pidDecode: c.lenient(.pidDecode) ?? false,
             pidDegradeSigma: c.lenient(.pidDegradeSigma) ?? 0.0,
+            upsamplePrompt: c.lenient(.upsamplePrompt) ?? false,
             createdAt: c.lenient(.createdAt) ?? Date()
         )
         try decodeRunState(from: decoder, defaultTotalSteps: steps)
@@ -233,6 +240,7 @@ extension FluxJob: Codable {
         try c.encode(board, forKey: .board)
         try c.encode(pidDecode, forKey: .pidDecode)
         try c.encode(pidDegradeSigma, forKey: .pidDegradeSigma)
+        try c.encode(upsamplePrompt, forKey: .upsamplePrompt)
         try c.encode(createdAt, forKey: .createdAt)
         try encodeRunState(to: encoder)
     }

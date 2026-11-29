@@ -80,7 +80,7 @@ struct JobCodableTests {
             prompt: "a cat", negativePrompt: "blur", width: 832, height: 1216, seed: 5, seeds: [5, 6],
             steps: 20, guidance: 3.5, loras: [Self.lora], quantize: 4, lowRam: true,
             imagePath: "/in.png", imageStrength: 0.4, isEditMode: true, editImagePaths: ["/a.png", "/b.png"],
-            board: "Cats", pidDecode: true, pidDegradeSigma: 0.3, createdAt: Self.created
+            board: "Cats", pidDecode: true, pidDegradeSigma: 0.3, upsamplePrompt: true, createdAt: Self.created
         )
         finish(job)
 
@@ -99,6 +99,7 @@ struct JobCodableTests {
         #expect(decoded.isEditMode && decoded.editImagePaths == ["/a.png", "/b.png"])
         #expect(decoded.board == "Cats")
         #expect(decoded.pidDecode && decoded.pidDegradeSigma == 0.3)
+        #expect(decoded.upsamplePrompt)
         expectRunState(decoded)
     }
 
@@ -108,6 +109,7 @@ struct JobCodableTests {
         #expect(job.id == Self.id)
         #expect(job.model == .flux2Klein9B && job.board == "Default")
         #expect(job.seed == -1 && job.seeds.isEmpty)
+        #expect(!job.upsamplePrompt)
         #expect(job.status == .pending && job.log.isEmpty)
         // An old record without totalSteps takes it from its steps.
         #expect(job.totalSteps == 6)
@@ -299,6 +301,7 @@ struct JobCodableTests {
         #expect(try encodedKeys(FluxJob()) == Self.runStateKeys.union(generation).union([
             "model", "customModelRepo", "customBaseModel", "prompt", "negativePrompt", "steps", "guidance",
             "lowRam", "imagePath", "imageStrength", "isEditMode", "editImagePaths", "pidDecode", "pidDegradeSigma",
+            "upsamplePrompt",
         ]))
         #expect(try encodedKeys(Ideogram4Job()) == Self.runStateKeys.union(generation).union([
             "customModelRepo", "preset", "caption", "usePlainPrompt", "plainPrompt", "lowRam",

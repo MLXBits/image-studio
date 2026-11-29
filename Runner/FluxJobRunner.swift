@@ -179,6 +179,15 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         return job.imagePath
     }
 
+    /// A job queued for ComfyUI's FLUX 3 upsampler can still run locally if Settings changed meanwhile. mflux
+    /// has no FLUX 3 upsampler, so the flag is cleared and the sidecar records no upsample.
+    static func willRunLocally(job: FluxJob) {
+        if job.upsamplePrompt {
+            job.upsamplePrompt = false
+            job.log += "Upsample prompt skipped: local mflux has no FLUX 3 prompt upsampler.\n"
+        }
+    }
+
     /// Whether the run decodes with PiD. Neither FLUX 3 CLI implements it; the flag
     /// would be silently ignored.
     static func usesPidDecode(job: FluxJob) -> Bool {

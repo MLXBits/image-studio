@@ -287,4 +287,26 @@ struct Flux3ModelRouteTests {
         s.updateDefaults(defaults, for: .flux2Klein4B)
         #expect(FluxRunnerSpec.modelRoute(job: job(model: .flux2Klein4B, quantize: 0), settings: s).needsBaseModelProbe)
     }
+
+    // MARK: - Upsample prompt
+
+    /// A job queued for ComfyUI's upsampler can still run locally if Settings changed meanwhile. mflux has no
+    /// FLUX 3 upsampler, so the flag is cleared (the sidecar then records no upsample) and the log says why.
+    @Test func willRunLocallyClearsUpsample() {
+        let job = FluxJob(model: .flux3Klein, prompt: "a panda", upsamplePrompt: true)
+        FluxRunnerSpec.willRunLocally(job: job)
+        #expect(!job.upsamplePrompt)
+        #expect(job.log.contains("Upsample prompt skipped"))
+    }
+
+    @Test func willRunLocallyLeavesAPlainJob() {
+        let job = FluxJob(model: .flux3Klein, prompt: "a panda")
+        FluxRunnerSpec.willRunLocally(job: job)
+        #expect(job.log.isEmpty)
+    }
+
+    @Test func sidecarRecordsUpsampleOnlyWhenOn() {
+        #expect(GenerationMetadata.from(job: FluxJob(model: .flux3Klein, upsamplePrompt: true)).upsamplePrompt == true)
+        #expect(GenerationMetadata.from(job: FluxJob(model: .flux3Klein)).upsamplePrompt == nil)
+    }
 }
