@@ -113,6 +113,15 @@ struct ParamsPanelView: View {
             if params.sendsNegativePrompt {
                 negativePromptEditor
             }
+            // mflux has no FLUX 3 upsampler: only ComfyUI's template has one.
+            if params.loadsAs.isFlux3, settings.runsOnComfy(params.loadsAs) {
+                Toggle("Upsample prompt", isOn: $params.upsamplePrompt)
+                    .font(.caption)
+                    .help(
+                        "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption "
+                            + "before encoding. Slower."
+                    )
+            }
         } accessory: {
             PromptAccessoryButtons(prompt: $params.prompt, onQueueScenarioBatch: onQueueScenarioBatch)
         }

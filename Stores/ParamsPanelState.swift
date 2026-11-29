@@ -30,6 +30,10 @@ final class ParamsPanelState {
     var pidDecode: Bool = false
     /// Latent degradation for PiD (0.0-0.8); ignored unless `pidDecode`.
     var pidDegradeSigma: Double = 0.0
+    /// Run ComfyUI's FLUX 3 prompt upsampler before encoding. A job carries it only as FLUX 3 on ComfyUI.
+    var upsamplePrompt: Bool = false
+    /// The FLUX backend runs this form's model on ComfyUI. GenerateAction sets it at submit.
+    var routesToComfy: Bool = false
 
     /// The pipeline this selection generates through. A custom checkpoint runs as
     /// whatever family it is loaded as, so its target — not `custom` itself —
@@ -106,11 +110,15 @@ final class ParamsPanelState {
         loraResult += fluxLastLoras.filter { !defaultPaths.contains($0.path) }
         loras = loraResult
         prompt = last.prompt ?? ""
+        upsamplePrompt = last.upsamplePrompt ?? false
     }
 
     /// The form as ``LastForms`` saves it.
     func snapshot() -> FluxFormState {
-        FluxFormState(prompt: prompt, loras: loras, width: width, height: height, quantize: quantize)
+        FluxFormState(
+            prompt: prompt, loras: loras, width: width, height: height, quantize: quantize,
+            upsamplePrompt: upsamplePrompt
+        )
     }
 
     /// Re-reads Low RAM for the picked model. Called just before a job is built so a
@@ -163,6 +171,7 @@ final class ParamsPanelState {
         board = meta.board ?? ""
         pidDecode = meta.pidDecode ?? false
         pidDegradeSigma = meta.pidDegradeSigma ?? 0.0
+        upsamplePrompt = meta.upsamplePrompt ?? false
         seed = newSeed ? -1 : meta.seed
         // A sidecar from before the panel hid it can record an image FLUX 3 can't use.
         dropUnusableImg2ImgSource()
@@ -237,7 +246,8 @@ final class ParamsPanelState {
             editImagePaths: editImagePaths,
             board: board,
             pidDecode: pidDecode,
-            pidDegradeSigma: pidDegradeSigma
+            pidDegradeSigma: pidDegradeSigma,
+            upsamplePrompt: upsamplePrompt && loadsAs.isFlux3 && routesToComfy
         )
     }
 }

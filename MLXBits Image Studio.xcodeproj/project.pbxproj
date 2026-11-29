@@ -331,6 +331,7 @@
 		C9BB5D5DC950F0CF9D565CB5 /* BBoxEditorView+Gestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E9CF53C1CEFCECFF3FE2374 /* BBoxEditorView+Gestures.swift */; };
 		CB8794511C9920CDDFDFA806 /* ComfyTemplateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F8DF83AF5F24CD597C0AE21 /* ComfyTemplateTests.swift */; };
 		CC5BB2544F37500F928E8399 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C3C1F3A0AA78460E83FD525 /* AppSettings.swift */; };
+		CCF1B905408B73637CB9796A /* FluxUpsampleFormTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19D2464B7AAF5EFBA11106B /* FluxUpsampleFormTests.swift */; };
 		CD14F4A85DA57D9FAFA02045 /* ParamsPanelState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9474B6243420062519AB6BA /* ParamsPanelState.swift */; };
 		CDBBBD7412E27B5DAE0B470B /* Qwen21Job.swift in Sources */ = {isa = PBXBuildFile; fileRef = 193360405B1C07B61C26E1DB /* Qwen21Job.swift */; };
 		CDE3ED1509016EE4CBD8501B /* AppSettings+ModelCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D1B6601E2D504919DAD2AE /* AppSettings+ModelCache.swift */; };
@@ -792,6 +793,7 @@
 		EF1A8D4AFA49B16B96016982 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
 		EF5AF021E15D725FFD96E972 /* GalleryStore+FileOperations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GalleryStore+FileOperations.swift"; sourceTree = "<group>"; };
 		EF842D0F518BFAA701CF3C1D /* PromptFanOutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptFanOutTests.swift; sourceTree = "<group>"; };
+		F19D2464B7AAF5EFBA11106B /* FluxUpsampleFormTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FluxUpsampleFormTests.swift; sourceTree = "<group>"; };
 		F34D7E7C3D9F69A7F299C34B /* UpdateCheckerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckerTests.swift; sourceTree = "<group>"; };
 		F3E136C38F1F2948FF45EE90 /* ComfyUIClient+Progress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ComfyUIClient+Progress.swift"; sourceTree = "<group>"; };
 		F58B413D62386AE2297E3E27 /* ModelInventory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelInventory.swift; sourceTree = "<group>"; };
@@ -1046,6 +1048,7 @@
 				8BCD27BFDBC4EE19D1F4C130 /* Flux3ModelRouteTests.swift */,
 				46D7BAF347C2E496244BE37F /* FluxComfyGraphTests.swift */,
 				19DD535602DB858FE783042C /* FluxTopologyTests.swift */,
+				F19D2464B7AAF5EFBA11106B /* FluxUpsampleFormTests.swift */,
 				628CEB3E5A2C743C5B5BD0F0 /* GalleryCullingXattrTests.swift */,
 				227EE7213E5136D3C610D09D /* GalleryCullTests.swift */,
 				2629F041DED8A0FEB878A3B6 /* GalleryDragPayloadTests.swift */,
@@ -1905,6 +1908,7 @@
 				B9C94289EF4E8188EB1DEAC7 /* Flux3ModelRouteTests.swift in Sources */,
 				E65DCAC140BBD44168133E1F /* FluxComfyGraphTests.swift in Sources */,
 				BB5FD99CADAC038E7B9F62BA /* FluxTopologyTests.swift in Sources */,
+				CCF1B905408B73637CB9796A /* FluxUpsampleFormTests.swift in Sources */,
 				1C1E2014FD189E6D1831DA05 /* GalleryCullTests.swift in Sources */,
 				FAC99B1AC789A1B22208EA2E /* GalleryCullingXattrTests.swift in Sources */,
 				9E64C591C441A54C52B04BA8 /* GalleryDragPayloadTests.swift in Sources */,
