@@ -118,7 +118,7 @@ struct ParamsPanelView: View {
                 let ready = FluxRunnerSpec.flux3UpsamplerReady(settings: settings)
                 Toggle("Upsample prompt", isOn: $params.upsamplePrompt)
                     .font(.caption)
-                    .disabled(!ready)
+                    .disabled(!params.canToggleUpsample(upsamplerReady: ready))
                     .help(
                         ready
                             ? "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption "

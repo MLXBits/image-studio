@@ -22,6 +22,15 @@ struct FluxUpsampleFormTests {
         #expect(!Self.form(.flux3Klein, upsample: false, onComfy: true).makeJob().upsamplePrompt)
     }
 
+    /// Without the upsampler's CLIP the toggle can be turned off but not on, so a saved "on" never strands a job
+    /// that can only fail.
+    @Test func theToggleCanAlwaysBeTurnedOff() {
+        #expect(Self.form(.flux3Klein, upsample: true, onComfy: true).canToggleUpsample(upsamplerReady: false))
+        #expect(!Self.form(.flux3Klein, upsample: false, onComfy: true).canToggleUpsample(upsamplerReady: false))
+        #expect(Self.form(.flux3Klein, upsample: false, onComfy: true).canToggleUpsample(upsamplerReady: true))
+        #expect(Self.form(.flux3Klein, upsample: true, onComfy: true).canToggleUpsample(upsamplerReady: true))
+    }
+
     @Test func aCustomFlux3CheckpointUpsamplesOnComfy() {
         let form = Self.form(.custom, upsample: true, onComfy: true)
         form.customModelRepo = "me/tune"

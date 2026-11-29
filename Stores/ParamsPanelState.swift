@@ -74,6 +74,12 @@ final class ParamsPanelState {
         !prompt.trimmingCharacters(in: .whitespaces).isEmpty && (!isEditMode || !editImagePaths.isEmpty)
     }
 
+    /// Upsample prompt turns on only once the upsampler's CLIP file is set, but always turns off: a saved "on"
+    /// whose file was since cleared must not leave a checked toggle the user can't clear.
+    func canToggleUpsample(upsamplerReady: Bool) -> Bool {
+        upsamplerReady || upsamplePrompt
+    }
+
     /// Clears the img2img image when the form runs as FLUX 3, which has no img2img:
     /// the panel hides it there, and the gallery would keep it locked.
     func dropUnusableImg2ImgSource() {
