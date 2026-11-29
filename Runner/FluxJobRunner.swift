@@ -364,11 +364,11 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         return args
     }
 
-    // MARK: - ComfyUI remote routing (FLUX.2)
+    // MARK: - ComfyUI remote routing
 
     /// The FLUX.2 ComfyUI flow key for a variant + mode — `flux2/<size>-<flow>-<variant>`
     /// (e.g. `flux2/4b-i2e-distilled`) — or nil when the variant has no bundled FLUX.2 template
-    /// (FLUX.3 is a separate workstream; the other families have none at all).
+    /// (FLUX 3 has its own, ``flux3FlowKey(variant:hasRefs:)``; the other families have none at all).
     static func flux2FlowKey(variant: FluxModelVariant, hasRefs: Bool) -> String? {
         guard variant.isFlux2 else { return nil }
         let size = variant.rawValue.contains("4b") ? "4b" : "9b"
@@ -379,13 +379,16 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
     /// Remote FLUX.2 graph from the bundled templates: the t2i or i2e flow (by reference presence), the job's
     /// params and the per-variant model files from Settings injected through the param map, and the enabled
     /// LoRA chain inserted dynamically. FLUX.2's pipeline loads three files; all must be configured to route
-    /// remote, otherwise the job runs on local mflux. FLUX.3 (and custom checkpoints targeting it) is a
-    /// separate workstream. A failed source-image upload or a stale param map throws and fails the job —
-    /// there is no silent local fallback.
+    /// remote, otherwise the job runs on local mflux. FLUX 3 (and custom checkpoints targeting it) builds its
+    /// own graph, ``flux3ComfyGraph(job:settings:client:)``. A failed source-image upload or a stale param map
+    /// throws and fails the job — there is no silent local fallback.
     static func comfyGraph(job: FluxJob, settings: AppSettings, client: ComfyUIClient) async throws -> ComfyGraph? {
         // Custom checkpoints run as their target variant (as `buildArgs` does), so the template and the
         // model-file settings follow the target.
         let variant = job.loadsAs
+        if variant.isFlux3 {
+            return try await flux3ComfyGraph(job: job, settings: settings, client: client)
+        }
         // Reference selection follows the job's edit mode, exactly like `buildArgs`/`accessPaths`: edit mode
         // uses `editImagePaths`; otherwise the single `imagePath` (i2i). Stale state left in the inactive
         // mode's field must not affect routing.
@@ -401,7 +404,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         guard settings.comfyFiles(key: variantID) != nil else { return nil }
         // Shape check after the file gate: the i2e templates carry exactly `maxEditRefs` LoadImage slots.
         if refs.count > maxEditRefs {
-            throw FluxComfyGraphError.tooManyReferences(got: refs.count, max: maxEditRefs)
+            throw FluxComfyGraphError.tooManyReferences(model: variant.displayName, got: refs.count, max: maxEditRefs)
         }
 
         let template = try ComfyTemplate.load(familyFlowKey: key)
@@ -471,21 +474,25 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
     }
 }
 
-/// A FLUX.2 remote job that doesn't fit the bundled templates.
+/// A FLUX remote job that doesn't fit the bundled templates.
 enum FluxComfyGraphError: LocalizedError, Equatable {
-    /// More reference images than the i2e template's LoadImage slots.
-    case tooManyReferences(got: Int, max: Int)
+    /// More reference images than the model's remote edit accepts.
+    case tooManyReferences(model: String, got: Int, max: Int)
+    /// Upsample prompt is on, but the FLUX 3 upsampler's CLIP file isn't set.
+    case noUpsamplerClip
 
     var errorDescription: String? {
         switch self {
-        case let .tooManyReferences(got, max):
-            "FLUX.2 remote editing supports at most \(max) reference images; this job has \(got)."
+        case let .tooManyReferences(model, got, max):
+            "\(model) remote editing supports at most \(max) reference images; this job has \(got)."
+        case .noUpsamplerClip:
+            "Upsample prompt needs the FLUX 3 prompt upsampler's CLIP file, set under either FLUX.3 Klein model in Settings ▸ Models."
         }
     }
 }
 
 private extension FluxModelVariant {
-    /// The four FLUX.2 variants that have bundled ComfyUI templates (the FLUX family minus FLUX.3).
+    /// The four FLUX.2 variants that have bundled ComfyUI templates (the FLUX family minus FLUX 3).
     var isFlux2: Bool {
         isFlux && !isFlux3
     }

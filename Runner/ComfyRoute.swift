@@ -17,8 +17,8 @@ extension AppSettings {
         guard comfyBackendEnabled[family.id] == true, !comfyURL.trimmed().isEmpty else { return false }
         switch family {
         case .flux:
-            // Only FLUX.2 has templates; FLUX.3 runs locally even with the backend set to ComfyUI.
-            return FluxRunnerSpec.flux2FlowKey(variant: variant, hasRefs: false) != nil
+            // FLUX.2 and FLUX 3 have templates; each variant has its own files.
+            return FluxRunnerSpec.comfyFlowKey(variant: variant, hasRefs: false) != nil
                 && comfyFiles(key: variant.rawValue) != nil
         case .krea2, .qwen21:
             return comfyFiles(key: family.id) != nil

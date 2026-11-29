@@ -55,9 +55,9 @@ nonisolated class StubUploadProtocol: URLProtocol {
 }
 
 /// The FLUX.2 remote-routing entry point: ``FluxRunnerSpec/comfyGraph(job:settings:client:)``.
-/// The four FLUX.2 variants map to eight bundled templates (`flux2/<size>-<flow>-<variant>`); FLUX.3
-/// is a separate workstream and stays local, as does any variant whose model files aren't fully
-/// configured. Serialized: the upload tests share `StubUploadProtocol`'s static request log.
+/// The four FLUX.2 variants map to eight bundled templates (`flux2/<size>-<flow>-<variant>`); a variant
+/// whose model files aren't fully configured stays local. FLUX 3 has its own suite (`Flux3ComfyGraphTests`). Serialized: the upload tests
+/// share `StubUploadProtocol`'s static request log.
 @Suite("FluxRunnerSpec.comfyGraph (FLUX.2)", .serialized)
 struct FluxComfyGraphTests {
     // MARK: Fixtures
@@ -158,7 +158,7 @@ struct FluxComfyGraphTests {
     }
 
     @Test func flowKeyIsNilForFlux3AndOtherFamilies() {
-        // FLUX.3 is a separate workstream (no bundled templates here); other families have none at all.
+        // FLUX 3 has its own flow key (`flux3FlowKey`); other families have none at all.
         #expect(FluxRunnerSpec.flux2FlowKey(variant: .flux3Klein, hasRefs: false) == nil)
         #expect(FluxRunnerSpec.flux2FlowKey(variant: .flux3Klein, hasRefs: true) == nil)
         #expect(FluxRunnerSpec.flux2FlowKey(variant: .flux3KleinBase, hasRefs: true) == nil)
@@ -253,18 +253,6 @@ struct FluxComfyGraphTests {
         #expect(graph == nil, "missing UNET stays on local mflux")
     }
 
-    // MARK: (d) FLUX.3 is out of scope
-
-    @Test func flux3VariantsYieldNil() async throws {
-        // Even with model files configured, FLUX.3 has no bundled templates here — it stays local.
-        let settings = Self.flux2Settings("flux3-image-klein")
-        for variant in [FluxModelVariant.flux3Klein, .flux3KleinBase] {
-            let job = FluxJob(model: variant, prompt: "a panda")
-            let graph = try await FluxRunnerSpec.comfyGraph(job: job, settings: settings, client: Self.client())
-            #expect(graph == nil, "\(variant) should stay local")
-        }
-    }
-
     // MARK: i2e — multi-reference editing
 
     @Test(.enabled(if: Self.templatesBundled))
@@ -348,7 +336,7 @@ struct FluxComfyGraphTests {
             )
             Issue.record("expected tooManyReferences")
         } catch let error as FluxComfyGraphError {
-            #expect(error == .tooManyReferences(got: 7, max: 6))
+            #expect(error == .tooManyReferences(model: FluxModelVariant.flux2Klein4B.displayName, got: 7, max: 6))
         }
     }
 
