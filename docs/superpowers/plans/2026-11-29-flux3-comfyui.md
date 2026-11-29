@@ -17,7 +17,7 @@
 - No LoRAs, no negative prompt, no img2img and no PiD on FLUX 3, on either backend (`appliedLoras`, `initImagePath` and `usesPidDecode` already decide this; reuse them).
 - Edit references: at most **10** (mflux `MAX_REFERENCES`). FLUX.2 keeps its 6.
 - Distilled cfg is **1.0**. Base cfg is the job's `guidance`.
-- Edit output size is the job's `width` × `height` (local passes `--width`/`--height` on edits too).
+- Edit output size is the first reference's size (amended after the end-to-end run; see the spec). Local omits `--width`/`--height` on FLUX 3 edits, and ComfyUI samples `ReferenceMultiLatent`'s third output (`empty_latent`).
 - Upsampler is **off by default**. When on with no upsampler file set, the job fails. It never falls back to local after the routing gate passes.
 - SaveImage prefix: `mlxbits/flux3` (it must be `mlxbits/<family>`, with exactly one slash).
 - Upsampler CLIP Settings key: `"flux3.upsampler"`, stored in `settings.comfyClip`.
@@ -44,7 +44,7 @@
 
 **Interfaces:**
 - Produces: four flow keys, `flux3/t2i-base`, `flux3/t2i-distilled`, `flux3/i2e-base` and `flux3/i2e-distilled`, loadable with `ComfyTemplate.load(familyFlowKey:)` / `ComfyParamMap.load(familyFlowKey:)`.
-- Parammap keys (all four files): `encoder_prompt` (positive `CLIPTextEncode.text`), `upsample_prompt` (`TextGenerateV2.prompt`), `upsampler_clip_name` (the upsampler `CLIPLoader.clip_name`), `seed` (`KSampler.seed`), `steps` (`KSampler.steps`), `cfg` (`KSampler.cfg`), `width` and `height` (`EmptyFlux2LatentImage`), `unet_name`, `clip_name`, `vae_name`, and `save_subfolder` (`SaveImage.filename_prefix`). Edit files only: `source_image` (`LoadImage.image`).
+- Parammap keys (all four files): `encoder_prompt` (positive `CLIPTextEncode.text`), `upsample_prompt` (`TextGenerateV2.prompt`), `upsampler_clip_name` (the upsampler `CLIPLoader.clip_name`), `seed` (`KSampler.seed`), `steps` (`KSampler.steps`), `cfg` (`KSampler.cfg`), `width` and `height` (`EmptyFlux2LatentImage`, text-to-image files only), `unet_name`, `clip_name`, `vae_name`, and `save_subfolder` (`SaveImage.filename_prefix`). Edit files only: `source_image` (`LoadImage.image`).
 
 Edit the JSON with a short Python script in the scratchpad (`json.load`/`json.dump`, indent 2). Node IDs stay as exported.
 
@@ -55,7 +55,7 @@ Edit the JSON with a short Python script in the scratchpad (`json.load`/`json.du
   - `upsamplerThinkingIsOff`: TextGenerateV2's `thinking == false`.
   - `systemPromptHasNoEscapedNewlines`: the upsampler's `system_prompt` source string contains no literal two-character `\n` and no `\"`.
   - `saveSubfolderParamExists`: `save_subfolder` is in the map.
-  - Edit keys only, `editSamplesTheEmptyLatent`: `KSampler.latent_image` is `[<width node>, 0]`; `ReferenceMultiLatent` has `images.image0` → `[<source_image node>, 0]`; TextGenerateV2 has `images.image1` → the same LoadImage.
+  - Edit keys only, `editSamplesTheFirstReferencesLatent`: `KSampler.latent_image` is `[<ReferenceMultiLatent>, 2]` and no `EmptyFlux2LatentImage` remains; `ReferenceMultiLatent` has `images.image0` → `[<source_image node>, 0]`; TextGenerateV2 has `images.image1` → the same LoadImage.
   - Base keys only, `baseKeepsARealNegative`: the KSampler's `negative` traces to a `CLIPTextEncode` (through `ReferenceMultiLatent` output 1 on edits).
   - Distilled edit only: the negative traces to `ConditioningZeroOut`.
 
@@ -70,7 +70,7 @@ Edit the JSON with a short Python script in the scratchpad (`json.load`/`json.du
 - [ ] **Step 4: Clean the edit templates.**
   - Delete `18`, `34`, `49`, `50`, `51` and `52`, plus the bbox node (`55` in base, `33` in distilled).
   - Change `47` to `TextGenerateV2` with `prompt: ""` and `images.image1 ← <LoadImage>`. Drop its `image` input.
-  - Set `4.text ← ["47", 0]` and `7.latent_image ← ["44", 0]`.
+  - Set `4.text ← ["47", 0]` and `7.latent_image ← ["17", 2]`, and delete node `44` (`EmptyFlux2LatentImage`).
   - In `48.value`, undo one level of escaping, so `\\n` becomes a newline and `\"` becomes `"`. Decode it with `json.loads('"' + s + '"')` and check the result by eye.
   - In `i2e-base`, set KSampler `cfg` to 3.5 and `steps` to 50 (the Base defaults), and set the `9` prefix to anything. The param overrides it.
   - LoadImage is `54` in base and `11` in distilled. UNET is `59` in base and `1` in distilled.
@@ -148,7 +148,7 @@ Edit the JSON with a short Python script in the scratchpad (`json.load`/`json.du
 3. The upsampler-file check throws.
 4. The ref-count check throws.
 5. Each ref is uploaded once.
-6. Render the params, with `cfg = variant.isDistilled ? 1.0 : job.guidance`, `save_subfolder = "mlxbits/flux3"`, width and height always, and `source_image` set to the first upload. With the upsampler on, set `upsample_prompt` and `upsampler_clip_name`; with it off, set `encoder_prompt`. Pass `loras: []`.
+6. Render the params, with `cfg = variant.isDistilled ? 1.0 : job.guidance`, `save_subfolder = "mlxbits/flux3"`, width and height only when there are no references, and `source_image` set to the first upload. With the upsampler on, set `upsample_prompt` and `upsampler_clip_name`; with it off, set `encoder_prompt`. Pass `loras: []`.
 7. `comfyAddReferences` for uploads 2…N, wired to the `ReferenceMultiLatent` node (`{ "images.image\($0)" }`) and the `TextGenerateV2` node (`{ "images.image\($0 + 1)" }`). Get both node IDs from the parammap's `encoder_prompt` and `upsample_prompt` targets, or look them up by class.
 8. `comfyPruneUnreachable`.
 9. Return `.seeded(graph, map: map, totalSteps: job.steps)`.
@@ -164,7 +164,7 @@ Edit the JSON with a short Python script in the scratchpad (`json.load`/`json.du
   - `upsamplerOffPrunesItsBranch`: there is no TextGenerateV2 or upsampler CLIPLoader, the encoder `text` is the job prompt, and `expectNoDanglingRefs` passes.
   - `upsamplerOnFeedsTheEncoder`: the TextGenerateV2 `prompt` is the job prompt, its upsampler `clip_name` is the Settings value, and the encoder `text` is a ref to it.
   - `upsamplerOnWithoutFileThrows`: it throws `.noUpsamplerClip`.
-  - `editSamplesAtJobSize`: an edit job at 896×1152 has the empty latent at 896×1152, and KSampler `latent_image` refs it.
+  - `editFollowsTheFirstReferencesSize`: an edit job at 896×1152 sends no size, and KSampler `latent_image` refs `ReferenceMultiLatent`'s output 2.
   - `upsamplerSeesEveryReferenceSeparately`: with 3 refs and the upsampler on, there are 3 LoadImage nodes; `ReferenceMultiLatent` has `images.image0…image2`; TextGenerateV2 has `images.image1…image3`; there is no `BatchImagesNode`; there are no dangling refs.
   - `elevenReferencesThrow`: it throws `.tooManyReferences(model: FluxModelVariant.flux3Klein.displayName, got: 11, max: 10)`.
   - `lorasNeverReachTheGraph`: with an enabled `.flux` LoRA on the job, there are no `LoraLoader*` nodes.

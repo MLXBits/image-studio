@@ -3,8 +3,8 @@ import Foundation
 import Testing
 
 /// The four bundled FLUX 3 templates, cleaned from BFL's exports into runnable API graphs: no layout,
-/// preview or switch nodes, the encoder fed by the upsampler (pruned when it's off), and edits that sample an
-/// empty latent at the job's size.
+/// preview or switch nodes, the encoder fed by the upsampler (pruned when it's off), and edits that sample the
+/// first reference's latent.
 @Suite("FLUX 3 ComfyUI templates")
 struct Flux3ComfyTemplateTests {
     nonisolated static let keys = ["flux3/t2i-base", "flux3/t2i-distilled", "flux3/i2e-base", "flux3/i2e-distilled"]
