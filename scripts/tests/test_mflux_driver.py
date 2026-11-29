@@ -265,6 +265,15 @@ class FluxDriverTests(unittest.TestCase):
                 self.assertNotIn("pid_decode", kwargs)
                 self.assertEqual(kwargs["guidance"], 3.5)
 
+    def test_a_flux3_edit_without_a_size_follows_its_first_reference(self):
+        # FLUX 3 edits on the reference whose grid matches the canvas, so the app sends no size and mflux
+        # takes the first reference's.
+        base = {"family": "flux3", "steps": 4, "guidance": 3.5, "image_paths": ["/a.png", "/b.png"]}
+        kwargs = self.driver._generate_kwargs(base, 7, "a panda")
+        self.assertIsNone(kwargs["width"])
+        self.assertIsNone(kwargs["height"])
+        self.assertEqual(kwargs["image_paths"], ["/a.png", "/b.png"])
+
     def test_a_flux3_run_takes_no_scheduler_init_image_or_pid(self):
         kwargs = self.kwargs("flux3", image_path="/stale.png", pid_decode=True)
         self.assertEqual(

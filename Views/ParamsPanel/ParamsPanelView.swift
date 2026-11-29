@@ -113,6 +113,19 @@ struct ParamsPanelView: View {
             if params.sendsNegativePrompt {
                 negativePromptEditor
             }
+            // mflux has no FLUX 3 upsampler: only ComfyUI's template has one.
+            if params.loadsAs.isFlux3, settings.runsOnComfy(params.loadsAs) {
+                let ready = FluxRunnerSpec.flux3UpsamplerReady(settings: settings)
+                Toggle("Upsample prompt", isOn: $params.upsamplePrompt)
+                    .font(.caption)
+                    .disabled(!params.canToggleUpsample(upsamplerReady: ready))
+                    .help(
+                        ready
+                            ? "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption "
+                            + "before encoding. Slower."
+                            : "Set the prompt upsampler's CLIP file under FLUX.3 Klein in Settings ▸ Models first."
+                    )
+            }
         } accessory: {
             PromptAccessoryButtons(prompt: $params.prompt, onQueueScenarioBatch: onQueueScenarioBatch)
         }
@@ -154,12 +167,18 @@ struct ParamsPanelView: View {
 
         SectionContainerView(title: nil, info: nil) {
             VStack(alignment: .leading, spacing: 6) {
-                DimensionPickerView(
-                    width: $params.width,
-                    height: $params.height,
-                    constraints: params.model.dimensionConstraints,
-                    estimate: fluxEstimate
-                )
+                if params.showsSizePicker {
+                    DimensionPickerView(
+                        width: $params.width,
+                        height: $params.height,
+                        constraints: params.model.dimensionConstraints,
+                        estimate: fluxEstimate
+                    )
+                } else {
+                    Text("FLUX 3 edits take the first reference image's size.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 // Neither FLUX 3 CLI implements PiD decode.
                 if !params.loadsAs.isFlux3 {
                     PidDecodeToggleView(

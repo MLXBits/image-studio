@@ -1,0 +1,50 @@
+{
+  "encoder_prompt": {
+    "node": "18:4",
+    "input": "text"
+  },
+  "upsample_prompt": {
+    "node": "18:11",
+    "input": "prompt"
+  },
+  "upsampler_clip_name": {
+    "node": "18:12",
+    "input": "clip_name"
+  },
+  "seed": {
+    "node": "18:7",
+    "input": "seed"
+  },
+  "steps": {
+    "node": "18:7",
+    "input": "steps"
+  },
+  "cfg": {
+    "node": "18:7",
+    "input": "cfg"
+  },
+  "width": {
+    "node": "18:6",
+    "input": "width"
+  },
+  "height": {
+    "node": "18:6",
+    "input": "height"
+  },
+  "unet_name": {
+    "node": "18:1",
+    "input": "unet_name"
+  },
+  "clip_name": {
+    "node": "18:2",
+    "input": "clip_name"
+  },
+  "vae_name": {
+    "node": "18:3",
+    "input": "vae_name"
+  },
+  "save_subfolder": {
+    "node": "9",
+    "input": "filename_prefix"
+  }
+}

@@ -49,6 +49,10 @@ struct ImageMetadataInfo {
         loras = job.loras
         filePath = job.outputPath
         applyPidUpscale(job.pidDecode, degradeSigma: job.pidDegradeSigma)
+        // A FLUX 3 edit took its first reference's size: the form size isn't the output size.
+        if job.followsReferenceSize, let path = job.outputPath, let size = imagePixelSize(at: path) {
+            (width, height) = size
+        }
         log = job.log.isEmpty ? nil : job.log
         if job.seeds.isEmpty {
             generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
@@ -67,6 +71,11 @@ struct ImageMetadataInfo {
         loras = meta.loras
         filePath = path
         applyPidUpscale(meta.pidDecode ?? false, degradeSigma: meta.pidDegradeSigma)
+        // A FLUX 3 edit took its first reference's size: the form size isn't the output size.
+        let loadsAs = meta.model == .custom ? meta.customBaseModel : meta.model
+        if loadsAs.isFlux3, meta.editImagePaths?.isEmpty == false, let size = imagePixelSize(at: path) {
+            (width, height) = size
+        }
         log = meta.log
         generationTime = Self.elapsed(from: meta.startedAt, to: meta.generatedAt)
     }

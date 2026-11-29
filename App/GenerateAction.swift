@@ -85,6 +85,7 @@ struct GenerateAction {
         // Low RAM lives in Settings -> Models; read it now so a toggle applies to
         // this run instead of only after a relaunch.
         forms.flux.applyMemoryDefaults(settings: settings)
+        forms.flux.routesToComfy = settings.runsOnComfy(forms.flux.loadsAs)
         let constraints: DimensionConstraints = forms.flux.model.isFlux ? .flux2 : .legacy
         let jobs = PromptFanOut.jobs(prompt: forms.flux.prompt, scenarioPrompts: scenarioPrompts, count: count) {
             forms.flux.templatedPrompts(templates: settings.activeTemplates, overriding: $0)

@@ -5,9 +5,9 @@ extension ModelDefaultsView {
     /// exhaustive switch, so a new family is a compile error here instead of
     /// a silent fall-through to Flux's form.
     enum FormKind: Equatable {
-        /// FLUX.2: the form with ComfyUI file pickers for each variant.
-        case flux2(FluxModelVariant)
-        /// Every other Flux model, FLUX 3 among them.
+        /// FLUX.2 and FLUX 3: the form with ComfyUI file pickers for each variant.
+        case fluxComfy(FluxModelVariant)
+        /// Any other Flux model (the custom checkpoint).
         case flux(FluxModelVariant)
         case ideogram4
         case krea2
@@ -19,7 +19,7 @@ extension ModelDefaultsView {
         /// for its files when they open.
         var discoversServerFiles: Bool {
             switch self {
-            case .flux2, .krea2, .qwen21, .seedVR2: true
+            case .fluxComfy, .krea2, .qwen21, .seedVR2: true
             case .flux, .ideogram4, .zimage: false
             }
         }
@@ -30,7 +30,9 @@ extension ModelDefaultsView {
                 return
             }
             switch model.family {
-            case .flux: self = FluxModelVariant.builtIn.contains(model) ? .flux2(model) : .flux(model)
+            case .flux:
+                let onComfy = FluxModelVariant.builtIn.contains(model) || model.isFlux3
+                self = onComfy ? .fluxComfy(model) : .flux(model)
             case .ideogram4: self = .ideogram4
             case .krea2: self = .krea2
             case .zimage: self = .zimage(model)

@@ -8,8 +8,8 @@ struct ModelDefaultsFormKindTests {
     private typealias Kind = ModelDefaultsView.FormKind
 
     @Test func eachModelShowsItsFamilysForm() {
-        #expect(Kind(.model(.flux3Klein)) == .flux(.flux3Klein))
-        #expect(Kind(.model(.flux3KleinBase)) == .flux(.flux3KleinBase))
+        #expect(Kind(.model(.flux3Klein)) == .fluxComfy(.flux3Klein))
+        #expect(Kind(.model(.flux3KleinBase)) == .fluxComfy(.flux3KleinBase))
         #expect(Kind(.model(.ideogram4)) == .ideogram4)
         #expect(Kind(.model(.krea2)) == .krea2)
         #expect(Kind(.model(.zimageTurbo)) == .zimage(.zimageTurbo))
@@ -18,11 +18,12 @@ struct ModelDefaultsFormKindTests {
         #expect(Kind(.seedVR2) == .seedVR2)
     }
 
-    /// FLUX.2 runs on ComfyUI too, so it gets the form with the server's file pickers.
-    @Test func flux2ShowsTheComfyForm() {
-        for model in FluxModelVariant.builtIn {
-            #expect(Kind(.model(model)) == .flux2(model))
+    /// FLUX.2 and FLUX 3 run on ComfyUI too, so they get the form with the server's file pickers.
+    @Test func fluxShowsTheComfyForm() {
+        for model in FluxModelVariant.builtIn + [.flux3Klein, .flux3KleinBase] {
+            #expect(Kind(.model(model)) == .fluxComfy(model))
         }
+        #expect(Kind(.model(.custom)) == .flux(.custom))
     }
 
     /// The footer spaces its own sentences, so a caller's extra sentence never runs into the next.
@@ -38,8 +39,26 @@ struct ModelDefaultsFormKindTests {
         #expect(Kind(.model(.krea2)).discoversServerFiles)
         #expect(Kind(.model(.qwen21Turbo)).discoversServerFiles)
         #expect(Kind(.seedVR2).discoversServerFiles)
-        #expect(!Kind(.model(.flux3Klein)).discoversServerFiles)
+        #expect(Kind(.model(.flux3Klein)).discoversServerFiles)
+        #expect(!Kind(.model(.custom)).discoversServerFiles)
         #expect(!Kind(.model(.ideogram4)).discoversServerFiles)
         #expect(!Kind(.model(.zimage)).discoversServerFiles)
+    }
+
+    /// The FLUX backend is one family toggle, but each variant routes on its own files: a variant with no
+    /// server files still runs locally, so its form keeps the mflux rows (Low RAM lives only there).
+    @Test func aFluxVariantWithoutServerFilesKeepsItsLocalRows() {
+        let settings = AppSettings()
+        settings.suspendPersistence()
+        settings.comfyURL = "http://comfy-host:8188"
+        settings.comfyBackendEnabled = [ModelFamily.flux.id: true]
+        settings.comfyUNet = [FluxModelVariant.flux2Klein4B.rawValue: "unet.safetensors"]
+        settings.comfyClip = [FluxModelVariant.flux2Klein4B.rawValue: "clip.safetensors"]
+        settings.comfyVae = [FluxModelVariant.flux2Klein4B.rawValue: "vae.safetensors"]
+        #expect(!ModelDefaultsView.showsMfluxRows(.flux2Klein4B, settings: settings))
+        #expect(ModelDefaultsView.showsMfluxRows(.flux3Klein, settings: settings))
+        #expect(ModelDefaultsView.showsMfluxRows(.flux2Klein9B, settings: settings))
+        settings.comfyBackendEnabled = [ModelFamily.flux.id: false]
+        #expect(ModelDefaultsView.showsMfluxRows(.flux2Klein4B, settings: settings))
     }
 }

@@ -81,6 +81,7 @@ nonisolated struct GenerationMetadata: Codable {
             board: job.board.isEmpty ? nil : job.board,
             pidDecode: job.pidDecode ? true : nil,
             pidDegradeSigma: job.pidDegradeSigma > 0 ? job.pidDegradeSigma : nil,
+            upsamplePrompt: job.upsamplePrompt ? true : nil,
             generatedAt: job.completedAt ?? Date(),
             startedAt: job.startedAt,
             log: job.log.isEmpty ? nil : job.log
@@ -117,6 +118,8 @@ nonisolated struct GenerationMetadata: Codable {
     /// off for this run, so replaying the image does not silently zero a value the
     /// form was carrying. Omitted at 0 so default runs' sidecars stay unchanged.
     var pidDegradeSigma: Double?
+    /// ComfyUI's FLUX 3 prompt upsampler rewrote `prompt` before encoding. Written only when true.
+    var upsamplePrompt: Bool?
     var generatedAt: Date
     var startedAt: Date?
     var log: String?

@@ -1,19 +1,19 @@
 import SwiftUI
 
-// MARK: - FLUX.2 per-model form body
+// MARK: - FLUX.2 and FLUX 3 per-model form body
 //
-// The four FLUX.2 Klein variants share one `.flux` family and one ComfyUI
-// backend toggle (`comfyBackendEnabled[ModelFamily.flux.id]` — the same key
-// `JobRunner.makeComfyTarget` gates on), but each variant routes its own
+// The FLUX.2 Klein and FLUX 3 Klein variants share one `.flux` family and one
+// ComfyUI backend toggle (`comfyBackendEnabled[ModelFamily.flux.id]` — the same
+// key `JobRunner.makeComfyTarget` gates on), but each variant routes its own
 // UNet/CLIP/VAE filenames (`comfyUNet/Clip/Vae[variant.rawValue]`, read by
-// `FluxRunnerSpec.comfyGraph`). FLUX.3 is a separate workstream and keeps the
-// generic form.
+// `FluxRunnerSpec.comfyGraph`). Both FLUX 3 variants also share the prompt
+// upsampler's CLIP (`comfyClip[FluxRunnerSpec.flux3UpsamplerClipKey]`).
 
 private extension ComfyModelFiles {
-    /// The t2i template's baked-in filenames for each FLUX.2 variant — placeholder hints for the
-    /// file rows (the user's server files may differ; the picker falls back to free text when
+    /// The t2i template's baked-in filenames for each FLUX.2 and FLUX 3 variant — placeholder hints
+    /// for the file rows (the user's server files may differ; the picker falls back to free text when
     /// nothing is discovered).
-    static func flux2(_ variant: FluxModelVariant) -> Self {
+    static func flux(_ variant: FluxModelVariant) -> Self {
         switch variant {
         case .flux2Klein4B:
             Self(unet: "flux-2-klein-4b.safetensors", clip: "qwen_3_4b.safetensors", vae: "flux2-vae.safetensors")
@@ -31,6 +31,18 @@ private extension ComfyModelFiles {
                 clip: "qwen_3_8b_fp8mixed.safetensors",
                 vae: "full_encoder_small_decoder.safetensors"
             )
+        case .flux3Klein:
+            Self(
+                unet: "flux3-image-klein-int8-convrot.safetensors",
+                clip: "qwen3vl_4b_int8_convrot.safetensors",
+                vae: "flux2-vae.safetensors"
+            )
+        case .flux3KleinBase:
+            Self(
+                unet: "flux3-image-klein-base-int8-convrot.safetensors",
+                clip: "qwen3vl_4b_int8_convrot.safetensors",
+                vae: "flux2-vae.safetensors"
+            )
         default:
             Self(unet: "", clip: "", vae: "")
         }
@@ -38,7 +50,13 @@ private extension ComfyModelFiles {
 }
 
 extension ModelDefaultsView {
-    func flux2FormContent(model: FluxModelVariant, defaults d: ModelDefaults, models: ComfyModelStore) -> some View {
+    /// Whether a FLUX variant's form shows its mflux rows: it does unless jobs for it run on ComfyUI. The
+    /// backend is one family toggle, but a variant without all its server files still runs locally.
+    static func showsMfluxRows(_ model: FluxModelVariant, settings: AppSettings) -> Bool {
+        !settings.runsOnComfy(model)
+    }
+
+    func fluxComfyFormContent(model: FluxModelVariant, defaults d: ModelDefaults, models: ComfyModelStore) -> some View {
         let remote = settings.comfyBackendEnabled[ModelFamily.flux.id] == true
         return Form {
             comfyBackendPicker(family: .flux)
@@ -50,11 +68,11 @@ extension ModelDefaultsView {
                     comfyFilesFooter()
                 }
                 Section {
-                    comfyModelFileRows(models: models, placeholders: .flux2(model), key: model.rawValue)
+                    comfyModelFileRows(models: models, placeholders: .flux(model), key: model.rawValue)
                 } header: {
                     Text(model.displayName)
                 } footer: {
-                    if !flux2FilesComplete(model) {
+                    if !fluxFilesComplete(model) {
                         Label(
                             "Remote routing stays off until all three files are set for this variant.",
                             systemImage: "exclamationmark.triangle.fill"
@@ -63,17 +81,32 @@ extension ModelDefaultsView {
                         .foregroundStyle(.orange)
                     }
                 }
+                if model.isFlux3 {
+                    Section {
+                        comfyFileRow(
+                            "Upsampler CLIP", \.comfyClip, options: models.clips,
+                            placeholder: "qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors",
+                            key: FluxRunnerSpec.flux3UpsamplerClipKey
+                        )
+                    } header: {
+                        Text("Prompt upsampler")
+                    } footer: {
+                        Text("Needed only for Upsample prompt. Both FLUX 3 models share it.")
+                            .font(.caption).foregroundStyle(.tertiary)
+                    }
+                }
             }
 
             Section {
-                if !remote {
+                if Self.showsMfluxRows(model, settings: settings) {
                     stepsPicker(model: model, current: d.steps)
                     guidanceRow(model: model, current: d.guidance)
                     quantizePicker(model: model, current: d.quantize)
                     modelRepoField(model: model, current: d.modelRepoOverride)
                     lowRamToggle(model: model, current: d.lowRam)
                 } else {
-                    comfyPerJobNote(panel: "FLUX")
+                    // FLUX 3 sends no LoRAs yet, on either backend.
+                    comfyPerJobNote(panel: "FLUX", sendsLoras: !model.isFlux3)
                 }
             }
 
@@ -86,7 +119,7 @@ extension ModelDefaultsView {
 
     /// True when all three remote model files (UNet/CLIP/VAE) are stored for this variant —
     /// the same three `FluxRunnerSpec.comfyGraph` gates on before routing a job to ComfyUI.
-    private func flux2FilesComplete(_ model: FluxModelVariant) -> Bool {
+    private func fluxFilesComplete(_ model: FluxModelVariant) -> Bool {
         !((settings.comfyUNet[model.rawValue] ?? "").isEmpty
             || (settings.comfyClip[model.rawValue] ?? "").isEmpty
             || (settings.comfyVae[model.rawValue] ?? "").isEmpty)

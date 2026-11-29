@@ -25,11 +25,20 @@ struct ComfyRouteTests {
         settings.comfyVae[key] = "vae.safetensors"
     }
 
-    @Test func flux3RunsLocallyEvenWithTheBackendSetToComfyUI() {
+    @Test func flux3RunsOnComfyUIOnlyWithAllThreeFilesForItsVariant() {
         let s = settings(routed: [.flux])
+        #expect(!s.runsOnComfy(.flux3Klein))
+        setFiles(s, key: FluxModelVariant.flux3Klein.rawValue)
+        #expect(s.runsOnComfy(.flux3Klein))
+        #expect(!s.runsOnComfy(.flux3KleinBase), "each variant has its own files")
+        setFiles(s, key: FluxModelVariant.flux3KleinBase.rawValue)
+        #expect(s.runsOnComfy(.flux3KleinBase))
+    }
+
+    @Test func flux3RunsLocallyWithTheBackendSetToLocal() {
+        let s = settings(routed: [])
         setFiles(s, key: FluxModelVariant.flux3Klein.rawValue)
         #expect(!s.runsOnComfy(.flux3Klein))
-        #expect(!s.runsOnComfy(.flux3KleinBase))
     }
 
     @Test func flux2RunsOnComfyUIOnlyWithAllThreeFilesForItsVariant() {
