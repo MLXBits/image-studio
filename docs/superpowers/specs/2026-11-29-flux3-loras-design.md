@@ -18,8 +18,9 @@ both backends, as FLUX.2 does.
 ## Non-goals
 
 - LoRAs carry no FLUX version (FLUX.2 or FLUX 3). The user picks the right one.
-  - **Locally,** a mismatched LoRA stops the run with mflux's own "No LoRA
-    layers were applied" error.
+  - **Locally,** mflux usually stops on a mismatched LoRA (no layers applied,
+    or a shape mismatch). Layer names that FLUX.2 and FLUX 3 share can still
+    apply with only a warning.
   - **On ComfyUI,** a mismatched LoRA renders without it.
   - This is the user's decision, and the same rule already holds between the
     FLUX.2 4B and 9B models.

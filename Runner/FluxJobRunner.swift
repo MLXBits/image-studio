@@ -163,7 +163,8 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
 
     /// The LoRAs the run applies: the enabled, valid Flux ones, for FLUX.2 and FLUX 3 alike.
     /// LoRA entries carry no FLUX version, so picking one that matches the model is the user's
-    /// call: mflux stops with "No LoRA layers were applied" on a mismatch.
+    /// call: mflux usually stops on a LoRA for the wrong version (no layers applied, or a shape
+    /// mismatch), though layer names the two share can still apply.
     static func appliedLoras(job: FluxJob) -> [LoraEntry] {
         job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
     }

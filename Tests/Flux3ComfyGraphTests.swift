@@ -277,14 +277,25 @@ struct Flux3ComfyGraphTests {
         let graph = try await Self.graph(job, Self.settings(upsampler: true))
         #expect(Self.ids(ofClass: "CLIPLoader", in: graph) == Self.ids(ofClass: "CLIPLoader", in: plain))
         #expect(Self.ids(ofClass: "CLIPLoader", in: graph).count == 2)
+        // The encoder and the upsampler still read the same CLIPLoaders.
+        #expect(try Self.refID(Self.encoder(graph)["clip"]) == Self.refID(Self.encoder(plain)["clip"]))
+        #expect(try Self.refID(Self.only("TextGenerateV2", in: graph)["clip"])
+            == Self.refID(Self.only("TextGenerateV2", in: plain)["clip"]))
         #expect(Self.ids(ofClass: "LoraLoaderModelOnly", in: graph) == ["lora_ins_0"])
         #expect(Self.inputs(graph, "lora_ins_0")["clip"] == nil)
         #expect(try Self.refID(Self.only("KSampler", in: graph)["model"]) == "lora_ins_0")
     }
 
-    @Test func noLorasLeavesTheGraphAlone() async throws {
+    /// A job whose LoRAs are all unusable renders exactly the graph of a job with none, on every template.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux3KleinBase], [false, true])
+    func noLorasLeavesTheGraphAlone(variant: FluxModelVariant, isEdit: Bool) async throws {
         let off = LoraEntry(path: "/loras/off.safetensors", strength: 0.8, enabled: false, modelFamily: .flux)
-        let graph = try await Self.graph(FluxJob(model: .flux3Klein, prompt: "a panda", loras: [off]), Self.settings())
-        #expect(!graph.values.contains { ($0["class_type"] as? String)?.hasPrefix("LoraLoader") == true })
+        let job = try isEdit ? Self.editJob(variant, refs: 1) : FluxJob(model: variant, prompt: "a panda")
+        let plain = try await Self.graph(job, Self.settings())
+        job.loras = [off]
+        let graph = try await Self.graph(job, Self.settings())
+        #expect(Set(graph.keys) == Set(plain.keys))
+        let unet = try #require(Self.ids(ofClass: "UNETLoader", in: graph).first)
+        #expect(try Self.refID(Self.only("KSampler", in: graph)["model"]) == unet)
     }
 }
