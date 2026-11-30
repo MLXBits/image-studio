@@ -30,6 +30,17 @@ struct LoraBaseModelHeuristicTests {
         #expect(LoraBaseModelHeuristic.guess(for: "zimage-turbo-skin.safetensors") == .matched(.zimage))
     }
 
+    /// FLUX 3 LoRAs share the `.flux` family with FLUX.2. `klein` alone is no signal: FLUX.2 Klein shares it.
+    @Test func flux3NamesMatchFlux() {
+        for name in [
+            "FLUX-3-Image-Klein-Outpaint.safetensors", "flux3/style.safetensors",
+            "flux_3_klein_anime.safetensors", "flux.3-detail.safetensors",
+        ] {
+            #expect(LoraBaseModelHeuristic.guess(for: name) == .matched(.flux), "\(name)")
+        }
+        #expect(LoraBaseModelHeuristic.guess(for: "klein-portrait.safetensors") == .unclassified)
+    }
+
     @Test func videoOnlyLorasAreUnclassified() {
         // The box's flat Minimax/LTX video LoRAs must NOT be force-matched onto an image family — they return
         // `.unclassified` so the UI can surface them for manual classification instead of a wrong guess.

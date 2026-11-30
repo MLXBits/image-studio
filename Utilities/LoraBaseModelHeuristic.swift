@@ -49,7 +49,7 @@ enum LoraBaseModelHeuristic {
     /// is case-insensitive substring against the lowercased relative path (subfolder included), which correctly
     /// handles both flat basenames and `krea2/foo.safetensors`.
     static let signatures: [(family: ModelFamily, tokens: [String])] = [
-        (.flux, ["flax", "flux1", "flux-2", "flux_2", "flux2", "flick", "a-pix"]),
+        (.flux, ["flax", "flux1", "flux-2", "flux_2", "flux2", "flux-3", "flux_3", "flux.3", "flux3", "flick", "a-pix"]),
         (.ideogram4, ["ideogram"]),
         // Ahead of Krea 2, whose list claims the bare "qwen-image" (its VAE's name).
         (.qwen21, [
