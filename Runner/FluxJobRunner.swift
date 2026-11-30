@@ -161,13 +161,11 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         )
     }
 
-    /// The LoRAs the run applies: the enabled, valid Flux ones, and none for FLUX 3.
-    /// LoRA entries carry no per-model scope, so a Flux.2 LoRA can remain enabled when
-    /// the target is FLUX 3, whose layers it doesn't map onto. Drop it rather than hand
-    /// mflux weights for the wrong model (same treatment as stale img2img state).
+    /// The LoRAs the run applies: the enabled, valid Flux ones, for FLUX.2 and FLUX 3 alike.
+    /// LoRA entries carry no FLUX version, so picking one that matches the model is the user's
+    /// call: mflux stops with "No LoRA layers were applied" on a mismatch.
     static func appliedLoras(job: FluxJob) -> [LoraEntry] {
-        guard !job.loadsAs.isFlux3 else { return [] }
-        return job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
+        job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
     }
 
     /// The img2img source, or nil: none set, edit mode (its references go in
