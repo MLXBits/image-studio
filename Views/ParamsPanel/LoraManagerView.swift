@@ -304,11 +304,11 @@ private struct LoraPickerSheet: View {
     /// "No matches" if entries exist but didn't match the search text.
     private var emptyStateMessage: String {
         if routedToComfyUI {
-            return "No server LoRAs discovered for \(family.rawValue). Point Settings at a ComfyUI URL and"
+            return "No server LoRAs discovered for \(family.displayName). Point Settings at a ComfyUI URL and"
                 + " it will catalog them automatically."
         }
         if library.entries(for: family).isEmpty && library.stacks(for: family).isEmpty {
-            return "No library LoRAs or stacks for \(family.rawValue). Add them in Settings › LoRAs."
+            return "No library LoRAs or stacks for \(family.displayName). Add them in Settings › LoRAs."
         }
         return "No matches."
     }
@@ -316,7 +316,7 @@ private struct LoraPickerSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("\(family.rawValue) LoRA Library").font(.headline)
+                Text("\(family.displayName) LoRA Library").font(.headline)
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }

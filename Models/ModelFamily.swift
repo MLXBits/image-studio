@@ -25,6 +25,12 @@ nonisolated enum ModelFamily: String, CaseIterable, Codable {
     var id: String {
         rawValue.replacingOccurrences(of: " ", with: "").lowercased()
     }
+
+    /// The family's name in the UI. The `rawValue`s are on disk, so they stay put:
+    /// Flux's says "FLUX.2" from before FLUX 3 joined the family.
+    var displayName: String {
+        self == .flux ? "FLUX" : rawValue
+    }
 }
 
 nonisolated extension ModelFamily {

@@ -248,7 +248,7 @@ struct SettingsView: View {
                 }
 
                 Picker("Model family", selection: $loraFamily) {
-                    ForEach(ModelFamily.generative, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(ModelFamily.generative, id: \.self) { Text($0.displayName).tag($0) }
                 }
                 .pickerStyle(.menu)
                 .fixedSize()

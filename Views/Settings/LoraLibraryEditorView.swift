@@ -23,10 +23,10 @@ struct LoraLibraryEditorView: View {
 
     private var emptyStateMessage: String {
         if routedToComfyUI {
-            return "No server LoRAs discovered for \(family.rawValue) yet. Point Settings at a ComfyUI URL and"
+            return "No server LoRAs discovered for \(family.displayName) yet. Point Settings at a ComfyUI URL and"
                 + " it will catalog them automatically."
         }
-        return "No library LoRAs for \(family.rawValue) yet."
+        return "No library LoRAs for \(family.displayName) yet."
     }
 
     private var entries: [LibraryLora] {
@@ -37,7 +37,7 @@ struct LoraLibraryEditorView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
                 Text(
-                    "Your catalog of \(family.rawValue) LoRAs. Switch one on to auto-apply it "
+                    "Your catalog of \(family.displayName) LoRAs. Switch one on to auto-apply it "
                         + "to every new generation; add any to a job or Stack from the LoRA picker."
                 )
                 .font(.caption)
@@ -93,7 +93,7 @@ struct LoraLibraryEditorView: View {
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
-            .help("Auto-apply to every new \(family.rawValue) generation")
+            .help("Auto-apply to every new \(family.displayName) generation")
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
@@ -203,7 +203,7 @@ private struct LibraryLoraEditSheet: View {
                 }
             }
 
-            Toggle("Default LoRA — auto-apply to every new \(family.rawValue) generation", isOn: $draft.isDefault)
+            Toggle("Default LoRA — auto-apply to every new \(family.displayName) generation", isOn: $draft.isDefault)
                 .toggleStyle(.checkbox)
                 .font(.caption)
 
@@ -306,7 +306,7 @@ struct LoraStacksEditorView: View {
             }
 
             if stacks.isEmpty {
-                Text("No saved stacks for \(family.rawValue) yet.")
+                Text("No saved stacks for \(family.displayName) yet.")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .frame(maxWidth: .infinity, alignment: .center)

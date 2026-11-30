@@ -19,7 +19,7 @@ struct JobFinish: Equatable {
 enum BackgroundSignals {
     /// The notification's title and body for a finished job.
     static func content(for finish: JobFinish) -> (title: String, body: String) {
-        let family = finish.family.rawValue
+        let family = finish.family.displayName
         switch finish.outcome {
         case let .completed(images):
             let body = switch images {
