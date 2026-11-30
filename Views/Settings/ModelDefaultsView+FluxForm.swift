@@ -105,8 +105,7 @@ extension ModelDefaultsView {
                     modelRepoField(model: model, current: d.modelRepoOverride)
                     lowRamToggle(model: model, current: d.lowRam)
                 } else {
-                    // FLUX 3 sends no LoRAs yet, on either backend.
-                    comfyPerJobNote(panel: "FLUX", sendsLoras: !model.isFlux3)
+                    comfyPerJobNote(panel: "FLUX")
                 }
             }
 

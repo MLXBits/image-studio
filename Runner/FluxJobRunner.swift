@@ -418,7 +418,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         }
         // Render once (seed 0, the Krea 2 convention): a stale param map throws here and fails the job
         // loudly instead of per seed. The per-seed closure then swaps only the noise seed.
-        let loras = flux2Loras(job.loras)
+        let loras = fluxLoras(job.loras)
         let rendered = try template.render(map: map, params: params, loras: loras, loraKind: .full)
         // i2e only: excise the unused conditioning slots so the graph carries exactly the user's reference
         // count. A LoadImage with no image input fails at runtime, so the unused slots are removed and the
@@ -464,9 +464,9 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         return params
     }
 
-    /// The LoRAs to chain into the remote graph: enabled, valid, and `.flux` family (the FLUX.2
-    /// architecture), each local path reduced to the server-side filename.
-    static func flux2Loras(_ loras: [LoraEntry]) -> [ComfyLora] {
+    /// The LoRAs to chain into a FLUX.2 or FLUX 3 remote graph: enabled, valid and `.flux` family, as
+    /// `appliedLoras` picks them locally, each local path reduced to the server-side filename.
+    static func fluxLoras(_ loras: [LoraEntry]) -> [ComfyLora] {
         loras
             .filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
             .map { ComfyLora(name: resolverServerLoraName($0.path), strength: $0.strength) }

@@ -13,6 +13,11 @@ nonisolated private final class Flux3UploadProtocol: StubUploadProtocol {
 /// ``FluxRunnerSpec/comfyGraph(job:settings:client:)`` for FLUX 3, against the bundled `flux3/` templates.
 @Suite("FLUX 3 comfyGraph")
 struct Flux3ComfyGraphTests {
+    private static let loras = [
+        LoraEntry(path: "/loras/a.safetensors", strength: 0.8, modelFamily: .flux),
+        LoraEntry(path: "/loras/b.safetensors", strength: 0.5, modelFamily: .flux),
+    ]
+
     private static func settings(
         _ variants: [FluxModelVariant] = [.flux3Klein, .flux3KleinBase],
         upsampler: Bool = false
@@ -242,10 +247,44 @@ struct Flux3ComfyGraphTests {
         }
     }
 
-    @Test func lorasNeverReachTheGraph() async throws {
-        let lora = LoraEntry(path: "/loras/style.safetensors", strength: 0.8, enabled: true, modelFamily: .flux)
-        let job = FluxJob(model: .flux3Klein, prompt: "a panda", loras: [lora])
+    // MARK: LoRAs
+
+    /// Every template chains the LoRAs model-only between the UNETLoader and the KSampler, as mflux applies
+    /// FLUX 3 LoRAs to the transformer only.
+    @Test(arguments: [FluxModelVariant.flux3Klein, .flux3KleinBase], [false, true])
+    func lorasChainIntoEveryTemplate(variant: FluxModelVariant, isEdit: Bool) async throws {
+        let job = try isEdit ? Self.editJob(variant, refs: 1) : FluxJob(model: variant, prompt: "a panda")
+        job.loras = Self.loras
         let graph = try await Self.graph(job, Self.settings())
+        let unet = try #require(Self.ids(ofClass: "UNETLoader", in: graph).first)
+        #expect(Self.ids(ofClass: "LoraLoaderModelOnly", in: graph) == ["lora_ins_0", "lora_ins_1"])
+        #expect(Self.ids(ofClass: "LoraLoader", in: graph).isEmpty)
+        let first = Self.inputs(graph, "lora_ins_0")
+        let second = Self.inputs(graph, "lora_ins_1")
+        #expect(first["lora_name"] as? String == "a.safetensors" && first["strength_model"] as? Double == 0.8)
+        #expect(second["lora_name"] as? String == "b.safetensors" && second["strength_model"] as? Double == 0.5)
+        #expect(Self.refID(first["model"]) == unet)
+        #expect(Self.refID(second["model"]) == "lora_ins_0")
+        #expect(try Self.refID(Self.only("KSampler", in: graph)["model"]) == "lora_ins_1")
+        Self.expectNoDanglingRefs(graph)
+    }
+
+    /// With the upsampler on, the chain touches only the model: both CLIPLoaders stay as they were.
+    @Test func editWithUpsamplerChainsOnlyTheModel() async throws {
+        let job = try Self.editJob(.flux3KleinBase, refs: 1, upsample: true)
+        let plain = try await Self.graph(job, Self.settings(upsampler: true))
+        job.loras = [Self.loras[0]]
+        let graph = try await Self.graph(job, Self.settings(upsampler: true))
+        #expect(Self.ids(ofClass: "CLIPLoader", in: graph) == Self.ids(ofClass: "CLIPLoader", in: plain))
+        #expect(Self.ids(ofClass: "CLIPLoader", in: graph).count == 2)
+        #expect(Self.ids(ofClass: "LoraLoaderModelOnly", in: graph) == ["lora_ins_0"])
+        #expect(Self.inputs(graph, "lora_ins_0")["clip"] == nil)
+        #expect(try Self.refID(Self.only("KSampler", in: graph)["model"]) == "lora_ins_0")
+    }
+
+    @Test func noLorasLeavesTheGraphAlone() async throws {
+        let off = LoraEntry(path: "/loras/off.safetensors", strength: 0.8, enabled: false, modelFamily: .flux)
+        let graph = try await Self.graph(FluxJob(model: .flux3Klein, prompt: "a panda", loras: [off]), Self.settings())
         #expect(!graph.values.contains { ($0["class_type"] as? String)?.hasPrefix("LoraLoader") == true })
     }
 }
