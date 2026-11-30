@@ -136,7 +136,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             quantize: quantizeArg,
             baseModel: baseModel,
             loraPaths: loras.map(\.path),
-            loraScales: loras.map(\.strength),
+            loraScales: RunnerSupport.driverLoraScales(loras),
             prompt: job.prompt,
             negativePrompt: nil,
             // Nil for a FLUX 3 edit: mflux then takes the first reference's size.
@@ -161,13 +161,12 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         )
     }
 
-    /// The LoRAs the run applies: the enabled, valid Flux ones, and none for FLUX 3.
-    /// LoRA entries carry no per-model scope, so a Flux.2 LoRA can remain enabled when
-    /// the target is FLUX 3, whose layers it doesn't map onto. Drop it rather than hand
-    /// mflux weights for the wrong model (same treatment as stale img2img state).
+    /// The LoRAs the run applies: the enabled, valid Flux ones, for FLUX.2 and FLUX 3 alike.
+    /// LoRA entries carry no FLUX version, so picking one that matches the model is the user's
+    /// call: mflux usually stops on a LoRA for the wrong version (no layers applied, or a shape
+    /// mismatch), though layer names the two share can still apply.
     static func appliedLoras(job: FluxJob) -> [LoraEntry] {
-        guard !job.loadsAs.isFlux3 else { return [] }
-        return job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
+        job.loras.filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
     }
 
     /// The img2img source, or nil: none set, edit mode (its references go in
@@ -420,7 +419,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         }
         // Render once (seed 0, the Krea 2 convention): a stale param map throws here and fails the job
         // loudly instead of per seed. The per-seed closure then swaps only the noise seed.
-        let loras = flux2Loras(job.loras)
+        let loras = fluxLoras(job.loras)
         let rendered = try template.render(map: map, params: params, loras: loras, loraKind: .full)
         // i2e only: excise the unused conditioning slots so the graph carries exactly the user's reference
         // count. A LoadImage with no image input fails at runtime, so the unused slots are removed and the
@@ -466,9 +465,9 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         return params
     }
 
-    /// The LoRAs to chain into the remote graph: enabled, valid, and `.flux` family (the FLUX.2
-    /// architecture), each local path reduced to the server-side filename.
-    static func flux2Loras(_ loras: [LoraEntry]) -> [ComfyLora] {
+    /// The LoRAs to chain into a FLUX.2 or FLUX 3 remote graph: enabled, valid and `.flux` family, as
+    /// `appliedLoras` picks them locally, each local path reduced to the server-side filename.
+    static func fluxLoras(_ loras: [LoraEntry]) -> [ComfyLora] {
         loras
             .filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
             .map { ComfyLora(name: resolverServerLoraName($0.path), strength: $0.strength) }

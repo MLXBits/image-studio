@@ -27,8 +27,9 @@ extension FluxRunnerSpec {
     /// Remote FLUX 3 graph from the bundled templates. The variant's UNet, CLIP and VAE files must all be set in
     /// Settings, else the job runs on local mflux. With Upsample prompt on, the server's prompt upsampler rewrites
     /// the prompt (an edit's upsampler also sees every reference) before encoding; off, the upsampler branch is
-    /// pruned and the prompt goes straight to the encoder. LoRAs, the negative prompt, img2img and PiD stay off,
-    /// as on local mflux. A missing upsampler file, too many references or a failed upload fails the job.
+    /// pruned and the prompt goes straight to the encoder. LoRAs chain model-only after the UNet, as mflux applies
+    /// them to the transformer only. The negative prompt, img2img and PiD stay off, as on local mflux. A missing
+    /// upsampler file, too many references or a failed upload fails the job.
     static func flux3ComfyGraph(job: FluxJob, settings: AppSettings, client: ComfyUIClient) async throws -> ComfyGraph? {
         let variant = job.loadsAs
         let refs = job.isEditMode ? job.editImagePaths : []
@@ -78,7 +79,9 @@ extension FluxRunnerSpec {
         if let first = uploaded.first {
             params["source_image"] = first
         }
-        var graph = try template.render(map: map, params: params, loras: [])
+        var graph = try template.render(
+            map: map, params: params, loras: fluxLoras(job.loras), loraKind: .modelOnly
+        )
         try addFlux3References(&graph, names: uploaded.dropFirst(), map: map)
         comfyPruneUnreachable(&graph)
         return .seeded(graph, map: map, totalSteps: job.steps)

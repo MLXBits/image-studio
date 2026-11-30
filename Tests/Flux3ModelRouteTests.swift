@@ -12,6 +12,7 @@ struct Flux3ModelRouteTests {
         seed: 1, outputFile: "/tmp/out.png",
         stepwiseDir: FileManager.default.temporaryDirectory, promptFile: nil, python: nil, baseModelSupported: nil
     )
+    private let lora = LoraEntry(path: "/tmp/style.safetensors", strength: 0.8)
 
     /// `AppSettings()` loads the developer's real settings.json. Clear its per-model
     /// overrides and point the cache at an empty temp folder, so a repo override or
@@ -26,6 +27,12 @@ struct Flux3ModelRouteTests {
 
     private func job(model: FluxModelVariant, quantize: Int) -> FluxJob {
         FluxJob(model: model, prompt: "a panda", quantize: quantize)
+    }
+
+    /// The value after `flag` in `args`, or nil.
+    private func value(after flag: String, in args: [String]) -> String? {
+        guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+        return args[i + 1]
     }
 
     // MARK: - Tool selection
@@ -119,14 +126,12 @@ struct Flux3ModelRouteTests {
         #expect(klein.fingerprint != base.fingerprint)
     }
 
-    /// The warm request drops what `buildArgs` drops for FLUX 3: a stale FLUX.2 LoRA, an
-    /// img2img source and PiD decode all survive a model switch in the job's state.
+    /// The warm request drops what `buildArgs` drops for FLUX 3: a stale img2img source and PiD
+    /// decode both survive a model switch in the job's state.
     @Test func theWarmRequestDropsWhatTheFlux3CliDrops() throws {
-        let lora = LoraEntry(path: "/tmp/style.safetensors", strength: 0.8)
-        let stale = FluxJob(model: .flux3Klein, prompt: "a panda", loras: [lora], quantize: 8, imagePath: "/tmp/stale.png", pidDecode: true)
+        let stale = FluxJob(model: .flux3Klein, prompt: "a panda", quantize: 8, imagePath: "/tmp/stale.png", pidDecode: true)
         let request = try #require(FluxRunnerSpec.driverRequest(job: stale, ctx: ctx, settings: settings()))
         let clean = try #require(FluxRunnerSpec.driverRequest(job: job(model: .flux3Klein, quantize: 8), ctx: ctx, settings: settings()))
-        #expect(request.loraPaths.isEmpty)
         #expect(request.fingerprint == clean.fingerprint)
         #expect(request.imagePath == nil)
         #expect(request.imageStrength == nil)
@@ -216,16 +221,62 @@ struct Flux3ModelRouteTests {
         #expect(args[iBase + 1] == base.mfluxModelID)
     }
 
-    @Test func lorasAreDroppedForFlux3ButKeptElsewhere() {
-        // LoraEntry carries no per-model scope, so an enabled Flux.2 LoRA survives a model
-        // switch; its layers don't map onto FLUX 3's architecture.
-        let lora = LoraEntry(path: "/tmp/style.safetensors", strength: 0.8)
-        let f3 = FluxJob(model: .flux3Klein, prompt: "x", loras: [lora], quantize: 8)
-        #expect(!FluxRunnerSpec.buildArgs(job: f3, ctx: ctx, settings: settings()).contains("--lora-paths"))
+    // MARK: - LoRAs
+
+    /// FLUX 3 takes the same `--lora-paths`/`--lora-scales` as FLUX.2, in both modes. A LoRA for
+    /// the wrong FLUX version is the user's to fix: mflux stops on it.
+    @Test(arguments: [false, true])
+    func flux3CliCarriesLoras(isEdit: Bool) {
+        let f3 = FluxJob(
+            model: .flux3Klein, prompt: "x", loras: [lora], quantize: 8,
+            isEditMode: isEdit, editImagePaths: isEdit ? ["/tmp/a.png"] : []
+        )
+        let args = FluxRunnerSpec.buildArgs(job: f3, ctx: ctx, settings: settings())
+        #expect(value(after: "--lora-paths", in: args) == "/tmp/style.safetensors")
+        #expect(value(after: "--lora-scales", in: args) == "0.80")
         // Control at quantize 0: FLUX.2 has no published repo there, so this path builds its
         // args without touching the interpreter probe.
         let f2 = FluxJob(model: .flux2Klein9B, prompt: "x", loras: [lora], quantize: 0)
         #expect(FluxRunnerSpec.buildArgs(job: f2, ctx: ctx, settings: settings()).contains("--lora-paths"))
+    }
+
+    @Test func flux3DropsUnusableLoras() {
+        let unusable = [
+            LoraEntry(path: "/tmp/off.safetensors", enabled: false),
+            LoraEntry(path: "  "),
+            LoraEntry(path: "/tmp/krea.safetensors", modelFamily: .krea2),
+        ]
+        let f3 = FluxJob(model: .flux3Klein, prompt: "x", loras: unusable, quantize: 8)
+        #expect(!FluxRunnerSpec.buildArgs(job: f3, ctx: ctx, settings: settings()).contains("--lora-paths"))
+    }
+
+    /// The warm model's identity includes its LoRAs, so changing the stack reloads it.
+    @Test func flux3WarmRequestCarriesLoras() throws {
+        let withLora = FluxJob(model: .flux3Klein, prompt: "a panda", loras: [lora], quantize: 8)
+        let request = try #require(FluxRunnerSpec.driverRequest(job: withLora, ctx: ctx, settings: settings()))
+        let plain = try #require(FluxRunnerSpec.driverRequest(job: job(model: .flux3Klein, quantize: 8), ctx: ctx, settings: settings()))
+        #expect(request.loraPaths == ["/tmp/style.safetensors"])
+        #expect(request.loraScales == [0.8])
+        #expect(request.fingerprint != plain.fingerprint)
+    }
+
+    /// The warm request sends the 2-decimal strength the fingerprint keys on, not the slider's raw value.
+    @Test func flux3WarmRequestRoundsLoraScales() throws {
+        var fine = lora
+        fine.strength = 0.8034
+        let j = FluxJob(model: .flux3Klein, prompt: "a panda", loras: [fine], quantize: 8)
+        let request = try #require(FluxRunnerSpec.driverRequest(job: j, ctx: ctx, settings: settings()))
+        #expect(request.loraScales == [0.8])
+    }
+
+    /// A FLUX 3 fine-tune applies LoRAs too, and the sandbox grants the run their files.
+    @Test func customFlux3AppliesLoras() {
+        let j = FluxJob(
+            model: .custom, customModelRepo: "/tmp/ft.safetensors", customBaseModel: .flux3KleinBase,
+            prompt: "x", loras: [lora]
+        )
+        #expect(FluxRunnerSpec.buildArgs(job: j, ctx: ctx, settings: settings()).contains("--lora-paths"))
+        #expect(FluxRunnerSpec.accessPaths(job: j).contains("/tmp/style.safetensors"))
     }
 
     // MARK: - Catalog facts

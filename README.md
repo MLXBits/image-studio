@@ -34,7 +34,7 @@ A native macOS Swift app for **FLUX, Krea 2, Z-Image, Qwen-Image 2.1, and Ideogr
 - **Lightroom-style gallery** — cull with pick/reject flags, filter by metadata or model family, and compare results side-by-side; thumbnail cache and metadata sidecars keep scans fast
 - **Prompt history & notepad** — searchable, pinnable prompt history plus a markdown notepad for reusable notes
 - **Wildcards & batches** — independent wildcard sampling, spread-across-batch seeds, and img2img prompt adoption
-- **LoRA support** — add any number of LoRA adapters with per-adapter strength sliders and reordering (not available for FLUX.3)
+- **LoRA support** — add any number of LoRA adapters with per-adapter strength sliders and reordering
 - **Batch generation** — run 1, 3, 5 or a custom count with auto-incrementing seeds, plus a learned generation-time estimate
 - **Shortcut keys** — `Command + Enter` for one-shot generation, `Option + Command + Enter` for batch generation
 - **Model defaults** — save per-model presets (steps, guidance, LoRAs, dimensions)

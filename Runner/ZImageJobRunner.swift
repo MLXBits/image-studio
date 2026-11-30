@@ -114,7 +114,7 @@ enum ZImageRunnerSpec: @MainActor JobRunnerSpec {
             model: model,
             quantize: quantizeArg,
             loraPaths: loras.map(\.path),
-            loraScales: loras.map(\.strength),
+            loraScales: RunnerSupport.driverLoraScales(loras),
             prompt: job.prompt,
             negativePrompt: negativePromptArg(for: job),
             width: job.width,

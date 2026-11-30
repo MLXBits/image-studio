@@ -109,7 +109,7 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
             model: model,
             quantize: quantizeArg,
             loraPaths: loras.map(\.path),
-            loraScales: loras.map(\.strength),
+            loraScales: RunnerSupport.driverLoraScales(loras),
             prompt: job.prompt,
             negativePrompt: job.guidance != 1.0 && !trimmedNegative.isEmpty ? job.negativePrompt : nil,
             width: job.width,

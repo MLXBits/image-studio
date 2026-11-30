@@ -446,7 +446,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             } else {
                 // Say why, so a one-shot run with Keep model warm on isn't a mystery.
                 job.log += driver == nil
-                    ? "⚠️  No warm driver attached for \(Spec.family.rawValue) — running one-shot.\n"
+                    ? "⚠️  No warm driver attached for \(Spec.family.displayName) — running one-shot.\n"
                     : "▸ This job isn't eligible for the warm driver — running one-shot.\n"
             }
         }

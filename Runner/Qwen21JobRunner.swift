@@ -90,7 +90,7 @@ enum Qwen21RunnerSpec: @MainActor JobRunnerSpec {
             model: model,
             baseModel: variant.mfluxModelID,
             loraPaths: loras.map(\.path),
-            loraScales: loras.map(\.strength),
+            loraScales: RunnerSupport.driverLoraScales(loras),
             prompt: job.prompt,
             width: job.followsReferenceSize ? nil : job.width,
             height: job.followsReferenceSize ? nil : job.height,

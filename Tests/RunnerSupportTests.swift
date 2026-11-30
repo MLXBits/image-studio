@@ -92,6 +92,23 @@ struct RunnerSupportTests {
         #expect(RunnerSupport.formatDuration(125) == "2m 5s")
     }
 
+    // MARK: - Warm-driver LoRA strengths
+
+    /// The slider has no step, so a strength can carry more decimals than the field shows. The warm
+    /// model applies the strength its fingerprint names: two strengths that key alike apply alike.
+    @Test func driverLoraScalesMatchTheFingerprint() {
+        let a = LoraEntry(path: "/tmp/a.safetensors", strength: 0.8034)
+        let b = LoraEntry(path: "/tmp/a.safetensors", strength: 0.8012)
+        #expect(RunnerSupport.driverLoraKey([a]) == RunnerSupport.driverLoraKey([b]))
+        #expect(RunnerSupport.driverLoraScales([a]) == [0.8])
+        #expect(RunnerSupport.driverLoraScales([b]) == [0.8])
+        // The same rounding as the key and `--lora-scales`, half cases included.
+        let half = LoraEntry(path: "/tmp/a.safetensors", strength: 0.125)
+        #expect(RunnerSupport.driverLoraKey([half]).hasSuffix("@0.12"))
+        #expect(RunnerSupport.driverLoraScales([half]) == [0.12])
+        #expect(RunnerSupport.driverLoraScales([LoraEntry(path: "/tmp/a.safetensors", strength: -0.5)]) == [-0.5])
+    }
+
     // MARK: - expandedPaths
 
     @Test func expandedPathsAppendsSeedSuffix() {
