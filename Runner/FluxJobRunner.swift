@@ -136,7 +136,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             quantize: quantizeArg,
             baseModel: baseModel,
             loraPaths: loras.map(\.path),
-            loraScales: loras.map(\.strength),
+            loraScales: RunnerSupport.driverLoraScales(loras),
             prompt: job.prompt,
             negativePrompt: nil,
             // Nil for a FLUX 3 edit: mflux then takes the first reference's size.

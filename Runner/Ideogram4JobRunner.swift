@@ -122,7 +122,7 @@ enum Ideogram4RunnerSpec: @MainActor JobRunnerSpec {
             model: model,
             quantize: quantizeArg,
             loraPaths: loras.map(\.path),
-            loraScales: loras.map(\.strength),
+            loraScales: RunnerSupport.driverLoraScales(loras),
             prompt: prompt,
             width: job.width,
             height: job.height,

@@ -182,7 +182,19 @@ enum RunnerSupport {
 
     /// The LoRA stack's part of a warm-driver fingerprint: a strength change reloads the model.
     static func driverLoraKey(_ loras: [LoraEntry]) -> String {
-        loras.map { "\($0.path)@\(String(format: "%.2f", $0.strength))" }.joined(separator: ",")
+        loras.map { "\($0.path)@\(loraScaleText($0.strength))" }.joined(separator: ",")
+    }
+
+    /// The LoRA strengths a warm-driver request sends: those its fingerprint keys on, as
+    /// `--lora-scales` sends them. The slider has no step, so a raw strength can differ from
+    /// another that keys alike, and the warm model would apply the first job's strength to both.
+    static func driverLoraScales(_ loras: [LoraEntry]) -> [Double] {
+        loras.map { Double(loraScaleText($0.strength)) ?? $0.strength }
+    }
+
+    /// A strength at two decimals, the field's precision and the CLIs' `--lora-scales` format.
+    private static func loraScaleText(_ strength: Double) -> String {
+        String(format: "%.2f", strength)
     }
 
     static func formatDuration(_ seconds: TimeInterval) -> String {

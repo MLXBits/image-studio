@@ -260,6 +260,15 @@ struct Flux3ModelRouteTests {
         #expect(request.fingerprint != plain.fingerprint)
     }
 
+    /// The warm request sends the 2-decimal strength the fingerprint keys on, not the slider's raw value.
+    @Test func flux3WarmRequestRoundsLoraScales() throws {
+        var fine = lora
+        fine.strength = 0.8034
+        let j = FluxJob(model: .flux3Klein, prompt: "a panda", loras: [fine], quantize: 8)
+        let request = try #require(FluxRunnerSpec.driverRequest(job: j, ctx: ctx, settings: settings()))
+        #expect(request.loraScales == [0.8])
+    }
+
     /// A FLUX 3 fine-tune applies LoRAs too, and the sandbox grants the run their files.
     @Test func customFlux3AppliesLoras() {
         let j = FluxJob(
