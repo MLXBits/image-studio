@@ -33,6 +33,11 @@ struct Flux3LayoutElementCard: View {
         Flux3Layout.normalizedTag(tagDraft, among: otherTags)
     }
 
+    /// The tag button has nothing to add once the prompt cites the tag being committed.
+    private var isPendingTagCited: Bool {
+        Flux3Layout.citesTag(pendingTag, in: caption)
+    }
+
     private var actionBinding: Binding<Flux3EditAction> {
         Binding(
             get: { element.action ?? .new },
@@ -114,7 +119,8 @@ struct Flux3LayoutElementCard: View {
                     .font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
-            .help("Add <\(pendingTag)> to the prompt")
+            .disabled(isPendingTagCited)
+            .help(isPendingTagCited ? "Already in the prompt" : "Add <\(pendingTag)> to the prompt")
 
             if isEdit {
                 Flux3ActionPicker(action: actionBinding)

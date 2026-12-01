@@ -150,7 +150,10 @@ struct Flux3LayoutSection: View {
             otherTags: params.activeLayout.filter { $0.id != id }.map(\.tag),
             caption: params.prompt,
             onInsertTag: {
-                params.prompt = Flux3Layout.appendingCitation(of: element.wrappedValue.tag, to: params.prompt)
+                // Runs after a pending rename is committed, so it sees the renamed citation.
+                let tag = element.wrappedValue.tag
+                guard !Flux3Layout.citesTag(tag, in: params.prompt) else { return }
+                params.prompt = Flux3Layout.appendingCitation(of: tag, to: params.prompt)
             },
             onRename: { old, new in
                 let renamed = Flux3Layout.renamingCitation(in: params.prompt, from: old, to: new)
