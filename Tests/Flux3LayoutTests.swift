@@ -235,6 +235,19 @@ struct Flux3LayoutTests {
         #expect(Flux3Layout.changingAction(of: keep, to: .keep) == keep)
     }
 
+    /// Only a Move's source is its real position. A stray source on another action (a hand-edited
+    /// sidecar) must not move the box when it becomes a Keep or a Remove.
+    @Test func strayKeepOrRemoveSourceIsDroppedNotRestored() {
+        let box = [100, 100, 400, 400]
+        for from in [Flux3EditAction.new, .keep, .remove] {
+            for target in [Flux3EditAction.keep, .remove] where target != from {
+                let stray = element(action: from, bbox: box, source: [5, 6, 7, 8])
+                let r = Flux3Layout.changingAction(of: stray, to: target)
+                #expect(r.action == target && r.bbox == box && r.sourceBBox == nil)
+            }
+        }
+    }
+
     @Test func codableOmitsIDAndRoundTrips() throws {
         let el = element(text: "T", action: .move, source: [5, 6, 7, 8])
         let data = try JSONEncoder().encode(el)

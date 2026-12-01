@@ -160,7 +160,8 @@ nonisolated enum Flux3Layout {
             result.sourceBBox = element.bbox
             result.bbox = movedCopyBox(of: element.bbox)
         case .keep, .remove:
-            if let source = element.sourceBBox {
+            // Only a Move's source is where the element really is.
+            if element.action == .move, let source = element.sourceBBox {
                 result.bbox = source
             }
             result.sourceBBox = nil
