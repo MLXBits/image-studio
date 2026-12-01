@@ -52,20 +52,21 @@ extension BBoxEditorView {
             }
     }
 
+    /// Resizes one box of an element: `box` is that box as the handle drag starts.
     func handleDragGesture(
-        handle: BBoxResizeHandle, element: Element, part: BBoxPart, canvasSize: CGSize
+        handle: BBoxResizeHandle, id: UUID, part: BBoxPart, box: [Int], canvasSize: CGSize
     ) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { value in
                 if activeHandle == nil {
                     activeHandle = handle
-                    dragOriginalBBox = box(of: element, part: part) ?? element.bbox
+                    dragOriginalBBox = box
                 }
                 let delta = CGSize(
                     width: value.translation.width / canvasSize.width * 1000,
                     height: value.translation.height / canvasSize.height * 1000
                 )
-                updateHandle(handle: handle, id: element.id, part: part, original: dragOriginalBBox, delta: delta)
+                updateHandle(handle: handle, id: id, part: part, original: dragOriginalBBox, delta: delta)
             }
             .onEnded { _ in activeHandle = nil }
     }
@@ -148,11 +149,16 @@ extension BBoxEditorView {
         setBox(resized, part: part, id: id)
     }
 
+    /// Writes one box of an element. A source is only replaced, never added: an
+    /// element without one keeps none.
     private func setBox(_ box: [Int], part: BBoxPart, id: UUID) {
         guard let idx = elements.firstIndex(where: { $0.id == id }) else { return }
         switch part {
-        case .target: elements[idx].bbox = box
-        case .source: elements[idx].sourceBBox = box
+        case .target:
+            elements[idx].bbox = box
+        case .source:
+            guard elements[idx].sourceBBox != nil else { return }
+            elements[idx].sourceBBox = box
         }
     }
 

@@ -127,6 +127,13 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
         }
         .onChange(of: selectedID) { _, _ in resetAnchors() }
         .onChange(of: orientationMode) { _, _ in resetAnchors() }
+        // The selected element lost its source box (Move changed to another
+        // action): select its target, so a later Move does not bring the source back.
+        .onChange(of: selectedElement?.sourceBBox == nil) { _, hasNoSource in
+            if hasNoSource {
+                selectedPart = .target
+            }
+        }
         .confirmationDialog(
             "Apply “\(pendingTemplate?.name ?? "")” layout?",
             isPresented: $showTemplateConfirm,

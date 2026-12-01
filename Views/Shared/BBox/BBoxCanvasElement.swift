@@ -15,6 +15,12 @@ enum BBoxTint {
 /// box it moves from.
 enum BBoxPart: Equatable {
     case target, source
+
+    /// The part a gesture acts on: the selected one, except that an element with
+    /// no source box only has its target.
+    static func active(selected: Self, hasSource: Bool) -> Self {
+        selected == .source && hasSource ? .source : .target
+    }
 }
 
 /// The element box under a point.

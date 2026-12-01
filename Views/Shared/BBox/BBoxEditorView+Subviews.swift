@@ -252,7 +252,7 @@ extension BBoxEditorView {
     /// The selected element's box that takes drags and shows the handles: the
     /// target, unless the source is selected and the element still has one.
     var activePart: BBoxPart {
-        selectedPart == .source && selectedElement?.sourceBBox != nil ? .source : .target
+        BBoxPart.active(selected: selectedPart, hasSource: selectedElement?.sourceBBox != nil)
     }
 
     /// A picker binding for one photo dimension: reads/writes the matching token in

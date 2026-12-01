@@ -280,15 +280,24 @@ extension BBoxEditorView {
         .gesture(anchorDragGesture(isA: isA, canvasSize: canvasSize))
     }
 
-    /// Resize handles on the selected part's box.
+    /// Resize handles on the selected part's box. `activePart` is a box the
+    /// element has, so the guard only skips a state that cannot occur.
     @ViewBuilder
     func handleOverlay(for element: Element, canvasSize: CGSize) -> some View {
         let part = activePart
-        let rect = BBoxGeometry.normRect(box(of: element, part: part) ?? element.bbox, in: canvasSize)
+        if let box = box(of: element, part: part) {
+            handles(on: box, part: part, of: element, canvasSize: canvasSize)
+        }
+    }
+
+    private func handles(
+        on box: [Int], part: BBoxPart, of element: Element, canvasSize: CGSize
+    ) -> some View {
+        let rect = BBoxGeometry.normRect(box, in: canvasSize)
         let index = elements.firstIndex { $0.id == element.id } ?? 0
         let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
 
-        ForEach(BBoxResizeHandle.allCases, id: \.self) { handle in
+        return ForEach(BBoxResizeHandle.allCases, id: \.self) { handle in
             let pt = BBoxGeometry.handlePoint(handle, in: rect)
             // The visible dot stays small, but the draggable region is a larger
             // transparent square centered on the handle. A bare Circle only
@@ -303,7 +312,7 @@ extension BBoxEditorView {
                 .contentShape(Rectangle())
                 .offset(x: pt.x - handleHitSize / 2, y: pt.y - handleHitSize / 2)
                 .gesture(
-                    handleDragGesture(handle: handle, element: element, part: part, canvasSize: canvasSize)
+                    handleDragGesture(handle: handle, id: element.id, part: part, box: box, canvasSize: canvasSize)
                 )
         }
     }
