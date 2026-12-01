@@ -128,6 +128,21 @@ struct BBoxGeometryTests {
             == BBoxHit(id: a.id, part: .source))
     }
 
+    @Test func hitTestTapPrefersAnyTargetOverALaterSource() {
+        // Sources are drawn under every target, so an earlier element's target wins
+        // over a later element's source.
+        let earlier = Flux3LayoutElement(tag: "lamp", desc: "a lamp", action: .keep, bbox: [100, 100, 400, 400])
+        let later = Flux3LayoutElement(
+            tag: "cup", desc: "a cup", action: .move,
+            bbox: [600, 600, 900, 900], sourceBBox: [300, 300, 500, 500]
+        )
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 350, y: 350), elements: [earlier, later], preferring: nil)
+            == BBoxHit(id: earlier.id, part: .target))
+        // A drag start with the later element selected still grabs its source.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 350, y: 350), elements: [earlier, later], preferring: later.id)
+            == BBoxHit(id: later.id, part: .source))
+    }
+
     @Test func hitTestFallsBackWhenThePreferredElementMisses() {
         let (a, b) = moveFixture()
         // B is preferred but the point is only in A's source.

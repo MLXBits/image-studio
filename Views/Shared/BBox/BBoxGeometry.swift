@@ -104,10 +104,12 @@ enum BBoxGeometry {
         return Color(hue: hue, saturation: saturation, brightness: brightness)
     }
 
-    /// The element box containing the normalized point. Elements are scanned in
-    /// reverse drawing order (last drawn is on top), each one's target before its
-    /// source. A tap passes no preference. A drag start passes the selection, whose
-    /// boxes are checked first, so a selected box under another one stays grabbable.
+    /// The element box containing the normalized point, in the order the boxes are
+    /// drawn from the top: every target in reverse drawing order (last drawn is on
+    /// top), then every source the same way, since all sources are drawn under all
+    /// targets. A tap passes no preference. A drag start passes the selection, whose
+    /// target and then source are checked first, so a selected box under another
+    /// one stays grabbable.
     static func hitTest(
         _ pt: CGPoint, elements: [some BBoxCanvasElement], preferring preferredID: UUID?
     ) -> BBoxHit? {
@@ -115,10 +117,11 @@ enum BBoxGeometry {
            let hit = hit(pt, in: preferred) {
             return hit
         }
-        for element in elements.reversed() {
-            if let hit = hit(pt, in: element) {
-                return hit
-            }
+        if let element = elements.last(where: { contains(pt, bbox: $0.bbox) }) {
+            return BBoxHit(id: element.id, part: .target)
+        }
+        if let element = elements.last(where: { $0.sourceBBox.map { contains(pt, bbox: $0) } ?? false }) {
+            return BBoxHit(id: element.id, part: .source)
         }
         return nil
     }
