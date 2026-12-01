@@ -130,6 +130,9 @@ struct ImageMetadataPanel: View {
                         metaField("Time", t)
                     }
                 }
+                if let count = info.layoutBoxCount {
+                    metaField("Layout", count == 1 ? "1 box" : "\(count) boxes")
+                }
                 if !enabledLoras.isEmpty {
                     loraField
                 }
@@ -173,6 +176,9 @@ struct ImageMetadataPanel: View {
         }
         if let t = info.generationTime {
             lines.append("Time: \(t)")
+        }
+        if let count = info.layoutBoxCount {
+            lines.append("Layout: \(count == 1 ? "1 box" : "\(count) boxes")")
         }
         if !enabledLoras.isEmpty {
             lines.append("LoRAs: \(loraSummary)")

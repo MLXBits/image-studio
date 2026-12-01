@@ -212,6 +212,12 @@ final class ParamsPanelState {
         pidDecode = meta.pidDecode ?? false
         pidDegradeSigma = meta.pidDegradeSigma ?? 0.0
         upsamplePrompt = meta.upsamplePrompt ?? false
+        // Replay reproduces the image, so a sidecar without boxes clears that mode's list.
+        if editImagePaths.isEmpty {
+            layout = meta.layout ?? []
+        } else {
+            editLayout = meta.layout ?? []
+        }
         seed = newSeed ? -1 : meta.seed
         // A sidecar from before the panel hid it can record an image FLUX 3 can't use.
         dropUnusableImg2ImgSource()
