@@ -39,19 +39,7 @@ struct IdeogramElementCard: View {
 
     var body: some View {
         card
-            .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(isSelected ? tagColor.opacity(0.12) : Color.secondary.opacity(0.04))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(
-                        isSelected ? tagColor : Color.secondary.opacity(0.2),
-                        lineWidth: isSelected ? 2 : 1
-                    )
-            )
-            .modifier(SelectOnTap(action: onSelect))
+            .bboxCardChrome(tint: tagColor, isSelected: isSelected, onSelect: onSelect)
     }
 
     private var card: some View {
@@ -104,7 +92,7 @@ struct IdeogramElementCard: View {
                 .help("Remove element")
 
                 if onMoveForward != nil || onMoveBackward != nil {
-                    zOrderButtons
+                    BBoxZOrderMenu(onMoveForward: onMoveForward, onMoveBackward: onMoveBackward)
                 }
 
                 paletteButton
@@ -158,27 +146,6 @@ struct IdeogramElementCard: View {
             : "Add element colors")
     }
 
-    /// Bring-forward / send-backward, as a menu in one standard slot. Side by side these
-    /// were two 11pt-wide targets — the narrowest controls in the app — and there is no
-    /// room in this rail to give each a full-width one.
-    private var zOrderButtons: some View {
-        Menu {
-            Button("Bring Forward") { onMoveForward?() }
-                .disabled(onMoveForward == nil)
-            Button("Send Backward") { onMoveBackward?() }
-                .disabled(onMoveBackward == nil)
-        } label: {
-            Image(systemName: "square.3.layers.3d")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .iconMenuLabel()
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Reorder this element")
-    }
-
     private var elementPaletteSection: some View {
         let binding = Binding<[String]>(
             get: { element.colorPalette ?? [] },
@@ -206,21 +173,5 @@ extension IdeogramElementCard {
             onMoveForward: context.onMoveForward,
             onMoveBackward: context.onMoveBackward
         )
-    }
-}
-
-/// Applies a tap-to-select gesture only when an action is provided, using a
-/// simultaneous gesture so the embedded text editors still receive clicks.
-private struct SelectOnTap: ViewModifier {
-    let action: (() -> Void)?
-
-    func body(content: Content) -> some View {
-        if let action {
-            content
-                .contentShape(Rectangle())
-                .simultaneousGesture(TapGesture().onEnded(action))
-        } else {
-            content
-        }
     }
 }

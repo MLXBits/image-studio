@@ -125,6 +125,13 @@ struct Flux3LayoutTests {
         #expect(!Flux3Layout.citesTag("cat_1", in: "a cat_1 here"))
     }
 
+    @Test func appendingCitation() {
+        #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "a cat") == "a cat <cat_1>")
+        #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "") == "<cat_1>")
+        #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "a cat ") == "a cat <cat_1>")
+        #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "a cat\n") == "a cat\n<cat_1>")
+    }
+
     @Test func movedCopyBox() {
         #expect(Flux3Layout.movedCopyBox(of: [100, 100, 400, 400]) == [180, 180, 480, 480])
         #expect(Flux3Layout.movedCopyBox(of: [700, 700, 980, 980]) == [620, 620, 900, 900])

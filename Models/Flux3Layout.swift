@@ -110,6 +110,14 @@ nonisolated enum Flux3Layout {
         caption.contains("<\(tag)>")
     }
 
+    /// The caption with `<tag>` added at the end, after one space. A caption that is empty or already ends
+    /// in white space gets no extra space.
+    static func appendingCitation(of tag: String, to caption: String) -> String {
+        let citation = "<\(tag)>"
+        guard let last = caption.last, !last.isWhitespace else { return caption + citation }
+        return caption + " " + citation
+    }
+
     static func changingAction(of element: Flux3LayoutElement, to action: Flux3EditAction) -> Flux3LayoutElement {
         guard element.action != action else { return element }
         var result = element

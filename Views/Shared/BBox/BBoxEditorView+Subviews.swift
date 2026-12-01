@@ -297,6 +297,23 @@ extension BBoxEditorView {
     }
 }
 
+/// A create form's footer: Cancel, and Add (⌘↵), which is off until the form can add.
+struct BBoxCreateFormButtons: View {
+    let canAdd: Bool
+    let add: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        HStack {
+            Button("Cancel") { cancel() }
+            Spacer()
+            Button("Add") { add() }
+                .disabled(!canAdd)
+                .keyboardShortcut(KeyboardShortcutCatalog.addBox)
+        }
+    }
+}
+
 extension KeyboardShortcutCatalog {
     /// `.keyboardShortcut(.return)` defaults to ⌘, so Add has always been ⌘↵.
     static let addBox = Binding(key: .return, modifiers: .command)

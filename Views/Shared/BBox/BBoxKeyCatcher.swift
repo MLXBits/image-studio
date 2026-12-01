@@ -56,7 +56,7 @@ final class KeyView: NSView {
 }
 
 extension KeyboardShortcutCatalog {
-    static let layoutEditor = Section("Ideogram 4 Layout Editor", [
+    static let layoutEditor = Section("Layout Editor", [
         Entry("Remove the selected box", ["⌫"], ["⌦"]),
         Entry("Deselect the box", ["⎋"]),
         Entry("Add the new box", addBox),

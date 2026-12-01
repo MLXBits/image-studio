@@ -1,0 +1,80 @@
+import SwiftUI
+
+// MARK: - Card chrome
+
+/// The frame every family's element card sits in: a faint fill and border, which
+/// take the box's colour while its rectangle is selected, and tap-to-select when
+/// the card has a rectangle to select.
+private struct BBoxCardChrome: ViewModifier {
+    let tint: Color
+    let isSelected: Bool
+    let onSelect: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(isSelected ? tint.opacity(0.12) : Color.secondary.opacity(0.04))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(
+                        isSelected ? tint : Color.secondary.opacity(0.2),
+                        lineWidth: isSelected ? 2 : 1
+                    )
+            )
+            .modifier(SelectOnTap(action: onSelect))
+    }
+}
+
+/// Applies a tap-to-select gesture only when an action is provided, using a
+/// simultaneous gesture so the embedded text editors still receive clicks.
+private struct SelectOnTap: ViewModifier {
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content
+                .contentShape(Rectangle())
+                .simultaneousGesture(TapGesture().onEnded(action))
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Frames an element card: see `BBoxCardChrome`.
+    func bboxCardChrome(tint: Color, isSelected: Bool, onSelect: (() -> Void)?) -> some View {
+        modifier(BBoxCardChrome(tint: tint, isSelected: isSelected, onSelect: onSelect))
+    }
+}
+
+// MARK: - Z-order menu
+
+/// Bring-forward / send-backward, as a menu in one standard slot. Side by side these
+/// were two 11pt-wide targets — the narrowest controls in the app — and there is no
+/// room in a card's rail to give each a full-width one.
+struct BBoxZOrderMenu: View {
+    let onMoveForward: (() -> Void)?
+    let onMoveBackward: (() -> Void)?
+
+    var body: some View {
+        Menu {
+            Button("Bring Forward") { onMoveForward?() }
+                .disabled(onMoveForward == nil)
+            Button("Send Backward") { onMoveBackward?() }
+                .disabled(onMoveBackward == nil)
+        } label: {
+            Image(systemName: "square.3.layers.3d")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .iconMenuLabel()
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Reorder this element")
+    }
+}

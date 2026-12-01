@@ -302,7 +302,7 @@ struct ImageMetadataInfo {
 
 /// Reads only the file header, not the pixels.
 /// An image's pixel size as displayed: EXIF orientations 5–8 (rotated 90°) swap width and height.
-func imagePixelSize(at path: String) -> (Int, Int)? {
+nonisolated func imagePixelSize(at path: String) -> (Int, Int)? {
     guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
           let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
           let w = props[kCGImagePropertyPixelWidth] as? Int,

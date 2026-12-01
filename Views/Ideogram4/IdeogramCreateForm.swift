@@ -42,13 +42,7 @@ struct IdeogramCreateForm: View {
                     .frame(minWidth: 200)
             }
 
-            HStack {
-                Button("Cancel") { cancel() }
-                Spacer()
-                Button("Add") { add() }
-                    .disabled(isDescEmpty)
-                    .keyboardShortcut(KeyboardShortcutCatalog.addBox)
-            }
+            BBoxCreateFormButtons(canAdd: !isDescEmpty, add: add, cancel: cancel)
         }
         .padding()
         .frame(width: 280)
