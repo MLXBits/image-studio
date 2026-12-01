@@ -62,6 +62,9 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
 
     @State var mode: BBoxEditorMode = .select
     @State var selectedID: UUID?
+    /// Which of the selected element's boxes takes drags and shows the handles.
+    /// Read it through `activePart`, which falls back to the target.
+    @State var selectedPart: BBoxPart = .target
     @State var showCreatePopover: Bool = false
     /// Bumped each time the create popover opens. The form is keyed on it, so every
     /// presentation starts from fresh form state even if SwiftUI reuses the content.
@@ -245,7 +248,7 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
                                             BBoxGeometry.clamp(event.location, in: canvasSize),
                                             in: canvasSize
                                         )
-                                        selectedID = hitTest(normPt)?.id
+                                        select(hit: hitTest(normPt))
                                     }
                             )
 
@@ -254,7 +257,7 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
                         BBoxKeyCatcher(
                             focusTrigger: focusRequest,
                             onDelete: { deleteSelected() },
-                            onEscape: { selectedID = nil }
+                            onEscape: { select(nil) }
                         )
                         .frame(width: 0, height: 0)
                         .allowsHitTesting(false)

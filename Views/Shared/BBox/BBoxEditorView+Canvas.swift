@@ -7,28 +7,89 @@ extension BBoxEditorView {
     /// native `Text` overlays (see `labelOverlay`) — drawing them inside the
     /// Canvas rasterizes the glyphs into the canvas bitmap, which looks soft /
     /// blurry over a background image.
+    ///
+    /// Source boxes (where a Move element comes from) are drawn first, so every
+    /// target box sits on top of them.
     func drawBoxes(ctx: GraphicsContext, size _: CGSize, canvasSize: CGSize) {
-        let overImage = backgroundImage != nil
         for (index, element) in elements.enumerated() {
-            let rect = BBoxGeometry.normRect(element.bbox, in: canvasSize)
-            let isSelected = element.id == selectedID
-            let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
-
-            ctx.fill(Path(rect), with: .color(color.opacity(overImage ? 0.10 : 0.12)))
-            // Dark halo under the coloured stroke keeps boxes legible over imagery.
-            if overImage {
-                ctx.stroke(
-                    Path(rect),
-                    with: .color(.black.opacity(0.55)),
-                    style: StrokeStyle(lineWidth: (isSelected ? 2 : 1.5) + 2)
-                )
+            if let source = element.sourceBBox {
+                drawSource(source, of: element, index: index, ctx: ctx, canvasSize: canvasSize)
             }
-            ctx.stroke(
-                Path(rect),
-                with: .color(color.opacity(isSelected ? 1.0 : 0.7)),
-                style: StrokeStyle(lineWidth: isSelected ? 2 : 1.5)
-            )
         }
+        for (index, element) in elements.enumerated() {
+            drawTarget(of: element, index: index, ctx: ctx, canvasSize: canvasSize)
+        }
+    }
+
+    private func drawTarget(of element: Element, index: Int, ctx: GraphicsContext, canvasSize: CGSize) {
+        let rect = BBoxGeometry.normRect(element.bbox, in: canvasSize)
+        let isSelected = element.id == selectedID && activePart == .target
+        let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
+        let stroke = StrokeStyle(lineWidth: isSelected ? 2 : 1.5)
+
+        ctx.fill(Path(rect), with: .color(color.opacity(backgroundImage != nil ? 0.10 : 0.12)))
+        var path = Path(rect)
+        // A removed element is struck through with both diagonals.
+        if element.isStruckThrough {
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        }
+        strokeWithHalo(path, color: color.opacity(isSelected ? 1.0 : 0.7), style: stroke, ctx: ctx)
+    }
+
+    /// The box a Move element comes from: faded, dashed, with an arrow from its
+    /// centre to the target's centre.
+    private func drawSource(
+        _ source: [Int], of element: Element, index: Int, ctx: GraphicsContext, canvasSize: CGSize
+    ) {
+        let rect = BBoxGeometry.normRect(source, in: canvasSize)
+        let target = BBoxGeometry.normRect(element.bbox, in: canvasSize)
+        let isSelected = element.id == selectedID && activePart == .source
+        let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
+
+        ctx.fill(Path(rect), with: .color(color.opacity(0.05)))
+        strokeWithHalo(
+            Path(rect),
+            color: color.opacity(isSelected ? 1.0 : 0.55),
+            style: StrokeStyle(lineWidth: isSelected ? 2 : 1.5, dash: [5, 4]),
+            ctx: ctx
+        )
+        strokeWithHalo(
+            arrow(from: CGPoint(x: rect.midX, y: rect.midY), to: CGPoint(x: target.midX, y: target.midY)),
+            color: color.opacity(0.8),
+            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round),
+            ctx: ctx
+        )
+    }
+
+    /// A line with a small open head at `end`. Empty when the points coincide.
+    private func arrow(from start: CGPoint, to end: CGPoint) -> Path {
+        let dx = end.x - start.x
+        let dy = end.y - start.y
+        guard hypot(dx, dy) >= 1 else { return Path() }
+        let angle = atan2(dy, dx)
+        let headLength: CGFloat = 8
+        let spread: CGFloat = .pi / 7
+        var path = Path()
+        path.move(to: start)
+        path.addLine(to: end)
+        for side in [angle + .pi - spread, angle + .pi + spread] {
+            path.move(to: end)
+            path.addLine(to: CGPoint(x: end.x + headLength * cos(side), y: end.y + headLength * sin(side)))
+        }
+        return path
+    }
+
+    /// Strokes a path, under a dark halo when drawn over an image so it stays legible.
+    private func strokeWithHalo(_ path: Path, color: Color, style: StrokeStyle, ctx: GraphicsContext) {
+        if backgroundImage != nil {
+            var halo = style
+            halo.lineWidth += 2
+            ctx.stroke(path, with: .color(.black.opacity(0.55)), style: halo)
+        }
+        ctx.stroke(path, with: .color(color), style: style)
     }
 
     /// Native-text label overlay sitting above the box Canvas. Using real SwiftUI
@@ -219,9 +280,11 @@ extension BBoxEditorView {
         .gesture(anchorDragGesture(isA: isA, canvasSize: canvasSize))
     }
 
+    /// Resize handles on the selected part's box.
     @ViewBuilder
     func handleOverlay(for element: Element, canvasSize: CGSize) -> some View {
-        let rect = BBoxGeometry.normRect(element.bbox, in: canvasSize)
+        let part = activePart
+        let rect = BBoxGeometry.normRect(box(of: element, part: part) ?? element.bbox, in: canvasSize)
         let index = elements.firstIndex { $0.id == element.id } ?? 0
         let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
 
@@ -239,7 +302,9 @@ extension BBoxEditorView {
                 .frame(width: handleHitSize, height: handleHitSize)
                 .contentShape(Rectangle())
                 .offset(x: pt.x - handleHitSize / 2, y: pt.y - handleHitSize / 2)
-                .gesture(handleDragGesture(handle: handle, element: element, canvasSize: canvasSize))
+                .gesture(
+                    handleDragGesture(handle: handle, element: element, part: part, canvasSize: canvasSize)
+                )
         }
     }
 }

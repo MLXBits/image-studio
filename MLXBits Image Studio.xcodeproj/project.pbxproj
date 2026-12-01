@@ -309,6 +309,7 @@
 		B5BA3FCB69875AACC3E8723B /* PromptFanOutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF842D0F518BFAA701CF3C1D /* PromptFanOutTests.swift */; };
 		B611E0103CE51E9EADA44210 /* MfluxProbesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F4696B11E2E0690A71816C /* MfluxProbesTests.swift */; };
 		B9C94289EF4E8188EB1DEAC7 /* Flux3ModelRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BCD27BFDBC4EE19D1F4C130 /* Flux3ModelRouteTests.swift */; };
+		B9CCE8E9DC6D24BB30DF9EB9 /* Flux3LayoutElement+Canvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B87A7BD21413BEC82E97AA /* Flux3LayoutElement+Canvas.swift */; };
 		BA2BCFE394C56DC5CEBD37DD /* BBoxEditorView+Subviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1773E17C25157F9C0EBEBF10 /* BBoxEditorView+Subviews.swift */; };
 		BB14E4636BCB1B9A0CBFC87F /* LibraryStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB5B056C022208F02D3ED376 /* LibraryStatus.swift */; };
 		BB5FD99CADAC038E7B9F62BA /* FluxTopologyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19DD535602DB858FE783042C /* FluxTopologyTests.swift */; };
@@ -769,6 +770,7 @@
 		D03905E77AAAEB13B171F104 /* JobHistoryFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobHistoryFileTests.swift; sourceTree = "<group>"; };
 		D07C86B92053779C5988498B /* JobRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobRunner.swift; sourceTree = "<group>"; };
 		D07D1607090AF3726CB37B85 /* ModelDefaultsView+FormKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDefaultsView+FormKind.swift"; sourceTree = "<group>"; };
+		D0B87A7BD21413BEC82E97AA /* Flux3LayoutElement+Canvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Flux3LayoutElement+Canvas.swift"; sourceTree = "<group>"; };
 		D2A3301917579F0C64EE2A07 /* Qwen21ParamsPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qwen21ParamsPanelView.swift; sourceTree = "<group>"; };
 		D2FE7E8BBF8DFAF7D3CD6B54 /* GallerySelectionPruning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GallerySelectionPruning.swift; sourceTree = "<group>"; };
 		D49F253E7F154C0A4D4D3FBE /* run_tool.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = run_tool.py; sourceTree = "<group>"; };
@@ -1193,6 +1195,7 @@
 			isa = PBXGroup;
 			children = (
 				B29DBB0224B6FFEBB151E5A7 /* DimensionPickerView.swift */,
+				D0B87A7BD21413BEC82E97AA /* Flux3LayoutElement+Canvas.swift */,
 				96B20E83673119F893B43BBB /* FolderComboBox.swift */,
 				79B73E05AF3B412407752562 /* GenerationEstimateView.swift */,
 				E51BC029522E1FCAFAE847DA /* LoraManagerView.swift */,
@@ -1700,6 +1703,7 @@
 				E4FEBA849C59CE3F30938431 /* FileAccess.swift in Sources */,
 				CF596B2952ECED2CB446B1FE /* FileAccessPath.swift in Sources */,
 				CDC6037F0F77CD0C39F2E948 /* Flux3Layout.swift in Sources */,
+				B9CCE8E9DC6D24BB30DF9EB9 /* Flux3LayoutElement+Canvas.swift in Sources */,
 				9634A94E65107FFB9FC4E051 /* FluxJob.swift in Sources */,
 				1A3FBD468F0B1A1A182706DD /* FluxJobRunner+Flux3Comfy.swift in Sources */,
 				C3026C4F528E4C48E54F1B18 /* FluxJobRunner.swift in Sources */,

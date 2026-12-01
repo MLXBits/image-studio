@@ -89,13 +89,62 @@ struct BBoxGeometryTests {
         let back = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 600, 600], desc: "back")
         let front = IdeogramCaptionElement(type: .obj, bbox: [300, 300, 800, 800], desc: "front")
         // The overlap belongs to the later element: the array order is the drawing order.
-        let hit = BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], selectedID: nil)
+        let hit = BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], preferring: nil)
         #expect(hit == BBoxHit(id: front.id, part: .target))
     }
 
     @Test func hitTestMissReturnsNil() {
         let element = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 300, 300], desc: "box")
-        #expect(BBoxGeometry.hitTest(CGPoint(x: 900, y: 900), elements: [element], selectedID: nil) == nil)
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 900, y: 900), elements: [element], preferring: nil) == nil)
+    }
+
+    /// A moves (target TA, source SA); B, drawn later, covers TA's corner and most of SA.
+    private func moveFixture() -> (a: Flux3LayoutElement, b: Flux3LayoutElement) {
+        let a = Flux3LayoutElement(
+            tag: "cup", desc: "a cup", action: .move,
+            bbox: [100, 100, 300, 300], sourceBBox: [500, 500, 900, 900]
+        )
+        let b = Flux3LayoutElement(tag: "table", desc: "a table", action: .keep, bbox: [200, 200, 800, 800])
+        return (a, b)
+    }
+
+    @Test func hitTestPreferringSelectionChecksItsTargetThenSource() {
+        let (a, b) = moveFixture()
+        let inTargetAndB = CGPoint(x: 250, y: 250)
+        let inSourceAndB = CGPoint(x: 600, y: 600)
+        #expect(BBoxGeometry.hitTest(inTargetAndB, elements: [a, b], preferring: a.id)
+            == BBoxHit(id: a.id, part: .target))
+        #expect(BBoxGeometry.hitTest(inSourceAndB, elements: [a, b], preferring: a.id)
+            == BBoxHit(id: a.id, part: .source))
+    }
+
+    @Test func hitTestWithoutPreferenceUsesReverseDrawingOrder() {
+        let (a, b) = moveFixture()
+        // B is drawn later, so it wins the overlap with A's source.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 600, y: 600), elements: [a, b], preferring: nil)
+            == BBoxHit(id: b.id, part: .target))
+        // Only A's source holds this point.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 850, y: 850), elements: [a, b], preferring: nil)
+            == BBoxHit(id: a.id, part: .source))
+    }
+
+    @Test func hitTestFallsBackWhenThePreferredElementMisses() {
+        let (a, b) = moveFixture()
+        // B is preferred but the point is only in A's source.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 850, y: 850), elements: [a, b], preferring: b.id)
+            == BBoxHit(id: a.id, part: .source))
+    }
+
+    @Test func hitTestIdeogramElementsHaveOnlyTargets() {
+        let back = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 600, 600], desc: "back")
+        let front = IdeogramCaptionElement(type: .obj, bbox: [300, 300, 800, 800], desc: "front")
+        // A tap takes the topmost box; a drag start prefers the selected one.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], preferring: nil)
+            == BBoxHit(id: front.id, part: .target))
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], preferring: back.id)
+            == BBoxHit(id: back.id, part: .target))
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 200, y: 200), elements: [back, front], preferring: front.id)
+            == BBoxHit(id: back.id, part: .target))
     }
 
     // MARK: - Guides
@@ -270,5 +319,44 @@ struct BBoxTemplateTests {
         let boxes = BBoxTemplate.library[2].boxes
         let elements = (boxes + boxes).map { IdeogramCaptionElement.fromTemplate($0) }
         #expect(Set(elements.map(\.id)).count == elements.count)
+    }
+}
+
+// MARK: - Flux3LayoutElement on the canvas
+
+struct Flux3LayoutElementCanvasTests {
+    private func element(text: String? = nil, action: Flux3EditAction? = nil) -> Flux3LayoutElement {
+        Flux3LayoutElement(tag: "sign", desc: "a sign", text: text, action: action, bbox: [0, 0, 500, 500])
+    }
+
+    @Test func tintFollowsTheAction() {
+        #expect(element(action: .new).canvasTint == .new)
+        #expect(element(action: .remove).canvasTint == .remove)
+        #expect(element(action: .move).canvasTint == .move)
+        #expect(element(action: .keep).canvasTint == .keep)
+        // The action wins over text.
+        #expect(element(text: "OPEN", action: .keep).canvasTint == .keep)
+    }
+
+    @Test func tintWithoutActionFollowsText() {
+        #expect(element().canvasTint == .object)
+        #expect(element(text: "").canvasTint == .object)
+        #expect(element(text: "  \n").canvasTint == .object)
+        #expect(element(text: "OPEN").canvasTint == .text)
+    }
+
+    @Test func labelIsTheTagThenQuotedText() {
+        #expect(element().canvasLabel == "sign")
+        #expect(element(text: "").canvasLabel == "sign")
+        #expect(element(text: "OPEN").canvasLabel == "sign \"OPEN\"")
+        #expect(element(text: "OPEN", action: .move).canvasLabel == "sign \"OPEN\"")
+    }
+
+    @Test func onlyRemoveIsStruckThrough() {
+        #expect(element(action: .remove).isStruckThrough)
+        #expect(!element(action: .new).isStruckThrough)
+        #expect(!element(action: .move).isStruckThrough)
+        #expect(!element(action: .keep).isStruckThrough)
+        #expect(!element().isStruckThrough)
     }
 }

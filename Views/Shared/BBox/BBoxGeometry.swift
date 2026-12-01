@@ -104,14 +104,34 @@ enum BBoxGeometry {
         return Color(hue: hue, saturation: saturation, brightness: brightness)
     }
 
-    /// The topmost element box containing the normalized point: elements in
-    /// reverse drawing order (last drawn is on top). Only target boxes are
-    /// scanned, so the hit's part is always `.target`.
+    /// The element box containing the normalized point. Elements are scanned in
+    /// reverse drawing order (last drawn is on top), each one's target before its
+    /// source. A tap passes no preference. A drag start passes the selection, whose
+    /// boxes are checked first, so a selected box under another one stays grabbable.
     static func hitTest(
-        _ pt: CGPoint, elements: [some BBoxCanvasElement], selectedID _: UUID?
+        _ pt: CGPoint, elements: [some BBoxCanvasElement], preferring preferredID: UUID?
     ) -> BBoxHit? {
-        elements.last { contains(pt, bbox: $0.bbox) }
-            .map { BBoxHit(id: $0.id, part: .target) }
+        if let preferred = elements.first(where: { $0.id == preferredID }),
+           let hit = hit(pt, in: preferred) {
+            return hit
+        }
+        for element in elements.reversed() {
+            if let hit = hit(pt, in: element) {
+                return hit
+            }
+        }
+        return nil
+    }
+
+    /// The box of one element containing the point: its target, else its source.
+    private static func hit(_ pt: CGPoint, in element: some BBoxCanvasElement) -> BBoxHit? {
+        if contains(pt, bbox: element.bbox) {
+            return BBoxHit(id: element.id, part: .target)
+        }
+        if let source = element.sourceBBox, contains(pt, bbox: source) {
+            return BBoxHit(id: element.id, part: .source)
+        }
+        return nil
     }
 
     /// Translates a bbox by a normalized delta, keeping its size and staying in bounds.

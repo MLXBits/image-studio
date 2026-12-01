@@ -13,16 +13,13 @@ extension BBoxEditorView {
                     if mode == .draw {
                         dragCurrent = BBoxGeometry.clamp(value.location, in: canvasSize)
                     } else {
+                        // The selected element's boxes win the drag, so a selected
+                        // box under another one can still be moved.
                         let normStart = BBoxGeometry.toNorm(dragStart, in: canvasSize)
-                        if let sel = selectedID, let el = element(withID: sel),
-                           BBoxGeometry.contains(normStart, bbox: el.bbox) {
-                            dragOriginalBBox = el.bbox
-                        } else {
-                            let hit = hitTest(normStart)
-                            selectedID = hit?.id
-                            if let hit, let el = element(withID: hit.id) {
-                                dragOriginalBBox = el.bbox
-                            }
+                        let hit = hitTest(normStart, preferring: selectedID)
+                        select(hit: hit)
+                        if let hit, let el = element(withID: hit.id), let box = box(of: el, part: hit.part) {
+                            dragOriginalBBox = box
                         }
                     }
                 }
@@ -34,7 +31,7 @@ extension BBoxEditorView {
                         width: value.translation.width / canvasSize.width * 1000,
                         height: value.translation.height / canvasSize.height * 1000
                     )
-                    updateElementPosition(id: selID, original: dragOriginalBBox, delta: delta)
+                    updateElementPosition(id: selID, part: activePart, original: dragOriginalBBox, delta: delta)
                 }
             }
             .onEnded { value in
@@ -49,26 +46,26 @@ extension BBoxEditorView {
                         let normPt = BBoxGeometry.toNorm(
                             BBoxGeometry.clamp(value.location, in: canvasSize), in: canvasSize
                         )
-                        selectedID = hitTest(normPt)?.id
+                        select(hit: hitTest(normPt))
                     }
                 }
             }
     }
 
     func handleDragGesture(
-        handle: BBoxResizeHandle, element: Element, canvasSize: CGSize
+        handle: BBoxResizeHandle, element: Element, part: BBoxPart, canvasSize: CGSize
     ) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { value in
                 if activeHandle == nil {
                     activeHandle = handle
-                    dragOriginalBBox = element.bbox
+                    dragOriginalBBox = box(of: element, part: part) ?? element.bbox
                 }
                 let delta = CGSize(
                     width: value.translation.width / canvasSize.width * 1000,
                     height: value.translation.height / canvasSize.height * 1000
                 )
-                updateHandle(handle: handle, id: element.id, original: dragOriginalBBox, delta: delta)
+                updateHandle(handle: handle, id: element.id, part: part, original: dragOriginalBBox, delta: delta)
             }
             .onEnded { _ in activeHandle = nil }
     }
@@ -83,7 +80,7 @@ extension BBoxEditorView {
     /// Adds the element the create form hands back and selects it.
     func commitCreate(_ el: Element) {
         elements.append(el)
-        selectedID = el.id
+        select(el.id)
         mode = .select
         pendingBBox = nil
         showCreatePopover = false
@@ -97,7 +94,7 @@ extension BBoxEditorView {
     func deleteSelected() {
         guard let id = selectedID else { return }
         elements.removeAll { $0.id == id }
-        selectedID = nil
+        select(nil)
     }
 
     /// Preview bbox while drawing a new box, or nil when it's too small to matter.
@@ -111,23 +108,52 @@ extension BBoxEditorView {
         elements.first { $0.id == id }
     }
 
-    /// Topmost element box containing the normalized point (last drawn = on top).
-    func hitTest(_ normPt: CGPoint) -> BBoxHit? {
-        BBoxGeometry.hitTest(normPt, elements: elements, selectedID: selectedID)
+    /// The element box under the normalized point. A tap passes no preference and
+    /// gets the topmost box; a drag start prefers the selection (see `BBoxGeometry.hitTest`).
+    func hitTest(_ normPt: CGPoint, preferring preferredID: UUID? = nil) -> BBoxHit? {
+        BBoxGeometry.hitTest(normPt, elements: elements, preferring: preferredID)
     }
 
-    func updateElementPosition(id: UUID, original: [Int], delta: CGSize) {
-        guard let idx = elements.firstIndex(where: { $0.id == id }),
-              let moved = BBoxGeometry.moved(original, delta: delta) else { return }
-        elements[idx].bbox = moved
+    // MARK: - Selection
+
+    /// Selects an element's box. Every selection change selects the target, except a
+    /// hit on a source box.
+    func select(_ id: UUID?, part: BBoxPart = .target) {
+        selectedID = id
+        selectedPart = part
     }
 
-    func updateHandle(handle: BBoxResizeHandle, id: UUID, original: [Int], delta: CGSize) {
-        guard let idx = elements.firstIndex(where: { $0.id == id }),
-              let resized = BBoxGeometry.resized(
-                  original, handle: handle, delta: delta, minBox: minBoxNorm
-              ) else { return }
-        elements[idx].bbox = resized
+    /// Selects the box a hit landed on, or clears the selection on a miss.
+    func select(hit: BBoxHit?) {
+        select(hit?.id, part: hit?.part ?? .target)
+    }
+
+    /// One of an element's boxes. Nil for a source the element does not have.
+    func box(of element: Element, part: BBoxPart) -> [Int]? {
+        switch part {
+        case .target: element.bbox
+        case .source: element.sourceBBox
+        }
+    }
+
+    func updateElementPosition(id: UUID, part: BBoxPart, original: [Int], delta: CGSize) {
+        guard let moved = BBoxGeometry.moved(original, delta: delta) else { return }
+        setBox(moved, part: part, id: id)
+    }
+
+    func updateHandle(handle: BBoxResizeHandle, id: UUID, part: BBoxPart, original: [Int], delta: CGSize) {
+        guard let resized = BBoxGeometry.resized(
+            original, handle: handle, delta: delta, minBox: minBoxNorm
+        ) else { return }
+        setBox(resized, part: part, id: id)
+    }
+
+    private func setBox(_ box: [Int], part: BBoxPart, id: UUID) {
+        guard let idx = elements.firstIndex(where: { $0.id == id }) else { return }
+        switch part {
+        case .target: elements[idx].bbox = box
+        case .source: elements[idx].sourceBBox = box
+        }
     }
 
     // MARK: - Z-order (stacking) — array order is the front/back order
@@ -161,7 +187,7 @@ extension BBoxEditorView {
             result.append(makeFromTemplate(box, result))
         }
         elements = result
-        selectedID = nil
+        select(nil)
         mode = .select
         pendingTemplate = nil
     }

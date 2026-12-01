@@ -11,7 +11,7 @@ extension BBoxEditorView {
                 }
                 toolbarButton("rectangle.dashed", label: "Draw bbox (drag on canvas)", active: mode == .draw) {
                     mode = .draw
-                    selectedID = nil
+                    select(nil)
                 }
                 toolbarButton("plus", label: "Add element (centered default)", active: false) {
                     openCreateForm(for: Self.centeredBBox)
@@ -208,18 +208,20 @@ extension BBoxEditorView {
                                 ),
                                 isSelected: el.id == selectedID,
                                 onSelect: {
-                                    selectedID = el.id
+                                    select(el.id)
                                     focusRequest += 1
                                 },
                                 onTextFocus: {
                                     // Select the rectangle without bumping focusRequest:
                                     // the key catcher must NOT steal first responder back
                                     // from the text field the user just clicked into.
-                                    selectedID = el.id
+                                    if selectedID != el.id {
+                                        select(el.id)
+                                    }
                                 },
                                 onRemove: {
                                     if selectedID == el.id {
-                                        selectedID = nil
+                                        select(nil)
                                     }
                                     elements.removeAll { $0.id == el.id }
                                 },
@@ -245,6 +247,12 @@ extension BBoxEditorView {
 
     var selectedElement: Element? {
         elements.first { $0.id == selectedID }
+    }
+
+    /// The selected element's box that takes drags and shows the handles: the
+    /// target, unless the source is selected and the element still has one.
+    var activePart: BBoxPart {
+        selectedPart == .source && selectedElement?.sourceBBox != nil ? .source : .target
     }
 
     /// A picker binding for one photo dimension: reads/writes the matching token in
