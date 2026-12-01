@@ -31,6 +31,10 @@ Deferred: **Qwen-Image-Edit** (~58 GB + net-new multi-image edit UI) and **FIBO*
 
 ## Shipped
 
+### FLUX 3 layout boxes
+
+FLUX 3 Generate and Edit take bounding boxes drawn on a canvas shared with the Ideogram 4 editor. Generate places described elements; Edit makes targeted, inpaint-style edits on the first reference (New, Remove, Move, Keep). The app appends BFL's layout table to the prompt, so the same prompt goes to local mflux and to ComfyUI with no template changes. Boxes are tagged (`<cat_1>`) for the caption to cite, saved in the sidecar for Remix, and searchable in the gallery. The prompt upsampler is turned off while boxes are present. Design: `docs/superpowers/specs/2026-11-30-flux3-layout-boxes-design.md`.
+
 ### Z-Image & Z-Image Turbo
 
 Alibaba Tongyi's single-stream DiT text-to-image model, shipped as a new
