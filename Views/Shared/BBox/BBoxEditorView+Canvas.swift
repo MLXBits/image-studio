@@ -12,7 +12,7 @@ extension BBoxEditorView {
         for (index, element) in elements.enumerated() {
             let rect = BBoxGeometry.normRect(element.bbox, in: canvasSize)
             let isSelected = element.id == selectedID
-            let color = BBoxGeometry.boxColor(at: index, type: element.type)
+            let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
 
             ctx.fill(Path(rect), with: .color(color.opacity(overImage ? 0.10 : 0.12)))
             // Dark halo under the coloured stroke keeps boxes legible over imagery.
@@ -40,16 +40,12 @@ extension BBoxEditorView {
         return ZStack(alignment: .topLeading) {
             ForEach(Array(elements.enumerated()), id: \.element.id) { index, element in
                 let rect = BBoxGeometry.normRect(element.bbox, in: canvasSize)
-                let color = BBoxGeometry.boxColor(at: index, type: element.type)
+                let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
                 let fontSize: CGFloat = max(8, min(12, rect.height * 0.18))
                 let inset = rect.insetBy(dx: 4, dy: 3)
-                let line1 = element.type == .text
-                    ? (element.text.map { "\"\($0)\"" } ?? "T")
-                    : "•"
-
                 if inset.width > 12 && inset.height > 14 {
                     VStack(alignment: .leading, spacing: 2) {
-                        labelText(line1, size: fontSize, weight: .semibold, color: color)
+                        labelText(element.canvasLabel, size: fontSize, weight: .semibold, color: color)
                         if inset.height > 26 {
                             labelText(
                                 element.desc, size: max(7, fontSize - 1),
@@ -129,7 +125,7 @@ extension BBoxEditorView {
         ZStack(alignment: .topLeading) {
             ForEach(Array(elements.enumerated()), id: \.element.id) { index, element in
                 let rect = BBoxGeometry.normRect(element.bbox, in: canvasSize)
-                let color = BBoxGeometry.boxColor(at: index, type: element.type)
+                let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
                 Text("\(index + 1)")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
@@ -182,7 +178,7 @@ extension BBoxEditorView {
     /// Two labeled, draggable endpoints (default "head" → "feet") inside the selected
     /// box. The box stays the whole-object rectangle; the arrow only annotates the
     /// orientation of its contents into `desc`.
-    func anchorOverlay(for element: IdeogramCaptionElement, canvasSize: CGSize) -> some View {
+    func anchorOverlay(for element: Element, canvasSize: CGSize) -> some View {
         let a = effectiveAnchorA(element)
         let b = effectiveAnchorB(element)
         let pa = anchorPoint(a, canvasSize)
@@ -224,10 +220,10 @@ extension BBoxEditorView {
     }
 
     @ViewBuilder
-    func handleOverlay(for element: IdeogramCaptionElement, canvasSize: CGSize) -> some View {
+    func handleOverlay(for element: Element, canvasSize: CGSize) -> some View {
         let rect = BBoxGeometry.normRect(element.bbox, in: canvasSize)
         let index = elements.firstIndex { $0.id == element.id } ?? 0
-        let color = BBoxGeometry.boxColor(at: index, type: element.type)
+        let color = BBoxGeometry.boxColor(at: index, tint: element.canvasTint)
 
         ForEach(BBoxResizeHandle.allCases, id: \.self) { handle in
             let pt = BBoxGeometry.handlePoint(handle, in: rect)

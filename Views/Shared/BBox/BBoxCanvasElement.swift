@@ -1,0 +1,68 @@
+import SwiftUI
+
+// MARK: - Tint
+
+/// The colour family of a box on the canvas. `object` and `text` cycle through
+/// shades by index (see `BBoxGeometry.boxColor(at:tint:)`); the edit tints are one
+/// fixed colour each.
+enum BBoxTint {
+    case object, text, new, remove, move, keep
+}
+
+// MARK: - Hit testing
+
+/// Which of an element's boxes a gesture acts on: the box it is placed in, or the
+/// box it moves from.
+enum BBoxPart: Equatable {
+    case target, source
+}
+
+/// The element box under a point.
+struct BBoxHit: Equatable {
+    let id: UUID
+    let part: BBoxPart
+}
+
+// MARK: - BBoxCanvasElement
+
+/// An element the bbox canvas can draw, select, move and resize. Coordinates are
+/// `[y_min, x_min, y_max, x_max]` in 0–1000 normalized space.
+protocol BBoxCanvasElement: Identifiable where ID == UUID {
+    var bbox: [Int] { get set }
+    /// Written by the orientation anchor; shown as the label's second line.
+    var desc: String { get set }
+    /// The box the element moves from. Nil for an element with no source box.
+    var sourceBBox: [Int]? { get set }
+    /// The label's first line.
+    var canvasLabel: String { get }
+    var canvasTint: BBoxTint { get }
+    var isStruckThrough: Bool { get }
+}
+
+extension BBoxCanvasElement {
+    var sourceBBox: [Int]? {
+        get { nil }
+        // swiftlint:disable:next unused_setter_value
+        set {}
+    }
+
+    var isStruckThrough: Bool {
+        false
+    }
+}
+
+// MARK: - BBoxCardContext
+
+/// What the canvas's side panel hands each element card: the box's colour, its
+/// selection state, and the actions that tie the card to its rectangle.
+struct BBoxCardContext {
+    let accentColor: Color
+    let isSelected: Bool
+    let onSelect: () -> Void
+    /// Selects the rectangle when one of the card's text fields gains focus.
+    let onTextFocus: () -> Void
+    let onRemove: () -> Void
+    /// Stacking-order actions. Nil hides the controls (a single element).
+    let onMoveForward: (() -> Void)?
+    let onMoveBackward: (() -> Void)?
+}

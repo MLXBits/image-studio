@@ -12,20 +12,32 @@ enum BBoxEditorMode { case draw, select }
 
 // MARK: - BBoxEditorView
 
-/// Interactive canvas for placing and resizing Ideogram bounding boxes.
-/// Coordinates are in 0–1000 normalized space (matching Ideogram's schema).
+/// Interactive canvas for placing and resizing bounding boxes, generic over the
+/// element it edits. Coordinates are in 0–1000 normalized space.
+///
+/// The family plugs in its element (`BBoxCanvasElement`), the form that creates
+/// one from a drawn box, and the card the expanded side panel lists. Ideogram's
+/// wiring is the constrained init in `IdeogramCaptionElement+Canvas`.
 ///
 /// The implementation is split across files: drawing in `BBoxEditorView+Canvas`,
 /// gestures and element mutation in `BBoxEditorView+Gestures`, the toolbar /
 /// side-panel / create-popover chrome in `BBoxEditorView+Subviews`, the stateless
 /// coordinate math in `BBoxGeometry`, and the key handler in `BBoxKeyCatcher`.
 /// The `@State` is internal (not private) so those extensions can reach it.
-struct BBoxEditorView: View {
+struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>: View {
     /// Named coordinate space for the canvas-sized container, so small draggable
     /// overlays (horizon knob, orientation anchors) get canvas-relative locations.
-    static let canvasSpace = "bboxCanvas"
+    /// Computed: a generic type cannot hold a static stored property.
+    static var canvasSpace: String {
+        "bboxCanvas"
+    }
 
-    @Binding var elements: [IdeogramCaptionElement]
+    /// The box the toolbar's add button opens the create form with.
+    static var centeredBBox: [Int] {
+        [250, 250, 750, 750]
+    }
+
+    @Binding var elements: [Element]
     let outputWidth: Int
     let outputHeight: Int
     var isExpanded: Bool = false
@@ -36,13 +48,21 @@ struct BBoxEditorView: View {
     /// `style_description.photo` (camera lives in its own JSON field, never in a
     /// bbox). When nil, the POV control and horizon line are hidden.
     var cameraStyle: Binding<IdeogramCaptionStyle?>?
+    /// Composition layouts offered by the toolbar. Empty hides the layouts menu.
+    var templates: [BBoxTemplate]
+    /// Builds an element from a template box, given the elements it will join.
+    let makeFromTemplate: (BBoxTemplate.Box, [Element]) -> Element
+    /// The create popover's content for a drawn box: it hands a new element to
+    /// `commit`, or calls `cancel`.
+    let createForm: (
+        _ bbox: [Int], _ commit: @escaping (Element) -> Void, _ cancel: @escaping () -> Void
+    ) -> CreateForm
+    /// One element's card in the expanded side panel.
+    let card: (Binding<Element>, BBoxCardContext) -> Card
 
     @State var mode: BBoxEditorMode = .select
     @State var selectedID: UUID?
     @State var showCreatePopover: Bool = false
-    @State var newElementType: IdeogramElementType = .obj
-    @State var newElementText: String = ""
-    @State var newElementDesc: String = ""
     @State var pendingBBox: [Int]?
     @State var dragStart: CGPoint = .zero
     @State var dragCurrent: CGPoint = .zero
@@ -51,7 +71,6 @@ struct BBoxEditorView: View {
     @State var dragOriginalBBox: [Int] = []
     @State var showExpandedSheet: Bool = false
     @State var focusRequest: Int = 0
-    @FocusState var isPopoverFocused: Bool
 
     /// Composition guides (rule-of-thirds + center + horizon).
     @State var showGuides: Bool = true

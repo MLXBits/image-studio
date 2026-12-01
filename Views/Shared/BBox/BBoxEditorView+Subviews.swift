@@ -14,16 +14,15 @@ extension BBoxEditorView {
                     selectedID = nil
                 }
                 toolbarButton("plus", label: "Add element (centered default)", active: false) {
-                    pendingBBox = [250, 250, 750, 750]
-                    newElementType = .obj
-                    newElementText = ""
-                    newElementDesc = ""
+                    pendingBBox = Self.centeredBBox
                     showCreatePopover = true
                 }
 
                 Divider().frame(height: 16).padding(.horizontal, 2)
 
-                layoutsMenu
+                if !templates.isEmpty {
+                    layoutsMenu
+                }
                 toolbarButton("grid", label: "Rule-of-thirds guides", active: showGuides) {
                     showGuides.toggle()
                 }
@@ -60,7 +59,7 @@ extension BBoxEditorView {
     /// Composition layout picker.
     var layoutsMenu: some View {
         Menu {
-            ForEach(BBoxTemplate.library) { template in
+            ForEach(templates) { template in
                 Button {
                     chooseTemplate(template)
                 } label: {
@@ -168,7 +167,12 @@ extension BBoxEditorView {
                 outputWidth: outputWidth,
                 outputHeight: outputHeight,
                 isExpanded: true,
-                cameraStyle: cameraStyle
+                backgroundImage: backgroundImage,
+                cameraStyle: cameraStyle,
+                templates: templates,
+                makeFromTemplate: makeFromTemplate,
+                createForm: createForm,
+                card: card
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -198,11 +202,10 @@ extension BBoxEditorView {
                 ScrollView {
                     VStack(spacing: 8) {
                         ForEach(elements) { el in
-                            IdeogramElementCard(
-                                element: $elements.element(el),
+                            card($elements.element(el), BBoxCardContext(
                                 accentColor: BBoxGeometry.boxColor(
                                     at: elements.firstIndex { $0.id == el.id } ?? 0,
-                                    type: el.type
+                                    tint: el.canvasTint
                                 ),
                                 isSelected: el.id == selectedID,
                                 onSelect: {
@@ -223,7 +226,7 @@ extension BBoxEditorView {
                                 },
                                 onMoveForward: elements.count > 1 ? { moveForward(id: el.id) } : nil,
                                 onMoveBackward: elements.count > 1 ? { moveBackward(id: el.id) } : nil
-                            )
+                            ))
                         }
                     }
                     .padding(10)
@@ -234,48 +237,13 @@ extension BBoxEditorView {
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
+    /// The family's create form for the pending box. Falls back to the centred box
+    /// so the content keeps its size while the popover closes after a cancel.
     var createPopover: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("New Element").font(.headline)
-
-            Picker("Type", selection: $newElementType) {
-                Text("Object").tag(IdeogramElementType.obj)
-                Text("Text").tag(IdeogramElementType.text)
-            }
-            .pickerStyle(.segmented)
-
-            if newElementType == .text {
-                LabeledContent("Text") {
-                    TextField("visible text...", text: $newElementText)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(minWidth: 200)
-                        .focused($isPopoverFocused)
-                }
-            }
-
-            LabeledContent("Description") {
-                TextField("describe the element...", text: $newElementDesc)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 200)
-            }
-
-            HStack {
-                Button("Cancel") {
-                    showCreatePopover = false
-                    pendingBBox = nil
-                }
-                Spacer()
-                Button("Add") { commitCreate() }
-                    .disabled(newElementDesc.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .keyboardShortcut(KeyboardShortcutCatalog.addBox)
-            }
-        }
-        .padding()
-        .frame(width: 280)
-        .onAppear { isPopoverFocused = newElementType == .text }
+        createForm(pendingBBox ?? Self.centeredBBox, { commitCreate($0) }, { cancelCreate() })
     }
 
-    var selectedElement: IdeogramCaptionElement? {
+    var selectedElement: Element? {
         elements.first { $0.id == selectedID }
     }
 

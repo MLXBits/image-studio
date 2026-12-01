@@ -193,6 +193,22 @@ struct IdeogramElementCard: View {
     }
 }
 
+extension IdeogramElementCard {
+    /// The card as the bbox canvas's side panel builds it.
+    init(element: Binding<IdeogramCaptionElement>, context: BBoxCardContext) {
+        self.init(
+            element: element,
+            accentColor: context.accentColor,
+            isSelected: context.isSelected,
+            onSelect: context.onSelect,
+            onTextFocus: context.onTextFocus,
+            onRemove: context.onRemove,
+            onMoveForward: context.onMoveForward,
+            onMoveBackward: context.onMoveBackward
+        )
+    }
+}
+
 /// Applies a tap-to-select gesture only when an action is provided, using a
 /// simultaneous gesture so the embedded text editors still receive clicks.
 private struct SelectOnTap: ViewModifier {

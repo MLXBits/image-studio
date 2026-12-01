@@ -95,10 +95,14 @@ Glob for these rather than grepping file contents.
    It appears in `ModelFamily` only to get its own `GenerationCoordinator` gate
    identity (the OOM guard that serializes it against generative runs).
    `ModelFamily.generative` is the list that excludes it.
-3. **Ideogram 4 is much larger than the others.** `Views/Ideogram4/` carries a
-   whole bounding-box editor (`BBoxEditorView` plus `+Canvas`, `+Gestures`,
-   `+Subviews` extensions) and a caption editor. Start at `BBoxSemantics.swift`
-   and `BBoxGeometry.swift` for the model behind that UI.
+3. **Ideogram 4 is much larger than the others.** It has a caption editor and
+   uses the bounding-box canvas. The canvas (`BBoxEditorView` plus `+Canvas`,
+   `+Gestures`, `+Subviews` extensions, `BBoxGeometry`, `BBoxTemplates`) lives in
+   `Views/Shared/BBox/` and is generic over `BBoxCanvasElement`
+   (`BBoxCanvasElement.swift`). Ideogram's element conformance, create form and
+   card stay in `Views/Ideogram4/` (`IdeogramCaptionElement+Canvas.swift`), as
+   does `BBoxSemantics.swift`. Start at `BBoxSemantics.swift` and
+   `BBoxGeometry.swift` for the model behind that UI.
 
 ## Do not search these
 

@@ -81,16 +81,37 @@ enum BBoxGeometry {
         }
     }
 
-    /// A distinct shade within the type's colour family (blue for text, green for
-    /// objects). Shades are spread by index using a golden-ratio step so adjacent
-    /// boxes are easy to tell apart while staying recognisably blue/green.
-    static func boxColor(at index: Int, type: IdeogramElementType) -> Color {
-        let baseHue: Double = type == .text ? 0.58 : 0.36
+    /// The box colour for a tint. `object` and `text` get a distinct shade within
+    /// their colour family (green for objects, blue for text), spread by index with a
+    /// golden-ratio step so adjacent boxes are easy to tell apart while staying
+    /// recognisably green/blue. Each edit tint is one fixed colour.
+    static func boxColor(at index: Int, tint: BBoxTint) -> Color {
+        switch tint {
+        case .object: shade(at: index, baseHue: 0.36)
+        case .text: shade(at: index, baseHue: 0.58)
+        case .new: Color(hue: 0.33, saturation: 0.75, brightness: 0.80)
+        case .remove: Color(hue: 0.0, saturation: 0.75, brightness: 0.90)
+        case .move: Color(hue: 0.11, saturation: 0.85, brightness: 0.95)
+        case .keep: Color(hue: 0.62, saturation: 0.65, brightness: 0.90)
+        }
+    }
+
+    private static func shade(at index: Int, baseHue: Double) -> Color {
         let frac = (Double(index) * 0.618).truncatingRemainder(dividingBy: 1)
         let hue = baseHue + (frac - 0.5) * 0.10 // ±0.05 jitter — stays in family
         let saturation = 0.55 + frac * 0.40 // 0.55…0.95
         let brightness = 0.95 - frac * 0.30 // 0.95…0.65
         return Color(hue: hue, saturation: saturation, brightness: brightness)
+    }
+
+    /// The topmost element box containing the normalized point: elements in
+    /// reverse drawing order (last drawn is on top). Only target boxes are
+    /// scanned, so the hit's part is always `.target`.
+    static func hitTest(
+        _ pt: CGPoint, elements: [some BBoxCanvasElement], selectedID _: UUID?
+    ) -> BBoxHit? {
+        elements.last { contains(pt, bbox: $0.bbox) }
+            .map { BBoxHit(id: $0.id, part: .target) }
     }
 
     /// Translates a bbox by a normalized delta, keeping its size and staying in bounds.

@@ -83,6 +83,21 @@ struct BBoxGeometryTests {
             == CGSize(width: 400, height: 400))
     }
 
+    // MARK: - Hit testing
+
+    @Test func hitTestPrefersTopmost() {
+        let back = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 600, 600], desc: "back")
+        let front = IdeogramCaptionElement(type: .obj, bbox: [300, 300, 800, 800], desc: "front")
+        // The overlap belongs to the later element: the array order is the drawing order.
+        let hit = BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], selectedID: nil)
+        #expect(hit == BBoxHit(id: front.id, part: .target))
+    }
+
+    @Test func hitTestMissReturnsNil() {
+        let element = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 300, 300], desc: "box")
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 900, y: 900), elements: [element], selectedID: nil) == nil)
+    }
+
     // MARK: - Guides
 
     @Test func gridLinesAtThirdsAndCenter() {
@@ -234,10 +249,10 @@ struct OrientationClauseTests {
 struct BBoxTemplateTests {
     @Test func libraryBoxesAreValid() {
         for template in BBoxTemplate.library {
-            #expect(!template.elements.isEmpty)
-            for element in template.elements {
-                #expect(element.isBBoxValid)
-                #expect(element.type == .obj)
+            #expect(!template.boxes.isEmpty)
+            for box in template.boxes {
+                #expect(Flux3Layout.isValid(box.bbox))
+                #expect(!box.desc.isEmpty)
             }
         }
     }

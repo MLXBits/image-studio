@@ -20,8 +20,8 @@ extension BBoxEditorView {
                         } else {
                             let hit = hitTest(normStart)
                             selectedID = hit?.id
-                            if let hit {
-                                dragOriginalBBox = hit.bbox
+                            if let hit, let el = element(withID: hit.id) {
+                                dragOriginalBBox = el.bbox
                             }
                         }
                     }
@@ -44,9 +44,6 @@ extension BBoxEditorView {
                     if normBox[2] - normBox[0] >= minBoxNorm && normBox[3] - normBox[1] >= minBoxNorm {
                         pendingBBox = normBox
                         showCreatePopover = true
-                        newElementType = .obj
-                        newElementText = ""
-                        newElementDesc = ""
                     }
                 } else {
                     if value.translation == .zero {
@@ -60,7 +57,7 @@ extension BBoxEditorView {
     }
 
     func handleDragGesture(
-        handle: BBoxResizeHandle, element: IdeogramCaptionElement, canvasSize: CGSize
+        handle: BBoxResizeHandle, element: Element, canvasSize: CGSize
     ) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { value in
@@ -77,21 +74,18 @@ extension BBoxEditorView {
             .onEnded { _ in activeHandle = nil }
     }
 
-    func commitCreate() {
-        guard let bbox = pendingBBox,
-              !newElementDesc.trimmingCharacters(in: .whitespaces).isEmpty else {
-            showCreatePopover = false
-            return
-        }
-        var el = IdeogramCaptionElement(type: newElementType, bbox: bbox, desc: newElementDesc)
-        if newElementType == .text && !newElementText.isEmpty {
-            el.text = newElementText
-        }
+    /// Adds the element the create form hands back and selects it.
+    func commitCreate(_ el: Element) {
         elements.append(el)
         selectedID = el.id
         mode = .select
         pendingBBox = nil
         showCreatePopover = false
+    }
+
+    func cancelCreate() {
+        showCreatePopover = false
+        pendingBBox = nil
     }
 
     func deleteSelected() {
@@ -107,13 +101,13 @@ extension BBoxEditorView {
         return box[2] - box[0] >= 2 && box[3] - box[1] >= 2 ? box : nil
     }
 
-    func element(withID id: UUID) -> IdeogramCaptionElement? {
+    func element(withID id: UUID) -> Element? {
         elements.first { $0.id == id }
     }
 
-    /// Topmost element containing the normalized point (last drawn = on top).
-    func hitTest(_ normPt: CGPoint) -> IdeogramCaptionElement? {
-        elements.last { BBoxGeometry.contains(normPt, bbox: $0.bbox) }
+    /// Topmost element box containing the normalized point (last drawn = on top).
+    func hitTest(_ normPt: CGPoint) -> BBoxHit? {
+        BBoxGeometry.hitTest(normPt, elements: elements, selectedID: selectedID)
     }
 
     func updateElementPosition(id: UUID, original: [Int], delta: CGSize) {
@@ -154,18 +148,13 @@ extension BBoxEditorView {
     }
 
     func applyTemplate(_ template: BBoxTemplate, replace: Bool) {
-        // Fresh ids: the static library holds fixed UUIDs, so appending the same
-        // template twice would collide without regenerating them.
-        let fresh = template.elements.map { el -> IdeogramCaptionElement in
-            var copy = el
-            copy.id = UUID()
-            return copy
+        // Each box sees the elements it joins, so a family can number new
+        // elements past the ones already placed.
+        var result = replace ? [] : elements
+        for box in template.boxes {
+            result.append(makeFromTemplate(box, result))
         }
-        if replace {
-            elements = fresh
-        } else {
-            elements += fresh
-        }
+        elements = result
         selectedID = nil
         mode = .select
         pendingTemplate = nil
@@ -196,24 +185,24 @@ extension BBoxEditorView {
     // MARK: - Orientation anchor → element desc
 
     /// Head endpoint default: top-center of the box.
-    func defaultAnchorA(_ el: IdeogramCaptionElement) -> CGPoint {
+    func defaultAnchorA(_ el: Element) -> CGPoint {
         let cx = CGFloat(el.bbox[1] + el.bbox[3]) / 2
         let margin = max(30, CGFloat(el.bbox[2] - el.bbox[0]) / 6)
         return CGPoint(x: cx, y: CGFloat(el.bbox[0]) + margin)
     }
 
     /// Feet endpoint default: bottom-center of the box.
-    func defaultAnchorB(_ el: IdeogramCaptionElement) -> CGPoint {
+    func defaultAnchorB(_ el: Element) -> CGPoint {
         let cx = CGFloat(el.bbox[1] + el.bbox[3]) / 2
         let margin = max(30, CGFloat(el.bbox[2] - el.bbox[0]) / 6)
         return CGPoint(x: cx, y: CGFloat(el.bbox[2]) - margin)
     }
 
-    func effectiveAnchorA(_ el: IdeogramCaptionElement) -> CGPoint {
+    func effectiveAnchorA(_ el: Element) -> CGPoint {
         anchorA ?? defaultAnchorA(el)
     }
 
-    func effectiveAnchorB(_ el: IdeogramCaptionElement) -> CGPoint {
+    func effectiveAnchorB(_ el: Element) -> CGPoint {
         anchorB ?? defaultAnchorB(el)
     }
 
