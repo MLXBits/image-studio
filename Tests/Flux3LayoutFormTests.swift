@@ -45,6 +45,17 @@ struct Flux3LayoutFormTests {
         #expect(!form.layoutBlocksUpsample)
     }
 
+    @Test func customCheckpointFollowsItsBase() {
+        let form = Self.form(.custom)
+        form.customModelRepo = "me/tune"
+        form.customBaseModel = .flux3KleinBase
+        #expect(form.showsLayout)
+        #expect(form.makeJob().layout == [Self.generateBox])
+        form.customBaseModel = .flux2Klein4B
+        #expect(!form.showsLayout)
+        #expect(form.makeJob().layout.isEmpty)
+    }
+
     @Test func layoutTurnsUpsampleOff() {
         let form = Self.form()
         form.upsamplePrompt = true
