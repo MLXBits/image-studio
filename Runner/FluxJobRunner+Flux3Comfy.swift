@@ -44,6 +44,13 @@ extension FluxRunnerSpec {
               let files = settings.comfyFiles(key: variant.rawValue)
         else { return nil }
         noteLayout(job: job)
+        // `makeJob` already turns the upsampler off with a layout. A job from elsewhere (a hand-edited
+        // history file) can still have both: the upsampler would drop the table, so the layout wins and the
+        // log and sidecar record what ran.
+        if job.upsamplePrompt, !job.layout.isEmpty {
+            job.upsamplePrompt = false
+            job.log += "Upsample prompt skipped: layout boxes are on.\n"
+        }
         if job.upsamplePrompt, !flux3UpsamplerReady(settings: settings) {
             throw FluxComfyGraphError.noUpsamplerClip
         }

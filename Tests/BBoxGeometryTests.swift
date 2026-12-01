@@ -162,6 +162,62 @@ struct BBoxGeometryTests {
             == BBoxHit(id: back.id, part: .target))
     }
 
+    @Test func hitTestPreferringSelectedSourceChecksItFirst() {
+        let full = [0, 0, 1000, 1000]
+        let a = Flux3LayoutElement(tag: "bg", desc: "a wall", action: .move, bbox: full, sourceBBox: full)
+        let pt = CGPoint(x: 500, y: 500)
+        // A drag start grabs the selected part where both boxes hold the point.
+        #expect(BBoxGeometry.hitTest(pt, elements: [a], preferring: a.id, part: .source)
+            == BBoxHit(id: a.id, part: .source))
+        #expect(BBoxGeometry.hitTest(pt, elements: [a], preferring: a.id, part: .target)
+            == BBoxHit(id: a.id, part: .target))
+        // Outside the selected part, the other box of the element still takes the drag.
+        let (moving, other) = moveFixture()
+        let inTargetOnly = CGPoint(x: 250, y: 250)
+        #expect(BBoxGeometry.hitTest(inTargetOnly, elements: [moving, other], preferring: moving.id, part: .source)
+            == BBoxHit(id: moving.id, part: .target))
+    }
+
+    @Test func tapOnCoincidentBoxesOfTheSelectionTogglesThePart() {
+        let full = [0, 0, 1000, 1000]
+        let a = Flux3LayoutElement(tag: "bg", desc: "a wall", action: .move, bbox: full, sourceBBox: full)
+        let pt = CGPoint(x: 500, y: 500)
+        // Unselected: the topmost box, the target.
+        #expect(BBoxGeometry.tapHit(pt, elements: [a], selected: nil) == BBoxHit(id: a.id, part: .target))
+        #expect(BBoxGeometry.tapHit(pt, elements: [a], selected: BBoxHit(id: a.id, part: .target))
+            == BBoxHit(id: a.id, part: .source))
+        #expect(BBoxGeometry.tapHit(pt, elements: [a], selected: BBoxHit(id: a.id, part: .source))
+            == BBoxHit(id: a.id, part: .target))
+    }
+
+    @Test func tapInsideOnlyTheSelectedTargetKeepsTheTarget() {
+        let (a, b) = moveFixture()
+        // Only A's target holds this point (B starts at 200).
+        let pt = CGPoint(x: 150, y: 150)
+        #expect(BBoxGeometry.tapHit(pt, elements: [a, b], selected: BBoxHit(id: a.id, part: .target))
+            == BBoxHit(id: a.id, part: .target))
+        #expect(BBoxGeometry.tapHit(pt, elements: [a, b], selected: BBoxHit(id: a.id, part: .source))
+            == BBoxHit(id: a.id, part: .target))
+    }
+
+    @Test func tapOnOverlapOfOtherElementsIsUnchanged() {
+        let (a, b) = moveFixture()
+        // B is drawn over A's source: a tap takes B whatever is selected.
+        let pt = CGPoint(x: 600, y: 600)
+        for selected in [nil, BBoxHit(id: a.id, part: .target), BBoxHit(id: a.id, part: .source)] {
+            #expect(BBoxGeometry.tapHit(pt, elements: [a, b], selected: selected) == BBoxHit(id: b.id, part: .target))
+        }
+        // A coincident Move under another element's target: topmost still wins.
+        let full = [0, 0, 1000, 1000]
+        let wall = Flux3LayoutElement(tag: "bg", desc: "a wall", action: .move, bbox: full, sourceBBox: full)
+        #expect(BBoxGeometry.tapHit(pt, elements: [wall, b], selected: BBoxHit(id: wall.id, part: .target))
+            == BBoxHit(id: b.id, part: .target))
+        // Ideogram elements have no source, so a tap on the selection keeps its target.
+        let back = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 600, 600], desc: "back")
+        let backTarget = BBoxHit(id: back.id, part: .target)
+        #expect(BBoxGeometry.tapHit(CGPoint(x: 400, y: 400), elements: [back], selected: backTarget) == backTarget)
+    }
+
     @Test func activePartIsTheSourceOnlyWhileTheElementHasOne() {
         #expect(BBoxPart.active(selected: .source, hasSource: true) == .source)
         #expect(BBoxPart.active(selected: .source, hasSource: false) == .target)

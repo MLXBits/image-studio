@@ -148,8 +148,9 @@ final class ParamsPanelState {
         loras = loraResult
         prompt = last.prompt ?? ""
         upsamplePrompt = last.upsamplePrompt ?? false
-        layout = last.layout ?? []
-        editLayout = last.editLayout ?? []
+        // Only the boxes the prompt sends, so none is dropped unseen.
+        layout = Flux3Layout.sendable(last.layout ?? [], isEdit: false)
+        editLayout = Flux3Layout.sendable(last.editLayout ?? [], isEdit: true)
     }
 
     /// The form as ``LastForms`` saves it.
@@ -212,11 +213,12 @@ final class ParamsPanelState {
         pidDecode = meta.pidDecode ?? false
         pidDegradeSigma = meta.pidDegradeSigma ?? 0.0
         upsamplePrompt = meta.upsamplePrompt ?? false
-        // Replay reproduces the image, so a sidecar without boxes clears that mode's list.
+        // Replay reproduces the image, so a sidecar without boxes clears that mode's list. A hand-edited
+        // sidecar can hold boxes the prompt would drop: the canvas shows only the ones it sends.
         if editImagePaths.isEmpty {
-            layout = meta.layout ?? []
+            layout = Flux3Layout.sendable(meta.layout ?? [], isEdit: false)
         } else {
-            editLayout = meta.layout ?? []
+            editLayout = Flux3Layout.sendable(meta.layout ?? [], isEdit: true)
         }
         seed = newSeed ? -1 : meta.seed
         // A sidecar from before the panel hid it can record an image FLUX 3 can't use.

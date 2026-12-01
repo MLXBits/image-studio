@@ -255,7 +255,7 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
                                             BBoxGeometry.clamp(event.location, in: canvasSize),
                                             in: canvasSize
                                         )
-                                        select(hit: hitTest(normPt))
+                                        select(hit: tapHit(normPt))
                                     }
                             )
 

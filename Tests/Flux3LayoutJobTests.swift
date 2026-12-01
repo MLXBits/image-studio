@@ -152,6 +152,44 @@ struct Flux3LayoutJobTests {
         #expect(occurrences(in: j.log) == 1)
     }
 
+    @Test func comfyGraphSkipsUpsampleWhenLayoutIsOn() async throws {
+        let j = job()
+        j.upsamplePrompt = true
+        let settings = comfySettings(configured: true)
+        settings.comfyClip[FluxRunnerSpec.flux3UpsamplerClipKey] = "upsampler.safetensors"
+        let built = try #require(try await FluxRunnerSpec.flux3ComfyGraph(
+            job: j, settings: settings, client: comfyClient()
+        ))
+        #expect(!j.upsamplePrompt)
+        #expect(j.log.contains("Upsample prompt skipped: layout boxes are on.\n"))
+        let raw = try #require(built.build(42) as? [String: Any])
+        let inputs = raw.values.compactMap { ($0 as? [String: Any])?["inputs"] as? [String: Any] }
+        #expect(inputs.compactMap { $0["text"] as? String }.contains(j.encodedPrompt))
+        #expect(!inputs.contains { ($0["clip_name"] as? String) == "upsampler.safetensors" })
+    }
+
+    @Test func comfyGraphSkipsUpsampleWithoutItsClipWhenLayoutIsOn() async throws {
+        let j = job()
+        j.upsamplePrompt = true
+        // No upsampler file is set: the layout turns the upsampler off before that check fails the job.
+        _ = try #require(try await FluxRunnerSpec.flux3ComfyGraph(
+            job: j, settings: comfySettings(configured: true), client: comfyClient()
+        ))
+        #expect(!j.upsamplePrompt)
+    }
+
+    @Test func comfyGraphKeepsUpsampleWithoutLayout() async throws {
+        let j = FluxJob(model: .flux3Klein, prompt: "a panda")
+        j.upsamplePrompt = true
+        let settings = comfySettings(configured: true)
+        settings.comfyClip[FluxRunnerSpec.flux3UpsamplerClipKey] = "upsampler.safetensors"
+        _ = try #require(try await FluxRunnerSpec.flux3ComfyGraph(
+            job: j, settings: settings, client: comfyClient()
+        ))
+        #expect(j.upsamplePrompt)
+        #expect(!j.log.contains("Upsample prompt skipped"))
+    }
+
     @Test func editJobEncodesReferenceAndRemove() {
         let removed = Flux3LayoutElement(tag: "obj1", desc: "a cup", action: .remove, bbox: [100, 100, 500, 500])
         let j = FluxJob(

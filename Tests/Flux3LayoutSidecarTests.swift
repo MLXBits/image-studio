@@ -79,6 +79,36 @@ struct Flux3LayoutSidecarTests {
         #expect(fields(form.editLayout) == fields([box("new")]))
     }
 
+    @Test func replayDropsBoxesTheSerializerWouldDrop() {
+        let good = box("good")
+        let outOfGrid = Flux3LayoutElement(tag: "big", desc: "x", bbox: [0, 0, 1200, 500])
+        let zeroArea = Flux3LayoutElement(tag: "flat", desc: "x", bbox: [100, 100, 100, 500])
+        let form = ParamsPanelState()
+
+        let generate = GenerationMetadata.from(job: FluxJob(prompt: "x", layout: [good, outOfGrid, zeroArea]))
+        form.apply(metadata: generate, newSeed: false)
+        #expect(fields(form.layout) == fields([good]))
+
+        let move = Flux3LayoutElement(
+            tag: "cup", desc: "x", action: .move, bbox: [100, 100, 300, 300], sourceBBox: [500, 500, 700, 700]
+        )
+        var badSource = move
+        badSource.tag = "bad"
+        badSource.sourceBBox = [500, 500, 400, 700]
+        var noSource = move
+        noSource.tag = "none"
+        noSource.sourceBBox = nil
+        let edit = [good, move, badSource, noSource, outOfGrid]
+        form.apply(metadata: GenerationMetadata.from(job: FluxJob(
+            prompt: "x", isEditMode: true, editImagePaths: ["/a.png"], layout: edit
+        )), newSeed: false)
+        #expect(form.editLayout.map(\.tag) == ["good", "cup"])
+        // The canvas holds exactly the rows the prompt sends.
+        let caption = "x"
+        #expect(Flux3Layout.prompt(caption: caption, elements: form.editLayout, isEdit: true)
+            == Flux3Layout.prompt(caption: caption, elements: edit, isEdit: true))
+    }
+
     @Test func gallerySearchFindsLayoutText() {
         let meta = GenerationMetadata.from(job: FluxJob(
             prompt: "x", layout: [box("zebratag", desc: "striped mammal", text: "HELLOSIGN")]

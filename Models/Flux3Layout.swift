@@ -80,6 +80,7 @@ nonisolated enum Flux3Layout {
             slug = "obj_" + slug
         }
 
+        // A suffix too long for an `Int` stays part of the name, so the tag gets `_1` after it.
         var base = slug
         var number = 1
         var written: String?
@@ -93,12 +94,17 @@ nonisolated enum Flux3Layout {
             return written
         }
         if written != nil {
-            number += 1
+            number = following(number)
         }
         while others.contains("\(base)_\(number)") {
-            number += 1
+            number = following(number)
         }
         return "\(base)_\(number)"
+    }
+
+    /// The next number in the uniqueness search. After `Int.max` the search starts again at 1.
+    private static func following(_ number: Int) -> Int {
+        number == .max ? 1 : number + 1
     }
 
     static func nextTag(in elements: [Flux3LayoutElement]) -> String {
@@ -184,8 +190,20 @@ nonisolated enum Flux3Layout {
 
     // MARK: - Row building
 
+    /// The elements the prompt sends: each one with a valid box and, for an Edit Move, a valid source box.
+    /// The form restores only these, so the canvas never holds a box the serializer drops unseen.
+    static func sendable(_ elements: [Flux3LayoutElement], isEdit: Bool) -> [Flux3LayoutElement] {
+        elements.filter { isSendable($0, isEdit: isEdit) }
+    }
+
+    private static func isSendable(_ element: Flux3LayoutElement, isEdit: Bool) -> Bool {
+        guard BBoxGrid.isValid(element.bbox) else { return false }
+        guard isEdit, element.action == .move else { return true }
+        return element.sourceBBox.map { BBoxGrid.isValid($0) } ?? false
+    }
+
     private static func row(for element: Flux3LayoutElement, isEdit: Bool) -> String? {
-        guard BBoxGrid.isValid(element.bbox) else { return nil }
+        guard isSendable(element, isEdit: isEdit) else { return nil }
         let id = "\"id\": \(quoted(element.tag))"
         let desc = "\"desc\": \(quoted(description(of: element)))"
         guard isEdit else {
@@ -198,7 +216,8 @@ nonisolated enum Flux3Layout {
         case .remove:
             (from, src, tgt) = (quoted(firstReference), list(element.bbox), "null")
         case .move:
-            guard let source = element.sourceBBox, BBoxGrid.isValid(source) else { return nil }
+            // `isSendable` checked the source.
+            guard let source = element.sourceBBox else { return nil }
             (from, src, tgt) = (quoted(firstReference), list(source), list(element.bbox))
         case .keep:
             (from, src, tgt) = (quoted(firstReference), list(element.bbox), list(element.bbox))

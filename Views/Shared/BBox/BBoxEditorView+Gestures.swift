@@ -16,7 +16,7 @@ extension BBoxEditorView {
                         // The selected element's boxes win the drag, so a selected
                         // box under another one can still be moved.
                         let normStart = BBoxGeometry.toNorm(dragStart, in: canvasSize)
-                        let hit = hitTest(normStart, preferring: selectedID)
+                        let hit = hitTest(normStart, preferring: selectedID, part: activePart)
                         select(hit: hit)
                         if let hit, let el = element(withID: hit.id), let box = box(of: el, part: hit.part) {
                             dragOriginalBBox = box
@@ -109,10 +109,16 @@ extension BBoxEditorView {
         elements.first { $0.id == id }
     }
 
-    /// The element box under the normalized point. A tap passes no preference and
-    /// gets the topmost box; a drag start prefers the selection (see `BBoxGeometry.hitTest`).
-    func hitTest(_ normPt: CGPoint, preferring preferredID: UUID? = nil) -> BBoxHit? {
-        BBoxGeometry.hitTest(normPt, elements: elements, preferring: preferredID)
+    /// The element box under the normalized point. With no preference it is the topmost
+    /// box; a drag start prefers the selection's active part (see `BBoxGeometry.hitTest`).
+    func hitTest(_ normPt: CGPoint, preferring preferredID: UUID? = nil, part: BBoxPart = .target) -> BBoxHit? {
+        BBoxGeometry.hitTest(normPt, elements: elements, preferring: preferredID, part: part)
+    }
+
+    /// The box a tap selects: the topmost one, or the selection's other box where both
+    /// of its boxes hold the point (see `BBoxGeometry.tapHit`).
+    func tapHit(_ normPt: CGPoint) -> BBoxHit? {
+        BBoxGeometry.tapHit(normPt, elements: elements, selected: selectedID.map { BBoxHit(id: $0, part: activePart) })
     }
 
     // MARK: - Selection

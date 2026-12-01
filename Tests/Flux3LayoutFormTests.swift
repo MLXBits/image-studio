@@ -102,6 +102,24 @@ struct Flux3LayoutFormTests {
         #expect(restored.editLayout == [Self.editBox])
     }
 
+    @Test func defaultsDropBoxesTheSerializerWouldDrop() throws {
+        let settings = try Self.settings()
+        let invalid = Flux3LayoutElement(tag: "bad", desc: "x", bbox: [500, 100, 200, 400])
+        let move = Flux3LayoutElement(
+            tag: "cup", desc: "x", action: .move, bbox: [100, 100, 300, 300], sourceBBox: [500, 500, 700, 700]
+        )
+        var badSource = move
+        badSource.tag = "lost"
+        badSource.sourceBBox = [0, 0, 10]
+        settings.lastForms.flux = FluxFormState(
+            layout: [Self.generateBox, invalid], editLayout: [Self.editBox, invalid, move, badSource]
+        )
+        let restored = ParamsPanelState()
+        restored.applyDefaults(settings: settings, library: LoraLibraryStore())
+        #expect(restored.layout == [Self.generateBox])
+        #expect(restored.editLayout == [Self.editBox, move])
+    }
+
     @Test func emptyListsSnapshotAsNil() {
         let form = ParamsPanelState()
         #expect(form.snapshot().layout == nil)

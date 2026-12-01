@@ -171,7 +171,9 @@ The camera binding is already optional.
   trimmed, as ComfyUI's node does it.
 - Drop an element whose box is not valid (fewer than 4 values, out of range,
   or zero area). A drawn box cannot be invalid, but a sidecar can be edited by
-  hand.
+  hand. The form also drops these elements when it restores a layout (Remix,
+  Apply Settings, the last-used form), by the same rule, so nothing is dropped
+  unseen: the canvas shows exactly the rows the prompt sends.
 
 ### 3. Panel and UX
 
@@ -189,10 +191,13 @@ The camera binding is already optional.
   place an element. The user draws a box on the element where it is now
   and picks Move. The canvas adds the new box as a copy, offset down and to
   the right and kept inside the frame. Both boxes can be selected, dragged and
-  resized. Hit-testing checks the selected element's new box first, then its
-  old box, then the other elements in reverse drawing order, so overlapping
-  boxes stay reachable. A display-only old box would leave no way to correct
-  where the element is now.
+  resized. A drag start checks the selected element's selected box first, then
+  its other box, then the other elements in reverse drawing order, so
+  overlapping boxes stay reachable. A tap on the selected element where both
+  its boxes hold the point switches the selection between its new and old box,
+  so a Move whose boxes coincide (a full-frame box has no room for the offset)
+  can still reach its old box. A display-only old box would leave no way to
+  correct where the element is now.
 - **Action changes** (Edit only; my call). Keep or Remove to Move: copy the box into
   `sourceBBox` and add the offset new box, as above. Move to Keep or Remove:
   `bbox` takes `sourceBBox` (the element's real position) and `sourceBBox` is

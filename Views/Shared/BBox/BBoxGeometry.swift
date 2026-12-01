@@ -108,13 +108,14 @@ enum BBoxGeometry {
     /// drawn from the top: every target in reverse drawing order (last drawn is on
     /// top), then every source the same way, since all sources are drawn under all
     /// targets. A tap passes no preference. A drag start passes the selection, whose
-    /// target and then source are checked first, so a selected box under another
-    /// one stays grabbable.
+    /// selected `part` and then its other box are checked first, so a selected box
+    /// under another one stays grabbable.
     static func hitTest(
-        _ pt: CGPoint, elements: [some BBoxCanvasElement], preferring preferredID: UUID?
+        _ pt: CGPoint, elements: [some BBoxCanvasElement], preferring preferredID: UUID?,
+        part preferredPart: BBoxPart = .target
     ) -> BBoxHit? {
         if let preferred = elements.first(where: { $0.id == preferredID }),
-           let hit = hit(pt, in: preferred) {
+           let hit = hit(pt, in: preferred, first: preferredPart) {
             return hit
         }
         if let element = elements.last(where: { contains(pt, bbox: $0.bbox) }) {
@@ -126,13 +127,30 @@ enum BBoxGeometry {
         return nil
     }
 
-    /// The box of one element containing the point: its target, else its source.
-    private static func hit(_ pt: CGPoint, in element: some BBoxCanvasElement) -> BBoxHit? {
-        if contains(pt, bbox: element.bbox) {
-            return BBoxHit(id: element.id, part: .target)
-        }
-        if let source = element.sourceBBox, contains(pt, bbox: source) {
-            return BBoxHit(id: element.id, part: .source)
+    /// The box a tap selects: the topmost one, as `hitTest` finds it with no preference.
+    /// One exception: a tap on the selected element where its target and its source both
+    /// hold the point switches the selection to the other box. Without it, a Move whose
+    /// boxes coincide (a full-frame box has no room for the offset copy) leaves its
+    /// source unreachable, because the target is always on top.
+    static func tapHit(
+        _ pt: CGPoint, elements: [some BBoxCanvasElement], selected: BBoxHit?
+    ) -> BBoxHit? {
+        let hit = hitTest(pt, elements: elements, preferring: nil)
+        guard let selected, hit == BBoxHit(id: selected.id, part: .target),
+              let source = elements.first(where: { $0.id == selected.id })?.sourceBBox,
+              contains(pt, bbox: source)
+        else { return hit }
+        return BBoxHit(id: selected.id, part: selected.part == .target ? .source : .target)
+    }
+
+    /// The box of one element containing the point: the `first` part, else the other one.
+    private static func hit(_ pt: CGPoint, in element: some BBoxCanvasElement, first: BBoxPart) -> BBoxHit? {
+        let parts: [BBoxPart] = first == .target ? [.target, .source] : [.source, .target]
+        for part in parts {
+            let box = part == .target ? element.bbox : element.sourceBBox
+            if let box, contains(pt, bbox: box) {
+                return BBoxHit(id: element.id, part: part)
+            }
         }
         return nil
     }

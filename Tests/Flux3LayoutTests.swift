@@ -103,6 +103,23 @@ struct Flux3LayoutTests {
         #expect(Flux3Layout.normalizedTag("1", among: ["obj_1"]) == "obj_2")
     }
 
+    @Test func tagAtIntMaxRestartsAtOne() {
+        let top = "cat_\(Int.max)"
+        #expect(Flux3Layout.normalizedTag(top, among: []) == top)
+        #expect(Flux3Layout.normalizedTag(top, among: [top]) == "cat_1")
+        #expect(Flux3Layout.normalizedTag(top, among: [top, "cat_1", "cat_2"]) == "cat_3")
+        // The search wraps from Int.max to 1 too, not only the first step.
+        let belowTop = "cat_\(Int.max - 1)"
+        #expect(Flux3Layout.normalizedTag(belowTop, among: [belowTop, top]) == "cat_1")
+    }
+
+    @Test func suffixTooLongForIntStaysInTheName() {
+        let long = "cat_99999999999999999999"
+        #expect(Flux3Layout.normalizedTag(long, among: []) == long + "_1")
+        #expect(Flux3Layout.normalizedTag(long, among: [long + "_1"]) == long + "_2")
+        #expect(Flux3Layout.normalizedTag("99999999999999999999", among: []) == "obj_99999999999999999999_1")
+    }
+
     @Test func nextTagIsFirstFreeObj() {
         #expect(Flux3Layout.nextTag(in: [element("obj_1"), element("obj_3")]) == "obj_2")
         #expect(Flux3Layout.nextTag(in: []) == "obj_1")
