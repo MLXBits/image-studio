@@ -6,6 +6,8 @@ import Testing
 @MainActor
 @Suite("FLUX 3 layout on the job")
 struct Flux3LayoutJobTests {
+    private static let note = "Layout boxes dropped: FLUX.2"
+
     private let ctx = JobRunContext(
         seed: 1, outputFile: "/tmp/out.png",
         stepwiseDir: FileManager.default.temporaryDirectory, promptFile: nil, python: nil, baseModelSupported: nil
@@ -52,12 +54,14 @@ struct Flux3LayoutJobTests {
         let args = FluxRunnerSpec.buildArgs(job: j, ctx: ctx, settings: settings())
         let i = try #require(args.firstIndex(of: "--prompt"))
         #expect(args[i + 1] == j.encodedPrompt)
+        #expect(args[i + 1] != j.prompt)
     }
 
     @Test func driverRequestSendsEncodedPrompt() throws {
         let j = job()
         let request = try #require(FluxRunnerSpec.driverRequest(job: j, ctx: ctx, settings: settings()))
         #expect(request.prompt == j.encodedPrompt)
+        #expect(request.prompt != j.prompt)
     }
 
     @Test func comfyEncoderPromptIsEncoded() async throws {
@@ -102,10 +106,62 @@ struct Flux3LayoutJobTests {
         #expect(back.layoutNote == nil)
     }
 
-    @Test func noteLayoutAppendsOnce() {
+    private func occurrences(in log: String) -> Int {
+        log.components(separatedBy: Self.note + "\n").count - 1
+    }
+
+    private func comfySettings(configured: Bool) -> AppSettings {
+        let s = AppSettings()
+        s.suspendPersistence()
+        s.comfyUNet = [:]
+        s.comfyClip = [:]
+        s.comfyVae = [:]
+        if configured {
+            s.comfyUNet[FluxModelVariant.flux3Klein.rawValue] = "unet.safetensors"
+            s.comfyClip[FluxModelVariant.flux3Klein.rawValue] = "clip.safetensors"
+            s.comfyVae[FluxModelVariant.flux3Klein.rawValue] = "vae.safetensors"
+        }
+        return s
+    }
+
+    private func comfyClient() -> ComfyUIClient {
+        ComfyUIClient(config: .init(baseURL: "http://127.0.0.1:1"))
+    }
+
+    @Test func willRunLocallyNotesTheLayoutOnce() {
         let j = job()
-        j.layoutNote = "Layout boxes dropped: FLUX.2"
+        j.layoutNote = Self.note
         FluxRunnerSpec.willRunLocally(job: j)
-        #expect(j.log.components(separatedBy: "Layout boxes dropped: FLUX.2\n").count == 2)
+        #expect(occurrences(in: j.log) == 1)
+    }
+
+    @Test func comfyGraphNotesTheLayoutOnce() async throws {
+        let j = job()
+        j.layoutNote = Self.note
+        _ = try #require(try await FluxRunnerSpec.flux3ComfyGraph(
+            job: j, settings: comfySettings(configured: true), client: comfyClient()
+        ))
+        #expect(occurrences(in: j.log) == 1)
+    }
+
+    @Test func fallbackToLocalNotesTheLayoutOnceOverall() async throws {
+        let j = job()
+        j.layoutNote = Self.note
+        let graph = try await FluxRunnerSpec.flux3ComfyGraph(
+            job: j, settings: comfySettings(configured: false), client: comfyClient()
+        )
+        #expect(graph == nil)
+        #expect(occurrences(in: j.log) == 0)
+        FluxRunnerSpec.willRunLocally(job: j)
+        #expect(occurrences(in: j.log) == 1)
+    }
+
+    @Test func editJobEncodesReferenceAndRemove() {
+        let removed = Flux3LayoutElement(tag: "obj1", desc: "a cup", action: .remove, bbox: [100, 100, 500, 500])
+        let j = FluxJob(
+            model: .flux3Klein, prompt: "tidy", isEditMode: true, editImagePaths: ["/tmp/a.png"], layout: [removed]
+        )
+        #expect(j.encodedPrompt.contains("\"from\": \"ref_image_0\""))
+        #expect(j.encodedPrompt.contains("\"tgt_bbox\": null"))
     }
 }
