@@ -71,7 +71,32 @@ struct Flux3LayoutTests {
         #expect(Flux3Layout.prompt(caption: "c  ", elements: bad, isEdit: true) == "c  ")
         let out = Flux3Layout.prompt(caption: "c", elements: bad + [element("ok_1")], isEdit: true)
         #expect(out.contains("ok_1"))
-        #expect(!out.contains("a_1") && !out.contains("d_1") && !out.contains("e_1"))
+        for dropped in ["a_1", "b_1", "c_1", "d_1", "e_1"] {
+            #expect(!out.contains(dropped))
+        }
+    }
+
+    @Test func descJoinMirrorsComfyStrip() {
+        let out = Flux3Layout.prompt(caption: "c", elements: [element(desc: " sign", text: "OPEN")], isEdit: false)
+        #expect(out.contains(#""desc": "sign \"OPEN\"""#))
+    }
+
+    @Test func controlCharactersEscape() {
+        let out = Flux3Layout.prompt(caption: "c", elements: [element(desc: "a\u{01}b\tc")], isEdit: false)
+        #expect(out.contains(#""desc": "a\u0001b\tc""#))
+    }
+
+    @Test func isValid() {
+        #expect(Flux3Layout.isValid([0, 0, 1000, 1000]))
+        #expect(!Flux3Layout.isValid([0, 0, 10]))
+        #expect(!Flux3Layout.isValid([5, 5, 5, 50]))
+        #expect(!Flux3Layout.isValid([5, 5, 50, 5]))
+        #expect(!Flux3Layout.isValid([50, 5, 10, 60]))
+        #expect(!Flux3Layout.isValid([5, 50, 60, 10]))
+        #expect(!Flux3Layout.isValid([-1, 0, 5, 5]))
+        #expect(!Flux3Layout.isValid([0, -1, 5, 5]))
+        #expect(!Flux3Layout.isValid([0, 0, 1001, 5]))
+        #expect(!Flux3Layout.isValid([0, 0, 5, 1001]))
     }
 
     @Test func tagNormalization() {
@@ -79,6 +104,9 @@ struct Flux3LayoutTests {
         #expect(Flux3Layout.normalizedTag("cat_2", among: []) == "cat_2")
         #expect(Flux3Layout.normalizedTag("  ", among: []) == "obj_1")
         #expect(Flux3Layout.normalizedTag("cat_1", among: ["cat_1"]) == "cat_2")
+        #expect(Flux3Layout.normalizedTag("Big-Red  Cat!", among: []) == "big_red_cat_1")
+        #expect(Flux3Layout.normalizedTag("cat_1", among: ["cat_1", "cat_2"]) == "cat_3")
+        #expect(Flux3Layout.normalizedTag("cat_007", among: []) == "cat_007")
     }
 
     @Test func nextTagIsFirstFreeObj() {

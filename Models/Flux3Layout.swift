@@ -72,13 +72,22 @@ nonisolated enum Flux3Layout {
 
         var base = slug
         var number = 1
+        var written: String?
         if let range = slug.range(of: #"_\d+$"#, options: .regularExpression),
            let parsed = Int(slug[range].dropFirst()) {
             base = String(slug[..<range.lowerBound])
             number = parsed
+            written = slug
             if base.isEmpty {
                 base = "obj"
+                written = "obj\(slug)"
             }
+        }
+        if let written, !others.contains(written) {
+            return written
+        }
+        if written != nil {
+            number += 1
         }
         while others.contains("\(base)_\(number)") {
             number += 1
@@ -161,23 +170,34 @@ nonisolated enum Flux3Layout {
     }
 
     private static func description(of element: Flux3LayoutElement) -> String {
-        let desc = element.desc
         let text = element.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !text.isEmpty else { return desc }
-        let quotedText = "\"\(text)\""
-        return desc.isEmpty ? quotedText : "\(desc) \(quotedText)"
+        guard !text.isEmpty else { return element.desc }
+        return "\(element.desc) \"\(text)\"".trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func list(_ values: [Int]) -> String {
         "[" + values.map(String.init).joined(separator: ", ") + "]"
     }
 
+    /// Escapes like Python's `json.dumps(ensure_ascii=False)`: quotes, backslashes and control
+    /// characters only.
     private static func quoted(_ value: String) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.withoutEscapingSlashes]
-        guard let data = try? encoder.encode(value), let string = String(data: data, encoding: .utf8) else {
-            return "\"\""
+        var out = "\""
+        for scalar in value.unicodeScalars {
+            switch scalar {
+            case "\"": out += "\\\""
+            case "\\": out += "\\\\"
+            case "\n": out += "\\n"
+            case "\r": out += "\\r"
+            case "\t": out += "\\t"
+            case "\u{08}": out += "\\b"
+            case "\u{0C}": out += "\\f"
+            case "\u{00}" ... "\u{1F}":
+                let hex = String(scalar.value, radix: 16)
+                out += "\\u" + String(repeating: "0", count: 4 - hex.count) + hex
+            default: out.unicodeScalars.append(scalar)
+            }
         }
-        return string
+        return out + "\""
     }
 }
