@@ -42,8 +42,7 @@ extension BBoxEditorView {
                 if mode == .draw {
                     let normBox = BBoxGeometry.normalizeBox(from: dragStart, to: dragCurrent, in: canvasSize)
                     if normBox[2] - normBox[0] >= minBoxNorm && normBox[3] - normBox[1] >= minBoxNorm {
-                        pendingBBox = normBox
-                        showCreatePopover = true
+                        openCreateForm(for: normBox)
                     }
                 } else {
                     if value.translation == .zero {
@@ -72,6 +71,13 @@ extension BBoxEditorView {
                 updateHandle(handle: handle, id: element.id, original: dragOriginalBBox, delta: delta)
             }
             .onEnded { _ in activeHandle = nil }
+    }
+
+    /// Opens the create popover for a box, with fresh form state.
+    func openCreateForm(for bbox: [Int]) {
+        pendingBBox = bbox
+        createFormSession += 1
+        showCreatePopover = true
     }
 
     /// Adds the element the create form hands back and selects it.

@@ -14,8 +14,7 @@ extension BBoxEditorView {
                     selectedID = nil
                 }
                 toolbarButton("plus", label: "Add element (centered default)", active: false) {
-                    pendingBBox = Self.centeredBBox
-                    showCreatePopover = true
+                    openCreateForm(for: Self.centeredBBox)
                 }
 
                 Divider().frame(height: 16).padding(.horizontal, 2)
@@ -241,6 +240,7 @@ extension BBoxEditorView {
     /// so the content keeps its size while the popover closes after a cancel.
     var createPopover: some View {
         createForm(pendingBBox ?? Self.centeredBBox, { commitCreate($0) }, { cancelCreate() })
+            .id(createFormSession)
     }
 
     var selectedElement: Element? {

@@ -63,6 +63,9 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
     @State var mode: BBoxEditorMode = .select
     @State var selectedID: UUID?
     @State var showCreatePopover: Bool = false
+    /// Bumped each time the create popover opens. The form is keyed on it, so every
+    /// presentation starts from fresh form state even if SwiftUI reuses the content.
+    @State var createFormSession: Int = 0
     @State var pendingBBox: [Int]?
     @State var dragStart: CGPoint = .zero
     @State var dragCurrent: CGPoint = .zero

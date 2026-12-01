@@ -256,4 +256,19 @@ struct BBoxTemplateTests {
             }
         }
     }
+
+    @Test func ideogramElementFromTemplateBoxIsObject() {
+        let box = BBoxTemplate.Box(bbox: [120, 300, 940, 700], desc: "subject")
+        let element = IdeogramCaptionElement.fromTemplate(box)
+        #expect(element.type == .obj)
+        #expect(element.bbox == box.bbox)
+        #expect(element.desc == box.desc)
+        #expect(element.text == nil)
+    }
+
+    @Test func applyingTheSameTemplateTwiceGivesDistinctIDs() {
+        let boxes = BBoxTemplate.library[2].boxes
+        let elements = (boxes + boxes).map { IdeogramCaptionElement.fromTemplate($0) }
+        #expect(Set(elements.map(\.id)).count == elements.count)
+    }
 }
