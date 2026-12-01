@@ -54,21 +54,8 @@ struct Flux3CreateForm: View {
             cancel()
             return
         }
-        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let others = existing.map(\.tag)
-        let rawTag = tag.trimmingCharacters(in: .whitespaces)
-        var element = Flux3LayoutElement(
-            tag: Flux3Layout.normalizedTag(rawTag.isEmpty ? Flux3Layout.nextTag(in: existing) : rawTag, among: others),
-            desc: desc,
-            text: trimmedText.isEmpty ? nil : trimmedText,
-            // A Move is drawn where the element is now: that box becomes its source.
-            action: isEdit ? (action == .move ? .keep : action) : nil,
-            bbox: bbox
-        )
-        if isEdit, action == .move {
-            element = Flux3Layout.changingAction(of: element, to: .move)
-        }
-        commit(element)
+        let draft = Flux3Layout.Draft(desc: desc, text: text, tag: tag, action: isEdit ? action : nil)
+        commit(Flux3Layout.newElement(from: draft, bbox: bbox, existing: existing))
     }
 }
 

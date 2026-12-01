@@ -57,6 +57,15 @@ extension BBoxCanvasElement {
     }
 }
 
+extension Array where Element: BBoxCanvasElement {
+    /// Moves an element one place toward the front (`offset` 1) or the back (-1) of
+    /// the stacking order. At either end, or for an unknown id, nothing changes.
+    mutating func moveElement(id: UUID, by offset: Int) {
+        guard let index = firstIndex(where: { $0.id == id }), indices.contains(index + offset) else { return }
+        swapAt(index, index + offset)
+    }
+}
+
 // MARK: - BBoxCardContext
 
 /// What the canvas's side panel hands each element card: the box's colour, its
@@ -64,7 +73,9 @@ extension BBoxCanvasElement {
 struct BBoxCardContext {
     let accentColor: Color
     let isSelected: Bool
-    let onSelect: () -> Void
+    /// Selects the card's rectangle on a tap. Nil for a card with no canvas
+    /// selection to drive (an inline list), which then takes no tap gesture.
+    let onSelect: (() -> Void)?
     /// Selects the rectangle when one of the card's text fields gains focus.
     let onTextFocus: () -> Void
     let onRemove: () -> Void

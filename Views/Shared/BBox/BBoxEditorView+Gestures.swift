@@ -165,13 +165,11 @@ extension BBoxEditorView {
     // MARK: - Z-order (stacking) — array order is the front/back order
 
     func moveForward(id: UUID) {
-        guard let idx = elements.firstIndex(where: { $0.id == id }), idx < elements.count - 1 else { return }
-        elements.swapAt(idx, idx + 1)
+        elements.moveElement(id: id, by: 1)
     }
 
     func moveBackward(id: UUID) {
-        guard let idx = elements.firstIndex(where: { $0.id == id }), idx > 0 else { return }
-        elements.swapAt(idx, idx - 1)
+        elements.moveElement(id: id, by: -1)
     }
 
     // MARK: - Composition templates

@@ -25,6 +25,11 @@ struct Flux3LayoutElementCard: View {
         )
     }
 
+    /// The tag the field commits to, including a rename still being typed.
+    private var pendingTag: String {
+        Flux3Layout.normalizedTag(tagDraft, among: otherTags)
+    }
+
     private var actionBinding: Binding<Flux3EditAction> {
         Binding(
             get: { element.action ?? .new },
@@ -97,12 +102,16 @@ struct Flux3LayoutElementCard: View {
                 .onSubmit { commitTag() }
                 .help("The prompt cites this box as <\(element.tag)>.")
 
-            Button(action: onInsertTag) {
+            // The button takes no focus, so a rename still in the field is committed first.
+            Button {
+                commitTag()
+                onInsertTag()
+            } label: {
                 Image(systemName: "text.append")
                     .font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
-            .help("Add <\(element.tag)> to the prompt")
+            .help("Add <\(pendingTag)> to the prompt")
 
             if isEdit {
                 Flux3ActionPicker(action: actionBinding)
@@ -114,7 +123,7 @@ struct Flux3LayoutElementCard: View {
     }
 
     private func commitTag() {
-        let tag = Flux3Layout.normalizedTag(tagDraft, among: otherTags)
+        let tag = pendingTag
         if tag != element.tag {
             element.tag = tag
         }

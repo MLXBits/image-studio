@@ -27,6 +27,15 @@ nonisolated struct Flux3LayoutElement: Codable, Identifiable, Equatable {
 /// Builds the JSON layout table BFL's FLUX 3 reads after the prompt. The format matches Python's
 /// `json.dumps(rows, ensure_ascii=False)`.
 nonisolated enum Flux3Layout {
+    /// What the create form holds when Add is pressed.
+    nonisolated struct Draft {
+        var desc: String
+        var text = ""
+        var tag = ""
+        /// Nil in Generate.
+        var action: Flux3EditAction?
+    }
+
     static let firstReference = "ref_image_0"
 
     private static let gridMax = 1000
@@ -104,6 +113,22 @@ nonisolated enum Flux3Layout {
             number += 1
         }
         return "obj_\(number)"
+    }
+
+    /// The element the create form adds. An empty tag takes the next free `obj_N`; any tag is normalized
+    /// against the existing ones. Text is trimmed, and empty text is nil. A Move is drawn where the element
+    /// is now: it starts as a Keep at `bbox`, which then becomes its source box.
+    static func newElement(from draft: Draft, bbox: [Int], existing: [Flux3LayoutElement]) -> Flux3LayoutElement {
+        let rawTag = draft.tag.trimmingCharacters(in: .whitespaces)
+        let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let element = Flux3LayoutElement(
+            tag: normalizedTag(rawTag.isEmpty ? nextTag(in: existing) : rawTag, among: existing.map(\.tag)),
+            desc: draft.desc,
+            text: text.isEmpty ? nil : text,
+            action: draft.action == .move ? .keep : draft.action,
+            bbox: bbox
+        )
+        return draft.action == .move ? changingAction(of: element, to: .move) : element
     }
 
     static func citesTag(_ tag: String, in caption: String) -> Bool {

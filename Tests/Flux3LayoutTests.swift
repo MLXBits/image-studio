@@ -125,6 +125,68 @@ struct Flux3LayoutTests {
         #expect(!Flux3Layout.citesTag("cat_1", in: "a cat_1 here"))
     }
 
+    @Test func newElementInGenerate() {
+        let draft = Flux3Layout.Draft(desc: "a cat", text: "  ")
+        let made = Flux3Layout.newElement(from: draft, bbox: [1, 2, 3, 4], existing: [])
+        #expect(made.tag == "obj_1")
+        #expect(made.desc == "a cat")
+        #expect(made.text == nil)
+        #expect(made.action == nil)
+        #expect(made.bbox == [1, 2, 3, 4])
+        #expect(made.sourceBBox == nil)
+    }
+
+    @Test func newElementTags() {
+        let existing = [element("obj_1"), element("cat_1")]
+        func tag(_ raw: String) -> String {
+            Flux3Layout.newElement(
+                from: Flux3Layout.Draft(desc: "d", tag: raw, action: .new), bbox: [1, 2, 3, 4], existing: existing
+            ).tag
+        }
+        #expect(tag("") == "obj_2")
+        #expect(tag("  ") == "obj_2")
+        #expect(tag("Cat") == "cat_2")
+        #expect(tag("cat_1") == "cat_2")
+        #expect(tag("Red Hat") == "red_hat_1")
+    }
+
+    @Test func newElementTrimsText() {
+        let draft = Flux3Layout.Draft(desc: "sign", text: "  OPEN \n", action: .new)
+        let made = Flux3Layout.newElement(from: draft, bbox: [1, 2, 3, 4], existing: [])
+        #expect(made.text == "OPEN")
+    }
+
+    @Test func newElementActionsInEdit() {
+        let box = [100, 100, 400, 400]
+        for action in [Flux3EditAction.new, .remove, .keep] {
+            let made = Flux3Layout.newElement(
+                from: Flux3Layout.Draft(desc: "d", action: action), bbox: box, existing: []
+            )
+            #expect(made.action == action)
+            #expect(made.bbox == box)
+            #expect(made.sourceBBox == nil)
+        }
+        let moved = Flux3Layout.newElement(from: Flux3Layout.Draft(desc: "d", action: .move), bbox: box, existing: [])
+        #expect(moved.action == .move)
+        #expect(moved.sourceBBox == box)
+        #expect(moved.bbox == Flux3Layout.movedCopyBox(of: box))
+    }
+
+    @Test func moveElementRestacks() {
+        let a = element("a_1"), b = element("b_1"), c = element("c_1")
+        var list = [a, b, c]
+        list.moveElement(id: a.id, by: 1)
+        #expect(list.map(\.tag) == ["b_1", "a_1", "c_1"])
+        list.moveElement(id: c.id, by: -1)
+        #expect(list.map(\.tag) == ["b_1", "c_1", "a_1"])
+        list.moveElement(id: a.id, by: 1)
+        #expect(list.map(\.tag) == ["b_1", "c_1", "a_1"])
+        list.moveElement(id: b.id, by: -1)
+        #expect(list.map(\.tag) == ["b_1", "c_1", "a_1"])
+        list.moveElement(id: UUID(), by: 1)
+        #expect(list.map(\.tag) == ["b_1", "c_1", "a_1"])
+    }
+
     @Test func appendingCitation() {
         #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "a cat") == "a cat <cat_1>")
         #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "") == "<cat_1>")

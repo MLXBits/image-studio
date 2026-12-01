@@ -15,52 +15,78 @@ struct Flux3LayoutSection: View {
     /// The last first reference read, kept off the view body. Shown only while its
     /// path is still the first reference.
     @State private var reference: LoadedReference?
+    /// The last first reference that could not be read.
+    @State private var failedPath: String?
 
     /// The image the Edit canvas draws behind the boxes; nil in Generate.
     private var referencePath: String? {
         params.isEditMode ? params.editImagePaths.first : nil
     }
 
-    private var shownReference: LoadedReference? {
-        guard let reference, reference.path == referencePath else { return nil }
-        return reference
-    }
-
     var body: some View {
         SectionContainerView(title: "Layout", info: Self.info) {
             VStack(alignment: .leading, spacing: 8) {
-                if params.isEditMode, referencePath == nil {
-                    Text("Add a reference image to draw edit boxes.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    canvas
-                    if !params.activeLayout.isEmpty {
-                        CollapsibleSectionCard(
-                            title: "Boxes",
-                            isExpanded: $boxesExpanded,
-                            trailing: {
-                                Text(params.activeLayout.count == 1 ? "1 box" : "\(params.activeLayout.count) boxes")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
-                            },
-                            content: { boxList }
-                        )
+                if !params.isEditMode {
+                    canvas(width: params.width, height: params.height, background: nil)
+                } else if let path = referencePath {
+                    // Edit draws only on its reference: no canvas until it has loaded, so the
+                    // boxes never sit on a frame with the wrong aspect.
+                    if let reference, reference.path == path {
+                        canvas(width: reference.width, height: reference.height, background: reference.image)
+                    } else if failedPath == path {
+                        note("Can't read the first reference image.")
+                    } else {
+                        ProgressView()
+                            .controlSize(.small)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 200)
                     }
+                } else {
+                    note("Add a reference image to draw edit boxes.")
+                }
+                // Shown under every Edit message too, so boxes left from an earlier
+                // reference can still be read and removed.
+                if !params.activeLayout.isEmpty {
+                    CollapsibleSectionCard(
+                        title: "Boxes",
+                        isExpanded: $boxesExpanded,
+                        trailing: {
+                            Text(params.activeLayout.count == 1 ? "1 box" : "\(params.activeLayout.count) boxes")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        },
+                        content: { boxList }
+                    )
                 }
             }
         }
         .task(id: referencePath) { await loadReference() }
     }
 
-    private var canvas: some View {
+    private var boxList: some View {
+        let layout = params.activeLayout
+        return VStack(spacing: 6) {
+            ForEach(Array(layout.enumerated()), id: \.element.id) { index, element in
+                elementCard($params.activeLayout.element(element), context: BBoxCardContext(
+                    accentColor: BBoxGeometry.boxColor(at: index, tint: element.canvasTint),
+                    isSelected: false,
+                    onSelect: nil,
+                    onTextFocus: {},
+                    onRemove: { params.activeLayout.removeAll { $0.id == element.id } },
+                    onMoveForward: index < layout.count - 1 ? { restack(element.id, by: 1) } : nil,
+                    onMoveBackward: index > 0 ? { restack(element.id, by: -1) } : nil
+                ))
+            }
+        }
+    }
+
+    private func canvas(width: Int, height: Int, background: NSImage?) -> some View {
         let isEdit = params.isEditMode
-        let shown = shownReference
         return BBoxEditorView(
             elements: $params.activeLayout,
-            outputWidth: shown?.width ?? params.width,
-            outputHeight: shown?.height ?? params.height,
-            backgroundImage: shown?.image,
+            outputWidth: width,
+            outputHeight: height,
+            backgroundImage: background,
             templates: isEdit ? [] : BBoxTemplate.library,
             makeFromTemplate: { box, joined in
                 Flux3LayoutElement(tag: Flux3Layout.nextTag(in: joined), desc: box.desc, bbox: box.bbox)
@@ -82,21 +108,10 @@ struct Flux3LayoutSection: View {
         )
     }
 
-    private var boxList: some View {
-        let layout = params.activeLayout
-        return VStack(spacing: 6) {
-            ForEach(Array(layout.enumerated()), id: \.element.id) { index, element in
-                elementCard($params.activeLayout.element(element), context: BBoxCardContext(
-                    accentColor: BBoxGeometry.boxColor(at: index, tint: element.canvasTint),
-                    isSelected: false,
-                    onSelect: {},
-                    onTextFocus: {},
-                    onRemove: { params.activeLayout.removeAll { $0.id == element.id } },
-                    onMoveForward: index < layout.count - 1 ? { swap(element.id, by: 1) } : nil,
-                    onMoveBackward: index > 0 ? { swap(element.id, by: -1) } : nil
-                ))
-            }
-        }
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 
     private func elementCard(
@@ -114,18 +129,22 @@ struct Flux3LayoutSection: View {
         }
     }
 
-    /// Moves a box one place toward the front (+1) or the back (-1) of the list.
-    private func swap(_ id: UUID, by offset: Int) {
-        guard let index = params.activeLayout.firstIndex(where: { $0.id == id }),
-              params.activeLayout.indices.contains(index + offset) else { return }
-        params.activeLayout.swapAt(index, index + offset)
+    private func restack(_ id: UUID, by offset: Int) {
+        params.activeLayout.moveElement(id: id, by: offset)
     }
 
+    /// Reads the first reference each time its path changes or the section appears, so a file
+    /// overwritten at the same path is read again.
     private func loadReference() async {
-        guard let path = referencePath, reference?.path != path else { return }
+        guard let path = referencePath else { return }
         let loaded = await LoadedReference.load(path)
         guard !Task.isCancelled else { return }
-        reference = loaded
+        if let loaded {
+            reference = loaded
+            failedPath = nil
+        } else {
+            failedPath = path
+        }
     }
 }
 
