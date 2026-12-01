@@ -86,19 +86,6 @@ struct Flux3LayoutTests {
         #expect(out.contains(#""desc": "a\u0001b\tc""#))
     }
 
-    @Test func isValid() {
-        #expect(Flux3Layout.isValid([0, 0, 1000, 1000]))
-        #expect(!Flux3Layout.isValid([0, 0, 10]))
-        #expect(!Flux3Layout.isValid([5, 5, 5, 50]))
-        #expect(!Flux3Layout.isValid([5, 5, 50, 5]))
-        #expect(!Flux3Layout.isValid([50, 5, 10, 60]))
-        #expect(!Flux3Layout.isValid([5, 50, 60, 10]))
-        #expect(!Flux3Layout.isValid([-1, 0, 5, 5]))
-        #expect(!Flux3Layout.isValid([0, -1, 5, 5]))
-        #expect(!Flux3Layout.isValid([0, 0, 1001, 5]))
-        #expect(!Flux3Layout.isValid([0, 0, 5, 1001]))
-    }
-
     @Test func tagNormalization() {
         #expect(Flux3Layout.normalizedTag("Red Cat", among: []) == "red_cat_1")
         #expect(Flux3Layout.normalizedTag("cat_2", among: []) == "cat_2")
@@ -111,6 +98,8 @@ struct Flux3LayoutTests {
         #expect(Flux3Layout.normalizedTag("1", among: []) == "obj_1")
         #expect(Flux3Layout.normalizedTag("007", among: []) == "obj_007")
         #expect(Flux3Layout.normalizedTag("12_3", among: []) == "obj_12_3")
+        #expect(Flux3Layout.normalizedTag("1_2_3", among: []) == "obj_1_2_3")
+        #expect(Flux3Layout.normalizedTag("_1_2_", among: []) == "obj_1_2")
         #expect(Flux3Layout.normalizedTag("1", among: ["obj_1"]) == "obj_2")
     }
 
@@ -192,6 +181,16 @@ struct Flux3LayoutTests {
         #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "") == "<cat_1>")
         #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "a cat ") == "a cat <cat_1>")
         #expect(Flux3Layout.appendingCitation(of: "cat_1", to: "a cat\n") == "a cat\n<cat_1>")
+    }
+
+    @Test func renamingCitation() {
+        #expect(Flux3Layout.renamingCitation(in: "a <cat_1> by <cat_1>.", from: "cat_1", to: "dog_1")
+            == "a <dog_1> by <dog_1>.")
+        let others = "<cat_1_2> <cat_10> cat_1 <xcat_1>"
+        #expect(Flux3Layout.renamingCitation(in: others, from: "cat_1", to: "dog_1") == others)
+        #expect(Flux3Layout.renamingCitation(in: "", from: "cat_1", to: "dog_1") == "")
+        #expect(Flux3Layout.renamingCitation(in: "<cat_1> <cat_1_2>", from: "cat_1", to: "cat_1_3")
+            == "<cat_1_3> <cat_1_2>")
     }
 
     @Test func movedCopyBox() {

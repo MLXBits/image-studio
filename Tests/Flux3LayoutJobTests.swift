@@ -6,7 +6,7 @@ import Testing
 @MainActor
 @Suite("FLUX 3 layout on the job")
 struct Flux3LayoutJobTests {
-    private static let note = "Layout boxes dropped: FLUX.2"
+    private static let note = "Layout note for the log"
 
     private let ctx = JobRunContext(
         seed: 1, outputFile: "/tmp/out.png",
@@ -65,14 +65,10 @@ struct Flux3LayoutJobTests {
     }
 
     @Test func comfyEncoderPromptIsEncoded() async throws {
-        let s = AppSettings()
-        s.suspendPersistence()
-        s.comfyUNet = [FluxModelVariant.flux3Klein.rawValue: "unet.safetensors"]
-        s.comfyClip = [FluxModelVariant.flux3Klein.rawValue: "clip.safetensors"]
-        s.comfyVae = [FluxModelVariant.flux3Klein.rawValue: "vae.safetensors"]
         let j = job()
-        let client = ComfyUIClient(config: .init(baseURL: "http://127.0.0.1:1"))
-        let built = try #require(try await FluxRunnerSpec.comfyGraph(job: j, settings: s, client: client))
+        let built = try #require(try await FluxRunnerSpec.comfyGraph(
+            job: j, settings: comfySettings(configured: true), client: comfyClient()
+        ))
         let raw = try #require(built.build(42) as? [String: Any])
         let texts = raw.values.compactMap { ($0 as? [String: Any])?["inputs"] as? [String: Any] }
             .compactMap { $0["text"] as? String }

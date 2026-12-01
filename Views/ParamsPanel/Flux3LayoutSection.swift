@@ -17,6 +17,7 @@ struct Flux3LayoutSection: View {
     @State private var reference: LoadedReference?
     /// The last first reference that could not be read.
     @State private var failedPath: String?
+    @State private var confirmingRemoveAll = false
 
     /// The image the Edit canvas draws behind the boxes; nil in Generate.
     private var referencePath: String? {
@@ -50,17 +51,41 @@ struct Flux3LayoutSection: View {
                     CollapsibleSectionCard(
                         title: "Boxes",
                         isExpanded: $boxesExpanded,
-                        trailing: {
-                            Text(params.activeLayout.count == 1 ? "1 box" : "\(params.activeLayout.count) boxes")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                        },
+                        trailing: { boxesTrailing },
                         content: { boxList }
                     )
                 }
             }
         }
         .task(id: referencePath) { await loadReference() }
+    }
+
+    /// The box count and the button that clears the active mode's boxes.
+    private var boxesTrailing: some View {
+        let count = params.activeLayout.count
+        return HStack(spacing: 2) {
+            Text(count == 1 ? "1 box" : "\(count) boxes")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+            Button {
+                confirmingRemoveAll = true
+            } label: {
+                Image(systemName: "trash")
+                    .font(.caption2)
+            }
+            .buttonStyle(.iconButtonCompact)
+            .foregroundStyle(.secondary)
+            .help("Remove all boxes")
+            .accessibilityLabel("Remove all boxes")
+            .confirmationDialog(
+                count == 1 ? "Remove the box?" : "Remove all \(count) boxes?",
+                isPresented: $confirmingRemoveAll,
+                titleVisibility: .visible
+            ) {
+                Button("Remove All", role: .destructive) { params.activeLayout.removeAll() }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
     }
 
     private var boxList: some View {
@@ -123,10 +148,17 @@ struct Flux3LayoutSection: View {
             context: context,
             isEdit: params.isEditMode,
             otherTags: params.activeLayout.filter { $0.id != id }.map(\.tag),
-            caption: params.prompt
-        ) {
-            params.prompt = Flux3Layout.appendingCitation(of: element.wrappedValue.tag, to: params.prompt)
-        }
+            caption: params.prompt,
+            onInsertTag: {
+                params.prompt = Flux3Layout.appendingCitation(of: element.wrappedValue.tag, to: params.prompt)
+            },
+            onRename: { old, new in
+                let renamed = Flux3Layout.renamingCitation(in: params.prompt, from: old, to: new)
+                if renamed != params.prompt {
+                    params.prompt = renamed
+                }
+            }
+        )
     }
 
     private func restack(_ id: UUID, by offset: Int) {
@@ -143,6 +175,9 @@ struct Flux3LayoutSection: View {
             reference = loaded
             failedPath = nil
         } else {
+            // Drop the last read too: a failed re-read of the same path must not leave its old
+            // image on the canvas.
+            reference = nil
             failedPath = path
         }
     }

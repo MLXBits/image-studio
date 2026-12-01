@@ -28,7 +28,7 @@ struct IdeogramCaptionElement: Identifiable {
     var colorPalette: [String]?
 
     var isBBoxValid: Bool {
-        Flux3Layout.isValid(bbox)
+        BBoxGrid.isValid(bbox)
     }
 
     var y1: Int {

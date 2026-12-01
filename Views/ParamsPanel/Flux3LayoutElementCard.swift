@@ -12,6 +12,9 @@ struct Flux3LayoutElementCard: View {
     /// The prompt, checked for this box's `<tag>`.
     let caption: String
     let onInsertTag: () -> Void
+    /// Called with the old and new tag when a commit renames the box, so the prompt's
+    /// citation can follow.
+    let onRename: (_ old: String, _ new: String) -> Void
 
     /// The tag field's text, written to the element (normalized) on Return or when
     /// the field loses focus.
@@ -124,8 +127,10 @@ struct Flux3LayoutElementCard: View {
 
     private func commitTag() {
         let tag = pendingTag
-        if tag != element.tag {
+        let old = element.tag
+        if tag != old {
             element.tag = tag
+            onRename(old, tag)
         }
         tagDraft = tag
     }

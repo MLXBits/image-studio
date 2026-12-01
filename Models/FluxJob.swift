@@ -46,7 +46,8 @@ final class FluxJob: Identifiable {
     var upsamplePrompt: Bool
     /// FLUX 3 layout boxes, appended to the prompt as BFL's JSON layout table (``encodedPrompt``).
     var layout: [Flux3LayoutElement]
-    /// A line for the log when the form dropped or changed the layout. Transient: not persisted.
+    /// The note added to the log when the job's aspect differs from the one its layout boxes were drawn for.
+    /// Transient: not persisted.
     var layoutNote: String?
     /// Multiple seeds for batch generation. Empty array = single-seed run.
     var seeds: [Int]

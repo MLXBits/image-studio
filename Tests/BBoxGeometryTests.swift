@@ -315,6 +315,25 @@ struct OrientationClauseTests {
     }
 }
 
+// MARK: - Grid
+
+struct BBoxGridTests {
+    @Test func isValid() {
+        #expect(BBoxGrid.isValid([0, 0, 1000, 1000]))
+        #expect(!BBoxGrid.isValid([]))
+        #expect(!BBoxGrid.isValid([0, 0, 10]))
+        #expect(!BBoxGrid.isValid([0, 0, 10, 10, 10]))
+        #expect(!BBoxGrid.isValid([5, 5, 5, 50]))
+        #expect(!BBoxGrid.isValid([5, 5, 50, 5]))
+        #expect(!BBoxGrid.isValid([50, 5, 10, 60]))
+        #expect(!BBoxGrid.isValid([5, 50, 60, 10]))
+        #expect(!BBoxGrid.isValid([-1, 0, 5, 5]))
+        #expect(!BBoxGrid.isValid([0, -1, 5, 5]))
+        #expect(!BBoxGrid.isValid([0, 0, 1001, 5]))
+        #expect(!BBoxGrid.isValid([0, 0, 5, 1001]))
+    }
+}
+
 // MARK: - Composition templates
 
 struct BBoxTemplateTests {
@@ -322,7 +341,7 @@ struct BBoxTemplateTests {
         for template in BBoxTemplate.library {
             #expect(!template.boxes.isEmpty)
             for box in template.boxes {
-                #expect(Flux3Layout.isValid(box.bbox))
+                #expect(BBoxGrid.isValid(box.bbox))
                 #expect(!box.desc.isEmpty)
             }
         }

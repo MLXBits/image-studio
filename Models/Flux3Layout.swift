@@ -38,7 +38,7 @@ nonisolated enum Flux3Layout {
 
     static let firstReference = "ref_image_0"
 
-    private static let gridMax = 1000
+    private static let gridMax = BBoxGrid.max
     private static let copyOffset = 80
 
     /// The caption trimmed at the end, then the table after one space. A layout with no valid row
@@ -51,12 +51,6 @@ nonisolated enum Flux3Layout {
             trimmed.removeLast()
         }
         return trimmed + " [" + rows.joined(separator: ", ") + "]"
-    }
-
-    static func isValid(_ bbox: [Int]) -> Bool {
-        guard bbox.count == 4 else { return false }
-        let y1 = bbox[0], x1 = bbox[1], y2 = bbox[2], x2 = bbox[3]
-        return y1 >= 0 && x1 >= 0 && y2 <= gridMax && x2 <= gridMax && y2 > y1 && x2 > x1
     }
 
     static func normalizedTag(_ raw: String, among others: [String]) -> String {
@@ -78,10 +72,11 @@ nonisolated enum Flux3Layout {
         if slug.isEmpty {
             slug = "obj"
         }
-        // A tag is a name plus a number, so a name made only of digits gets the default one.
+        // A tag is a name plus a number, so a name made only of digits (and the underscores
+        // between them) gets the default one. The trim above keeps it from being all underscores.
         let suffix = slug.range(of: #"_\d+$"#, options: .regularExpression)
         let name = suffix.map { String(slug[..<$0.lowerBound]) } ?? slug
-        if name.allSatisfy(\.isNumber) {
+        if name.allSatisfy({ $0.isNumber || $0 == "_" }) {
             slug = "obj_" + slug
         }
 
@@ -143,6 +138,13 @@ nonisolated enum Flux3Layout {
         return caption + " " + citation
     }
 
+    /// The caption with every `<old>` citation changed to `<new>`. Only the exact bracketed token changes:
+    /// `<old_2>` and a bare `old` stay as they are.
+    static func renamingCitation(in caption: String, from old: String, to new: String) -> String {
+        guard old != new else { return caption }
+        return caption.replacingOccurrences(of: "<\(old)>", with: "<\(new)>")
+    }
+
     static func changingAction(of element: Flux3LayoutElement, to action: Flux3EditAction) -> Flux3LayoutElement {
         guard element.action != action else { return element }
         var result = element
@@ -183,7 +185,7 @@ nonisolated enum Flux3Layout {
     // MARK: - Row building
 
     private static func row(for element: Flux3LayoutElement, isEdit: Bool) -> String? {
-        guard isValid(element.bbox) else { return nil }
+        guard BBoxGrid.isValid(element.bbox) else { return nil }
         let id = "\"id\": \(quoted(element.tag))"
         let desc = "\"desc\": \(quoted(description(of: element)))"
         guard isEdit else {
@@ -196,7 +198,7 @@ nonisolated enum Flux3Layout {
         case .remove:
             (from, src, tgt) = (quoted(firstReference), list(element.bbox), "null")
         case .move:
-            guard let source = element.sourceBBox, isValid(source) else { return nil }
+            guard let source = element.sourceBBox, BBoxGrid.isValid(source) else { return nil }
             (from, src, tgt) = (quoted(firstReference), list(source), list(element.bbox))
         case .keep:
             (from, src, tgt) = (quoted(firstReference), list(element.bbox), list(element.bbox))
