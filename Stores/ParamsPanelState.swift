@@ -34,6 +34,32 @@ final class ParamsPanelState {
     var upsamplePrompt: Bool = false
     /// The FLUX backend runs this form's model on ComfyUI. GenerateAction sets it at submit.
     var routesToComfy: Bool = false
+    /// FLUX 3 layout boxes for Generate.
+    var layout: [Flux3LayoutElement] = []
+    /// FLUX 3 layout boxes for Edit.
+    var editLayout: [Flux3LayoutElement] = []
+
+    /// The list the current mode edits: Edit's or Generate's.
+    var activeLayout: [Flux3LayoutElement] {
+        get { isEditMode ? editLayout : layout }
+        set {
+            if isEditMode {
+                editLayout = newValue
+            } else {
+                layout = newValue
+            }
+        }
+    }
+
+    /// Layout boxes apply only when the form runs as FLUX 3.
+    var showsLayout: Bool {
+        loadsAs.isFlux3
+    }
+
+    /// Boxes turn the upsampler off for the job; the saved toggle is left alone.
+    var layoutBlocksUpsample: Bool {
+        showsLayout && !activeLayout.isEmpty
+    }
 
     /// The pipeline this selection generates through. A custom checkpoint runs as
     /// whatever family it is loaded as, so its target — not `custom` itself —
@@ -122,13 +148,16 @@ final class ParamsPanelState {
         loras = loraResult
         prompt = last.prompt ?? ""
         upsamplePrompt = last.upsamplePrompt ?? false
+        layout = last.layout ?? []
+        editLayout = last.editLayout ?? []
     }
 
     /// The form as ``LastForms`` saves it.
     func snapshot() -> FluxFormState {
         FluxFormState(
             prompt: prompt, loras: loras, width: width, height: height, quantize: quantize,
-            upsamplePrompt: upsamplePrompt
+            upsamplePrompt: upsamplePrompt,
+            layout: layout.isEmpty ? nil : layout, editLayout: editLayout.isEmpty ? nil : editLayout
         )
     }
 
@@ -236,6 +265,7 @@ final class ParamsPanelState {
             finalPrompt = WildcardExpander.expandVariants(templated.positive, count: 1).first ?? templated.positive
             finalNegative = WildcardExpander.expandVariants(templated.negative, count: 1).first ?? templated.negative
         }
+        let jobLayout = showsLayout ? activeLayout : []
         return FluxJob(
             model: model,
             customModelRepo: customModelRepo,
@@ -258,7 +288,16 @@ final class ParamsPanelState {
             board: board,
             pidDecode: pidDecode,
             pidDegradeSigma: pidDegradeSigma,
-            upsamplePrompt: upsamplePrompt && loadsAs.isFlux3 && routesToComfy
+            upsamplePrompt: upsamplePrompt && loadsAs.isFlux3 && routesToComfy && jobLayout.isEmpty,
+            layout: jobLayout,
+            layoutNote: layoutNote(for: jobLayout, size: size)
         )
+    }
+
+    /// Says so when a Generate job's aspect differs from the form's, which the boxes were drawn for.
+    private func layoutNote(for jobLayout: [Flux3LayoutElement], size: (width: Int, height: Int)?) -> String? {
+        guard !isEditMode, !jobLayout.isEmpty, let size, size.width * height != size.height * width else { return nil }
+        return "Layout boxes were drawn for \(width)×\(height); this job is \(size.width)×\(size.height), "
+            + "so they stretch to fit."
     }
 }

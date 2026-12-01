@@ -51,10 +51,12 @@ struct FluxFormState: Codable {
     var height: Int?
     var quantize: Int?
     var upsamplePrompt: Bool?
+    var layout: [Flux3LayoutElement]?
+    var editLayout: [Flux3LayoutElement]?
 
     init(
         prompt: String? = nil, loras: [LoraEntry]? = nil, width: Int? = nil, height: Int? = nil, quantize: Int? = nil,
-        upsamplePrompt: Bool? = nil
+        upsamplePrompt: Bool? = nil, layout: [Flux3LayoutElement]? = nil, editLayout: [Flux3LayoutElement]? = nil
     ) {
         self.prompt = prompt
         self.loras = loras
@@ -62,6 +64,8 @@ struct FluxFormState: Codable {
         self.height = height
         self.quantize = quantize
         self.upsamplePrompt = upsamplePrompt
+        self.layout = layout
+        self.editLayout = editLayout
     }
 
     init(from decoder: Decoder) throws {
@@ -72,6 +76,8 @@ struct FluxFormState: Codable {
         height = try? c.decode(Int.self, forKey: .height)
         quantize = try? c.decode(Int.self, forKey: .quantize)
         upsamplePrompt = try? c.decode(Bool.self, forKey: .upsamplePrompt)
+        layout = try? c.decode([Flux3LayoutElement].self, forKey: .layout)
+        editLayout = try? c.decode([Flux3LayoutElement].self, forKey: .editLayout)
     }
 }
 
