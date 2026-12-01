@@ -44,8 +44,13 @@ struct Flux3LayoutSidecarTests {
     }
 
     @Test func oldSidecarDecodesNilLayout() throws {
-        let data = try encoder().encode(GenerationMetadata.from(job: FluxJob(prompt: "x")))
-        #expect(try decode(data).layout == nil)
+        let json = """
+        {"prompt": "x", "negativePrompt": "", "model": "flux2-klein-9b", "customModelRepo": "",
+         "customBaseModel": "flux2-klein-9b", "seed": 1, "steps": 4, "guidance": 1.0,
+         "width": 1024, "height": 1024, "quantize": 8, "lowRam": false, "imagePath": "",
+         "imageStrength": 0.75, "loras": [], "generatedAt": "2026-01-01T00:00:00Z"}
+        """
+        #expect(try decode(Data(json.utf8)).layout == nil)
     }
 
     @Test func replayRestoresIntoModeList() {
@@ -91,5 +96,15 @@ struct Flux3LayoutSidecarTests {
             flux: GenerationMetadata.from(job: FluxJob(layout: [box("a"), box("b")])), path: "/a.png"
         )
         #expect(two.layoutBoxCount == 2)
+    }
+
+    @Test func layoutTextReadsOneBoxOrMany() {
+        func text(_ count: Int) -> String? {
+            let layout = (0 ..< count).map { box("t\($0)") }
+            return ImageMetadataInfo(flux: GenerationMetadata.from(job: FluxJob(layout: layout)), path: "/a.png").layoutText
+        }
+        #expect(text(0) == nil)
+        #expect(text(1) == "1 box")
+        #expect(text(3) == "3 boxes")
     }
 }

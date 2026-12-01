@@ -27,6 +27,11 @@ struct ImageMetadataInfo {
         return String(format: mp < 1 ? "%.2f MP" : "%.1f MP", mp)
     }
 
+    /// "1 box" or "N boxes"; nil when there is no layout.
+    var layoutText: String? {
+        layoutBoxCount.map { $0 == 1 ? "1 box" : "\($0) boxes" }
+    }
+
     /// Resolution string shown in the grid, with the optional source-size note.
     var resolutionText: String {
         // `init(path:)` has no metadata to read, so leave the 0×0 placeholder bare.
@@ -72,7 +77,7 @@ struct ImageMetadataInfo {
         guidance = meta.guidance
         loras = meta.loras
         filePath = path
-        layoutBoxCount = meta.layout?.isEmpty == false ? meta.layout?.count : nil
+        layoutBoxCount = meta.layout.flatMap { $0.isEmpty ? nil : $0.count }
         applyPidUpscale(meta.pidDecode ?? false, degradeSigma: meta.pidDegradeSigma)
         // A FLUX 3 edit took its first reference's size: the form size isn't the output size.
         let loadsAs = meta.model == .custom ? meta.customBaseModel : meta.model
