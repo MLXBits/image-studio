@@ -1,0 +1,130 @@
+import Foundation
+@testable import MLXBits_Image_Studio
+import Testing
+
+struct Flux3LayoutTests {
+    private func element(
+        _ tag: String = "cat_1", desc: String = "a cat", text: String? = nil,
+        action: Flux3EditAction? = nil, bbox: [Int] = [1, 2, 3, 4], source: [Int]? = nil
+    ) -> Flux3LayoutElement {
+        Flux3LayoutElement(tag: tag, desc: desc, text: text, action: action, bbox: bbox, sourceBBox: source)
+    }
+
+    @Test func emptyLayoutReturnsCaptionUnchanged() {
+        #expect(Flux3Layout.prompt(caption: "a cat  ", elements: [], isEdit: false) == "a cat  ")
+    }
+
+    @Test func generateRow() {
+        let el = Flux3LayoutElement(tag: "cat_1", desc: "a tabby cat", bbox: [100, 200, 900, 800])
+        #expect(Flux3Layout.prompt(caption: "A cat <cat_1>.\n\n", elements: [el], isEdit: false)
+            == #"A cat <cat_1>. [{"id": "cat_1", "bbox": [100, 200, 900, 800], "desc": "a tabby cat"}]"#)
+    }
+
+    @Test func editRowsPerAction() {
+        let rows = [
+            element("dog_1", desc: "a dog", action: .new),
+            element("cat_1", desc: "the cat", action: .remove),
+            element("knight_1", desc: "knight", action: .move, source: [5, 6, 7, 8]),
+            element("lamp_1", desc: "lamp", action: .keep),
+        ]
+        let expected = #"""
+        c [{"id": "dog_1", "from": null, "src_bbox": null, "tgt_bbox": [1, 2, 3, 4], "desc": "a dog"}, \#
+        {"id": "cat_1", "from": "ref_image_0", "src_bbox": [1, 2, 3, 4], "tgt_bbox": null, "desc": "the cat"}, \#
+        {"id": "knight_1", "from": "ref_image_0", "src_bbox": [5, 6, 7, 8], "tgt_bbox": [1, 2, 3, 4], "desc": "knight"}, \#
+        {"id": "lamp_1", "from": "ref_image_0", "src_bbox": [1, 2, 3, 4], "tgt_bbox": [1, 2, 3, 4], "desc": "lamp"}]
+        """#
+        #expect(Flux3Layout.prompt(caption: "c", elements: rows, isEdit: true) == expected)
+    }
+
+    @Test func editElementWithoutActionIsNew() {
+        let out = Flux3Layout.prompt(caption: "c", elements: [element(desc: "x")], isEdit: true)
+        #expect(out == #"c [{"id": "cat_1", "from": null, "src_bbox": null, "tgt_bbox": [1, 2, 3, 4], "desc": "x"}]"#)
+    }
+
+    @Test func generateIgnoresAction() {
+        let out = Flux3Layout.prompt(caption: "c", elements: [element(desc: "x", action: .remove)], isEdit: false)
+        #expect(out == #"c [{"id": "cat_1", "bbox": [1, 2, 3, 4], "desc": "x"}]"#)
+    }
+
+    @Test func textIsQuotedIntoDesc() {
+        let a = Flux3Layout.prompt(caption: "c", elements: [element(desc: "sign", text: " OPEN ")], isEdit: false)
+        #expect(a.contains(#""desc": "sign \"OPEN\"""#))
+        let b = Flux3Layout.prompt(caption: "c", elements: [element(desc: "", text: "Hi")], isEdit: false)
+        #expect(b.contains(#""desc": "\"Hi\"""#))
+    }
+
+    @Test func escapingKeepsNonASCIIAndSlashes() {
+        let out = Flux3Layout.prompt(
+            caption: "c", elements: [element(desc: "café 🐈 a/b \"q\" back\\slash\n")], isEdit: false
+        )
+        #expect(out.contains(#""desc": "café 🐈 a/b \"q\" back\\slash\n""#))
+    }
+
+    @Test func invalidBoxesAreDropped() {
+        let bad = [
+            element("a_1", bbox: [0, 0, 1000]),
+            element("b_1", bbox: [10, 10, 10, 50]),
+            element("c_1", bbox: [-1, 0, 5, 5]),
+            element("d_1", action: .move, source: [9, 9, 9, 9]),
+            element("e_1", action: .move, source: nil),
+        ]
+        #expect(Flux3Layout.prompt(caption: "c  ", elements: bad, isEdit: true) == "c  ")
+        let out = Flux3Layout.prompt(caption: "c", elements: bad + [element("ok_1")], isEdit: true)
+        #expect(out.contains("ok_1"))
+        #expect(!out.contains("a_1") && !out.contains("d_1") && !out.contains("e_1"))
+    }
+
+    @Test func tagNormalization() {
+        #expect(Flux3Layout.normalizedTag("Red Cat", among: []) == "red_cat_1")
+        #expect(Flux3Layout.normalizedTag("cat_2", among: []) == "cat_2")
+        #expect(Flux3Layout.normalizedTag("  ", among: []) == "obj_1")
+        #expect(Flux3Layout.normalizedTag("cat_1", among: ["cat_1"]) == "cat_2")
+    }
+
+    @Test func nextTagIsFirstFreeObj() {
+        #expect(Flux3Layout.nextTag(in: [element("obj_1"), element("obj_3")]) == "obj_2")
+        #expect(Flux3Layout.nextTag(in: []) == "obj_1")
+    }
+
+    @Test func citesTag() {
+        #expect(Flux3Layout.citesTag("cat_1", in: "a <cat_1> here"))
+        #expect(!Flux3Layout.citesTag("cat_1", in: "a <cat_10> here"))
+        #expect(!Flux3Layout.citesTag("cat_1", in: "a cat_1 here"))
+    }
+
+    @Test func movedCopyBox() {
+        #expect(Flux3Layout.movedCopyBox(of: [100, 100, 400, 400]) == [180, 180, 480, 480])
+        #expect(Flux3Layout.movedCopyBox(of: [700, 700, 980, 980]) == [620, 620, 900, 900])
+        #expect(Flux3Layout.movedCopyBox(of: [0, 0, 1000, 1000]) == [0, 0, 1000, 1000])
+    }
+
+    @Test func actionChanges() {
+        let box = [100, 100, 400, 400]
+        let keep = element(action: .keep, bbox: box)
+        let moved = Flux3Layout.changingAction(of: keep, to: .move)
+        #expect(moved.action == .move && moved.sourceBBox == box && moved.bbox == [180, 180, 480, 480])
+        let m = element(action: .move, bbox: [1, 2, 3, 4], source: [5, 6, 7, 8])
+        for target in [Flux3EditAction.keep, .remove] {
+            let r = Flux3Layout.changingAction(of: m, to: target)
+            #expect(r.action == target && r.bbox == [5, 6, 7, 8] && r.sourceBBox == nil)
+        }
+        let n = Flux3Layout.changingAction(of: m, to: .new)
+        #expect(n.action == .new && n.bbox == [1, 2, 3, 4] && n.sourceBBox == nil)
+        for target in [Flux3EditAction.keep, .remove] {
+            let r = Flux3Layout.changingAction(of: element(action: .new, bbox: box), to: target)
+            #expect(r.action == target && r.bbox == box && r.sourceBBox == nil)
+        }
+        #expect(Flux3Layout.changingAction(of: keep, to: .keep) == keep)
+    }
+
+    @Test func codableOmitsIDAndRoundTrips() throws {
+        let el = element(text: "T", action: .move, source: [5, 6, 7, 8])
+        let data = try JSONEncoder().encode(el)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["id"] == nil)
+        let back = try JSONDecoder().decode(Flux3LayoutElement.self, from: data)
+        #expect(back.tag == el.tag && back.desc == el.desc && back.text == el.text)
+        #expect(back.action == el.action && back.bbox == el.bbox && back.sourceBBox == el.sourceBBox)
+        #expect(back.id != el.id)
+    }
+}

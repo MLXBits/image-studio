@@ -1,0 +1,183 @@
+import Foundation
+
+/// What an edit does with one layout element. Generate ignores it.
+nonisolated enum Flux3EditAction: String, Codable, CaseIterable {
+    case new, remove, move, keep
+}
+
+/// One FLUX 3 layout box: a tag the caption cites, a description, and a `[top, left, bottom, right]`
+/// box on the 0 to 1000 grid.
+nonisolated struct Flux3LayoutElement: Codable, Identifiable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case tag, desc, text, action, bbox, sourceBBox
+    }
+
+    var id = UUID()
+    var tag: String
+    var desc: String
+    var text: String?
+    /// `nil` in Generate.
+    var action: Flux3EditAction?
+    /// The final position. For Remove, the removed element's box.
+    var bbox: [Int]
+    /// Move only: the old position.
+    var sourceBBox: [Int]?
+}
+
+/// Builds the JSON layout table BFL's FLUX 3 reads after the prompt. The format matches Python's
+/// `json.dumps(rows, ensure_ascii=False)`.
+nonisolated enum Flux3Layout {
+    static let firstReference = "ref_image_0"
+
+    private static let gridMax = 1000
+    private static let copyOffset = 80
+
+    /// The caption trimmed at the end, then the table after one space. A layout with no valid row
+    /// leaves the caption untouched.
+    static func prompt(caption: String, elements: [Flux3LayoutElement], isEdit: Bool) -> String {
+        let rows = elements.compactMap { row(for: $0, isEdit: isEdit) }
+        guard !rows.isEmpty else { return caption }
+        var trimmed = caption
+        while let last = trimmed.last, last.isWhitespace {
+            trimmed.removeLast()
+        }
+        return trimmed + " [" + rows.joined(separator: ", ") + "]"
+    }
+
+    static func isValid(_ bbox: [Int]) -> Bool {
+        guard bbox.count == 4 else { return false }
+        let y1 = bbox[0], x1 = bbox[1], y2 = bbox[2], x2 = bbox[3]
+        return y1 >= 0 && x1 >= 0 && y2 <= gridMax && x2 <= gridMax && y2 > y1 && x2 > x1
+    }
+
+    static func normalizedTag(_ raw: String, among others: [String]) -> String {
+        var slug = ""
+        var pendingSeparator = false
+        for scalar in raw.lowercased().unicodeScalars {
+            let ok = (scalar >= "a" && scalar <= "z") || (scalar >= "0" && scalar <= "9") || scalar == "_"
+            if ok {
+                if pendingSeparator, !slug.isEmpty {
+                    slug.append("_")
+                }
+                pendingSeparator = false
+                slug.unicodeScalars.append(scalar)
+            } else {
+                pendingSeparator = true
+            }
+        }
+        slug = slug.trimmingCharacters(in: CharacterSet(charactersIn: "_"))
+        if slug.isEmpty {
+            slug = "obj"
+        }
+
+        var base = slug
+        var number = 1
+        if let range = slug.range(of: #"_\d+$"#, options: .regularExpression),
+           let parsed = Int(slug[range].dropFirst()) {
+            base = String(slug[..<range.lowerBound])
+            number = parsed
+            if base.isEmpty {
+                base = "obj"
+            }
+        }
+        while others.contains("\(base)_\(number)") {
+            number += 1
+        }
+        return "\(base)_\(number)"
+    }
+
+    static func nextTag(in elements: [Flux3LayoutElement]) -> String {
+        let used = Set(elements.map(\.tag))
+        var number = 1
+        while used.contains("obj_\(number)") {
+            number += 1
+        }
+        return "obj_\(number)"
+    }
+
+    static func citesTag(_ tag: String, in caption: String) -> Bool {
+        caption.contains("<\(tag)>")
+    }
+
+    static func changingAction(of element: Flux3LayoutElement, to action: Flux3EditAction) -> Flux3LayoutElement {
+        guard element.action != action else { return element }
+        var result = element
+        result.action = action
+        switch action {
+        case .move:
+            result.sourceBBox = element.bbox
+            result.bbox = movedCopyBox(of: element.bbox)
+        case .keep, .remove:
+            if let source = element.sourceBBox {
+                result.bbox = source
+            }
+            result.sourceBBox = nil
+        case .new:
+            result.sourceBBox = nil
+        }
+        return result
+    }
+
+    /// A box nudged diagonally so a Move starts visibly apart from its source. Each axis shifts down
+    /// and right, or back up and left when that would leave the grid; an axis with no room stays put.
+    static func movedCopyBox(of bbox: [Int]) -> [Int] {
+        guard bbox.count == 4 else { return bbox }
+        func shifted(_ low: Int, _ high: Int) -> (Int, Int) {
+            if high + copyOffset <= gridMax {
+                return (low + copyOffset, high + copyOffset)
+            }
+            if low - copyOffset >= 0 {
+                return (low - copyOffset, high - copyOffset)
+            }
+            return (low, high)
+        }
+        let (y1, y2) = shifted(bbox[0], bbox[2])
+        let (x1, x2) = shifted(bbox[1], bbox[3])
+        return [y1, x1, y2, x2]
+    }
+
+    // MARK: - Row building
+
+    private static func row(for element: Flux3LayoutElement, isEdit: Bool) -> String? {
+        guard isValid(element.bbox) else { return nil }
+        let id = "\"id\": \(quoted(element.tag))"
+        let desc = "\"desc\": \(quoted(description(of: element)))"
+        guard isEdit else {
+            return "{\(id), \"bbox\": \(list(element.bbox)), \(desc)}"
+        }
+        let from: String, src: String, tgt: String
+        switch element.action ?? .new {
+        case .new:
+            (from, src, tgt) = ("null", "null", list(element.bbox))
+        case .remove:
+            (from, src, tgt) = (quoted(firstReference), list(element.bbox), "null")
+        case .move:
+            guard let source = element.sourceBBox, isValid(source) else { return nil }
+            (from, src, tgt) = (quoted(firstReference), list(source), list(element.bbox))
+        case .keep:
+            (from, src, tgt) = (quoted(firstReference), list(element.bbox), list(element.bbox))
+        }
+        return "{\(id), \"from\": \(from), \"src_bbox\": \(src), \"tgt_bbox\": \(tgt), \(desc)}"
+    }
+
+    private static func description(of element: Flux3LayoutElement) -> String {
+        let desc = element.desc
+        let text = element.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !text.isEmpty else { return desc }
+        let quotedText = "\"\(text)\""
+        return desc.isEmpty ? quotedText : "\(desc) \(quotedText)"
+    }
+
+    private static func list(_ values: [Int]) -> String {
+        "[" + values.map(String.init).joined(separator: ", ") + "]"
+    }
+
+    private static func quoted(_ value: String) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        guard let data = try? encoder.encode(value), let string = String(data: data, encoding: .utf8) else {
+            return "\"\""
+        }
+        return string
+    }
+}
