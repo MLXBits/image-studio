@@ -78,10 +78,6 @@ nonisolated enum Flux3Layout {
             base = String(slug[..<range.lowerBound])
             number = parsed
             written = slug
-            if base.isEmpty {
-                base = "obj"
-                written = "obj\(slug)"
-            }
         }
         if let written, !others.contains(written) {
             return written
