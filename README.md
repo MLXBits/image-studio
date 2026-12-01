@@ -2,7 +2,13 @@
 
 A native macOS Swift app for **FLUX, Krea 2, Z-Image, Qwen-Image 2.1, and Ideogram 4 image generation** powered by [mflux](https://github.com/filipstrand/mflux) and Apple MLX. Queue jobs, watch generations unfold step-by-step, cull and compare results in a Lightroom-style gallery, and even write prompts with a local LLM — all without a CLI, and NOT yet another Electron container "app".
 
-> **Requires macOS Tahoe 26.0+** and Apple Silicon M-series. [mflux](https://github.com/filipstrand/mflux) ships inside the app; nothing is installed on first launch.
+---
+
+Like the app? 
+
+[<img width=200px src="https://storage.ko-fi.com/cdn/brandasset/v2/support_me_on_kofi_dark.png" />](https://ko-fi.com/mlxbits)
+
+Your support helps keep my apps and other content free.
 
 ---
 
@@ -92,11 +98,7 @@ The App Store version runs sandboxed. On first launch it asks for a library fold
 
 Download the latest `MLXBits_Image_Studio_<version>.dmg` from [Releases](../../releases/latest), open it, and drag **MLXBits Image Studio** to `/Applications`.
 
-The app is signed and notarized by Apple, so it should launch without any Gatekeeper prompt. The DMG version is unsandboxed and can also run mflux from your own Python install.
-
-Image Studio is free either way, and it collects no data: see the [privacy policy](PRIVACY.md).
-
-Like the app? Support me by [buying me a coffee](https://ko-fi.com/mlxbits). :) Your support helps keep my apps and other content free.
+Image Studio is free, and it collects no data: see the [privacy policy](PRIVACY.md).
 
 ---
 
