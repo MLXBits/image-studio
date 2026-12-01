@@ -69,6 +69,12 @@ nonisolated enum Flux3Layout {
         if slug.isEmpty {
             slug = "obj"
         }
+        // A tag is a name plus a number, so a name made only of digits gets the default one.
+        let suffix = slug.range(of: #"_\d+$"#, options: .regularExpression)
+        let name = suffix.map { String(slug[..<$0.lowerBound]) } ?? slug
+        if name.allSatisfy(\.isNumber) {
+            slug = "obj_" + slug
+        }
 
         var base = slug
         var number = 1

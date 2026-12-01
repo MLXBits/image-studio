@@ -107,8 +107,11 @@ struct Flux3LayoutTests {
         #expect(Flux3Layout.normalizedTag("Big-Red  Cat!", among: []) == "big_red_cat_1")
         #expect(Flux3Layout.normalizedTag("cat_1", among: ["cat_1", "cat_2"]) == "cat_3")
         #expect(Flux3Layout.normalizedTag("cat_007", among: []) == "cat_007")
-        #expect(Flux3Layout.normalizedTag("_1", among: []) == "1_1")
-        #expect(Flux3Layout.normalizedTag("1", among: []) == "1_1")
+        #expect(Flux3Layout.normalizedTag("_1", among: []) == "obj_1")
+        #expect(Flux3Layout.normalizedTag("1", among: []) == "obj_1")
+        #expect(Flux3Layout.normalizedTag("007", among: []) == "obj_007")
+        #expect(Flux3Layout.normalizedTag("12_3", among: []) == "obj_12_3")
+        #expect(Flux3Layout.normalizedTag("1", among: ["obj_1"]) == "obj_2")
     }
 
     @Test func nextTagIsFirstFreeObj() {
