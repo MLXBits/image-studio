@@ -34,19 +34,16 @@ extension BBoxEditorView {
                     updateElementPosition(id: selID, part: activePart, original: dragOriginalBBox, delta: delta)
                 }
             }
-            .onEnded { value in
+            .onEnded { _ in
                 isDragging = false
+                // A select-mode drag that ends where it started keeps what its start selected:
+                // that hit already preferred the selection's active part at this same point.
+                // Re-selecting here (plain or as a tap) would drop a coincident Move's source.
+                // A real click is handled by the canvas's SpatialTapGesture.
                 if mode == .draw {
                     let normBox = BBoxGeometry.normalizeBox(from: dragStart, to: dragCurrent, in: canvasSize)
                     if normBox[2] - normBox[0] >= minBoxNorm && normBox[3] - normBox[1] >= minBoxNorm {
                         openCreateForm(for: normBox)
-                    }
-                } else {
-                    if value.translation == .zero {
-                        let normPt = BBoxGeometry.toNorm(
-                            BBoxGeometry.clamp(value.location, in: canvasSize), in: canvasSize
-                        )
-                        select(hit: hitTest(normPt))
                     }
                 }
             }
