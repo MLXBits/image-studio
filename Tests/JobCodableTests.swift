@@ -301,7 +301,7 @@ struct JobCodableTests {
         #expect(try encodedKeys(FluxJob()) == Self.runStateKeys.union(generation).union([
             "model", "customModelRepo", "customBaseModel", "prompt", "negativePrompt", "steps", "guidance",
             "lowRam", "imagePath", "imageStrength", "isEditMode", "editImagePaths", "pidDecode", "pidDegradeSigma",
-            "upsamplePrompt",
+            "upsamplePrompt", "layout",
         ]))
         #expect(try encodedKeys(Ideogram4Job()) == Self.runStateKeys.union(generation).union([
             "customModelRepo", "preset", "caption", "usePlainPrompt", "plainPrompt", "lowRam",

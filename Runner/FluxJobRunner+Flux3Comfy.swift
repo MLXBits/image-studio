@@ -24,6 +24,13 @@ extension FluxRunnerSpec {
         return "flux3/\(hasRefs ? "i2e" : "t2i")-\(variant.isDistilled ? "distilled" : "base")"
     }
 
+    /// Writes the job's layout note, if any, to its log.
+    static func noteLayout(job: FluxJob) {
+        if let note = job.layoutNote {
+            job.log += note + "\n"
+        }
+    }
+
     /// Remote FLUX 3 graph from the bundled templates. The variant's UNet, CLIP and VAE files must all be set in
     /// Settings, else the job runs on local mflux. With Upsample prompt on, the server's prompt upsampler rewrites
     /// the prompt (an edit's upsampler also sees every reference) before encoding; off, the upsampler branch is
@@ -36,6 +43,7 @@ extension FluxRunnerSpec {
         guard let key = flux3FlowKey(variant: variant, hasRefs: !refs.isEmpty),
               let files = settings.comfyFiles(key: variant.rawValue)
         else { return nil }
+        noteLayout(job: job)
         if job.upsamplePrompt, !flux3UpsamplerReady(settings: settings) {
             throw FluxComfyGraphError.noUpsamplerClip
         }
@@ -69,7 +77,7 @@ extension FluxRunnerSpec {
             params["upsampler_clip_name"] = settings.comfyClip[flux3UpsamplerClipKey] ?? ""
         } else {
             // A literal replaces the encoder's link to the upsampler, which the prune below then removes.
-            params["encoder_prompt"] = job.prompt
+            params["encoder_prompt"] = job.encodedPrompt
         }
         // Upload once and reuse the server filenames across seeds. A failed upload fails the job.
         var uploaded: [String] = []

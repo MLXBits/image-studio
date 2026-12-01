@@ -44,6 +44,10 @@ final class FluxJob: Identifiable {
     /// Run ComfyUI's FLUX 3 prompt upsampler on the prompt before encoding. Only a FLUX 3 job on ComfyUI sets
     /// it: mflux has no FLUX 3 upsampler, so a job that runs locally clears it (`FluxRunnerSpec.willRunLocally`).
     var upsamplePrompt: Bool
+    /// FLUX 3 layout boxes, appended to the prompt as BFL's JSON layout table (``encodedPrompt``).
+    var layout: [Flux3LayoutElement]
+    /// A line for the log when the form dropped or changed the layout. Transient: not persisted.
+    var layoutNote: String?
     /// Multiple seeds for batch generation. Empty array = single-seed run.
     var seeds: [Int]
 
@@ -93,6 +97,12 @@ final class FluxJob: Identifiable {
         model == .custom ? customBaseModel : model
     }
 
+    /// What every backend sends as the prompt: the caption plus the layout table. Only a job that loads as
+    /// FLUX 3 carries the layout; ``prompt`` stays the caption.
+    var encodedPrompt: String {
+        Flux3Layout.prompt(caption: prompt, elements: loadsAs.isFlux3 ? layout : [], isEdit: isEditMode)
+    }
+
     init(
         id: UUID = UUID(),
         model: FluxModelVariant = .flux2Klein9B,
@@ -117,6 +127,8 @@ final class FluxJob: Identifiable {
         pidDecode: Bool = false,
         pidDegradeSigma: Double = 0.0,
         upsamplePrompt: Bool = false,
+        layout: [Flux3LayoutElement] = [],
+        layoutNote: String? = nil,
         createdAt: Date = Date()
     ) {
         self.id = id
@@ -142,6 +154,8 @@ final class FluxJob: Identifiable {
         self.pidDecode = pidDecode
         self.pidDegradeSigma = pidDegradeSigma
         self.upsamplePrompt = upsamplePrompt
+        self.layout = layout
+        self.layoutNote = layoutNote
         self.status = .pending
         self.log = ""
         self.currentStep = 0
@@ -174,6 +188,8 @@ final class FluxJob: Identifiable {
             pidDecode: pidDecode,
             pidDegradeSigma: pidDegradeSigma,
             upsamplePrompt: upsamplePrompt,
+            layout: layout,
+            layoutNote: layoutNote,
             createdAt: createdAt
         )
     }
@@ -186,7 +202,7 @@ extension FluxJob: Codable {
         case id, model, customModelRepo, customBaseModel, prompt, negativePrompt
         case width, height, seed, seeds, steps, guidance, loras, quantize, lowRam
         case imagePath, imageStrength, isEditMode, editImagePaths, board
-        case pidDecode, pidDegradeSigma, upsamplePrompt
+        case pidDecode, pidDegradeSigma, upsamplePrompt, layout
         case createdAt
     }
 
@@ -216,6 +232,7 @@ extension FluxJob: Codable {
             pidDecode: c.lenient(.pidDecode) ?? false,
             pidDegradeSigma: c.lenient(.pidDegradeSigma) ?? 0.0,
             upsamplePrompt: c.lenient(.upsamplePrompt) ?? false,
+            layout: c.lenient(.layout) ?? [],
             createdAt: c.lenient(.createdAt) ?? Date()
         )
         try decodeRunState(from: decoder, defaultTotalSteps: steps)
@@ -247,6 +264,7 @@ extension FluxJob: Codable {
         try c.encode(pidDecode, forKey: .pidDecode)
         try c.encode(pidDegradeSigma, forKey: .pidDegradeSigma)
         try c.encode(upsamplePrompt, forKey: .upsamplePrompt)
+        try c.encode(layout, forKey: .layout)
         try c.encode(createdAt, forKey: .createdAt)
         try encodeRunState(to: encoder)
     }
