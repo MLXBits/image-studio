@@ -5,6 +5,7 @@ options:
     macOS: "26.0"
   xcodeVersion: "27.1"
   createIntermediateGroups: true
+  developmentLanguage: en
   generateEmptyDirectories: true
 
 # Debug/Release build the DMG app; the -AppStore pair builds the sandboxed App
@@ -32,6 +33,12 @@ settings:
     # and rewrite the whole source tree, and the runtime embed reads build/.
     DEAD_CODE_STRIPPING: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
+    # User-facing strings go through Resources/Localizable.xcstrings. The
+    # compiler extracts SwiftUI literals and String(localized:) calls at build
+    # time; scripts/sync-strings.sh merges them into the catalog after a
+    # command-line build (Xcode does that itself on an IDE build).
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     MARKETING_VERSION: "0.6.2"
@@ -64,6 +71,8 @@ targets:
       - path: Views
         excludes:
           - ".swiftlint.yml"
+      - path: Resources/Localizable.xcstrings
+        buildPhase: resources
       - path: Resources/ideogram_caption_prompt.md
         buildPhase: resources
       - path: Resources/krea2_scenario_prompt_example.md
