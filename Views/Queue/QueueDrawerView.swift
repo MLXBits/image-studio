@@ -50,7 +50,7 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                     .foregroundStyle(.red)
                     .focusable(false)
                     .help(runner.isStopping
-                        ? "Stop immediately without waiting for the current step; the warm model is unloaded"
+                        ? "Stop immediately without waiting for the current step; a warm model is unloaded"
                         : "Stop the current job; remaining pending jobs continue")
 
                 Button(runner.isStopping ? "Force Stop All" : "Stop All") {

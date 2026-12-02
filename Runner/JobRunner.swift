@@ -233,14 +233,18 @@ final class JobRunner<Spec: JobRunnerSpec> {
     var onJobFinished: ((JobFinish) -> Void)?
     /// True while a cooperative cancel is pending, so Stop can offer to force
     /// one through. The driver is shared across families, but only the running
-    /// one has `driverJobActive` set, so this stays scoped to this runner.
+    /// one has `driverJobActive` set, so this stays scoped to this runner. A CLI
+    /// run counts too: mflux finishes its step on SIGTERM before it exits.
     var isStopping: Bool {
-        driverJobActive && (driver?.isStopping ?? false)
+        guard !driverJobActive else {
+            return driver?.isStopping ?? false
+        }
+        return stoppedProcess != nil && stoppedProcess === currentProcess
     }
 
     private var runTask: Task<Void, Never>?
     private var currentProcess: Process?
-    /// The process ``cancel()`` stopped while it was still running. A signal
+    /// The process ``cancel()`` stopped while it was still running. A failed
     /// exit is a cancel only for that process; any other crashed (#32).
     private var stoppedProcess: Process?
     private var driverJobActive = false
@@ -297,8 +301,15 @@ final class JobRunner<Spec: JobRunnerSpec> {
         guard driverJobActive else {
             // A process that already exited (a crash still being read out) isn't stopped by this.
             if let process = currentProcess, process.isRunning {
-                stoppedProcess = process
-                process.terminate()
+                if stoppedProcess === process {
+                    // Second press. mflux catches SIGTERM to stop at a step boundary and
+                    // ignores a repeat once a model is loaded, so only SIGKILL gets out.
+                    kill(process.processIdentifier, SIGKILL)
+                } else {
+                    stoppedProcess = process
+                    process.terminate()
+                    activeJob?.statusLine = "Stopping…"
+                }
             } else if let runTask {
                 // Between steps (e.g. warm-driver startup): run() checks this at its next await (#81).
                 runTask.cancel()
@@ -589,7 +600,9 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 land(outputTemplate)
             }
             finishJob(job, status: .completed, stepDir: stepDir)
-        } else if process.terminationReason == .uncaughtSignal, stoppedProcess === process {
+        } else if stoppedProcess === process {
+            // Stop, however it ended: killed by the signal, or mflux caught SIGTERM,
+            // cleaned up and exited 143.
             finishJob(job, status: .cancelled, stepDir: stepDir)
         } else if process.terminationReason == .uncaughtSignal {
             let reason = RunnerSupport.crashReason("The generation process", signal: process.terminationStatus)
