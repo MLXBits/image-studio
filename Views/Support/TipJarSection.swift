@@ -30,6 +30,8 @@ struct TipJarSection: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                Button("Try Again") { Task { await tipJar.load() } }
+                    .buttonStyle(.bordered)
             default:
                 HStack(spacing: 10) {
                     ForEach(tipJar.products) { product in

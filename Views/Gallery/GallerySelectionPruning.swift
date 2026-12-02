@@ -47,12 +47,15 @@ extension GallerySelectionState {
         return selection.first
     }
 
-    /// The image to select after deleting `deleted`: the one nearest `anchor` in
-    /// `order` that survives, next before previous. Nil when nothing survives, or
-    /// the anchor isn't in `order`.
+    /// The image to select after deleting `deleted`: the anchor if it survived,
+    /// else the one nearest it in `order` that survives, next before previous.
+    /// Nil when nothing survives, or the anchor isn't in `order`.
     static func nearestSurvivor(to anchor: UUID, in order: [UUID], deleting deleted: Set<UUID>) -> UUID? {
         let survivors = Set(order).subtracting(deleted)
         guard order.contains(anchor), !survivors.isEmpty else { return nil }
+        if survivors.contains(anchor) {
+            return anchor
+        }
         return nearestSelected(to: anchor, in: order, selection: survivors)
     }
 }

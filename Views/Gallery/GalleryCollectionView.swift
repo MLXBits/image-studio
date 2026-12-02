@@ -891,9 +891,8 @@ struct GalleryCollectionView: NSViewRepresentable {
             let copyPathItem = NSMenuItem(title: pathTitle, action: nil, keyEquivalent: "")
             copyPathItem.submenu = copyPathMenu
             menu.addItem(copyPathItem)
-            menu.addItem(menuItem("Reveal in Finder") { [weak self] in
-                self?.parent.onRevealInFinder(item.path)
-            })
+            let revealTitle = copyCount > 1 ? "Reveal \(copyCount) in Finder" : "Reveal in Finder"
+            menu.addItem(menuItem(revealTitle) { [weak self] in self?.parent.onRevealInFinder(item) })
             let deleteTitle = copyCount > 1 ? "Delete \(copyCount) Images" : "Delete"
             menu.addItem(menuItem(deleteTitle) { [weak self] in self?.parent.onDeleteRequest(item) })
 
@@ -930,7 +929,7 @@ struct GalleryCollectionView: NSViewRepresentable {
     var onMoveToBoard: (GalleryItem, String) -> Void
     var onNewGroup: (GalleryItem) -> Void
     var onStripMetadata: (GalleryItem) -> Void
-    var onRevealInFinder: (String) -> Void
+    var onRevealInFinder: (GalleryItem) -> Void
     var onToggleSection: (String) -> Void
     var onRenameBoard: (String) -> Void
     var onDeleteBoard: (String) -> Void

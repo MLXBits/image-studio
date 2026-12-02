@@ -820,7 +820,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
     // MARK: - Finish / utilities
 
     private func buildOutputPath(job: Job, settings: AppSettings, seed: Int) -> String? {
-        let useBoard = !job.board.isEmpty && job.board != "Default"
+        // A name of only spaces means Default too (BoardName.problem allows it).
+        let useBoard = !job.board.trimmingCharacters(in: .whitespaces).isEmpty && job.board != "Default"
         let dir = useBoard ? "\(settings.outputDir)/\(job.board)" : settings.outputDir
         do {
             try FileManager.default.createDirectory(

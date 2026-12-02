@@ -210,8 +210,10 @@ struct GenerationGalleryView: View {
                             : [item]
                         stripMetadata(of: targets)
                     },
-                    onRevealInFinder: { path in
-                        NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: "")
+                    onRevealInFinder: { item in
+                        // The whole selection when the clicked item is in it (HIG-W6-04).
+                        let items = selection.contains(item.id) ? selectionInGridOrder() : [item]
+                        NSWorkspace.shared.activateFileViewerSelecting(items.map { URL(fileURLWithPath: $0.path) })
                     },
                     onToggleSection: { board in
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -500,7 +502,7 @@ struct GenerationGalleryView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
-            if let problem = BoardName.problem(newGroupName) {
+            if let problem = BoardName.problem(newGroupName.trimmingCharacters(in: .whitespaces)) {
                 Text(problem)
                     .font(.caption)
                     .foregroundStyle(.red)
@@ -512,10 +514,7 @@ struct GenerationGalleryView: View {
                 Spacer()
                 Button("Create") { confirmNewGroup() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(
-                        newGroupName.trimmingCharacters(in: .whitespaces).isEmpty
-                            || BoardName.problem(newGroupName) != nil
-                    )
+                    .disabled(!isValidNewGroup(newGroupName))
             }
         }
         .padding()
@@ -733,9 +732,15 @@ struct GenerationGalleryView: View {
         }
     }
 
+    /// The popover creates the trimmed name, so that is the one checked.
+    private func isValidNewGroup(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return !trimmed.isEmpty && BoardName.problem(trimmed) == nil
+    }
+
     private func confirmNewGroup() {
         let name = newGroupName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty, BoardName.problem(name) == nil else { return }
+        guard isValidNewGroup(name) else { return }
         if !selection.isEmpty {
             let toMove = gallery.items.filter { selection.contains($0.id) }
             gallery.moveItems(toMove, toBoard: name, outputDir: settings.outputDir)
@@ -754,19 +759,20 @@ struct GenerationGalleryView: View {
     }
 
     /// Trashes the selection and selects the nearest image in the anchor's board
-    /// that survives it, never one that was just deleted.
+    /// that survives it, never one that was just deleted. Picks and images in use
+    /// as a source are skipped by the store, so they count as survivors.
     private func deleteSelection() {
         let toDelete = gallery.items.filter { selection.contains($0.id) }
-        var next: GalleryItem?
-        if let anchor = gallery.items.first(where: { $0.id == anchorItemId }) {
-            let boardItems = modelItems.filter { $0.board == anchor.board }
-            let id = GallerySelectionState.nearestSurvivor(
-                to: anchor.id, in: boardItems.map(\.id), deleting: selection
-            )
-            next = boardItems.first { $0.id == id }
+        let anchor = gallery.items.first { $0.id == anchorItemId }
+        let boardItems = anchor.map { anchor in modelItems.filter { $0.board == anchor.board } } ?? []
+        let trashed = gallery.deleteItems(toDelete, outputDir: settings.outputDir)
+        registerUndo(trashed)
+        let trashedPaths = Set(trashed.map(\.original.path))
+        let deletedIds = Set(boardItems.filter { trashedPaths.contains($0.path) }.map(\.id))
+        let nextId = anchor.flatMap { anchor in
+            GallerySelectionState.nearestSurvivor(to: anchor.id, in: boardItems.map(\.id), deleting: deletedIds)
         }
-        registerUndo(gallery.deleteItems(toDelete, outputDir: settings.outputDir))
-        clearSelection(nextItem: next)
+        clearSelection(nextItem: boardItems.first { $0.id == nextId })
     }
 
     private func adjacentItem(to item: GalleryItem) -> GalleryItem? {

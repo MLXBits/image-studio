@@ -537,6 +537,10 @@ class AppSettings {
     /// successful save. Observed by ``SettingsView`` to display an alert.
     var saveError: String?
 
+    /// Whether the Settings window is on screen. Not saved. The main window holds
+    /// back its copy of the save alert meanwhile, since Settings shows its own.
+    var isSettingsWindowOpen = false
+
     @ObservationIgnored private let saveDebouncer = Debouncer()
 
     /// How the app reaches folders and files outside its own (spec §4): paths

@@ -7,12 +7,16 @@ import Foundation
 nonisolated enum BoardName {
     /// Why `name` can't name a folder, or nil when it can. The runner makes the
     /// folder from the name as typed, so it is checked as typed. A name of only
-    /// spaces is nil: like an empty one, it means the Default folder, and callers
-    /// that need a name check for empty themselves.
+    /// spaces is nil: like an empty one, the runner files it in the Default
+    /// folder, and callers that need a name check for empty themselves.
     ///
     /// ":" is allowed: Finder shows it as "/" and stores "/" typed there as ":",
     /// so existing folders such as "2026/12" have one on disk.
     static func problem(_ name: String) -> String? {
+        // Before the blank check: `.whitespaces` includes tab.
+        if name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) {
+            return "A folder name can't contain line breaks or tabs."
+        }
         if name.trimmingCharacters(in: .whitespaces).isEmpty {
             return nil
         }
@@ -21,9 +25,6 @@ nonisolated enum BoardName {
         }
         if name.hasPrefix(".") {
             return "A folder name can't start with a period."
-        }
-        if name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) {
-            return "A folder name can't contain line breaks or tabs."
         }
         return nil
     }

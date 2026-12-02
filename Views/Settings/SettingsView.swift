@@ -23,10 +23,6 @@ struct SettingsView: View {
         }
     }
 
-    /// Whether the window is on screen. It shows its own save alert, so the main
-    /// window holds back its copy meanwhile.
-    private(set) static var isOpen = false
-
     @Environment(AppSettings.self) private var settings
     @Environment(ProfileStore.self) private var profiles
     @Environment(GalleryStore.self) private var gallery
@@ -66,7 +62,7 @@ struct SettingsView: View {
         .frame(width: 560, height: 460)
         .environment(comfyModels)
         .onAppear {
-            Self.isOpen = true
+            settings.isSettingsWindowOpen = true
             // Runs in the discovery task right after the lists are stored. Cataloging is idempotent (deduped by
             // path), so a rediscovery never clobbers edits; it also records which server LoRAs still exist.
             comfyModels.onLorasDiscovered = { names, baseURL in
@@ -74,7 +70,7 @@ struct SettingsView: View {
             }
         }
         .onExitCommand { NSApp.keyWindow?.performClose(nil) }
-        .onDisappear { Self.isOpen = false }
+        .onDisappear { settings.isSettingsWindowOpen = false }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsAdvancedTab)) { _ in
             selectedTab = .advanced
         }

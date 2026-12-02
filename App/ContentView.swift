@@ -446,7 +446,7 @@ struct ContentView: View {
     /// Settings' save error, while the Settings window isn't showing it itself.
     private var settingsSaveError: Binding<String?> {
         Binding(
-            get: { SettingsView.isOpen ? nil : settings.saveError },
+            get: { settings.isSettingsWindowOpen ? nil : settings.saveError },
             set: { settings.saveError = $0 }
         )
     }

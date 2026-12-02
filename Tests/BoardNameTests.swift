@@ -8,7 +8,7 @@ struct BoardNameTests {
         #expect(BoardName.problem(name) == nil)
     }
 
-    @Test(arguments: ["../x", "a/b", "/abs", "..", ".", ".hidden", "line\nbreak", "tab\there"])
+    @Test(arguments: ["../x", "a/b", "/abs", "..", ".", ".hidden", "line\nbreak", "tab\there", "\t", " \t "])
     func rejectsNamesThatLeaveOneFolder(_ name: String) {
         #expect(BoardName.problem(name) != nil)
     }

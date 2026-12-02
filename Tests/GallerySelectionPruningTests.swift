@@ -86,4 +86,10 @@ struct GalleryAnchorAfterDeselectTests {
         #expect(GallerySelectionState.nearestSurvivor(to: a, in: order, deleting: Set(order)) == nil)
         #expect(GallerySelectionState.nearestSurvivor(to: UUID(), in: order, deleting: [a]) == nil)
     }
+
+    /// A pick in the selection isn't trashed: when it is the anchor it stays selected.
+    @Test func survivingAnchorStaysSelected() {
+        let a = UUID(), b = UUID(), c = UUID()
+        #expect(GallerySelectionState.nearestSurvivor(to: a, in: [a, b, c], deleting: [b]) == a)
+    }
 }
