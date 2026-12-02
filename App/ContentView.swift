@@ -437,12 +437,20 @@ struct ContentView: View {
             .errorAlert("Could not save the queue", message: queueSaveError)
             // Profile and LoRA-library saves also happen from this window, so a
             // failure must show here, not only in Settings (HIG-W4-16).
-            .errorAlert("Could not save settings", message: Bindable(settings).saveError)
+            .errorAlert("Could not save settings", message: settingsSaveError)
             .errorAlert("Could not save the LoRA library", message: Bindable(loraLibrary).saveError)
     }
 
     /// The first family whose queue history failed to save. Dismissing the alert
     /// clears it; the next save that fails shows it again.
+    /// Settings' save error, while the Settings window isn't showing it itself.
+    private var settingsSaveError: Binding<String?> {
+        Binding(
+            get: { SettingsView.isOpen ? nil : settings.saveError },
+            set: { settings.saveError = $0 }
+        )
+    }
+
     private var queueSaveError: Binding<String?> {
         let failed = queues.histories.first { $0.saveError != nil }
         return Binding(get: { failed?.saveError }, set: { failed?.saveError = $0 })
@@ -722,8 +730,11 @@ struct ContentView: View {
 
     // MARK: - Top control bar
 
+    /// The folder field shows why a name is refused; Generate waits for a
+    /// usable one rather than queueing a job that fails (HIG-W6-24).
     private var canGenerate: Bool {
-        forms.active?.canGenerate ?? false
+        guard let form = forms.active else { return false }
+        return form.canGenerate && BoardName.problem(form.board) == nil
     }
 
     private var topControlBar: some View {

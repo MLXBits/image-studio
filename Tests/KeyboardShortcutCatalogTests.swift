@@ -18,7 +18,7 @@ struct KeyboardShortcutCatalogTests {
         let bindings: [Catalog.Binding] = [
             Catalog.showShortcuts, Catalog.generate, Catalog.generateBatch, Catalog.toggleQueue,
             Catalog.pasteImage, Catalog.addBox, Catalog.stop, Catalog.toggleParams,
-            Catalog.showNotepad, Catalog.revealInFinder, Catalog.copyPrompt,
+            Catalog.showNotepad, Catalog.revealInFinder, Catalog.copyPrompt, Catalog.showHelp,
         ]
         for binding in bindings {
             #expect(listed.contains(binding.keycaps), "\(binding.symbols) is bound but not listed")

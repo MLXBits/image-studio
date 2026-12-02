@@ -11,7 +11,7 @@ The app connects only to the following:
 - **Hugging Face** (huggingface.co), to download model weights the first time you use a model. If you add a Hugging Face access token in Settings, it's kept in your Mac's Keychain and sent only to Hugging Face.
 - **Servers you set up yourself**, such as LM Studio, ComfyUI or another OpenAI-compatible service, used for prompt writing or remote generation. Your prompts, and for ComfyUI your source images, go to the server you chose. That service's own privacy terms apply.
 - **Apple**, in the App Store version, to show the tips' prices and when you leave a tip. Apple processes the payment; the developer receives no personal or payment details.
-- **GitHub** (DMG version only), to check whether a newer release is available. The request carries no personal data.
+- **GitHub** (DMG version only), to check whether a newer release is available. The request carries no personal data, and Settings can turn the check off.
 
 The bundled Hugging Face tools' update check and usage reporting are turned off.
 

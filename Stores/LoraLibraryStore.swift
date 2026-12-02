@@ -302,7 +302,7 @@ final class LoraLibraryStore {
             try data.write(to: Self.fileURL, options: .atomic)
             saveError = nil
         } catch {
-            saveError = "Could not save LoRA library: \(error.localizedDescription)"
+            saveError = error.localizedDescription
         }
     }
 }

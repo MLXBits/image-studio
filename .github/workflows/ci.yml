@@ -79,6 +79,12 @@ jobs:
             --strict \
             --reporter github-actions-logging
 
+      # The policy page must say what PRIVACY.md says, and the app and the App
+      # Store listing must link it. runtime.yml runs the other script tests only
+      # when the runtime changes, so this one runs here, on every PR.
+      - name: Privacy page matches PRIVACY.md
+        run: python3 -m unittest scripts/tests/test_privacy_page.py
+
   test:
     name: Test
     # Lint is 16s against this job's ~2.5 min, so gating on it costs almost no

@@ -49,20 +49,37 @@ struct GalleryRangeSelectionTests {
         #expect(second?.result == [e, b, c])
     }
 
-    /// A ⌘-click after the range changes the selection, so the next range builds
-    /// on what is selected now rather than on the old base.
-    @Test func selectionChangedSinceLastRangeBecomesTheNewBase() {
+    /// A ⌘-click after the range makes the clicked image the anchor and forgets
+    /// the range (the gallery clears it), so the next range builds on what is
+    /// selected now.
+    @Test func rangeAfterCommandClickBuildsOnTheCurrentSelection() {
         let a = UUID(), b = UUID(), c = UUID(), d = UUID(), e = UUID()
         let order = [a, b, c, d, e]
         let first = GalleryRangeSelection.extend(
-            selection: [a], anchorId: a, targetId: c, order: order, previous: nil
+            selection: [a], anchorId: a, targetId: b, order: order, previous: nil
         )
         var afterCommandClick = first?.result ?? []
         afterCommandClick.insert(e)
         let second = GalleryRangeSelection.extend(
-            selection: afterCommandClick, anchorId: a, targetId: b, order: order, previous: first
+            selection: afterCommandClick, anchorId: e, targetId: d, order: order, previous: nil
         )
-        #expect(second?.result == [a, b, c, e])
+        #expect(second?.result == [a, b, d, e])
+    }
+
+    /// The selection changed since the last range (it no longer equals the
+    /// range's result), so that range's base is not reused.
+    @Test func changedSelectionIsTheNewBase() {
+        let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+        let order = [a, b, c, d]
+        let first = GalleryRangeSelection.extend(
+            selection: [a], anchorId: a, targetId: c, order: order, previous: nil
+        )
+        var changed = first?.result ?? []
+        changed.insert(d)
+        let second = GalleryRangeSelection.extend(
+            selection: changed, anchorId: a, targetId: b, order: order, previous: first
+        )
+        #expect(second?.result == [a, b, c, d])
     }
 
     @Test func anchorOrTargetNotVisibleGivesNil() {

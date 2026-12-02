@@ -845,7 +845,7 @@ class AppSettings {
             try enc.encode(ProfileStored(snapshotOf: self)).write(to: url, options: .atomic)
             saveError = nil
         } catch {
-            saveError = "Could not save profile: \(error.localizedDescription)"
+            saveError = "The profile wasn't saved. \(error.localizedDescription)"
         }
     }
 
@@ -913,7 +913,7 @@ class AppSettings {
             try data.write(to: Self.settingsURL, options: .atomic)
             saveError = nil
         } catch {
-            saveError = "Could not save settings: \(error.localizedDescription)"
+            saveError = error.localizedDescription
         }
     }
 

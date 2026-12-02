@@ -23,6 +23,10 @@ struct SettingsView: View {
         }
     }
 
+    /// Whether the window is on screen. It shows its own save alert, so the main
+    /// window holds back its copy meanwhile.
+    private(set) static var isOpen = false
+
     @Environment(AppSettings.self) private var settings
     @Environment(ProfileStore.self) private var profiles
     @Environment(GalleryStore.self) private var gallery
@@ -62,6 +66,7 @@ struct SettingsView: View {
         .frame(width: 560, height: 460)
         .environment(comfyModels)
         .onAppear {
+            Self.isOpen = true
             // Runs in the discovery task right after the lists are stored. Cataloging is idempotent (deduped by
             // path), so a rediscovery never clobbers edits; it also records which server LoRAs still exist.
             comfyModels.onLorasDiscovered = { names, baseURL in
@@ -69,6 +74,7 @@ struct SettingsView: View {
             }
         }
         .onExitCommand { NSApp.keyWindow?.performClose(nil) }
+        .onDisappear { Self.isOpen = false }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsAdvancedTab)) { _ in
             selectedTab = .advanced
         }
@@ -282,8 +288,8 @@ struct SettingsView: View {
             Section("HuggingFace") {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        // Saved on Return, focus loss or closing, not per keystroke (each
-                        // save is a Keychain write). An empty field deletes the token,
+                        // Saved on Return, focus loss, a pause in typing or closing, not
+                        // per keystroke (each save is a Keychain write). An empty field deletes the token,
                         // as Clear does (HIG-W9-05).
                         SecureField("Paste token here…", text: $hfTokenDraft)
                             .textFieldStyle(.roundedBorder)
@@ -293,6 +299,16 @@ struct SettingsView: View {
                                 if !focused {
                                     commitHFToken()
                                 }
+                            }
+                            // Focus is per window: clicking into the main window leaves
+                            // this field focused, so a pause in typing saves too.
+                            .task(id: hfTokenDraft) {
+                                do {
+                                    try await Task.sleep(for: .milliseconds(600))
+                                } catch {
+                                    return // typed again, or the window closed
+                                }
+                                commitHFToken()
                             }
                         if !settings.hfToken.isEmpty || !hfTokenDraft.isEmpty {
                             Button("Clear") {

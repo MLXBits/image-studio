@@ -115,11 +115,13 @@ struct GenerationGalleryView: View {
                     multiSelectionIds: selection,
                     anchorItemId: anchorItemId,
                     onSelect: { item in
+                        lastRange = nil
                         selection = [item.id]
                         anchorItemId = item.id
                         selectedItem = item
                     },
                     onMultiToggle: { item in
+                        lastRange = nil
                         if selection.contains(item.id) {
                             selection.remove(item.id)
                             if anchorItemId == item.id {
@@ -275,6 +277,7 @@ struct GenerationGalleryView: View {
                 }
                 renamingBoard = nil
             }
+            .disabled(!isValidRename(renameNameDraft))
             Button("Cancel", role: .cancel) { renamingBoard = nil }
         } message: {
             Text("Enter a new name for \"\(renamingBoard ?? "")\".")
@@ -414,7 +417,7 @@ struct GenerationGalleryView: View {
                     .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
                 }
                 .buttonStyle(.plain).foregroundStyle(.red)
-                .help("Delete all \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")…")
+                .help("Delete all \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")")
             }
         }
         .padding(.horizontal, 8)
@@ -675,7 +678,14 @@ struct GenerationGalleryView: View {
         }
     }
 
+    /// Whether Rename can take `name`: the store refuses the rest (HIG-W6-24).
+    private func isValidRename(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return !trimmed.isEmpty && trimmed != "Default" && BoardName.problem(trimmed) == nil
+    }
+
     private func clearSelection(nextItem: GalleryItem?) {
+        lastRange = nil
         selection = nextItem.map { [$0.id] } ?? []
         anchorItemId = nextItem?.id
         selectedItem = nextItem

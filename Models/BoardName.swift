@@ -5,24 +5,24 @@ import Foundation
 /// ".." would create nested folders, or write outside the library in the
 /// unsandboxed DMG build (HIG-W6-24).
 nonisolated enum BoardName {
-    /// Why `name` can't name a folder, or nil when it can. Surrounding spaces are
-    /// ignored. An empty name is nil: it means the Default folder, and callers that
-    /// need a name check for empty themselves.
+    /// Why `name` can't name a folder, or nil when it can. The runner makes the
+    /// folder from the name as typed, so it is checked as typed. A name of only
+    /// spaces is nil: like an empty one, it means the Default folder, and callers
+    /// that need a name check for empty themselves.
+    ///
+    /// ":" is allowed: Finder shows it as "/" and stores "/" typed there as ":",
+    /// so existing folders such as "2026/12" have one on disk.
     static func problem(_ name: String) -> String? {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty {
+        if name.trimmingCharacters(in: .whitespaces).isEmpty {
             return nil
         }
-        if trimmed.contains("/") {
+        if name.contains("/") {
             return "A folder name can't contain “/”."
         }
-        if trimmed.contains(":") {
-            return "A folder name can't contain “:”."
-        }
-        if trimmed.hasPrefix(".") {
+        if name.hasPrefix(".") {
             return "A folder name can't start with a period."
         }
-        if trimmed.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) {
+        if name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) {
             return "A folder name can't contain line breaks or tabs."
         }
         return nil
