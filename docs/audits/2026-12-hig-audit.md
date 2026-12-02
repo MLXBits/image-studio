@@ -12,11 +12,11 @@ This is an audit, not a fix pass: it changes no app code. Finding IDs
 
 - **177 findings** after merging 20 duplicates, from 197 raw:
   - **9 Violations:** a clear macOS expectation broken, or an App Review risk.
-  - **115 Divergences:** departures from a HIG "should".
+  - **114 Divergences:** departures from a HIG "should".
   - **45 Polish.**
-  - **8 Intentional:** project decisions kept on purpose, with the trade-off
+  - **9 Intentional:** project decisions kept on purpose, with the trade-off
     written down.
-- **Effort:** 109 S, 52 M, 8 L. Summed per finding that is **about 163
+- **Effort:** 108 S, 52 M, 8 L. Summed per finding that is **about 162
   engineer-days**. Treat this as a ceiling:
   - Several batches clear many rows from one shared fix point (an icon-button
     helper, `errorAlert`, `ImageDropTarget`, `FailureSummary`).
@@ -48,11 +48,9 @@ This is an audit, not a fix pass: it changes no app code. Finding IDs
 | HIG-W7-03 | No generated image has an accessibility label anywhere, though each image's prompt is in its sidecar. | M |
 | HIG-W7-04 | The AppKit gallery grid has no accessibility code: cells, flags, ratings and board headers are silent. | M |
 
-Also in B1, an App Review risk that is not a HIG rule: there is no privacy manifest
-(`PrivacyInfo.xcprivacy`) in the App Store build, though the app calls required-reason APIs
-(UserDefaults, file timestamps) (HIG-W9-07, Divergence). Apple announced that enforcement for
-iOS, iPadOS, tvOS, visionOS and watchOS; check whether it now covers macOS uploads. The file is
-cheap to add either way.
+Checked and not needed: a privacy manifest (`PrivacyInfo.xcprivacy`). Apple's privacy-manifest
+pages, read on 2 December 2026, require one only for apps on iOS, iPadOS, tvOS, visionOS and
+watchOS (HIG-W9-07, Intentional).
 
 ### Bugs found along the way
 
@@ -83,7 +81,7 @@ These are defects, not HIG questions. Fix them whatever triage decides.
 
 | Phase | Batches | Days | Why first |
 |---|---|---|---|
-| 1. Must-fix | B1 App Review & privacy, B2 destructive actions & data-safety bugs, B3 accessibility semantics, B4 gallery accessibility | ~29.5 | 8 of the 9 Violations (HIG-W3-03 lands in phase 2 with the menu bar), the selection, delete, folder-path and token bugs, and what the next App Store submission needs. Strip Metadata rewriting originals in place (HIG-W6-08) waits for Export in B12; until then it is the one remaining in-place change with no undo. |
+| 1. Must-fix | B1 App Review & privacy, B2 destructive actions & data-safety bugs, B3 accessibility semantics, B4 gallery accessibility | ~29 | 8 of the 9 Violations (HIG-W3-03 lands in phase 2 with the menu bar), the selection, delete, folder-path and token bugs, and what the next App Store submission needs. Strip Metadata rewriting originals in place (HIG-W6-08) waits for Export in B12; until then it is the one remaining in-place change with no undo. |
 | 2. Cheap, high reach | B5 menu bar, B6 progress, B7 errors, B8 notifications | ~28 | Mostly S rows. Visible every session. No design decisions except two small ones. |
 | 3. Structure (decide first) | B9 modality, B10 main window & toolbar, B11 viewer | ~45 | The big moves. Do B10 before B13/B14, because moving the control bar into the toolbar changes those rows. |
 | 4. Content & settings | B12 content, B13 controls, B14 visual, B15 settings | ~49 | Share/Export, drag and drop, search, polish. |
@@ -185,8 +183,8 @@ These are defects, not HIG questions. Fix them whatever triage decides.
 | W6 Content: gallery, files, drag & drop, search | 24 | 0 | 24 | 1 | 18 | 5 | 0 | 14 | 10 | 0 |
 | W7 Accessibility & inclusion | 22 | 2 | 20 | 4 | 12 | 3 | 1 | 9 | 8 | 2 |
 | W8 Visual foundations & writing | 20 | 1 | 19 | 0 | 8 | 10 | 1 | 13 | 4 | 1 |
-| W9 Settings, privacy, in-app purchase & generative AI | 17 | 0 | 17 | 1 | 12 | 3 | 1 | 10 | 6 | 0 |
-| **Total** | **197** | **20** | **177** | **9** | **115** | **45** | **8** | **109** | **52** | **8** |
+| W9 Settings, privacy, in-app purchase & generative AI | 17 | 0 | 17 | 1 | 11 | 3 | 2 | 9 | 6 | 0 |
+| **Total** | **197** | **20** | **177** | **9** | **114** | **45** | **9** | **108** | **52** | **8** |
 
 M–L counts as L in this table. HIG-W5-16 ("S (decision)") counts as S.
 
@@ -197,7 +195,7 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 
 | Batch | Theme | Findings | V | D | P | S/M/L | Est. days | Decision first | IDs |
 |---|---|---|---|---|---|---|---|---|---|
-| B1 | App Review & privacy | 7 | 2 | 2 | 3 | 7/0/0 | 3.5 | — | HIG-W9-07, HIG-W9-08, HIG-W2-02, HIG-W2-13, HIG-W2-12, HIG-W9-15, HIG-W9-16 |
+| B1 | App Review & privacy | 6 | 2 | 1 | 3 | 6/0/0 | 3 | — | HIG-W9-08, HIG-W2-02, HIG-W2-13, HIG-W2-12, HIG-W9-15, HIG-W9-16 |
 | B2 | Destructive actions, data-safety bugs & undo | 11 | 2 | 7 | 2 | 10/0/1 | 7.5 | — | HIG-W2-01, HIG-W6-01, HIG-W6-04, HIG-W4-11, HIG-W4-12, HIG-W2-09, HIG-W6-20, HIG-W9-06, HIG-W9-13, HIG-W6-24, HIG-W9-05 |
 | B3 | Accessibility semantics (shared helpers) | 14 | 3 | 7 | 4 | 11/3/0 | 10 | — | HIG-W7-01, HIG-W7-02, HIG-W7-03, HIG-W7-05, HIG-W7-06, HIG-W7-07, HIG-W7-08, HIG-W7-13, HIG-W7-14, HIG-W7-17, HIG-W7-18, HIG-W7-19, HIG-W2-16, HIG-W4-10 |
 | B4 | Gallery: AppKit accessibility, keyboard & selection | 9 | 1 | 6 | 2 | 5/4/0 | 8.5 | — | HIG-W7-04, HIG-W2-06, HIG-W6-02, HIG-W6-03, HIG-W6-12, HIG-W6-13, HIG-W6-18, HIG-W7-11, HIG-W7-12 |
@@ -215,7 +213,7 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 | B16 | Bounding-box canvas | 2 | 0 | 2 | 0 | 0/0/2 | 8 | — | HIG-W4-03, HIG-W7-09 |
 | B17 | Localization | 1 | 0 | 1 | 0 | 0/0/1 | 4 | Whether to localize at all | HIG-W8-18 |
 
-**Sum of estimates: 163 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5).
+**Sum of estimates: 162.5 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5).
 
 ## Merged duplicates
 
@@ -482,7 +480,7 @@ None of my findings needed an Intentional row against the brief's project decisi
 | HIG-W9-04 | Settings labels and copy | settings: "Make settings available in ways people expect"; macOS sentence-style labels | - **Offline toggle**: labelled with an environment variable, "Offline mode (HF_HUB_OFFLINE=1)", with no explanation (`SettingsView.swift:314`).<br>- **Storage path rows**: no label. In the DMG the placeholder is `""` (`StorageSettingsRows.swift:10,16-39`), so `PathField` draws a blank `TextField("")` (`PathField.swift:30`), which also has no VoiceOver name. Only the caption under it gives the meaning.<br>- **Emoji as UI**: ⚡ (`SettingsView.swift:125`) and ⚠️ (`:401`).<br>- **Mixed case**: "Batch Size Shortcut" is title case (`:133`); the other labels are sentence case. | Polish | VoiceOver users (unnamed fields); everyone (jargon) | S | - Label the rows "Models folder" and "Converted weights folder" (give `PathField` a title).<br>- Rename the toggle "Don't download models (offline)" and add a footer.<br>- Replace the emoji with SF Symbols or words.<br>- Use sentence case. |
 | HIG-W9-05 | Settings → Advanced → HuggingFace token | privacy: "Store sensitive information in a keychain"; people expect control over their stored credentials | - The token saves to the Keychain on every keystroke, but only when the text isn't empty (`SettingsView.swift:285-289`).<br>- Selecting the text and deleting it leaves the old token stored. The field comes back filled on the next open (`:310`).<br>- Only the small borderless **Clear** button really removes it (`:290-297`).<br>- The API-key field does it right: it commits on Return or focus loss (`PromptLLMSettingsView.swift:139-149`). | Divergence | Anyone revoking a token: it looks removed but isn't | S | Use the API-key pattern: commit on submit, focus loss or disappear, and treat an empty commit as delete. |
 | HIG-W9-06 | Settings → Models → Reset to Defaults | settings: settings people rarely change; a destructive reset should not be accidental | `Button("Reset to Defaults", role: .destructive)` clears every override for that model at once: steps, guidance, size, precision, low RAM, negative prompt and model path. It has no confirmation and no undo (`ModelDefaultsView+Sections.swift:46-51`). Compare the LoRA removals, which are confirmed and explained (`LoraLibraryEditorView.swift:73-78,330-334`). | Polish | Everyone who mis-clicks | S | Add a `confirmationDialog` naming what is reset, or register an undo. |
-| HIG-W9-07 | App Store build: privacy manifest | No HIG rule: an App Store submission requirement (privacy manifest for required-reason APIs, ITMS-91053). Apple announced enforcement for iOS, iPadOS, tvOS, visionOS and watchOS; confirm whether macOS uploads are covered. | - The repo has no `PrivacyInfo.xcprivacy` (fd finds none), and `project.yml` lists none among its resources.<br>- Required-reason APIs in use:<br>  - `UserDefaults`: `SupportStore.swift`, `ProfileStore.swift`, `KeychainHelper.swift`, `ContentView.swift`, +3<br>  - File timestamps: `GalleryStore.swift:260-269`, `ThumbnailCache.swift:49-53`, `RunnerSupport.swift:110-120`, `GalleryMetadataStripping.swift:11` | Divergence | App Review / App Store Connect upload (ITMS-91053 missing API declaration) | S | Add `Resources/PrivacyInfo.xcprivacy` to the App Store target with:<br>- `NSPrivacyTracking` false<br>- no collected data types<br>- UserDefaults reason CA92.1<br>- FileTimestamp reason C617.1 or 3B52.1<br><br>Also check the bundled Python runtime's binaries. |
+| HIG-W9-07 | App Store build: privacy manifest | Not a HIG rule. Apple's privacy-manifest pages (Privacy manifest files; Describing use of required reason API, fetched 2 Dec 2026) require a manifest for apps on iOS, iPadOS, tvOS, visionOS and watchOS only. | - The repo has no `PrivacyInfo.xcprivacy` (fd finds none), and `project.yml` lists none among its resources.<br>- Required-reason APIs in use:<br>  - `UserDefaults`: `SupportStore.swift`, `ProfileStore.swift`, `KeychainHelper.swift`, `ContentView.swift`, +3<br>  - File timestamps: `GalleryStore.swift:260-269`, `ThumbnailCache.swift:49-53`, `RunnerSupport.swift:110-120`, `GalleryMetadataStripping.swift:11` | Intentional | — | — | No manifest needed for the macOS app. Revisit if Apple extends the requirement to macOS. |
 | HIG-W9-08 | Help menu / About: privacy policy, support, feedback | privacy: "Be transparent about how your app collects and uses people's data"; generative-ai: "Let people share feedback … place a feedback affordance in a clear location" | - The Help menu adds only Acknowledgements and Keyboard Shortcuts (`MLXBitsImageStudioApp.swift:81-89`). About has no links (`AboutView.swift:10-51`).<br>- `PRIVACY.md`, `site/support/` and `feedback@mlxbits.net` exist, but nothing in the app reaches them.<br>- Nothing in the app tells people that generation is on-device.<br>- The DMG checks GitHub at every launch and whenever About opens (`MLXBitsImageStudioApp.swift:70`, `AboutView.swift:49`, `UpdateChecker.swift:59`), with no setting to turn it off. | Violation | App Review (Guideline 5.1.1(i) wants a privacy policy link inside the app); everyone | S | - Add Help ▸ **Privacy Policy**, **MLXBits Image Studio Support** and **Send Feedback…** (mailto).<br>- Add one line to About: "Images and prompts stay on your Mac unless you choose a remote backend" (see HIG-W9-09).<br>- DMG: add a "Check for updates automatically" toggle. |
 | HIG-W9-09 | Prompt LLM and ComfyUI backends: remote processing disclosure | generative-ai, Privacy: "Be transparent by making sure people know their information may be sent to a server, showing them what's shared"; generative-ai: "Clearly identify when and where you use AI" | 1. **Prompt LLM footer** says only what the LLM powers (`PromptLLMSettingsView.swift:47-50`). It never says that the outline or description is sent to the endpoint, which can be any OpenAI-compatible host (`:99-103`).<br>2. **ComfyUI footer** says only "Runs on the remote box using these files." (`ModelDefaultsView+Sections.swift:21`). It doesn't say that prompts and source images are uploaded (`ComfyUIClient.swift:205`, `ComfyUIClient+SeedVR2.swift:141-165`).<br>3. **"Gemma" in the UI**: the point-of-use UI names Gemma even when the remote backend runs another model, possibly off-device:<br>- "Generate with Gemma" (`IdeogramCaptionEditorView.swift:293,304`)<br>- "Show Gemma generation log" (`ScenarioGeneratorView.swift:122`)<br>- "Gemma Log" title (`ScenarioGeneratorView.swift:290`) | Divergence | Everyone using a remote endpoint; privacy-sensitive users | S | - Footers: "Your outline/description is sent to this server" and "Prompts and source images are uploaded to this server".<br>- Name the action from the backend: "Generate Caption", with the model id in the help text.<br>- Show a small "Remote" tag in the Scenario panel and the caption editor when the remote backend is on. |
 | HIG-W9-10 | Saved image files: embedded metadata and AI provenance | generative-ai, Privacy: "Be aware that model outputs can inadvertently contain sensitive information"; generative-ai: "Communicate where your app uses AI" | 1. **One-shot CLI (the default, warm is off: `AppSettings.swift:671`)**: embeds the full JSON in EXIF UserComment plus XMP and IPTC (`mflux/utils/image_util.py:283-314`, `metadata_builder.py`). The JSON includes:<br>- the prompt and seed<br>- absolute `lora_paths` and `image_path(s)`, which contain the macOS user name (`mflux/utils/generated_image.py:244-271`)<br>- "AI Generated" IPTC markers<br>2. **Warm driver**: embeds nothing (`Resources/mflux_driver.py:625`). The same app therefore writes differently tagged files depending on a performance toggle.<br>3. **No disclosure** anywhere that shared files carry the prompt and paths, and no setting to turn it off (no `--no-exif` passed).<br>4. **Strip Metadata**:<br>- reachable only as a glyph in the selection bar (`GenerationGalleryView.swift:619-626`) or a context-menu item (`GalleryCollectionView.swift:886`)<br>- rewrites files in place with no confirmation<br>- removes the AI-generated markers as well (`GalleryStore+FileOperations.swift:232-255`) | Divergence | Everyone who shares images (privacy leak of prompt and user name); downstream viewers (provenance) | M | - Add a Settings → Generation toggle, "Embed prompt and settings in image files", with a footer about sharing. It maps to `--no-exif` plus the driver's metadata.<br>- Make the warm path match.<br>- Have embedding and Strip always keep a minimal provenance tag (IPTC `DigitalSourceType` = `trainedAlgorithmicMedia`, `CreatorTool`).<br>- Drop absolute paths from embedded data.<br>- Consider "Export Without Metadata…" instead of an in-place strip. |
