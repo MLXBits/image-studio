@@ -435,6 +435,10 @@ struct ContentView: View {
                 pendingSelectPath = nil
             }
             .errorAlert("Could not save the queue", message: queueSaveError)
+            // Profile and LoRA-library saves also happen from this window, so a
+            // failure must show here, not only in Settings (HIG-W4-16).
+            .errorAlert("Could not save settings", message: Bindable(settings).saveError)
+            .errorAlert("Could not save the LoRA library", message: Bindable(loraLibrary).saveError)
     }
 
     /// The first family whose queue history failed to save. Dismissing the alert

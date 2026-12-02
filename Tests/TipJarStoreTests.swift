@@ -36,6 +36,23 @@ struct TipJarStoreTests {
         #expect(failingJar.phase == .ready)
     }
 
+    /// Screen Time can turn purchases off. The jar says so instead of offering
+    /// buttons that can only fail (HIG-W9-15), and checks again on the next load.
+    @Test func purchasesTurnedOffShowsNotAllowed() async {
+        let fake = FakeTipStorefront()
+        fake.canMakePayments = false
+        let jar = store(fake)
+        await jar.load()
+        #expect(jar.phase == .notAllowed)
+        #expect(!jar.canPurchase)
+        await jar.purchase(TipJarStore.productIDs[0])
+        #expect(fake.purchases.isEmpty)
+
+        fake.canMakePayments = true
+        await jar.load()
+        #expect(jar.phase == .ready)
+    }
+
     @Test func aTipThanksAndRecordsIt() async {
         var tipped = 0
         let fake = FakeTipStorefront()

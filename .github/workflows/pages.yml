@@ -1,5 +1,5 @@
-# Publishes site/ (the support page App Store Connect links to) to GitHub Pages:
-# https://mlxbits.github.io/image-studio/support/
+# Publishes site/ (the support and privacy pages that App Store Connect and the app
+# link to) to GitHub Pages: https://mlxbits.github.io/image-studio/support/ and /privacy/
 name: Pages
 
 on:

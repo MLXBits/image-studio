@@ -39,6 +39,17 @@ struct AboutView: View {
                 }
             #endif
 
+            // Matches PRIVACY.md: remote servers are the user's own choice (HIG-W9-08).
+            VStack(spacing: 4) {
+                Text("Images and prompts stay on your Mac unless you set up a server of your own.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                    .font(.caption)
+            }
+
             Text("© MLXBits")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)

@@ -27,4 +27,4 @@ The app can generate mature images from prompts and is rated 18+ on the App Stor
 
 ## Changes and contact
 
-Changes to this policy are made in this file, and its history is public. Questions: email feedback@mlxbits.net, or see the [support page](https://mlxbits.github.io/image-studio/support/).
+This policy is published at https://mlxbits.github.io/image-studio/privacy/. Changes are made in its source, PRIVACY.md in the app's public repository, so its history is public. Questions: email feedback@mlxbits.net, or see the [support page](https://mlxbits.github.io/image-studio/support/).

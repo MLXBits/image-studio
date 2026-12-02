@@ -35,6 +35,8 @@ struct GenerationGalleryView: View {
     // anchorItemId is the "preview" item shown in the right pane.
     @State private var selection: Set<UUID> = []
     @State private var anchorItemId: UUID?
+    /// The last ⇧-click range, so the next one from the same anchor replaces it.
+    @State private var lastRange: GalleryRangeSelection?
     /// Set just before a deletion clears the preview, so the preview observer
     /// keeps the surviving selection instead of treating it as an external clear.
     @State private var previewClearedByDeletion = false
@@ -133,10 +135,14 @@ struct GenerationGalleryView: View {
                             selectedItem = item
                         }
                     },
-                    onRangeSelect: { item in rangeSelect(to: item) },
+                    onRangeSelect: { item in
+                        rangeSelect(to: item, order: sections.flatMap(\.visibleItems).map(\.id))
+                    },
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
                     onDeleteRequest: { item in
-                        deleteTarget = item
+                        // The whole selection when the clicked item is in it, like
+                        // Copy, Move and Strip (HIG-W6-04); nil target = selection.
+                        deleteTarget = selection.contains(item.id) && selection.count > 1 ? nil : item
                         showingDeleteConfirm = true
                     },
                     onCopyPath: { item, isRelative in
@@ -236,7 +242,6 @@ struct GenerationGalleryView: View {
             }
         }
         .overlay(alignment: .bottom) { statusToast }
-        .background(deleteRejectsShortcut)
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -409,8 +414,7 @@ struct GenerationGalleryView: View {
                     .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
                 }
                 .buttonStyle(.plain).foregroundStyle(.red)
-                .help("Delete all \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")"
-                    + " (\(KeyboardShortcutCatalog.deleteRejected.symbols))")
+                .help("Delete all \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")…")
             }
         }
         .padding(.horizontal, 8)
@@ -498,12 +502,22 @@ struct GenerationGalleryView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
+            if let problem = BoardName.problem(newGroupName) {
+                Text(problem)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .frame(width: 200, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button("Cancel") { showingNewGroup = false; newGroupName = "" }
                 Spacer()
                 Button("Create") { confirmNewGroup() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(newGroupName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(
+                        newGroupName.trimmingCharacters(in: .whitespaces).isEmpty
+                            || BoardName.problem(newGroupName) != nil
+                    )
             }
         }
         .padding()
@@ -534,20 +548,6 @@ struct GenerationGalleryView: View {
                 Spacer()
             }
         }
-    }
-
-    /// ⌘⌫ deletes all rejects from anywhere in the window — parity with ⌘↵ Generate,
-    /// which isn't gated on gallery focus. A hidden keyboard-shortcut button owns the
-    /// key equivalent (processed before the first responder's keyDown), so it fires even
-    /// when the params pane holds focus, not only when the gallery collection view does.
-    /// Disabled when there's nothing to delete so ⌘⌫ still reaches text fields as
-    /// delete-to-start-of-line whenever no rejects exist.
-    private var deleteRejectsShortcut: some View {
-        Button("") { deleteAllRejects() }
-            .keyboardShortcut(KeyboardShortcutCatalog.deleteRejected)
-            .disabled(rejectCount == 0)
-            .hidden()
-            .accessibilityHidden(true)
     }
 
     // MARK: - Helpers
@@ -712,16 +712,15 @@ struct GenerationGalleryView: View {
 
     // MARK: - Range select (shift+click)
 
-    private func rangeSelect(to item: GalleryItem) {
-        let items = modelItems
-        guard let targetIdx = items.firstIndex(where: { $0.id == item.id }) else { return }
+    /// Selects from the anchor to `item` over `order`, the visible cells in grid
+    /// order: never images in collapsed or filtered boards (HIG-W6-01).
+    private func rangeSelect(to item: GalleryItem, order: [UUID]) {
         if let anchorId = anchorItemId,
-           let anchorIdx = items.firstIndex(where: { $0.id == anchorId }) {
-            let lo = min(anchorIdx, targetIdx)
-            let hi = max(anchorIdx, targetIdx)
-            for i in lo ... hi {
-                selection.insert(items[i].id)
-            }
+           let range = GalleryRangeSelection.extend(
+               selection: selection, anchorId: anchorId, targetId: item.id, order: order, previous: lastRange
+           ) {
+            selection = range.result
+            lastRange = range
         } else {
             selection = [item.id]
             anchorItemId = item.id
@@ -731,7 +730,7 @@ struct GenerationGalleryView: View {
 
     private func confirmNewGroup() {
         let name = newGroupName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty, BoardName.problem(name) == nil else { return }
         if !selection.isEmpty {
             let toMove = gallery.items.filter { selection.contains($0.id) }
             gallery.moveItems(toMove, toBoard: name, outputDir: settings.outputDir)
@@ -904,9 +903,4 @@ private struct AdaptiveLabelStyle: LabelStyle {
             }
         }
     }
-}
-
-extension KeyboardShortcutCatalog {
-    /// Window-scoped, so it works whichever pane has focus.
-    static let deleteRejected = Binding(key: .delete, modifiers: .command)
 }

@@ -323,12 +323,12 @@ final class GalleryNSCollectionView: NSCollectionView {
             }
 
         case 51, 117: // Delete / Forward Delete
-            // ⌘⌫ (Lightroom's "Delete Rejected Photos") is owned by a window-scoped
-            // keyboard-shortcut button in GenerationGalleryView so it works regardless
-            // of focus; its key equivalent is consumed before this keyDown is reached.
-            // Here we only handle a bare Delete on the current selection.
-            guard !event.modifierFlags.contains(.command) else { return }
-            eventDelegate?.deleteKeyPressed(shift: event.modifierFlags.contains(.shift))
+            // Delete asks first. ⇧⌫ and ⌘⌫ (Finder's Move to Trash) move the
+            // selection to the Trash without asking; ⌘Z puts it back. ⌘⌫ only
+            // reaches here when the gallery has focus, so text fields keep it as
+            // delete-to-start-of-line (HIG-W2-01).
+            let immediate = !event.modifierFlags.isDisjoint(with: [.shift, .command])
+            eventDelegate?.deleteKeyPressed(shift: immediate)
 
         case 53: // Escape
             eventDelegate?.escapeKeyPressed()
@@ -894,7 +894,8 @@ struct GalleryCollectionView: NSViewRepresentable {
             menu.addItem(menuItem("Reveal in Finder") { [weak self] in
                 self?.parent.onRevealInFinder(item.path)
             })
-            menu.addItem(menuItem("Delete") { [weak self] in self?.parent.onDeleteRequest(item) })
+            let deleteTitle = copyCount > 1 ? "Delete \(copyCount) Images" : "Delete"
+            menu.addItem(menuItem(deleteTitle) { [weak self] in self?.parent.onDeleteRequest(item) })
 
             return menu
         }
@@ -1103,8 +1104,7 @@ extension KeyboardShortcutCatalog {
         Entry("Compare", ["C"]),
         Entry("Copy the selected images", ["⌘", "C"]),
         Entry("Delete the selection", ["⌫"], ["⌦"]),
-        Entry("Delete the selection without asking", ["⇧", "⌫"], ["⇧", "⌦"]),
-        Entry("Delete all rejected images", deleteRejected),
+        Entry("Delete the selection without asking", ["⇧", "⌫"], ["⇧", "⌦"], ["⌘", "⌫"]),
         Entry("Clear the selection", ["⎋"]),
     ])
 }

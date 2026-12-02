@@ -21,6 +21,10 @@ final class StoreKitStorefront: TipStorefront {
 
     private var loaded: [String: Product] = [:]
 
+    var canMakePayments: Bool {
+        AppStore.canMakePayments
+    }
+
     func products(for ids: [String]) async throws -> [TipProduct] {
         let products = try await Product.products(for: ids)
         loaded = Dictionary(products.map { ($0.id, $0) }) { first, _ in first }

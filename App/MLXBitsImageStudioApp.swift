@@ -43,6 +43,8 @@ struct MLXBitsImageStudioApp: App {
     @State private var router = ModelManagerRouter()
     @State private var support: SupportStore
     @State private var tipJar: TipJarStore
+    /// DMG only: whether launch asks GitHub for a newer release (Settings ▸ Advanced).
+    @AppStorage(UpdateChecker.autoCheckKey) private var autoCheckForUpdates = true
 
     var body: some Scene {
         // One main window, as a `Window` scene: macOS lists it in the Window
@@ -65,9 +67,14 @@ struct MLXBitsImageStudioApp: App {
                 .environment(router)
                 .environment(support)
                 .frame(minWidth: 900, minHeight: 600)
-                // Launch-time update check; drives the toolbar badge when a newer
-                // GitHub release exists. Coalesced, so reopening the window checks once.
-                .task { await updateChecker.check() }
+                // Launch-time update check, unless turned off in Settings (HIG-W9-08);
+                // drives the toolbar badge when a newer GitHub release exists.
+                // Coalesced, so reopening the window checks once.
+                .task {
+                    if autoCheckForUpdates {
+                        await updateChecker.check()
+                    }
+                }
                 .onAppear {
                     appDelegate.isGenerating = { [coordinator] in coordinator.activeFamily != nil }
                 }
@@ -77,22 +84,16 @@ struct MLXBitsImageStudioApp: App {
             CommandGroup(replacing: .newItem) {}
             AboutCommands()
             MainWindowCommands()
-            KeyboardShortcutsCommands()
-            CommandGroup(after: .help) {
-                // The bundled runtime's third-party notices (spec §2).
-                Button("Acknowledgements") {
-                    if let url = settings.toolchain.acknowledgementsURL {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-                .disabled(settings.toolchain.acknowledgementsURL == nil)
-            }
+            HelpCommands(settings: settings)
         }
 
+        // About, Support and Keyboard Shortcuts open from the app and Help menus,
+        // so they stay out of the Window menu's list (HIG-W2-13).
         Window("Keyboard Shortcuts", id: KeyboardShortcutsView.windowID) {
             KeyboardShortcutsView()
         }
         .defaultSize(width: 500, height: 620)
+        .commandsRemoved()
 
         Window("About MLXBits Image Studio", id: AboutCommands.windowID) {
             AboutView()
@@ -100,6 +101,7 @@ struct MLXBitsImageStudioApp: App {
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+        .commandsRemoved()
 
         Settings {
             SettingsView()
@@ -132,6 +134,7 @@ struct MLXBitsImageStudioApp: App {
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+        .commandsRemoved()
     }
 
     /// The main window's content for the current profile phase. ContentView is
@@ -218,10 +221,13 @@ struct AboutCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
+        // About stands alone in its group; Support follows Settings (HIG-W2-12).
         CommandGroup(replacing: .appInfo) {
             Button("About MLXBits Image Studio") {
                 openWindow(id: Self.windowID)
             }
+        }
+        CommandGroup(after: .appSettings) {
             Button("Support MLXBits Image Studio…") {
                 openWindow(id: SupportView.windowID)
             }
