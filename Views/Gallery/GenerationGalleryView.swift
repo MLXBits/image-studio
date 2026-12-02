@@ -240,6 +240,8 @@ struct GenerationGalleryView: View {
             }
         }
         .overlay(alignment: .bottom) { statusToast }
+        // Image ▸ Delete Rejected Images (⌘⌫) reads this; nil disables it.
+        .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -409,7 +411,8 @@ struct GenerationGalleryView: View {
                     .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
                 }
                 .buttonStyle(.plain).foregroundStyle(.red)
-                .help("Delete all \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")")
+                .help("Delete all \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")"
+                    + " (\(KeyboardShortcutCatalog.deleteRejected.symbols))")
             }
         }
         .padding(.horizontal, 8)

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// What the menu bar can do in the frontmost main window. `ContentView`
@@ -34,13 +35,21 @@ struct MainWindowActions {
     var image: ImageActions?
 }
 
+/// Deletes every rejected image in the gallery, across boards. The gallery
+/// publishes it only while there are rejects.
+struct DeleteRejectsAction {
+    var perform: () -> Void
+}
+
 extension FocusedValues {
     @Entry var mainWindow: MainWindowActions?
+    @Entry var deleteRejects: DeleteRejectsAction?
 }
 
 /// Generate, View and Image menu commands for the main window.
 struct MainWindowCommands: Commands {
     @FocusedValue(\.mainWindow) private var window
+    @FocusedValue(\.deleteRejects) private var deleteRejects
 
     var body: some Commands {
         CommandGroup(after: .toolbar) {
@@ -101,6 +110,24 @@ struct MainWindowCommands: Commands {
             .disabled(!formIsFree || image?.applySettings == nil)
         Button("Upscale…") { image?.upscale() }
             .disabled(!formIsFree || image == nil)
+        Divider()
+        // Lightroom's "Delete Rejected Photos" binding, kept on purpose. No
+        // confirmation: ⌘Z puts the images back (HIG-W2-01).
+        Button("Delete Rejected Images") { deleteRejectsOrEditText() }
+            .keyboardShortcut(KeyboardShortcutCatalog.deleteRejected)
+            .disabled(!formIsFree || deleteRejects == nil)
+    }
+
+    /// ⌘⌫ typed in a text field deletes to the start of the line, as it does
+    /// everywhere on the Mac; the menu takes the key before the field sees it.
+    /// Chosen with the mouse, the item always deletes the rejects.
+    private func deleteRejectsOrEditText() {
+        if NSApp.currentEvent?.type == .keyDown,
+           let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isEditable {
+            editor.deleteToBeginningOfLine(nil)
+            return
+        }
+        deleteRejects?.perform()
     }
 }
 
@@ -115,6 +142,7 @@ extension KeyboardShortcutCatalog {
     static let showModels = Binding(key: "m", modifiers: [.command, .shift])
     static let revealInFinder = Binding(key: "r", modifiers: [.command, .shift])
     static let copyPrompt = Binding(key: "c", modifiers: [.command, .shift])
+    static let deleteRejected = Binding(key: .delete, modifiers: .command)
 
     static let generating = Section("Generating", [
         Entry("Generate, or add to the queue while a job runs", generate),

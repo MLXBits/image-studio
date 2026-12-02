@@ -17,7 +17,7 @@ struct KeyboardShortcutCatalogTests {
         let listed = Set(Catalog.sections.flatMap(\.entries).flatMap(\.keys))
         let bindings: [Catalog.Binding] = [
             Catalog.showShortcuts, Catalog.generate, Catalog.generateBatch, Catalog.toggleQueue,
-            Catalog.pasteImage, Catalog.addBox, Catalog.stop, Catalog.toggleParams,
+            Catalog.pasteImage, Catalog.deleteRejected, Catalog.addBox, Catalog.stop, Catalog.toggleParams,
             Catalog.showNotepad, Catalog.revealInFinder, Catalog.copyPrompt, Catalog.showHelp,
         ]
         for binding in bindings {
