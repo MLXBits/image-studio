@@ -159,11 +159,7 @@ struct GenerationGalleryView: View {
                         showingDeleteConfirm = true
                     },
                     onDeleteMultiImmediate: {
-                        let anchorItem = gallery.items.first { $0.id == anchorItemId }
-                        let adjacent = anchorItem.flatMap { adjacentItem(to: $0) }
-                        let toDelete = gallery.items.filter { selection.contains($0.id) }
-                        registerUndo(gallery.deleteItems(toDelete, outputDir: settings.outputDir))
-                        clearSelection(nextItem: adjacent)
+                        deleteSelection()
                     },
                     onCopyItem: { item in
                         copyImages(selection.contains(item.id) ? selectionInGridOrder() : [item])
@@ -303,11 +299,7 @@ struct GenerationGalleryView: View {
                     registerUndo(gallery.delete(item, outputDir: settings.outputDir))
                     deleteTarget = nil
                 } else {
-                    let anchorItem = gallery.items.first { $0.id == anchorItemId }
-                    let adjacent = anchorItem.flatMap { adjacentItem(to: $0) }
-                    let toDelete = gallery.items.filter { selection.contains($0.id) }
-                    registerUndo(gallery.deleteItems(toDelete, outputDir: settings.outputDir))
-                    clearSelection(nextItem: adjacent)
+                    deleteSelection()
                 }
             }
             Button("Cancel", role: .cancel) { deleteTarget = nil }
@@ -756,6 +748,22 @@ struct GenerationGalleryView: View {
     /// Collapsed boards are per profile (board names are library content).
     private func loadCollapsedBoards() {
         collapsedBoards = Set(settings.galleryCollapsedBoards)
+    }
+
+    /// Trashes the selection and selects the nearest image in the anchor's board
+    /// that survives it, never one that was just deleted.
+    private func deleteSelection() {
+        let toDelete = gallery.items.filter { selection.contains($0.id) }
+        var next: GalleryItem?
+        if let anchor = gallery.items.first(where: { $0.id == anchorItemId }) {
+            let boardItems = modelItems.filter { $0.board == anchor.board }
+            let id = GallerySelectionState.nearestSurvivor(
+                to: anchor.id, in: boardItems.map(\.id), deleting: selection
+            )
+            next = boardItems.first { $0.id == id }
+        }
+        registerUndo(gallery.deleteItems(toDelete, outputDir: settings.outputDir))
+        clearSelection(nextItem: next)
     }
 
     private func adjacentItem(to item: GalleryItem) -> GalleryItem? {

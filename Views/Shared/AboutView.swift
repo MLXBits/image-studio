@@ -39,9 +39,9 @@ struct AboutView: View {
                 }
             #endif
 
-            // Matches PRIVACY.md: remote servers are the user's own choice (HIG-W9-08).
+            // Matches PRIVACY.md: anything sent off the Mac goes where the user chose (HIG-W9-08).
             VStack(spacing: 4) {
-                Text("Images and prompts stay on your Mac unless you set up a server of your own.")
+                Text("Images and prompts stay on your Mac unless you connect a server or online service yourself.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
