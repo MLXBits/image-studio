@@ -535,14 +535,21 @@ final class JobRunner<Spec: JobRunnerSpec> {
         process.waitUntilExit()
         currentProcess = nil
 
-        if process.terminationStatus == 0 {
+        let stopped = stoppedProcess === process
+        let outputComplete = isMultiSeed
+            ? batchPaths.allSatisfy { RunnerSupport.isPNGComplete(at: $0.path) }
+            : RunnerSupport.isPNGComplete(at: outputTemplate)
+        if RunnerSupport.runSucceeded(
+            exitStatus: process.terminationStatus, stopped: stopped, outputComplete: outputComplete
+        ) {
             let totalSecs = Date().timeIntervalSince(jobStartTime)
             let decodeSecs = denoiseEndTime.map { Date().timeIntervalSince($0) }
             let timingLabel = decodeSecs.map { "decoded in \(RunnerSupport.formatDuration($0)) · " } ?? ""
 
             // Feed the learned-timing model. Only record clean runs where we saw the full
-            // denoise span; per-step cost is keyed by megapixels (see TimingStore).
-            if let loadEnd = loadEndTime, let denoiseEnd = denoiseEndTime, job.totalSteps > 0 {
+            // denoise span; per-step cost is keyed by megapixels (see TimingStore). A stopped
+            // run's decode time includes mflux's shutdown cleanup, so it isn't recorded.
+            if !stopped, let loadEnd = loadEndTime, let denoiseEnd = denoiseEndTime, job.totalSteps > 0 {
                 timing.record(TimingStore.CompletedRun(
                     model: Spec.timingModelKey(job: job),
                     quantize: job.quantize, lowRam: Spec.timingLowRam(job: job),
@@ -600,9 +607,22 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 land(outputTemplate)
             }
             finishJob(job, status: .completed, stepDir: stepDir)
-        } else if stoppedProcess === process {
+        } else if stopped {
             // Stop, however it ended: killed by the signal, or mflux caught SIGTERM,
-            // cleaned up and exited 143.
+            // cleaned up and exited 143. Seeds saved after the poller's last pass still
+            // need their sidecars and a landing.
+            if isMultiSeed {
+                let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
+                    Spec.writeMetadata(
+                        job: job, seed: seed,
+                        startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
+                    )
+                }
+                job.completedSeedsInBatch = verified.count
+                for item in verified {
+                    land(item.path)
+                }
+            }
             finishJob(job, status: .cancelled, stepDir: stepDir)
         } else if process.terminationReason == .uncaughtSignal {
             let reason = RunnerSupport.crashReason("The generation process", signal: process.terminationStatus)

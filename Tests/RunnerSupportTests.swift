@@ -119,6 +119,26 @@ struct RunnerSupportTests {
         #expect(paths[1].path == "/tmp/img_1_seed_2.png")
     }
 
+    // MARK: - runSucceeded (Stop vs. mflux's caught SIGTERM)
+
+    @Test func runSucceededOnACleanExit() {
+        #expect(RunnerSupport.runSucceeded(exitStatus: 0, stopped: false, outputComplete: true))
+    }
+
+    @Test func runSucceededWhenStopLandedAfterTheImageWasSaved() {
+        // mflux#1027: SIGTERM during decode or save still writes the image, then exits 143.
+        #expect(RunnerSupport.runSucceeded(exitStatus: 143, stopped: true, outputComplete: true))
+    }
+
+    @Test func runDidNotSucceedWhenStopLandedBeforeTheImage() {
+        #expect(!RunnerSupport.runSucceeded(exitStatus: 143, stopped: true, outputComplete: false))
+        #expect(!RunnerSupport.runSucceeded(exitStatus: 15, stopped: true, outputComplete: false))
+    }
+
+    @Test func runDidNotSucceedOnAnUnstoppedFailureEvenWithAnImage() {
+        #expect(!RunnerSupport.runSucceeded(exitStatus: 1, stopped: false, outputComplete: true))
+    }
+
     // MARK: - isPNGComplete
 
     @Test func isPNGCompleteDetectsIENDCRC() throws {
