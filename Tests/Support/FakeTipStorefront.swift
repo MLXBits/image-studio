@@ -11,6 +11,7 @@ final class FakeTipStorefront: TipStorefront {
     ]
 
     var catalog: Result<[TipProduct], Error> = .success(tips)
+    var canMakePayments = true
     var outcome: Result<TipPurchaseOutcome, Error> = .success(.tipped)
     var gate: AsyncGate?
     private(set) var purchases: [String] = []

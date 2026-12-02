@@ -5,27 +5,9 @@ extension KeyboardShortcutCatalog {
 
     static let general = Section("General", [
         Entry("Show or hide this list", showShortcuts),
+        Entry("Help", showHelp),
         Entry("Settings", ["⌘", ","]),
     ])
-}
-
-/// Help ▸ Keyboard Shortcuts (#37). ⌘/ opens the window, and closes it when it's open.
-struct KeyboardShortcutsCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
-
-    var body: some Commands {
-        CommandGroup(after: .help) {
-            Button("Keyboard Shortcuts") {
-                if KeyboardShortcutsView.isOpen {
-                    dismissWindow(id: KeyboardShortcutsView.windowID)
-                } else {
-                    openWindow(id: KeyboardShortcutsView.windowID)
-                }
-            }
-            .keyboardShortcut(KeyboardShortcutCatalog.showShortcuts)
-        }
-    }
 }
 
 /// Every shortcut the app handles, grouped by where it works and searchable.

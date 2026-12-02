@@ -138,6 +138,14 @@ extension GalleryStore {
     func renameBoard(_ oldName: String, to newName: String, outputDir: String) -> Bool {
         guard oldName != "Default", !newName.trimmingCharacters(in: .whitespaces).isEmpty,
               newName != oldName else { return false }
+        if let problem = BoardName.problem(newName) {
+            moveError = "Could not rename \(oldName): \(problem)"
+            return false
+        }
+        if newName == "Default" {
+            moveError = "Could not rename \(oldName): “Default” is the library's own folder."
+            return false
+        }
         let outputURL = URL(fileURLWithPath: outputDir)
         let oldDir = outputURL.appendingPathComponent(oldName)
         let newDir = outputURL.appendingPathComponent(newName)

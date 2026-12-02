@@ -16,6 +16,18 @@ struct FolderComboBox: View {
     }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            field
+            if let problem = BoardName.problem(text) {
+                Text(problem)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var field: some View {
         HStack(spacing: 4) {
             TextField(placeholder, text: $text)
                 .textFieldStyle(.roundedBorder)

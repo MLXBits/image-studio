@@ -537,6 +537,10 @@ class AppSettings {
     /// successful save. Observed by ``SettingsView`` to display an alert.
     var saveError: String?
 
+    /// Whether the Settings window is on screen. Not saved. The main window holds
+    /// back its copy of the save alert meanwhile, since Settings shows its own.
+    var isSettingsWindowOpen = false
+
     @ObservationIgnored private let saveDebouncer = Debouncer()
 
     /// How the app reaches folders and files outside its own (spec §4): paths
@@ -845,7 +849,7 @@ class AppSettings {
             try enc.encode(ProfileStored(snapshotOf: self)).write(to: url, options: .atomic)
             saveError = nil
         } catch {
-            saveError = "Could not save profile: \(error.localizedDescription)"
+            saveError = "The profile wasn't saved. \(error.localizedDescription)"
         }
     }
 
@@ -913,7 +917,7 @@ class AppSettings {
             try data.write(to: Self.settingsURL, options: .atomic)
             saveError = nil
         } catch {
-            saveError = "Could not save settings: \(error.localizedDescription)"
+            saveError = error.localizedDescription
         }
     }
 

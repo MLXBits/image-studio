@@ -76,4 +76,20 @@ struct GalleryAnchorAfterDeselectTests {
         let next = GallerySelectionState.nearestSelected(to: UUID(), in: ids, selection: [ids[5]])
         #expect(next == ids[5])
     }
+
+    /// Deleting A and B with A the anchor selects C, not B, which went with it.
+    @Test func nearestSurvivorSkipsImagesBeingDeleted() {
+        let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+        let order = [a, b, c, d]
+        #expect(GallerySelectionState.nearestSurvivor(to: a, in: order, deleting: [a, b]) == c)
+        #expect(GallerySelectionState.nearestSurvivor(to: d, in: order, deleting: [c, d]) == b)
+        #expect(GallerySelectionState.nearestSurvivor(to: a, in: order, deleting: Set(order)) == nil)
+        #expect(GallerySelectionState.nearestSurvivor(to: UUID(), in: order, deleting: [a]) == nil)
+    }
+
+    /// A pick in the selection isn't trashed: when it is the anchor it stays selected.
+    @Test func survivingAnchorStaysSelected() {
+        let a = UUID(), b = UUID(), c = UUID()
+        #expect(GallerySelectionState.nearestSurvivor(to: a, in: [a, b, c], deleting: [b]) == a)
+    }
 }

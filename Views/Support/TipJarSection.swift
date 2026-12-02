@@ -25,6 +25,13 @@ struct TipJarSection: View {
                     .foregroundStyle(.secondary)
                 Button("Try Again") { Task { await tipJar.load() } }
                     .buttonStyle(.bordered)
+            case .notAllowed:
+                Text("Tips aren't available on this Mac. Purchases may be turned off in Screen Time.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("Try Again") { Task { await tipJar.load() } }
+                    .buttonStyle(.bordered)
             default:
                 HStack(spacing: 10) {
                     ForEach(tipJar.products) { product in

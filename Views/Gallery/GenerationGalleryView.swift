@@ -35,6 +35,8 @@ struct GenerationGalleryView: View {
     // anchorItemId is the "preview" item shown in the right pane.
     @State private var selection: Set<UUID> = []
     @State private var anchorItemId: UUID?
+    /// The last ⇧-click range, so the next one from the same anchor replaces it.
+    @State private var lastRange: GalleryRangeSelection?
     /// Set just before a deletion clears the preview, so the preview observer
     /// keeps the surviving selection instead of treating it as an external clear.
     @State private var previewClearedByDeletion = false
@@ -113,11 +115,13 @@ struct GenerationGalleryView: View {
                     multiSelectionIds: selection,
                     anchorItemId: anchorItemId,
                     onSelect: { item in
+                        lastRange = nil
                         selection = [item.id]
                         anchorItemId = item.id
                         selectedItem = item
                     },
                     onMultiToggle: { item in
+                        lastRange = nil
                         if selection.contains(item.id) {
                             selection.remove(item.id)
                             if anchorItemId == item.id {
@@ -133,10 +137,14 @@ struct GenerationGalleryView: View {
                             selectedItem = item
                         }
                     },
-                    onRangeSelect: { item in rangeSelect(to: item) },
+                    onRangeSelect: { item in
+                        rangeSelect(to: item, order: sections.flatMap(\.visibleItems).map(\.id))
+                    },
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
                     onDeleteRequest: { item in
-                        deleteTarget = item
+                        // The whole selection when the clicked item is in it, like
+                        // Copy, Move and Strip (HIG-W6-04); nil target = selection.
+                        deleteTarget = selection.contains(item.id) && selection.count > 1 ? nil : item
                         showingDeleteConfirm = true
                     },
                     onCopyPath: { item, isRelative in
@@ -151,11 +159,7 @@ struct GenerationGalleryView: View {
                         showingDeleteConfirm = true
                     },
                     onDeleteMultiImmediate: {
-                        let anchorItem = gallery.items.first { $0.id == anchorItemId }
-                        let adjacent = anchorItem.flatMap { adjacentItem(to: $0) }
-                        let toDelete = gallery.items.filter { selection.contains($0.id) }
-                        registerUndo(gallery.deleteItems(toDelete, outputDir: settings.outputDir))
-                        clearSelection(nextItem: adjacent)
+                        deleteSelection()
                     },
                     onCopyItem: { item in
                         copyImages(selection.contains(item.id) ? selectionInGridOrder() : [item])
@@ -206,8 +210,10 @@ struct GenerationGalleryView: View {
                             : [item]
                         stripMetadata(of: targets)
                     },
-                    onRevealInFinder: { path in
-                        NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: "")
+                    onRevealInFinder: { item in
+                        // The whole selection when the clicked item is in it (HIG-W6-04).
+                        let items = selection.contains(item.id) ? selectionInGridOrder() : [item]
+                        NSWorkspace.shared.activateFileViewerSelecting(items.map { URL(fileURLWithPath: $0.path) })
                     },
                     onToggleSection: { board in
                         withAnimation(.easeInOut(duration: 0.2)) {
@@ -236,7 +242,8 @@ struct GenerationGalleryView: View {
             }
         }
         .overlay(alignment: .bottom) { statusToast }
-        .background(deleteRejectsShortcut)
+        // Image ▸ Delete Rejected Images (⌘⌫) reads this; nil disables it.
+        .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -270,6 +277,7 @@ struct GenerationGalleryView: View {
                 }
                 renamingBoard = nil
             }
+            .disabled(!isValidRename(renameNameDraft))
             Button("Cancel", role: .cancel) { renamingBoard = nil }
         } message: {
             Text("Enter a new name for \"\(renamingBoard ?? "")\".")
@@ -295,11 +303,7 @@ struct GenerationGalleryView: View {
                     registerUndo(gallery.delete(item, outputDir: settings.outputDir))
                     deleteTarget = nil
                 } else {
-                    let anchorItem = gallery.items.first { $0.id == anchorItemId }
-                    let adjacent = anchorItem.flatMap { adjacentItem(to: $0) }
-                    let toDelete = gallery.items.filter { selection.contains($0.id) }
-                    registerUndo(gallery.deleteItems(toDelete, outputDir: settings.outputDir))
-                    clearSelection(nextItem: adjacent)
+                    deleteSelection()
                 }
             }
             Button("Cancel", role: .cancel) { deleteTarget = nil }
@@ -498,12 +502,19 @@ struct GenerationGalleryView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
+            if let problem = BoardName.problem(newGroupName.trimmingCharacters(in: .whitespaces)) {
+                Text(problem)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .frame(width: 200, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button("Cancel") { showingNewGroup = false; newGroupName = "" }
                 Spacer()
                 Button("Create") { confirmNewGroup() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(newGroupName.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(!isValidNewGroup(newGroupName))
             }
         }
         .padding()
@@ -534,20 +545,6 @@ struct GenerationGalleryView: View {
                 Spacer()
             }
         }
-    }
-
-    /// ⌘⌫ deletes all rejects from anywhere in the window — parity with ⌘↵ Generate,
-    /// which isn't gated on gallery focus. A hidden keyboard-shortcut button owns the
-    /// key equivalent (processed before the first responder's keyDown), so it fires even
-    /// when the params pane holds focus, not only when the gallery collection view does.
-    /// Disabled when there's nothing to delete so ⌘⌫ still reaches text fields as
-    /// delete-to-start-of-line whenever no rejects exist.
-    private var deleteRejectsShortcut: some View {
-        Button("") { deleteAllRejects() }
-            .keyboardShortcut(KeyboardShortcutCatalog.deleteRejected)
-            .disabled(rejectCount == 0)
-            .hidden()
-            .accessibilityHidden(true)
     }
 
     // MARK: - Helpers
@@ -675,7 +672,14 @@ struct GenerationGalleryView: View {
         }
     }
 
+    /// Whether Rename can take `name`: the store refuses the rest (HIG-W6-24).
+    private func isValidRename(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return !trimmed.isEmpty && trimmed != "Default" && BoardName.problem(trimmed) == nil
+    }
+
     private func clearSelection(nextItem: GalleryItem?) {
+        lastRange = nil
         selection = nextItem.map { [$0.id] } ?? []
         anchorItemId = nextItem?.id
         selectedItem = nextItem
@@ -712,16 +716,15 @@ struct GenerationGalleryView: View {
 
     // MARK: - Range select (shift+click)
 
-    private func rangeSelect(to item: GalleryItem) {
-        let items = modelItems
-        guard let targetIdx = items.firstIndex(where: { $0.id == item.id }) else { return }
+    /// Selects from the anchor to `item` over `order`, the visible cells in grid
+    /// order: never images in collapsed or filtered boards (HIG-W6-01).
+    private func rangeSelect(to item: GalleryItem, order: [UUID]) {
         if let anchorId = anchorItemId,
-           let anchorIdx = items.firstIndex(where: { $0.id == anchorId }) {
-            let lo = min(anchorIdx, targetIdx)
-            let hi = max(anchorIdx, targetIdx)
-            for i in lo ... hi {
-                selection.insert(items[i].id)
-            }
+           let range = GalleryRangeSelection.extend(
+               selection: selection, anchorId: anchorId, targetId: item.id, order: order, previous: lastRange
+           ) {
+            selection = range.result
+            lastRange = range
         } else {
             selection = [item.id]
             anchorItemId = item.id
@@ -729,9 +732,15 @@ struct GenerationGalleryView: View {
         }
     }
 
+    /// The popover creates the trimmed name, so that is the one checked.
+    private func isValidNewGroup(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return !trimmed.isEmpty && BoardName.problem(trimmed) == nil
+    }
+
     private func confirmNewGroup() {
         let name = newGroupName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { return }
+        guard isValidNewGroup(name) else { return }
         if !selection.isEmpty {
             let toMove = gallery.items.filter { selection.contains($0.id) }
             gallery.moveItems(toMove, toBoard: name, outputDir: settings.outputDir)
@@ -747,6 +756,23 @@ struct GenerationGalleryView: View {
     /// Collapsed boards are per profile (board names are library content).
     private func loadCollapsedBoards() {
         collapsedBoards = Set(settings.galleryCollapsedBoards)
+    }
+
+    /// Trashes the selection and selects the nearest image in the anchor's board
+    /// that survives it, never one that was just deleted. Picks and images in use
+    /// as a source are skipped by the store, so they count as survivors.
+    private func deleteSelection() {
+        let toDelete = gallery.items.filter { selection.contains($0.id) }
+        let anchor = gallery.items.first { $0.id == anchorItemId }
+        let boardItems = anchor.map { anchor in modelItems.filter { $0.board == anchor.board } } ?? []
+        let trashed = gallery.deleteItems(toDelete, outputDir: settings.outputDir)
+        registerUndo(trashed)
+        let trashedPaths = Set(trashed.map(\.original.path))
+        let deletedIds = Set(boardItems.filter { trashedPaths.contains($0.path) }.map(\.id))
+        let nextId = anchor.flatMap { anchor in
+            GallerySelectionState.nearestSurvivor(to: anchor.id, in: boardItems.map(\.id), deleting: deletedIds)
+        }
+        clearSelection(nextItem: boardItems.first { $0.id == nextId })
     }
 
     private func adjacentItem(to item: GalleryItem) -> GalleryItem? {
@@ -904,9 +930,4 @@ private struct AdaptiveLabelStyle: LabelStyle {
             }
         }
     }
-}
-
-extension KeyboardShortcutCatalog {
-    /// Window-scoped, so it works whichever pane has focus.
-    static let deleteRejected = Binding(key: .delete, modifiers: .command)
 }

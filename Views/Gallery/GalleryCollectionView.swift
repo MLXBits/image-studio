@@ -323,10 +323,10 @@ final class GalleryNSCollectionView: NSCollectionView {
             }
 
         case 51, 117: // Delete / Forward Delete
-            // ⌘⌫ (Lightroom's "Delete Rejected Photos") is owned by a window-scoped
-            // keyboard-shortcut button in GenerationGalleryView so it works regardless
-            // of focus; its key equivalent is consumed before this keyDown is reached.
-            // Here we only handle a bare Delete on the current selection.
+            // ⌘⌫ (Lightroom's "Delete Rejected Photos") is Image ▸ Delete Rejected
+            // Images, which works regardless of focus; when it's enabled its key
+            // equivalent is consumed before this keyDown is reached. Here we only
+            // handle Delete (asks first) and ⇧⌫ (no question) on the selection.
             guard !event.modifierFlags.contains(.command) else { return }
             eventDelegate?.deleteKeyPressed(shift: event.modifierFlags.contains(.shift))
 
@@ -891,10 +891,10 @@ struct GalleryCollectionView: NSViewRepresentable {
             let copyPathItem = NSMenuItem(title: pathTitle, action: nil, keyEquivalent: "")
             copyPathItem.submenu = copyPathMenu
             menu.addItem(copyPathItem)
-            menu.addItem(menuItem("Reveal in Finder") { [weak self] in
-                self?.parent.onRevealInFinder(item.path)
-            })
-            menu.addItem(menuItem("Delete") { [weak self] in self?.parent.onDeleteRequest(item) })
+            let revealTitle = copyCount > 1 ? "Reveal \(copyCount) in Finder" : "Reveal in Finder"
+            menu.addItem(menuItem(revealTitle) { [weak self] in self?.parent.onRevealInFinder(item) })
+            let deleteTitle = copyCount > 1 ? "Delete \(copyCount) Images" : "Delete"
+            menu.addItem(menuItem(deleteTitle) { [weak self] in self?.parent.onDeleteRequest(item) })
 
             return menu
         }
@@ -929,7 +929,7 @@ struct GalleryCollectionView: NSViewRepresentable {
     var onMoveToBoard: (GalleryItem, String) -> Void
     var onNewGroup: (GalleryItem) -> Void
     var onStripMetadata: (GalleryItem) -> Void
-    var onRevealInFinder: (String) -> Void
+    var onRevealInFinder: (GalleryItem) -> Void
     var onToggleSection: (String) -> Void
     var onRenameBoard: (String) -> Void
     var onDeleteBoard: (String) -> Void

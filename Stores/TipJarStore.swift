@@ -25,6 +25,8 @@ enum TipJarError: Error {
 /// Where tips are bought: StoreKit in the app (``StoreKitStorefront``), a fake
 /// in tests.
 protocol TipStorefront: AnyObject {
+    /// False when purchases are turned off on this Mac (Screen Time).
+    var canMakePayments: Bool { get }
     func products(for ids: [String]) async throws -> [TipProduct]
     /// Buys, verifies and finishes one tip.
     func purchase(_ id: String) async throws -> TipPurchaseOutcome
@@ -42,6 +44,8 @@ final class TipJarStore {
         case loading
         case ready
         case unavailable
+        /// Purchases are turned off on this Mac, so no tip can go through.
+        case notAllowed
         case purchasing(String)
         case thanked
         case pending
@@ -64,7 +68,7 @@ final class TipJarStore {
     var canPurchase: Bool {
         switch phase {
         case .ready, .thanked, .pending, .failed: true
-        case .idle, .loading, .unavailable, .purchasing: false
+        case .idle, .loading, .unavailable, .notAllowed, .purchasing: false
         }
     }
 
@@ -75,7 +79,11 @@ final class TipJarStore {
 
     /// Loads the tips, cheapest first. Again after a failure (Try Again).
     func load() async {
-        guard phase == .idle || phase == .unavailable else { return }
+        guard [Phase.idle, .unavailable, .notAllowed].contains(phase) else { return }
+        guard storefront.canMakePayments else {
+            phase = .notAllowed
+            return
+        }
         phase = .loading
         do {
             products = try await storefront.products(for: Self.productIDs).sorted { $0.price < $1.price }

@@ -34,6 +34,8 @@ struct SettingsView: View {
     @State private var loraFamily: ModelFamily = .flux
     @State private var loraTabMode: LoraTabMode = .library
     @State private var hfTokenDraft: String = ""
+    @FocusState private var hfTokenFocused: Bool
+    @AppStorage(UpdateChecker.autoCheckKey) private var autoCheckForUpdates = true
     @State private var libraryError: String?
     /// ComfyUI discovery shared by the Models tab (file pickers) and the LoRAs tab (which server LoRAs still exist).
     @State private var comfyModels = ComfyModelStore()
@@ -60,6 +62,7 @@ struct SettingsView: View {
         .frame(width: 560, height: 460)
         .environment(comfyModels)
         .onAppear {
+            settings.isSettingsWindowOpen = true
             // Runs in the discovery task right after the lists are stored. Cataloging is idempotent (deduped by
             // path), so a rediscovery never clobbers edits; it also records which server LoRAs still exist.
             comfyModels.onLorasDiscovered = { names, baseURL in
@@ -67,6 +70,7 @@ struct SettingsView: View {
             }
         }
         .onExitCommand { NSApp.keyWindow?.performClose(nil) }
+        .onDisappear { settings.isSettingsWindowOpen = false }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsAdvancedTab)) { _ in
             selectedTab = .advanced
         }
@@ -178,7 +182,7 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.iconButtonCompact)
-                        .help("Avoid ~/Pictures and ~/Documents if you don't want iCloud to sync generated images")
+                        .help("Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded")
                     }
                     if let reason = profiles.switchBlockReason {
                         Text(reason).font(.caption).foregroundStyle(.secondary)
@@ -212,7 +216,8 @@ struct SettingsView: View {
                 } header: {
                     Text("Library: \(profiles.activeProfile?.name ?? "")")
                 } footer: {
-                    Text("Tip: choose a folder outside ~/Pictures and ~/Documents to avoid automatic iCloud sync of generated images.")
+                    Text("Tip: if iCloud Drive syncs your Desktop and Documents, choose a folder "
+                        + "outside them so generated images aren't uploaded.")
                         .font(.caption).foregroundStyle(.tertiary)
                 }
             }
@@ -279,15 +284,29 @@ struct SettingsView: View {
             Section("HuggingFace") {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
+                        // Saved on Return, focus loss, a pause in typing or closing, not
+                        // per keystroke (each save is a Keychain write). An empty field deletes the token,
+                        // as Clear does (HIG-W9-05).
                         SecureField("Paste token here…", text: $hfTokenDraft)
                             .textFieldStyle(.roundedBorder)
-                            .onSubmit { settings.hfToken = hfTokenDraft }
-                            .onChange(of: hfTokenDraft) {
-                                _, v in if !v.isEmpty {
-                                    settings.hfToken = v
+                            .focused($hfTokenFocused)
+                            .onSubmit(commitHFToken)
+                            .onChange(of: hfTokenFocused) { _, focused in
+                                if !focused {
+                                    commitHFToken()
                                 }
                             }
-                        if !settings.hfToken.isEmpty {
+                            // Focus is per window: clicking into the main window leaves
+                            // this field focused, so a pause in typing saves too.
+                            .task(id: hfTokenDraft) {
+                                do {
+                                    try await Task.sleep(for: .milliseconds(600))
+                                } catch {
+                                    return // typed again, or the window closed
+                                }
+                                commitHFToken()
+                            }
+                        if !settings.hfToken.isEmpty || !hfTokenDraft.isEmpty {
                             Button("Clear") {
                                 hfTokenDraft = ""
                                 settings.hfToken = ""
@@ -308,10 +327,23 @@ struct SettingsView: View {
                 }
                 .padding(.vertical, 2)
                 .onAppear { hfTokenDraft = settings.hfToken }
+                .onDisappear(perform: commitHFToken)
 
                 StorageSettingsRows()
 
                 Toggle("Offline mode (HF_HUB_OFFLINE=1)", isOn: $s.hfOffline)
+            }
+
+            // The App Store build updates through the store and never checks GitHub.
+            if !BuildFlavor.isAppStore {
+                Section {
+                    Toggle("Check for updates when the app opens", isOn: $autoCheckForUpdates)
+                } header: {
+                    Text("Updates")
+                } footer: {
+                    Text("Asks GitHub whether a newer release exists. The request carries no personal data.")
+                        .font(.caption).foregroundStyle(.tertiary)
+                }
             }
 
             Section {
@@ -407,6 +439,11 @@ struct SettingsView: View {
     }
 
     // MARK: - Helpers
+
+    private func commitHFToken() {
+        guard hfTokenDraft != settings.hfToken else { return }
+        settings.hfToken = hfTokenDraft
+    }
 
     private func megapixelField(value: Binding<Double>) -> some View {
         HStack(spacing: 4) {

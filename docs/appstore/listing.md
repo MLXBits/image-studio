@@ -17,7 +17,7 @@ Private, on-device AI images
 ```
 
 - **Category:** Graphics & Design (secondary: none)
-- **Privacy policy URL:** https://github.com/MLXBits/image-studio/blob/main/PRIVACY.md
+- **Privacy policy URL:** https://mlxbits.github.io/image-studio/privacy/ (published from PRIVACY.md; the app's Help ▸ Privacy Policy opens the same page)
 - **Support URL:** https://mlxbits.github.io/image-studio/support/ (App Review rejected the GitHub issues list under guideline 1.5)
 - **Marketing URL:** leave empty (the repo page links to other ways of paying)
 - **Copyright:** © 2026 MLXBits

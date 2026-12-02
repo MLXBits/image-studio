@@ -372,6 +372,12 @@ final class JobRunner<Spec: JobRunnerSpec> {
             effectiveSeed = job.seed >= 0 ? job.seed : Int(UInt32.random(in: 0 ..< UInt32.max))
             job.resolvedSeed = effectiveSeed
         }
+        // The folder field checks names as people type, but a replayed sidecar can
+        // carry any board, so the path is checked here too before it's built.
+        if let problem = BoardName.problem(job.board) {
+            finishJob(job, status: .failed("Folder \"\(job.board)\": \(problem)"), stepDir: stepDir)
+            return
+        }
         guard let outputTemplate = buildOutputPath(job: job, settings: settings, seed: effectiveSeed) else {
             finishJob(job, status: .failed("Could not create output directory"), stepDir: stepDir)
             return
@@ -814,7 +820,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
     // MARK: - Finish / utilities
 
     private func buildOutputPath(job: Job, settings: AppSettings, seed: Int) -> String? {
-        let useBoard = !job.board.isEmpty && job.board != "Default"
+        // A name of only spaces means Default too (BoardName.problem allows it).
+        let useBoard = !job.board.trimmingCharacters(in: .whitespaces).isEmpty && job.board != "Default"
         let dir = useBoard ? "\(settings.outputDir)/\(job.board)" : settings.outputDir
         do {
             try FileManager.default.createDirectory(
