@@ -33,6 +33,12 @@ enum RunnerSupport {
         outputPaths.isEmpty ? (outputPath == nil ? 0 : 1) : outputPaths.count
     }
 
+    /// Whether a finished CLI run produced its output. A Stop that lands during decode or
+    /// save still gets the image written: mflux (since mflux#1027) saves it, then exits 143.
+    nonisolated static func runSucceeded(exitStatus: Int32, stopped: Bool, outputComplete: Bool) -> Bool {
+        exitStatus == 0 || (stopped && outputComplete)
+    }
+
     /// True once a PNG is fully written — detected by the IEND chunk's trailing CRC,
     /// which is only present in a complete file.
     static func isPNGComplete(at path: String) -> Bool {
