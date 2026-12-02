@@ -137,7 +137,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
             baseModel: baseModel,
             loraPaths: loras.map(\.path),
             loraScales: RunnerSupport.driverLoraScales(loras),
-            prompt: job.prompt,
+            prompt: job.encodedPrompt,
             negativePrompt: nil,
             // Nil for a FLUX 3 edit: mflux then takes the first reference's size.
             width: job.followsReferenceSize ? nil : job.width,
@@ -182,6 +182,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
     /// A job queued for ComfyUI's FLUX 3 upsampler can still run locally if Settings changed meanwhile. mflux
     /// has no FLUX 3 upsampler, so the flag is cleared and the sidecar records no upsample.
     static func willRunLocally(job: FluxJob) {
+        noteLayout(job: job)
         if job.upsamplePrompt {
             job.upsamplePrompt = false
             job.log += "Upsample prompt skipped: local mflux has no FLUX 3 prompt upsampler.\n"
@@ -302,7 +303,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
 
     static func buildArgs(job: FluxJob, ctx: JobRunContext, settings: AppSettings) -> [String] {
         var args = modelArgs(job: job, settings: settings, baseModelSupported: ctx.baseModelSupported)
-        args += ["--prompt", job.prompt]
+        args += ["--prompt", job.encodedPrompt]
         // A custom checkpoint inherits its target's capabilities, so judge prompt and
         // guidance support on the variant that actually runs. FLUX 3 rejects
         // `--negative-prompt` outright (a hard CLI error), unlike every other target.

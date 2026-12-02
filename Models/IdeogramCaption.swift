@@ -28,9 +28,7 @@ struct IdeogramCaptionElement: Identifiable {
     var colorPalette: [String]?
 
     var isBBoxValid: Bool {
-        guard bbox.count == 4 else { return false }
-        let y1 = bbox[0], x1 = bbox[1], y2 = bbox[2], x2 = bbox[3]
-        return y1 >= 0 && x1 >= 0 && y2 <= 1000 && x2 <= 1000 && y2 > y1 && x2 > x1
+        BBoxGrid.isValid(bbox)
     }
 
     var y1: Int {

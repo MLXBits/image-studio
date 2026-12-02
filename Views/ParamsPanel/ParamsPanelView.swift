@@ -115,19 +115,14 @@ struct ParamsPanelView: View {
             }
             // mflux has no FLUX 3 upsampler: only ComfyUI's template has one.
             if params.loadsAs.isFlux3, settings.runsOnComfy(params.loadsAs) {
-                let ready = FluxRunnerSpec.flux3UpsamplerReady(settings: settings)
-                Toggle("Upsample prompt", isOn: $params.upsamplePrompt)
-                    .font(.caption)
-                    .disabled(!params.canToggleUpsample(upsamplerReady: ready))
-                    .help(
-                        ready
-                            ? "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption "
-                            + "before encoding. Slower."
-                            : "Set the prompt upsampler's CLIP file under FLUX.3 Klein in Settings ▸ Models first."
-                    )
+                upsampleToggle
             }
         } accessory: {
             PromptAccessoryButtons(prompt: $params.prompt, onQueueScenarioBatch: onQueueScenarioBatch)
+        }
+
+        if params.showsLayout, !params.isEditMode {
+            Flux3LayoutSection(params: params)
         }
 
         // Image input
@@ -139,6 +134,9 @@ struct ParamsPanelView: View {
                     "e.g. \"make her wear the glasses\"."
             ) {
                 EditImageListView(paths: $params.editImagePaths, clipboardHasImage: clipboardMonitor.hasImage)
+            }
+            if params.showsLayout {
+                Flux3LayoutSection(params: params)
             }
         } else if params.loadsAs.isFlux3 {
             SectionContainerView(
@@ -313,6 +311,27 @@ struct ParamsPanelView: View {
             label: "Negative prompt",
             hint: "Describe elements to avoid or suppress in the generated image",
             ghostSuffix: resolvedNegativeGhost
+        )
+    }
+
+    /// FLUX 3 on ComfyUI only. Layout boxes show it off and disabled: the upsampler would strip their tags.
+    /// The saved setting is kept, so removing the boxes brings it back.
+    private var upsampleToggle: some View {
+        let ready = FluxRunnerSpec.flux3UpsamplerReady(settings: settings)
+        let blocked = params.layoutBlocksUpsample
+        return Toggle("Upsample prompt", isOn: Binding(
+            get: { params.upsamplePrompt && !params.layoutBlocksUpsample },
+            set: { params.upsamplePrompt = $0 }
+        ))
+        .font(.caption)
+        .disabled(blocked || !params.canToggleUpsample(upsamplerReady: ready))
+        .help(
+            blocked
+                ? "Layout boxes are on: the upsampler would remove their tags. Remove the boxes to upsample."
+                : ready
+                ? "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption before encoding. "
+                + "Slower."
+                : "Set the prompt upsampler's CLIP file under FLUX.3 Klein in Settings ▸ Models first."
         )
     }
 

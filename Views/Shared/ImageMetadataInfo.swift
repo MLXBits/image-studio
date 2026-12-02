@@ -17,12 +17,19 @@ struct ImageMetadataInfo {
     /// Optional qualifier appended to the resolution field, e.g. "from 1024×1024"
     /// for a SeedVR2 upscale so the original (pre-upscale) size stays visible.
     var resolutionNote: String?
+    /// FLUX 3 layout boxes the image was generated with; nil when there were none.
+    var layoutBoxCount: Int?
 
     /// Pixel count in megapixels, e.g. "1.3 MP". Sub-megapixel sizes get a second
     /// decimal so 512×512 reads "0.26 MP" rather than rounding to "0.3 MP".
     var megapixelText: String {
         let mp = Double(width * height) / 1_000_000
         return String(format: mp < 1 ? "%.2f MP" : "%.1f MP", mp)
+    }
+
+    /// "1 box" or "N boxes"; nil when there is no layout.
+    var layoutText: String? {
+        layoutBoxCount.map { $0 == 1 ? "1 box" : "\($0) boxes" }
     }
 
     /// Resolution string shown in the grid, with the optional source-size note.
@@ -70,6 +77,7 @@ struct ImageMetadataInfo {
         guidance = meta.guidance
         loras = meta.loras
         filePath = path
+        layoutBoxCount = meta.layout.flatMap { $0.isEmpty ? nil : $0.count }
         applyPidUpscale(meta.pidDecode ?? false, degradeSigma: meta.pidDegradeSigma)
         // A FLUX 3 edit took its first reference's size: the form size isn't the output size.
         let loadsAs = meta.model == .custom ? meta.customBaseModel : meta.model
@@ -294,7 +302,7 @@ struct ImageMetadataInfo {
 
 /// Reads only the file header, not the pixels.
 /// An image's pixel size as displayed: EXIF orientations 5–8 (rotated 90°) swap width and height.
-func imagePixelSize(at path: String) -> (Int, Int)? {
+nonisolated func imagePixelSize(at path: String) -> (Int, Int)? {
     guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
           let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
           let w = props[kCGImagePropertyPixelWidth] as? Int,

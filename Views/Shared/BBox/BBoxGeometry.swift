@@ -81,16 +81,78 @@ enum BBoxGeometry {
         }
     }
 
-    /// A distinct shade within the type's colour family (blue for text, green for
-    /// objects). Shades are spread by index using a golden-ratio step so adjacent
-    /// boxes are easy to tell apart while staying recognisably blue/green.
-    static func boxColor(at index: Int, type: IdeogramElementType) -> Color {
-        let baseHue: Double = type == .text ? 0.58 : 0.36
+    /// The box colour for a tint. `object` and `text` get a distinct shade within
+    /// their colour family (green for objects, blue for text), spread by index with a
+    /// golden-ratio step so adjacent boxes are easy to tell apart while staying
+    /// recognisably green/blue. Each edit tint is one fixed colour.
+    static func boxColor(at index: Int, tint: BBoxTint) -> Color {
+        switch tint {
+        case .object: shade(at: index, baseHue: 0.36)
+        case .text: shade(at: index, baseHue: 0.58)
+        case .new: Color(hue: 0.33, saturation: 0.75, brightness: 0.80)
+        case .remove: Color(hue: 0.0, saturation: 0.75, brightness: 0.90)
+        case .move: Color(hue: 0.11, saturation: 0.85, brightness: 0.95)
+        case .keep: Color(hue: 0.62, saturation: 0.65, brightness: 0.90)
+        }
+    }
+
+    private static func shade(at index: Int, baseHue: Double) -> Color {
         let frac = (Double(index) * 0.618).truncatingRemainder(dividingBy: 1)
         let hue = baseHue + (frac - 0.5) * 0.10 // ±0.05 jitter — stays in family
         let saturation = 0.55 + frac * 0.40 // 0.55…0.95
         let brightness = 0.95 - frac * 0.30 // 0.95…0.65
         return Color(hue: hue, saturation: saturation, brightness: brightness)
+    }
+
+    /// The element box containing the normalized point, in the order the boxes are
+    /// drawn from the top: every target in reverse drawing order (last drawn is on
+    /// top), then every source the same way, since all sources are drawn under all
+    /// targets. A tap passes no preference. A drag start passes the selection, whose
+    /// selected `part` and then its other box are checked first, so a selected box
+    /// under another one stays grabbable.
+    static func hitTest(
+        _ pt: CGPoint, elements: [some BBoxCanvasElement], preferring preferredID: UUID?,
+        part preferredPart: BBoxPart = .target
+    ) -> BBoxHit? {
+        if let preferred = elements.first(where: { $0.id == preferredID }),
+           let hit = hit(pt, in: preferred, first: preferredPart) {
+            return hit
+        }
+        if let element = elements.last(where: { contains(pt, bbox: $0.bbox) }) {
+            return BBoxHit(id: element.id, part: .target)
+        }
+        if let element = elements.last(where: { $0.sourceBBox.map { contains(pt, bbox: $0) } ?? false }) {
+            return BBoxHit(id: element.id, part: .source)
+        }
+        return nil
+    }
+
+    /// The box a tap selects: the topmost one, as `hitTest` finds it with no preference.
+    /// One exception: a tap on the selected element where its target and its source both
+    /// hold the point switches the selection to the other box. Without it, a Move whose
+    /// boxes coincide (a full-frame box has no room for the offset copy) leaves its
+    /// source unreachable, because the target is always on top.
+    static func tapHit(
+        _ pt: CGPoint, elements: [some BBoxCanvasElement], selected: BBoxHit?
+    ) -> BBoxHit? {
+        let hit = hitTest(pt, elements: elements, preferring: nil)
+        guard let selected, hit == BBoxHit(id: selected.id, part: .target),
+              let source = elements.first(where: { $0.id == selected.id })?.sourceBBox,
+              contains(pt, bbox: source)
+        else { return hit }
+        return BBoxHit(id: selected.id, part: selected.part == .target ? .source : .target)
+    }
+
+    /// The box of one element containing the point: the `first` part, else the other one.
+    private static func hit(_ pt: CGPoint, in element: some BBoxCanvasElement, first: BBoxPart) -> BBoxHit? {
+        let parts: [BBoxPart] = first == .target ? [.target, .source] : [.source, .target]
+        for part in parts {
+            let box = part == .target ? element.bbox : element.sourceBBox
+            if let box, contains(pt, bbox: box) {
+                return BBoxHit(id: element.id, part: part)
+            }
+        }
+        return nil
     }
 
     /// Translates a bbox by a normalized delta, keeping its size and staying in bounds.

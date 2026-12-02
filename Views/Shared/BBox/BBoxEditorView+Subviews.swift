@@ -11,19 +11,17 @@ extension BBoxEditorView {
                 }
                 toolbarButton("rectangle.dashed", label: "Draw bbox (drag on canvas)", active: mode == .draw) {
                     mode = .draw
-                    selectedID = nil
+                    select(nil)
                 }
                 toolbarButton("plus", label: "Add element (centered default)", active: false) {
-                    pendingBBox = [250, 250, 750, 750]
-                    newElementType = .obj
-                    newElementText = ""
-                    newElementDesc = ""
-                    showCreatePopover = true
+                    openCreateForm(for: Self.centeredBBox)
                 }
 
                 Divider().frame(height: 16).padding(.horizontal, 2)
 
-                layoutsMenu
+                if !templates.isEmpty {
+                    layoutsMenu
+                }
                 toolbarButton("grid", label: "Rule-of-thirds guides", active: showGuides) {
                     showGuides.toggle()
                 }
@@ -60,7 +58,7 @@ extension BBoxEditorView {
     /// Composition layout picker.
     var layoutsMenu: some View {
         Menu {
-            ForEach(BBoxTemplate.library) { template in
+            ForEach(templates) { template in
                 Button {
                     chooseTemplate(template)
                 } label: {
@@ -168,7 +166,12 @@ extension BBoxEditorView {
                 outputWidth: outputWidth,
                 outputHeight: outputHeight,
                 isExpanded: true,
-                cameraStyle: cameraStyle
+                backgroundImage: backgroundImage,
+                cameraStyle: cameraStyle,
+                templates: templates,
+                makeFromTemplate: makeFromTemplate,
+                createForm: createForm,
+                card: card
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -198,32 +201,33 @@ extension BBoxEditorView {
                 ScrollView {
                     VStack(spacing: 8) {
                         ForEach(elements) { el in
-                            IdeogramElementCard(
-                                element: $elements.element(el),
+                            card($elements.element(el), BBoxCardContext(
                                 accentColor: BBoxGeometry.boxColor(
                                     at: elements.firstIndex { $0.id == el.id } ?? 0,
-                                    type: el.type
+                                    tint: el.canvasTint
                                 ),
                                 isSelected: el.id == selectedID,
                                 onSelect: {
-                                    selectedID = el.id
+                                    select(el.id)
                                     focusRequest += 1
                                 },
                                 onTextFocus: {
                                     // Select the rectangle without bumping focusRequest:
                                     // the key catcher must NOT steal first responder back
                                     // from the text field the user just clicked into.
-                                    selectedID = el.id
+                                    if selectedID != el.id {
+                                        select(el.id)
+                                    }
                                 },
                                 onRemove: {
                                     if selectedID == el.id {
-                                        selectedID = nil
+                                        select(nil)
                                     }
                                     elements.removeAll { $0.id == el.id }
                                 },
                                 onMoveForward: elements.count > 1 ? { moveForward(id: el.id) } : nil,
                                 onMoveBackward: elements.count > 1 ? { moveBackward(id: el.id) } : nil
-                            )
+                            ))
                         }
                     }
                     .padding(10)
@@ -234,49 +238,21 @@ extension BBoxEditorView {
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
+    /// The family's create form for the pending box. Falls back to the centred box
+    /// so the content keeps its size while the popover closes after a cancel.
     var createPopover: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("New Element").font(.headline)
-
-            Picker("Type", selection: $newElementType) {
-                Text("Object").tag(IdeogramElementType.obj)
-                Text("Text").tag(IdeogramElementType.text)
-            }
-            .pickerStyle(.segmented)
-
-            if newElementType == .text {
-                LabeledContent("Text") {
-                    TextField("visible text...", text: $newElementText)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(minWidth: 200)
-                        .focused($isPopoverFocused)
-                }
-            }
-
-            LabeledContent("Description") {
-                TextField("describe the element...", text: $newElementDesc)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 200)
-            }
-
-            HStack {
-                Button("Cancel") {
-                    showCreatePopover = false
-                    pendingBBox = nil
-                }
-                Spacer()
-                Button("Add") { commitCreate() }
-                    .disabled(newElementDesc.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .keyboardShortcut(KeyboardShortcutCatalog.addBox)
-            }
-        }
-        .padding()
-        .frame(width: 280)
-        .onAppear { isPopoverFocused = newElementType == .text }
+        createForm(pendingBBox ?? Self.centeredBBox, { commitCreate($0) }, { cancelCreate() })
+            .id(createFormSession)
     }
 
-    var selectedElement: IdeogramCaptionElement? {
+    var selectedElement: Element? {
         elements.first { $0.id == selectedID }
+    }
+
+    /// The selected element's box that takes drags and shows the handles: the
+    /// target, unless the source is selected and the element still has one.
+    var activePart: BBoxPart {
+        BBoxPart.active(selected: selectedPart, hasSource: selectedElement?.sourceBBox != nil)
     }
 
     /// A picker binding for one photo dimension: reads/writes the matching token in
@@ -318,6 +294,23 @@ extension BBoxEditorView {
             .foregroundStyle(.primary)
             .clipShape(RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
             .iconMenuLabel()
+    }
+}
+
+/// A create form's footer: Cancel, and Add (⌘↵), which is off until the form can add.
+struct BBoxCreateFormButtons: View {
+    let canAdd: Bool
+    let add: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        HStack {
+            Button("Cancel") { cancel() }
+            Spacer()
+            Button("Add") { add() }
+                .disabled(!canAdd)
+                .keyboardShortcut(KeyboardShortcutCatalog.addBox)
+        }
     }
 }
 

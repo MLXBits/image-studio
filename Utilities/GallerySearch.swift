@@ -20,6 +20,13 @@ nonisolated enum GallerySearch {
             parts.append(String(meta.seed))
             parts.append("\(meta.model)")
             parts.append(contentsOf: meta.loras.map(\.displayName))
+            for element in meta.layout ?? [] {
+                parts.append(element.tag)
+                parts.append(element.desc)
+                if let text = element.text {
+                    parts.append(text)
+                }
+            }
         case let .ideogram4(meta): appendBasics(meta.plainPrompt, meta.seed, meta.loras)
         case let .krea2(meta): appendBasics(meta.prompt, meta.seed, meta.loras)
         case let .zimage(meta): appendBasics(meta.prompt, meta.seed, meta.loras)

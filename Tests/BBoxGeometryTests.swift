@@ -83,6 +83,148 @@ struct BBoxGeometryTests {
             == CGSize(width: 400, height: 400))
     }
 
+    // MARK: - Hit testing
+
+    @Test func hitTestPrefersTopmost() {
+        let back = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 600, 600], desc: "back")
+        let front = IdeogramCaptionElement(type: .obj, bbox: [300, 300, 800, 800], desc: "front")
+        // The overlap belongs to the later element: the array order is the drawing order.
+        let hit = BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], preferring: nil)
+        #expect(hit == BBoxHit(id: front.id, part: .target))
+    }
+
+    @Test func hitTestMissReturnsNil() {
+        let element = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 300, 300], desc: "box")
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 900, y: 900), elements: [element], preferring: nil) == nil)
+    }
+
+    /// A moves (target TA, source SA); B, drawn later, covers TA's corner and most of SA.
+    private func moveFixture() -> (a: Flux3LayoutElement, b: Flux3LayoutElement) {
+        let a = Flux3LayoutElement(
+            tag: "cup", desc: "a cup", action: .move,
+            bbox: [100, 100, 300, 300], sourceBBox: [500, 500, 900, 900]
+        )
+        let b = Flux3LayoutElement(tag: "table", desc: "a table", action: .keep, bbox: [200, 200, 800, 800])
+        return (a, b)
+    }
+
+    @Test func hitTestPreferringSelectionChecksItsTargetThenSource() {
+        let (a, b) = moveFixture()
+        let inTargetAndB = CGPoint(x: 250, y: 250)
+        let inSourceAndB = CGPoint(x: 600, y: 600)
+        #expect(BBoxGeometry.hitTest(inTargetAndB, elements: [a, b], preferring: a.id)
+            == BBoxHit(id: a.id, part: .target))
+        #expect(BBoxGeometry.hitTest(inSourceAndB, elements: [a, b], preferring: a.id)
+            == BBoxHit(id: a.id, part: .source))
+    }
+
+    @Test func hitTestWithoutPreferenceUsesReverseDrawingOrder() {
+        let (a, b) = moveFixture()
+        // B is drawn later, so it wins the overlap with A's source.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 600, y: 600), elements: [a, b], preferring: nil)
+            == BBoxHit(id: b.id, part: .target))
+        // Only A's source holds this point.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 850, y: 850), elements: [a, b], preferring: nil)
+            == BBoxHit(id: a.id, part: .source))
+    }
+
+    @Test func hitTestTapPrefersAnyTargetOverALaterSource() {
+        // Sources are drawn under every target, so an earlier element's target wins
+        // over a later element's source.
+        let earlier = Flux3LayoutElement(tag: "lamp", desc: "a lamp", action: .keep, bbox: [100, 100, 400, 400])
+        let later = Flux3LayoutElement(
+            tag: "cup", desc: "a cup", action: .move,
+            bbox: [600, 600, 900, 900], sourceBBox: [300, 300, 500, 500]
+        )
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 350, y: 350), elements: [earlier, later], preferring: nil)
+            == BBoxHit(id: earlier.id, part: .target))
+        // A drag start with the later element selected still grabs its source.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 350, y: 350), elements: [earlier, later], preferring: later.id)
+            == BBoxHit(id: later.id, part: .source))
+    }
+
+    @Test func hitTestFallsBackWhenThePreferredElementMisses() {
+        let (a, b) = moveFixture()
+        // B is preferred but the point is only in A's source.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 850, y: 850), elements: [a, b], preferring: b.id)
+            == BBoxHit(id: a.id, part: .source))
+    }
+
+    @Test func hitTestIdeogramElementsHaveOnlyTargets() {
+        let back = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 600, 600], desc: "back")
+        let front = IdeogramCaptionElement(type: .obj, bbox: [300, 300, 800, 800], desc: "front")
+        // A tap takes the topmost box; a drag start prefers the selected one.
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], preferring: nil)
+            == BBoxHit(id: front.id, part: .target))
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 400, y: 400), elements: [back, front], preferring: back.id)
+            == BBoxHit(id: back.id, part: .target))
+        #expect(BBoxGeometry.hitTest(CGPoint(x: 200, y: 200), elements: [back, front], preferring: front.id)
+            == BBoxHit(id: back.id, part: .target))
+    }
+
+    @Test func hitTestPreferringSelectedSourceChecksItFirst() {
+        let full = [0, 0, 1000, 1000]
+        let a = Flux3LayoutElement(tag: "bg", desc: "a wall", action: .move, bbox: full, sourceBBox: full)
+        let pt = CGPoint(x: 500, y: 500)
+        // A drag start grabs the selected part where both boxes hold the point.
+        #expect(BBoxGeometry.hitTest(pt, elements: [a], preferring: a.id, part: .source)
+            == BBoxHit(id: a.id, part: .source))
+        #expect(BBoxGeometry.hitTest(pt, elements: [a], preferring: a.id, part: .target)
+            == BBoxHit(id: a.id, part: .target))
+        // Outside the selected part, the other box of the element still takes the drag.
+        let (moving, other) = moveFixture()
+        let inTargetOnly = CGPoint(x: 250, y: 250)
+        #expect(BBoxGeometry.hitTest(inTargetOnly, elements: [moving, other], preferring: moving.id, part: .source)
+            == BBoxHit(id: moving.id, part: .target))
+    }
+
+    @Test func tapOnCoincidentBoxesOfTheSelectionTogglesThePart() {
+        let full = [0, 0, 1000, 1000]
+        let a = Flux3LayoutElement(tag: "bg", desc: "a wall", action: .move, bbox: full, sourceBBox: full)
+        let pt = CGPoint(x: 500, y: 500)
+        // Unselected: the topmost box, the target.
+        #expect(BBoxGeometry.tapHit(pt, elements: [a], selected: nil) == BBoxHit(id: a.id, part: .target))
+        #expect(BBoxGeometry.tapHit(pt, elements: [a], selected: BBoxHit(id: a.id, part: .target))
+            == BBoxHit(id: a.id, part: .source))
+        #expect(BBoxGeometry.tapHit(pt, elements: [a], selected: BBoxHit(id: a.id, part: .source))
+            == BBoxHit(id: a.id, part: .target))
+    }
+
+    @Test func tapInsideOnlyTheSelectedTargetKeepsTheTarget() {
+        let (a, b) = moveFixture()
+        // Only A's target holds this point (B starts at 200).
+        let pt = CGPoint(x: 150, y: 150)
+        #expect(BBoxGeometry.tapHit(pt, elements: [a, b], selected: BBoxHit(id: a.id, part: .target))
+            == BBoxHit(id: a.id, part: .target))
+        #expect(BBoxGeometry.tapHit(pt, elements: [a, b], selected: BBoxHit(id: a.id, part: .source))
+            == BBoxHit(id: a.id, part: .target))
+    }
+
+    @Test func tapOnOverlapOfOtherElementsIsUnchanged() {
+        let (a, b) = moveFixture()
+        // B is drawn over A's source: a tap takes B whatever is selected.
+        let pt = CGPoint(x: 600, y: 600)
+        for selected in [nil, BBoxHit(id: a.id, part: .target), BBoxHit(id: a.id, part: .source)] {
+            #expect(BBoxGeometry.tapHit(pt, elements: [a, b], selected: selected) == BBoxHit(id: b.id, part: .target))
+        }
+        // A coincident Move under another element's target: topmost still wins.
+        let full = [0, 0, 1000, 1000]
+        let wall = Flux3LayoutElement(tag: "bg", desc: "a wall", action: .move, bbox: full, sourceBBox: full)
+        #expect(BBoxGeometry.tapHit(pt, elements: [wall, b], selected: BBoxHit(id: wall.id, part: .target))
+            == BBoxHit(id: b.id, part: .target))
+        // Ideogram elements have no source, so a tap on the selection keeps its target.
+        let back = IdeogramCaptionElement(type: .obj, bbox: [100, 100, 600, 600], desc: "back")
+        let backTarget = BBoxHit(id: back.id, part: .target)
+        #expect(BBoxGeometry.tapHit(CGPoint(x: 400, y: 400), elements: [back], selected: backTarget) == backTarget)
+    }
+
+    @Test func activePartIsTheSourceOnlyWhileTheElementHasOne() {
+        #expect(BBoxPart.active(selected: .source, hasSource: true) == .source)
+        #expect(BBoxPart.active(selected: .source, hasSource: false) == .target)
+        #expect(BBoxPart.active(selected: .target, hasSource: true) == .target)
+        #expect(BBoxPart.active(selected: .target, hasSource: false) == .target)
+    }
+
     // MARK: - Guides
 
     @Test func gridLinesAtThirdsAndCenter() {
@@ -229,16 +371,50 @@ struct OrientationClauseTests {
     }
 }
 
+// MARK: - Grid
+
+struct BBoxGridTests {
+    @Test func isValid() {
+        #expect(BBoxGrid.isValid([0, 0, 1000, 1000]))
+        #expect(!BBoxGrid.isValid([]))
+        #expect(!BBoxGrid.isValid([0, 0, 10]))
+        #expect(!BBoxGrid.isValid([0, 0, 10, 10, 10]))
+        #expect(!BBoxGrid.isValid([5, 5, 5, 50]))
+        #expect(!BBoxGrid.isValid([5, 5, 50, 5]))
+        #expect(!BBoxGrid.isValid([50, 5, 10, 60]))
+        #expect(!BBoxGrid.isValid([5, 50, 60, 10]))
+        #expect(!BBoxGrid.isValid([-1, 0, 5, 5]))
+        #expect(!BBoxGrid.isValid([0, -1, 5, 5]))
+        #expect(!BBoxGrid.isValid([0, 0, 1001, 5]))
+        #expect(!BBoxGrid.isValid([0, 0, 5, 1001]))
+    }
+}
+
 // MARK: - Composition templates
 
 struct BBoxTemplateTests {
     @Test func libraryBoxesAreValid() {
         for template in BBoxTemplate.library {
-            #expect(!template.elements.isEmpty)
-            for element in template.elements {
-                #expect(element.isBBoxValid)
-                #expect(element.type == .obj)
+            #expect(!template.boxes.isEmpty)
+            for box in template.boxes {
+                #expect(BBoxGrid.isValid(box.bbox))
+                #expect(!box.desc.isEmpty)
             }
         }
+    }
+
+    @Test func ideogramElementFromTemplateBoxIsObject() {
+        let box = BBoxTemplate.Box(bbox: [120, 300, 940, 700], desc: "subject")
+        let element = IdeogramCaptionElement.fromTemplate(box)
+        #expect(element.type == .obj)
+        #expect(element.bbox == box.bbox)
+        #expect(element.desc == box.desc)
+        #expect(element.text == nil)
+    }
+
+    @Test func applyingTheSameTemplateTwiceGivesDistinctIDs() {
+        let boxes = BBoxTemplate.library[2].boxes
+        let elements = (boxes + boxes).map { IdeogramCaptionElement.fromTemplate($0) }
+        #expect(Set(elements.map(\.id)).count == elements.count)
     }
 }

@@ -130,6 +130,9 @@ struct ImageMetadataPanel: View {
                         metaField("Time", t)
                     }
                 }
+                if let layout = info.layoutText {
+                    metaField("Layout", layout)
+                }
                 if !enabledLoras.isEmpty {
                     loraField
                 }
@@ -173,6 +176,9 @@ struct ImageMetadataPanel: View {
         }
         if let t = info.generationTime {
             lines.append("Time: \(t)")
+        }
+        if let layout = info.layoutText {
+            lines.append("Layout: \(layout)")
         }
         if !enabledLoras.isEmpty {
             lines.append("LoRAs: \(loraSummary)")

@@ -82,6 +82,7 @@ nonisolated struct GenerationMetadata: Codable {
             pidDecode: job.pidDecode ? true : nil,
             pidDegradeSigma: job.pidDegradeSigma > 0 ? job.pidDegradeSigma : nil,
             upsamplePrompt: job.upsamplePrompt ? true : nil,
+            layout: job.layout.isEmpty ? nil : job.layout,
             generatedAt: job.completedAt ?? Date(),
             startedAt: job.startedAt,
             log: job.log.isEmpty ? nil : job.log
@@ -120,6 +121,8 @@ nonisolated struct GenerationMetadata: Codable {
     var pidDegradeSigma: Double?
     /// ComfyUI's FLUX 3 prompt upsampler rewrote `prompt` before encoding. Written only when true.
     var upsamplePrompt: Bool?
+    /// FLUX 3 layout boxes. Written only when there are some; `prompt` stays the caption.
+    var layout: [Flux3LayoutElement]?
     var generatedAt: Date
     var startedAt: Date?
     var log: String?
