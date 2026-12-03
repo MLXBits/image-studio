@@ -217,9 +217,13 @@ struct PromptTemplatePickerView: View {
     /// Deletes a custom template; Edit ▸ Undo puts it back, still selected if it was.
     private func deleteCustomTemplate(id: UUID) {
         let settings = settings
-        let removed = ListUndo.removed(from: settings.customTemplates) { $0.id == id }
-        let activeIndex = settings.activeTemplateIDs.firstIndex(of: id)
+        let taken = ListUndo.Taken<PromptTemplate>()
+        var activeIndex: Int?
+        // Records what it removes each time, so Undo after a Redo puts back the
+        // template as it was then.
         let delete = {
+            taken.entries = ListUndo.removed(from: settings.customTemplates) { $0.id == id }
+            activeIndex = settings.activeTemplateIDs.firstIndex(of: id)
             settings.customTemplates.removeAll { $0.id == id }
             settings.activeTemplateIDs.removeAll { $0 == id }
         }
@@ -227,7 +231,7 @@ struct PromptTemplatePickerView: View {
         UndoRegistration.register(
             undoManager, name: String(localized: "Delete Template", comment: "Undo action name: a style template"),
             undo: {
-                settings.customTemplates = ListUndo.reinserting(removed, into: settings.customTemplates)
+                settings.customTemplates = ListUndo.reinserting(taken.entries, into: settings.customTemplates)
                 if let activeIndex, !settings.activeTemplateIDs.contains(id) {
                     settings.activeTemplateIDs.insert(id, at: min(activeIndex, settings.activeTemplateIDs.count))
                 }

@@ -162,6 +162,7 @@ final class GalleryStore {
         let thumbs = thumbnailDirectory
         // Snapshot existing items so the detached task can preserve UUIDs and cached thumbnails.
         let existing = Dictionary(uniqueKeysWithValues: items.map { ($0.path, $0) })
+        let startRevision = cullRevision
         Task.detached(priority: .userInitiated) {
             let found = scanDirectory(outputDir, imageExtensions: exts, existing: existing)
             // Folders are first-class boards even when empty, so list subdirectories
@@ -175,7 +176,14 @@ final class GalleryStore {
             }
             await MainActor.run { [weak self] in
                 guard let self, self.scanGeneration == myGeneration else { return }
-                self.items = found
+                // A flag or rating set while the scan ran (a keypress, an undo) may
+                // be newer than what the scan read; read those from disk again.
+                self.items = self.cullRevision == startRevision ? found : found.map { item in
+                    var item = item
+                    item.flag = GalleryCulling.readFlag(path: item.path)
+                    item.rating = GalleryCulling.readRating(path: item.path)
+                    return item
+                }
                 self.boards = Array(Set(found.map(\.board) + folders)).sorted()
                 self.isScanning = false
                 // Proactively load thumbnails for items new to this scan.

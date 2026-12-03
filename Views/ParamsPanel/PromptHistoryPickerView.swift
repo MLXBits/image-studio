@@ -174,14 +174,20 @@ struct PromptHistoryPickerView: View {
     /// Removes the entries `matches` picks; Edit ▸ Undo puts them back in place.
     private func removeEntries(named name: String, where matches: @escaping (PromptHistoryEntry) -> Bool) {
         let settings = settings
-        let removed = ListUndo.removed(from: settings.promptHistory, where: matches)
-        guard !removed.isEmpty else { return }
-        let ids = Set(removed.map(\.element.id))
-        let remove = { settings.promptHistory.removeAll { ids.contains($0.id) } }
+        let first = ListUndo.removed(from: settings.promptHistory, where: matches)
+        guard !first.isEmpty else { return }
+        let ids = Set(first.map(\.element.id))
+        let taken = ListUndo.Taken<PromptHistoryEntry>()
+        // Records what it removes each time, so Undo after a Redo puts back the
+        // entries as they were then (a pin, a newer use).
+        let remove = {
+            taken.entries = ListUndo.removed(from: settings.promptHistory) { ids.contains($0.id) }
+            settings.promptHistory.removeAll { ids.contains($0.id) }
+        }
         remove()
         UndoRegistration.register(
             undoManager, name: name,
-            undo: { settings.promptHistory = ListUndo.reinserting(removed, into: settings.promptHistory) },
+            undo: { settings.promptHistory = ListUndo.reinserting(taken.entries, into: settings.promptHistory) },
             redo: remove
         )
     }

@@ -717,9 +717,11 @@ struct GenerationGalleryView: View {
     private func deleteAllRejects() {
         let rejects = allRejects
         guard !rejects.isEmpty else { return }
-        dropFromSelection(Set(rejects.map(\.id)))
+        let trashed = gallery.deleteItems(rejects, outputDir: settings.outputDir)
+        // Only what reached the Trash: a reject in use as a source image stays.
+        dropFromSelection(trashedIds(trashed))
         registerTrashUndo(
-            gallery.deleteItems(rejects, outputDir: settings.outputDir),
+            trashed,
             name: String(localized: "Move Rejected Images to Trash", comment: "Image menu command (⌘⌫), also its Edit ▸ Undo action name")
         )
     }

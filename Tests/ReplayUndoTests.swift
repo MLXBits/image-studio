@@ -26,7 +26,9 @@ struct ReplayUndoTests {
 
     /// The family's whole visible state: its saved form, seed and the picker.
     private func state(_ saved: some Encodable, seed: Int) -> String {
-        let data = (try? JSONEncoder().encode(saved)) ?? Data()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = (try? encoder.encode(saved)) ?? Data()
         let picker = forms.flux
         return "\(String(bytes: data, encoding: .utf8) ?? "") seed=\(seed) "
             + "model=\(picker.model) repo=\(picker.customModelRepo) base=\(picker.customBaseModel)"
