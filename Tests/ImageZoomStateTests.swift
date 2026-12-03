@@ -138,6 +138,35 @@ struct ImageZoomStateTests {
         #expect(state.offset == CGSize(width: 10, height: 0))
     }
 
+    // MARK: - Actual size and scrolling
+
+    @Test func actualSizeShowsOnePixelToAPoint() {
+        // 800 px fitted into 400 pt is 0.5 pt a pixel, so actual size is 2×.
+        var state = ImageZoomState()
+        state.zoomToActualSize(in: fit(square))
+        #expect(state.scale == 2)
+        state.zoom(by: 3, toward: nil, in: fit(square))
+        state.zoomToActualSize(in: fit(square))
+        #expect(state.scale == 2)
+    }
+
+    @Test func aSmallImageStaysAtFitForActualSize() {
+        var state = ImageZoomState()
+        state.zoomToActualSize(in: fit(CGSize(width: 200, height: 200)))
+        #expect(!state.isZoomed)
+    }
+
+    @Test func scrollingPansAZoomedImageUpToItsEdge() {
+        var state = ImageZoomState()
+        state.scroll(by: CGSize(width: 30, height: 0), in: fit(square))
+        #expect(state.offset == .zero)
+
+        state.zoom(by: 2, toward: nil, in: fit(square))
+        state.scroll(by: CGSize(width: 30, height: -20), in: fit(square))
+        state.scroll(by: CGSize(width: 30, height: -500), in: fit(square))
+        #expect(state.offset == CGSize(width: 60, height: -180))
+    }
+
     @Test func resetReturnsToFit() {
         var state = ImageZoomState()
         state.zoom(by: 5, toward: CGPoint(x: 400, y: 400), in: fit(square))

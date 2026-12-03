@@ -13,6 +13,8 @@ struct MainWindowActions {
         /// Nil when the image has no settings to apply (an upscale, or no sidecar).
         var applySettings: (() -> Void)?
         var upscale: () -> Void
+        /// Opens the image in the full-size viewer, or closes the viewer.
+        var toggleFullSize: () -> Void
     }
 
     /// True while a sheet is up. Commands that change the form or start work
@@ -32,6 +34,8 @@ struct MainWindowActions {
     var showNotepad: () -> Void
     /// Opens the Models window at the main window's model.
     var showModels: () -> Void
+    /// True while the full-size viewer is up.
+    var showingFullSize: Bool
     var image: ImageActions?
 }
 
@@ -41,17 +45,54 @@ struct DeleteRejectsAction {
     var perform: () -> Void
 }
 
+/// Puts the cursor in the gallery's search field. The gallery publishes it.
+struct FindInGalleryAction {
+    var perform: () -> Void
+}
+
+/// Zoom for what the full-size viewer or Compare shows, published while one is up.
+struct ImageZoomActions {
+    var isZoomed: Bool
+    var zoomIn: () -> Void
+    var zoomOut: () -> Void
+    var actualSize: () -> Void
+    var zoomToFit: () -> Void
+}
+
+extension ImageZoomActions {
+    /// The four commands acting on `zoom`, kept within `fit`.
+    init(zoom: Binding<ImageZoomState>, fit: ImageZoomState.Fit) {
+        self.init(
+            isZoomed: zoom.wrappedValue.isZoomed,
+            zoomIn: { zoom.wrappedValue.zoom(by: ImageZoomState.keyStep, toward: nil, in: fit) },
+            zoomOut: { zoom.wrappedValue.zoom(by: 1 / ImageZoomState.keyStep, toward: nil, in: fit) },
+            actualSize: { zoom.wrappedValue.zoomToActualSize(in: fit) },
+            zoomToFit: { zoom.wrappedValue.reset() }
+        )
+    }
+}
+
 extension FocusedValues {
     @Entry var mainWindow: MainWindowActions?
     @Entry var deleteRejects: DeleteRejectsAction?
+    @Entry var findInGallery: FindInGalleryAction?
+    @Entry var imageZoom: ImageZoomActions?
 }
 
 /// Generate, View and Image menu commands for the main window.
 struct MainWindowCommands: Commands {
     @FocusedValue(\.mainWindow) private var window
     @FocusedValue(\.deleteRejects) private var deleteRejects
+    @FocusedValue(\.findInGallery) private var findInGallery
+    @FocusedValue(\.imageZoom) private var imageZoom
 
     var body: some Commands {
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            Button("Find") { findInGallery?.perform() }
+                .keyboardShortcut(KeyboardShortcutCatalog.findInGallery)
+                .disabled(findInGallery == nil || window?.sheetIsUp == true)
+        }
         CommandGroup(after: .toolbar) {
             Divider()
             Button(window?.showingParams == false ? "Show Params Panel" : "Hide Params Panel") {
@@ -70,6 +111,8 @@ struct MainWindowCommands: Commands {
             Button("Models…") { window?.showModels() }
                 .keyboardShortcut(KeyboardShortcutCatalog.showModels)
                 .disabled(window == nil)
+            Divider()
+            zoomItems
             Divider()
         }
         CommandMenu("Generate") {
@@ -97,8 +140,28 @@ struct MainWindowCommands: Commands {
             .disabled(window?.isGenerating != true)
     }
 
+    /// While the full-size viewer or Compare is up (HIG-W7-11).
+    @ViewBuilder private var zoomItems: some View {
+        Button("Zoom In") { imageZoom?.zoomIn() }
+            .keyboardShortcut(KeyboardShortcutCatalog.zoomIn)
+            .disabled(imageZoom == nil)
+        Button("Zoom Out") { imageZoom?.zoomOut() }
+            .keyboardShortcut(KeyboardShortcutCatalog.zoomOut)
+            .disabled(imageZoom?.isZoomed != true)
+        Button("Actual Size") { imageZoom?.actualSize() }
+            .keyboardShortcut(KeyboardShortcutCatalog.actualSize)
+            .disabled(imageZoom == nil)
+        Button("Zoom to Fit") { imageZoom?.zoomToFit() }
+            .keyboardShortcut(KeyboardShortcutCatalog.zoomToFit)
+            .disabled(imageZoom?.isZoomed != true)
+    }
+
     @ViewBuilder private var imageItems: some View {
         let image = window?.image
+        Button(window?.showingFullSize == true ? "Close Full Size" : "View Full Size") { image?.toggleFullSize() }
+            .keyboardShortcut(KeyboardShortcutCatalog.viewFullSize)
+            .disabled(image == nil || window?.sheetIsUp == true)
+        Divider()
         Button("Reveal in Finder") { image?.revealInFinder() }
             .keyboardShortcut(KeyboardShortcutCatalog.revealInFinder)
             .disabled(image == nil)
@@ -143,6 +206,9 @@ extension KeyboardShortcutCatalog {
     static let revealInFinder = Binding(key: "r", modifiers: [.command, .shift])
     static let copyPrompt = Binding(key: "c", modifiers: [.command, .shift])
     static let deleteRejected = Binding(key: .delete, modifiers: .command)
+    /// Finder's Quick Look key.
+    static let viewFullSize = Binding(key: "y", modifiers: .command)
+    static let findInGallery = Binding(key: "f", modifiers: .command)
 
     static let generating = Section("Generating", [
         Entry("Generate, or add to the queue while a job runs", generate),
@@ -152,6 +218,7 @@ extension KeyboardShortcutCatalog {
     ])
 
     static let windowLayout = Section("Window", [
+        Entry("Search the gallery", findInGallery),
         Entry("Show or hide the params panel", toggleParams),
         Entry("Show or hide the queue", toggleQueue),
         Entry("Open the notepad", showNotepad),
@@ -159,6 +226,7 @@ extension KeyboardShortcutCatalog {
     ])
 
     static let imageMenu = Section("Selected Image", [
+        Entry("View full size, or close the viewer", viewFullSize),
         Entry("Reveal in Finder", revealInFinder),
         Entry("Copy its prompt", copyPrompt),
     ])

@@ -53,6 +53,10 @@ struct FullSizeImageView: View {
                             onDismiss()
                         }
                     }
+                    // A tap shows the controls, or hides them, as on a touch display
+                    // where there's no hover to bring them back (HIG-W7-12).
+                    .onTapGesture { toggleChrome() }
+                    .contextMenu { contextMenuItems }
                     .onAppear { containerFrame = geo.frame(in: .global) }
                     .onChange(of: geo.frame(in: .global)) { _, new in containerFrame = new }
             }
@@ -101,7 +105,7 @@ struct FullSizeImageView: View {
                 VStack(spacing: 6) {
                     Spacer()
                     cullPill
-                    Text("P pick · X reject · U unflag · 0–5 rate · ←/→ navigate")
+                    Text("P pick · X reject · U unflag · 0–5 rate · ←/→ navigate · scroll to pan · ⌘-scroll to zoom")
                         .font(.caption2).foregroundStyle(.white.opacity(0.55))
                 }
                 .opacity(chromeVisible ? 1 : 0)
@@ -119,6 +123,7 @@ struct FullSizeImageView: View {
             }
         }
         .background { WindowAccessor { hostWindow.window = $0 } }
+        .focusedSceneValue(\.imageZoom, ImageZoomActions(zoom: $zoom, fit: fit))
         .onAppear {
             installMonitors()
             scheduleHide()
@@ -131,28 +136,39 @@ struct FullSizeImageView: View {
 
     // MARK: - Culling status pill
 
+    /// The keys' pick, reject and stars as buttons, for the pointer and touch.
     private var cullPill: some View {
-        HStack(spacing: 10) {
-            switch flag {
-            case .pick:
-                Label("Pick", systemImage: "flag.fill").foregroundStyle(.green)
-            case .reject:
-                Label("Reject", systemImage: "xmark").foregroundStyle(.red)
-            case nil:
-                Label("Unflagged", systemImage: "flag").foregroundStyle(.white.opacity(0.7))
+        CullControls(
+            flag: flag, rating: rating, dim: .white.opacity(0.6),
+            onSetFlag: { newFlag in
+                showChrome()
+                onFlag?(newFlag)
+            },
+            onSetRating: { stars in
+                showChrome()
+                onRating?(stars)
             }
-            Divider().frame(height: 12).overlay(.white.opacity(0.3))
-            HStack(spacing: 2) {
-                ForEach(1 ... 5, id: \.self) { star in
-                    Image(systemName: star <= rating ? "star.fill" : "star")
-                        .foregroundStyle(star <= rating ? .yellow : .white.opacity(0.35))
-                }
-            }
-        }
-        .font(.caption.weight(.medium))
-        .padding(.horizontal, 14).padding(.vertical, 8)
+        )
+        .font(.callout)
+        .padding(.horizontal, 10).padding(.vertical, 2)
         .background(.black.opacity(0.55), in: Capsule())
         .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// The pill's and the keys' actions, for the pointer and assistive apps.
+    @ViewBuilder private var contextMenuItems: some View {
+        if onFlag != nil {
+            Button("Pick") { onFlag?(flag == .pick ? nil : .pick) }
+            Button("Reject") { onFlag?(flag == .reject ? nil : .reject) }
+            Button("Remove Flag") { onFlag?(nil) }
+                .disabled(flag == nil)
+        }
+        if let onRating {
+            RatingPicker(rating: rating, onRate: onRating)
+            Divider()
+        }
+        Button("Close") { onDismiss() }
     }
 
     // MARK: - Zoom & pan
@@ -190,6 +206,15 @@ struct FullSizeImageView: View {
         scheduleHide()
     }
 
+    private func toggleChrome() {
+        if chromeVisible {
+            hideTask?.cancel()
+            chromeVisible = false
+        } else {
+            showChrome()
+        }
+    }
+
     private func scheduleHide() {
         hideTask?.cancel()
         hideTask = Task { @MainActor in
@@ -207,10 +232,15 @@ struct FullSizeImageView: View {
     private func installMonitors() {
         guard !monitors.isInstalled else { return }
         monitors.addKeys(host: hostWindow) { handleKey($0) }
-        monitors.addZoom(host: hostWindow, over: { containerFrame }, onZoom: { factor, pointer in
-            showChrome()
-            zoom.zoom(by: factor, toward: pointer, in: fit)
-        })
+        monitors.addZoomAndPan(
+            host: hostWindow,
+            over: { containerFrame },
+            onZoom: { factor, pointer in
+                showChrome()
+                zoom.zoom(by: factor, toward: pointer, in: fit)
+            },
+            onPan: { delta in zoom.scroll(by: delta, in: fit) }
+        )
     }
 
     /// Handles keys while the overlay is up. Arrow keys drive *linear* prev/next
@@ -219,9 +249,14 @@ struct FullSizeImageView: View {
     /// grid: p/x/u flag, 0–5 rate, with pick/reject auto-advancing to the next image.
     /// Listed in `KeyboardShortcutCatalog.fullSizeView`, at the end of this file.
     private func handleKey(_ event: NSEvent) -> NSEvent? {
-        if event.keyCode == 53 { // Escape
+        // ⌘, ⌥ and ⌃ combinations are the menus' and the system's: ⌘← and ⌘→,
+        // and View ▸ Zoom In, pass through (HIG-W7-11).
+        guard event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return event }
+        // Escape, and Space as in Photos, which opens the viewer from the grid.
+        // Consumed: prevents the system from exiting tiled/zoomed window state.
+        if event.keyCode == 53 || event.keyCode == 49 {
             onDismiss()
-            return nil // consume — prevents system from exiting tiled/zoomed window state
+            return nil
         }
         switch event.keyCode {
         case 123: // Left
@@ -277,6 +312,17 @@ extension KeyboardShortcutCatalog {
         Entry("Reject, then show the next image", ["X"]),
         Entry("Remove the flag", ["U"]),
         Entry("Set the star rating", ["0–5"]),
-        Entry("Close", ["⎋"]),
+        Entry("Pan a zoomed image", ["Scroll"]),
+        Entry("Zoom", ["⌘", "Scroll"], ["Pinch"]),
+        Entry("Zoom in", zoomIn),
+        Entry("Zoom out", zoomOut),
+        Entry("Actual size", actualSize),
+        Entry("Zoom to fit", zoomToFit),
+        Entry("Close", ["⎋"], ["Space"]),
     ])
+
+    static let zoomIn = Binding(key: "=", modifiers: .command)
+    static let zoomOut = Binding(key: "-", modifiers: .command)
+    static let actualSize = Binding(key: "0", modifiers: .command)
+    static let zoomToFit = Binding(key: "9", modifiers: .command)
 }

@@ -28,6 +28,12 @@ nonisolated struct TrashedPaths: Equatable, Sendable {
         folders = trashed.filter(\.isFolder).map { $0.original.path + "/" }
     }
 
+    /// Images by path, no folders: where a move left them.
+    init(images: [String]) {
+        self.images = Set(images)
+        folders = []
+    }
+
     func covers(_ path: String) -> Bool {
         images.contains(path) || folders.contains { path.hasPrefix($0) }
     }

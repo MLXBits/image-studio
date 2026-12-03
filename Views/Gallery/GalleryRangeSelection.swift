@@ -22,10 +22,12 @@ struct GalleryRangeSelection: Equatable {
             selection
         }
         let range = order[min(anchorIdx, targetIdx) ... max(anchorIdx, targetIdx)]
-        return Self(anchorId: anchorId, base: base, result: base.union(range))
+        return Self(anchorId: anchorId, targetId: targetId, base: base, result: base.union(range))
     }
 
     var anchorId: UUID
+    /// The range's far end, where ⇧ and an arrow move from next.
+    var targetId: UUID
     var base: Set<UUID>
     var result: Set<UUID>
 }

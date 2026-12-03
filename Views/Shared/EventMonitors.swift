@@ -1,17 +1,29 @@
 import AppKit
 
 /// The local event monitors an image viewer installs while it is on screen:
-/// its keys, and scroll and pinch turned into zoom. Hold one in `@State`,
-/// install in `onAppear` and call ``removeAll()`` in `onDisappear`.
+/// its keys; pinch and ⌘-scroll turned into zoom; and scroll into pan, as in
+/// Preview (HIG-W7-12). Hold one in `@State`, install in `onAppear` and call
+/// ``removeAll()`` in `onDisappear`.
 final class EventMonitors {
-    /// A pinch's magnification, or a trackpad or mouse-wheel scroll; nil for a
-    /// purely horizontal scroll, which is left to the views beneath.
-    private static func zoomFactor(of event: NSEvent) -> CGFloat? {
+    /// What a scroll-wheel or pinch event over the image asks for.
+    private enum Gesture {
+        case zoom(CGFloat)
+        case pan(CGSize)
+    }
+
+    /// A line-based mouse wheel's step, in points.
+    private static let wheelLine: CGFloat = 16
+
+    private static func gesture(of event: NSEvent) -> Gesture? {
         if event.type == .magnify {
-            return 1 + event.magnification
+            return .zoom(1 + event.magnification)
         }
-        guard event.scrollingDeltaY != 0 else { return nil }
-        return ScrollZoom.factor(deltaY: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas)
+        if event.modifierFlags.contains(.command) {
+            guard event.scrollingDeltaY != 0 else { return nil }
+            return .zoom(ScrollZoom.factor(deltaY: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas))
+        }
+        let step: CGFloat = event.hasPreciseScrollingDeltas ? 1 : wheelLine
+        return .pan(CGSize(width: event.scrollingDeltaX * step, height: event.scrollingDeltaY * step))
     }
 
     private var tokens: [Any] = []
@@ -29,13 +41,22 @@ final class EventMonitors {
     }
 
     /// Scroll-wheel and pinch events over `frame()` (in SwiftUI `.global` space)
-    /// in `host`'s window, as a zoom factor and the pointer's `.global` location.
-    /// Those events are consumed, so the scroll views beneath do not also move.
-    func addZoom(host: WindowRef, over frame: @escaping () -> CGRect, onZoom zoom: @escaping (CGFloat, CGPoint) -> Void) {
+    /// in `host`'s window: a pinch or ⌘-scroll as a zoom factor and the pointer's
+    /// `.global` location, a plain scroll as a pan step. Those events are
+    /// consumed, so the scroll views beneath do not also move.
+    func addZoomAndPan(
+        host: WindowRef,
+        over frame: @escaping () -> CGRect,
+        onZoom zoom: @escaping (CGFloat, CGPoint) -> Void,
+        onPan pan: @escaping (CGSize) -> Void
+    ) {
         add(matching: [.scrollWheel, .magnify]) { event in
-            guard let pointer = EventLocationHitTest.globalPoint(of: event, in: host, inside: frame()),
-                  let factor = Self.zoomFactor(of: event) else { return event }
-            zoom(factor, pointer)
+            guard let pointer = EventLocationHitTest.globalPoint(of: event, in: host, inside: frame()) else { return event }
+            switch Self.gesture(of: event) {
+            case let .zoom(factor): zoom(factor, pointer)
+            case let .pan(delta): pan(delta)
+            case nil: break
+            }
             return nil
         }
     }

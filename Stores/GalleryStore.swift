@@ -184,7 +184,7 @@ final class GalleryStore {
                     item.rating = GalleryCulling.readRating(path: item.path)
                     return item
                 }
-                self.boards = Array(Set(found.map(\.board) + folders)).sorted()
+                self.boards = Array(Set(found.map(\.board) + folders)).sorted(using: .localizedStandard)
                 self.isScanning = false
                 // Proactively load thumbnails for items new to this scan.
                 for item in found where existing[item.path] == nil {

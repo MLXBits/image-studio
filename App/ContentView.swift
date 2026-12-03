@@ -136,6 +136,7 @@ struct ContentView: View {
             toggleQueue: { showingQueue.toggle() },
             showNotepad: { showingNotepad = true },
             showModels: { showModels() },
+            showingFullSize: fullSizeImage != nil,
             image: selectedGalleryItem.map { imageActions(for: $0) }
         )
     }
@@ -289,6 +290,7 @@ struct ContentView: View {
                     comparePair = ComparePair(selectId: select.id, candidateId: candidate.id)
                 }
             },
+            onOpenFullSize: { item in openFullSize(item) },
             isFullSizeShowing: fullSizeImage != nil
         )
     }
@@ -534,11 +536,7 @@ struct ContentView: View {
                 FullSizeImageView(
                     image: img,
                     imageDescription: fullSizeDescription,
-                    onDismiss: {
-                        fullSizeLoadTask?.cancel()
-                        fullSizeLoadTask = nil
-                        withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = nil }
-                    },
+                    onDismiss: { closeFullSize() },
                     hasPrev: galleryNavInfo.hasPrev,
                     hasNext: galleryNavInfo.hasNext,
                     onNavigatePrev: { navigateGallery(-1) },
@@ -611,18 +609,12 @@ struct ContentView: View {
                 return
             }
             previewState = .galleryItem(item)
-            fullSizeLoadTask?.cancel()
-            fullSizeLoadTask = nil
-            if fullSizeImage != nil {
-                let url = item.url
-                fullSizeLoadTask = Task {
-                    let img = await Task.detached(priority: .userInitiated) {
-                        NSImage(contentsOf: url)
-                    }.value
-                    guard !Task.isCancelled, selectedGalleryItem?.id == item.id, let img else { return }
-                    fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
-                    fullSizeImage = img
-                }
+            // The viewer follows the selection, and so does a viewer still opening.
+            if fullSizeImage != nil || fullSizeLoadTask != nil {
+                openFullSize(item)
+            } else {
+                fullSizeLoadTask?.cancel()
+                fullSizeLoadTask = nil
             }
         }
         .onChange(of: gallery.items.map(\.id)) { _, ids in
@@ -1193,6 +1185,31 @@ struct ContentView: View {
         return "Default"
     }
 
+    /// Shows `item` in the full-size viewer once it has loaded: opening it from
+    /// the gallery or the menu, or following the selection while it is up.
+    private func openFullSize(_ item: GalleryItem) {
+        fullSizeLoadTask?.cancel()
+        let url = item.url
+        fullSizeLoadTask = Task {
+            let img = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
+            guard !Task.isCancelled else { return }
+            fullSizeLoadTask = nil
+            guard selectedGalleryItem?.id == item.id, let img else { return }
+            fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
+            if fullSizeImage == nil {
+                withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
+            } else {
+                fullSizeImage = img
+            }
+        }
+    }
+
+    private func closeFullSize() {
+        fullSizeLoadTask?.cancel()
+        fullSizeLoadTask = nil
+        withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = nil }
+    }
+
     private func navigateGallery(_ delta: Int) {
         guard let current = selectedGalleryItem,
               let next = GalleryCull.step(from: current, by: delta, in: gallery.items, family: params.modelFamily) else { return }
@@ -1284,11 +1301,13 @@ struct ContentView: View {
     private func imageActions(for item: GalleryItem) -> MainWindowActions.ImageActions {
         let prompt = ImageMetadataInfo(galleryItem: item).prompt
         let upscale = { promptUpscale(paths: [item.path]) }
+        let toggleFullSize = { fullSizeImage == nil ? openFullSize(item) : closeFullSize() }
         return MainWindowActions.ImageActions(
             revealInFinder: { NSWorkspace.shared.selectFile(item.path, inFileViewerRootedAtPath: "") },
             copyPrompt: prompt.isEmpty ? nil : { PathCopy.copy(prompt) },
             applySettings: applySettingsAction(for: item),
-            upscale: upscale
+            upscale: upscale,
+            toggleFullSize: toggleFullSize
         )
     }
 
