@@ -95,8 +95,9 @@ extension View {
         accessibilityLabel(Text(label)).help(Text(help ?? label))
     }
 
-    /// Tells VoiceOver that an on/off control is on, for one whose state shows only
-    /// as a colour or a filled glyph.
+    /// Tells VoiceOver that a control or row is on or chosen, where that shows only
+    /// as a colour, a fill or a checkmark. Beside `iconLabel`, its usual partner,
+    /// though rows and cards use it too.
     func accessibilitySelected(_ isOn: Bool) -> some View {
         accessibilityAddTraits(isOn ? .isSelected : [])
     }

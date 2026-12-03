@@ -12,6 +12,9 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
 
     let queue: FamilyQueue<Spec>
     @Binding var selectedJob: Spec.Job?
+    /// The sheet opens with focus on the job list, so with keyboard navigation on
+    /// Space never lands on Stop first.
+    @FocusState private var listFocused: Bool
     /// The row menu's Duplicate. Nil for SeedVR2, whose upscales cannot be copied.
     private let duplicate: (@MainActor (Spec.Store, Spec.Job) -> Void)?
 
@@ -31,8 +34,10 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                 emptyState
             } else {
                 jobList
+                    .focused($listFocused)
             }
         }
+        .defaultFocus($listFocused, true)
     }
 
     private var header: some View {

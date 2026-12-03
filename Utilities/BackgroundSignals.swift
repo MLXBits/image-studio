@@ -16,7 +16,8 @@ struct JobFinish: Equatable {
 
 /// Signals that reach the user while the app is in the background: a
 /// notification when a job finishes or fails, a dock bounce on a failure, and
-/// the images still to make on the dock icon.
+/// the images still to make on the dock icon. In front, a finish is spoken to
+/// VoiceOver instead.
 enum BackgroundSignals {
     /// The notification's title and body for a finished job.
     static func content(for finish: JobFinish) -> (title: String, body: String) {
@@ -65,7 +66,9 @@ enum BackgroundSignals {
     static func jobFinished(_ finish: JobFinish) {
         guard !NSApp.isActive else {
             let text = content(for: finish)
-            AccessibilityNotification.Announcement("\(text.title). \(text.body)").post()
+            AccessibilityNotification.Announcement(
+                String(localized: "\(text.title). \(text.body)", comment: "VoiceOver: a job finished; its title, then its detail")
+            ).post()
             return
         }
         if case .failed = finish.outcome {

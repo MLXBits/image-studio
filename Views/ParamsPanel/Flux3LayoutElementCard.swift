@@ -88,7 +88,10 @@ struct Flux3LayoutElementCard: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .bboxCardChrome(tint: context.accentColor, isSelected: context.isSelected, onSelect: context.onSelect)
+        .bboxCardChrome(
+            tint: context.accentColor, isSelected: context.isSelected,
+            name: Text("Box \(element.tag)"), onSelect: context.onSelect
+        )
         .onAppear { tagDraft = element.tag }
         .onChange(of: element.tag) { _, tag in tagDraft = tag }
         .onChange(of: isTagFocused) { _, focused in

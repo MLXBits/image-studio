@@ -25,6 +25,17 @@
     "%@ strength" : {
 
     },
+    "%@. %@" : {
+      "comment" : "VoiceOver: a job finished; its title, then its detail",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
     "%lld" : {
 
     },
@@ -327,6 +338,9 @@
 
     },
     "Bounding Boxes" : {
+
+    },
+    "Box %@" : {
 
     },
     "Bring Forward" : {
@@ -747,7 +761,7 @@
     "Edit %@" : {
 
     },
-    "Edit Color %@" : {
+    "Edit Color" : {
 
     },
     "Edit Library LoRA" : {
@@ -766,9 +780,6 @@
 
     },
     "Edit bounding boxes" : {
-
-    },
-    "Edit color" : {
 
     },
     "Edit element colors (%lld)" : {
@@ -1411,6 +1422,9 @@
     "Not on server: %@" : {
 
     },
+    "Not rated" : {
+
+    },
     "Not used by Queue — each image gets its own roll" : {
 
     },
@@ -1439,6 +1453,9 @@
 
     },
     "Object" : {
+
+    },
+    "Object Element" : {
 
     },
     "Off: generate at the size below instead." : {
@@ -1743,7 +1760,7 @@
     "Remove Box" : {
 
     },
-    "Remove Color %@" : {
+    "Remove Color" : {
 
     },
     "Remove Element" : {
@@ -1774,9 +1791,6 @@
 
     },
     "Remove all unpinned prompts" : {
-
-    },
-    "Remove color" : {
 
     },
     "Remove finished jobs" : {
@@ -2172,6 +2186,9 @@
 
     },
     "Text" : {
+
+    },
+    "Text Element" : {
 
     },
     "Text encoder" : {

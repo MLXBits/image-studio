@@ -16,9 +16,9 @@ struct ModelManagerListRow: View {
             HStack(spacing: 6) {
                 if let fitQuant {
                     fitMark(fitQuant.fit)
-                        .frame(width: 8, height: 8)
+                        .frame(width: 10, height: 10)
                         .help(fitQuant.fit.tooltip)
-                        .accessibilityLabel(fitQuant.fit.tooltip)
+                        .accessibilityHidden(true)
                 }
                 Text(row.model.displayName)
                     .lineLimit(1)
@@ -31,8 +31,11 @@ struct ModelManagerListRow: View {
                 chips: row.quants.filter(\.cached).map(\.label),
                 note: row.toolMissing ? "Not in this mflux install" : nil
             )
-            .padding(.leading, fitQuant == nil ? 0 : 14)
+            .padding(.leading, fitQuant == nil ? 0 : 16)
         }
+        // One element: the name, then how it fits, then its chips.
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(fitQuant?.fit.tooltip ?? "")
     }
 }
 
@@ -42,10 +45,10 @@ extension ModelManagerListRow {
     private func fitMark(_ fit: RAMFit) -> some View {
         if differentiateWithoutColor {
             Image(systemName: fit.systemImage)
-                .font(.system(size: 9))
+                .font(.caption2)
                 .foregroundStyle(fit.color)
         } else {
-            Circle().fill(fit.color)
+            Circle().fill(fit.color).frame(width: 8, height: 8)
         }
     }
 }

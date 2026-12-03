@@ -129,7 +129,7 @@ struct Ideogram4ParamsPanelView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(.isHeader)
+            .accessibilityAddTraits([.isHeader, .isButton])
             .accessibilityValue(captionExpanded ? Text("Expanded") : Text("Collapsed"))
 
             if captionExpanded {

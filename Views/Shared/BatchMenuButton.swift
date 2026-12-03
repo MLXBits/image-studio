@@ -16,7 +16,7 @@ struct BatchMenuButton: NSViewRepresentable {
             let menu = NSMenu()
             for count in parent.counts {
                 let item = NSMenuItem(
-                    title: "\(parent.verb) \(count)",
+                    title: "\(parent.action.verb) \(count)",
                     action: #selector(selected(_:)),
                     keyEquivalent: count == parent.shortcutCount ? "\r" : ""
                 )
@@ -39,18 +39,32 @@ struct BatchMenuButton: NSViewRepresentable {
         }
     }
 
-    static let generateHelp = LocalizedStringResource("Generate a Batch", comment: "Tooltip: the chevron beside Generate")
-    static let queueHelp = LocalizedStringResource(
-        "Queue a Batch", comment: "Tooltip: the chevron beside Queue in the Scenario Generator"
-    )
+    /// What a pick does: generate now, or queue (the Scenario Generator).
+    enum Action {
+        case generate, queue
+
+        /// Leading word of each menu item — "Generate 5", "Queue 5".
+        var verb: String {
+            switch self {
+            case .generate: "Generate"
+            case .queue: "Queue"
+            }
+        }
+
+        /// The button's tooltip and its name for VoiceOver.
+        var help: LocalizedStringResource {
+            switch self {
+            case .generate: LocalizedStringResource("Generate a Batch", comment: "Tooltip: the chevron beside Generate")
+            case .queue:
+                LocalizedStringResource("Queue a Batch", comment: "Tooltip: the chevron beside Queue in the Scenario Generator")
+            }
+        }
+    }
 
     let counts: [Int]
     let shortcutCount: Int
     let isDisabled: Bool
-    /// Leading word of each menu item — "Generate 5", "Queue 5".
-    var verb: String = "Generate"
-    /// The button's tooltip and its name for VoiceOver.
-    var help = Self.generateHelp
+    var action: Action = .generate
     var onSelect: (Int) -> Void
 
     func makeNSView(context: Context) -> NSButton {
@@ -72,7 +86,7 @@ struct BatchMenuButton: NSViewRepresentable {
         context.coordinator.parent = self
 
         let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
-        let help = String(localized: help)
+        let help = String(localized: action.help)
         button.image = NSImage(
             systemSymbolName: "chevron.down",
             accessibilityDescription: help

@@ -37,6 +37,7 @@ struct ToolchainBanner: View {
             .overlay(alignment: .bottom) { Divider() }
             // Generations fail until it's fixed, so VoiceOver says so as it appears.
             .onAppear { AccessibilityNotification.Announcement(problem.localizedDescription).post() }
+            .onChange(of: problem.localizedDescription) { _, text in AccessibilityNotification.Announcement(text).post() }
         }
     }
 

@@ -201,7 +201,7 @@ private struct SectionHeaderContent: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(.isHeader)
+        .accessibilityAddTraits([.isHeader, .isButton])
         .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
         .contextMenu {
             if let fn = onRename {

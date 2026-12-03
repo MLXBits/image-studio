@@ -134,22 +134,16 @@ struct PromptTemplatePickerView: View {
                         .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 4) {
-                            Text(template.name)
-                                .font(.callout)
-                                .fontWeight(.medium)
-                            Spacer()
-                            Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 16))
-                                .foregroundStyle(isActive ? Color.accentColor : Color.secondary.opacity(0.4))
-                                .accessibilityHidden(true)
-                        }
+                        Text(template.name)
+                            .font(.callout)
+                            .fontWeight(.medium)
                         if !template.useCases.isEmpty {
                             Text(template.useCases)
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.leading, 12)
                 .padding(.vertical, 8)
@@ -158,13 +152,26 @@ struct PromptTemplatePickerView: View {
             .buttonStyle(.plain)
             .accessibilitySelected(isActive)
 
-            if allowsEdit {
-                editButtons(for: template)
-                    .padding(.top, 8)
+            // The checkmark ends every row, after any edit buttons, so the column
+            // lines up across sections. Centred on the name line.
+            HStack(spacing: 4) {
+                if allowsEdit {
+                    editButtons(for: template)
+                }
+                Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 16))
+                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary.opacity(0.4))
+                    .accessibilityHidden(true)
             }
+            .frame(minHeight: IconButtonMetrics.compact)
+            .padding(.top, 5)
         }
         .padding(.trailing, 12)
         .background(isActive ? Color.accentColor.opacity(0.08) : Color.clear)
+        // A click anywhere else in the row toggles it too, as before; the edit
+        // buttons take their own clicks.
+        .contentShape(Rectangle())
+        .onTapGesture { settings.toggleTemplate(template.id) }
     }
 
     private func thumbnailView(for template: PromptTemplate) -> some View {

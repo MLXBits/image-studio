@@ -18,6 +18,9 @@ struct CompareView: View {
 
     let selectItem: GalleryItem
     let candidateItem: GalleryItem
+    /// What VoiceOver says for each image. Worked out by the caller: the panes
+    /// redraw on every zoom and pan step, and reading a sidecar can touch the file.
+    let descriptions: (select: String, candidate: String)
     /// 1-based position of the candidate among its siblings, and the sibling count,
     /// for the "3 / 12" readout. `count <= 1` hides the cycle affordance.
     var candidatePosition: Int = 1
@@ -47,19 +50,9 @@ struct CompareView: View {
             VStack(spacing: 8) {
                 topBar
                 HStack(spacing: 2) {
+                    pane(item: selectItem, image: selectImage, description: descriptions.select, isCandidate: false)
                     pane(
-                        title: "Select",
-                        item: selectItem,
-                        image: selectImage,
-                        tint: .accentColor,
-                        isCandidate: false
-                    )
-                    pane(
-                        title: "Candidate",
-                        item: candidateItem,
-                        image: candidateImage,
-                        tint: .orange,
-                        isCandidate: true
+                        item: candidateItem, image: candidateImage, description: descriptions.candidate, isCandidate: true
                     )
                 }
                 hintBar
@@ -162,21 +155,18 @@ struct CompareView: View {
 
     // MARK: - Pane
 
-    private func pane(
-        title: String,
-        item: GalleryItem,
-        image: NSImage?,
-        tint: Color,
-        isCandidate: Bool
-    ) -> some View {
-        ZStack {
+    /// One side: the Select image (accent) or the Candidate (orange).
+    private func pane(item: GalleryItem, image: NSImage?, description: String, isCandidate: Bool) -> some View {
+        let title = isCandidate ? "Candidate" : "Select"
+        let tint: Color = isCandidate ? .orange : .accentColor
+        return ZStack {
             Color.white.opacity(0.03)
             GeometryReader { geo in
                 Group {
                     if let image {
                         Image(nsImage: image)
                             .resizable().scaledToFit()
-                            .accessibilityLabel(ImageMetadataInfo(galleryItem: item).imageDescription)
+                            .accessibilityLabel(description)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .padding(Self.imagePadding)
                             .scaleEffect(zoom.scale, anchor: .center)

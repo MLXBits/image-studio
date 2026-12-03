@@ -40,7 +40,7 @@ struct ImageMetadataInfo {
         if !prompt.isEmpty {
             parts.append(Self.shortened(prompt, to: Self.describedPromptLength))
         }
-        if !modelName.isEmpty, modelName != "Unknown" {
+        if !modelName.isEmpty, modelName != Self.unknownModel {
             parts.append(modelName)
         }
         if width > 0, height > 0 {
@@ -295,7 +295,7 @@ struct ImageMetadataInfo {
     }
 
     init(path: String) {
-        prompt = ""; negativePrompt = ""; modelName = "Unknown"
+        prompt = ""; negativePrompt = ""; modelName = Self.unknownModel
         seed = nil; width = 0; height = 0; steps = 0; guidance = 1.0; loras = []
         filePath = path; log = nil; generationTime = nil
     }
@@ -355,6 +355,9 @@ extension ImageMetadataInfo {
 }
 
 extension ImageMetadataInfo {
+    /// The model name of an image with no sidecar to say which model made it.
+    static let unknownModel = "Unknown"
+
     /// The most of a prompt ``imageDescription`` reads before it stops.
     static let describedPromptLength = 120
 

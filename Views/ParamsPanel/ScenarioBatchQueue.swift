@@ -66,7 +66,7 @@ extension ScenarioGeneratorView {
                     // doesn't reach this panel.
                     shortcutCount: 0,
                     isDisabled: !canQueue,
-                    verb: "Queue"
+                    action: .queue
                 ) { count in
                     settings.scenarioQueueCount = count
                     startBatchQueue(count: count)

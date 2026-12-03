@@ -64,6 +64,8 @@ struct ContentView: View {
     /// The precision a "Use this model" switch sets once the picker's reset to defaults has run.
     @State private var pendingUseQuantize: Int?
     @State private var fullSizeImage: NSImage?
+    /// What VoiceOver says for `fullSizeImage`.
+    @State private var fullSizeDescription: String?
     @State private var fullSizeLoadTask: Task<Void, Never>?
     /// Takes the window into real full-screen while `fullSizeImage` is up, so the
     /// viewer owns the whole screen and leaves no titlebar to drag.
@@ -243,7 +245,10 @@ struct ContentView: View {
             onCancel: { queues.stopAll() },
             onClear: clearPreview,
             onEditBoxesOverImage: editBoxesOverImage,
-            onShowFullSize: { img in withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img } },
+            onShowFullSize: { img, description in
+                fullSizeDescription = description
+                withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
+            },
             onSetGalleryFlag: { flag in updatePreviewItem { gallery.setFlag(flag, for: [$0], undoManager: undoManager) } },
             onSetGalleryRating: { rating in
                 updatePreviewItem { gallery.setRating(rating, for: [$0], undoManager: undoManager) }
@@ -528,7 +533,7 @@ struct ContentView: View {
             if let img = fullSizeImage {
                 FullSizeImageView(
                     image: img,
-                    imageDescription: fullSizeCullItem.map { ImageMetadataInfo(galleryItem: $0).imageDescription },
+                    imageDescription: fullSizeDescription,
                     onDismiss: {
                         fullSizeLoadTask?.cancel()
                         fullSizeLoadTask = nil
@@ -544,7 +549,6 @@ struct ContentView: View {
                     onRating: fullSizeCullItem == nil ? nil : { rating in cullFullSize(rating: rating) }
                 )
                 .transition(.opacity)
-                .accessibilityAddTraits(.isModal)
                 .zIndex(1)
             }
 
@@ -553,6 +557,10 @@ struct ContentView: View {
                 CompareView(
                     selectItem: select,
                     candidateItem: candidate,
+                    descriptions: (
+                        ImageMetadataInfo(galleryItem: select).imageDescription,
+                        ImageMetadataInfo(galleryItem: candidate).imageDescription
+                    ),
                     candidatePosition: (siblings.firstIndex { $0.id == candidate.id }.map { $0 + 1 }) ?? 1,
                     candidateCount: siblings.count,
                     onDismiss: { withAnimation(.easeInOut(duration: 0.2)) { comparePair = nil } },
@@ -562,7 +570,6 @@ struct ContentView: View {
                     onRateCandidate: { rating in compareRateCandidate(rating) }
                 )
                 .transition(.opacity)
-                .accessibilityAddTraits(.isModal)
                 .zIndex(2)
             }
         }
@@ -613,6 +620,7 @@ struct ContentView: View {
                         NSImage(contentsOf: url)
                     }.value
                     guard !Task.isCancelled, selectedGalleryItem?.id == item.id, let img else { return }
+                    fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
                     fullSizeImage = img
                 }
             }
@@ -768,6 +776,8 @@ struct ContentView: View {
                     // The title carries the shortcut's glyphs, which VoiceOver would
                     // read out one by one; the menu item already shows them.
                     .accessibilityLabel("Generate")
+                    // On the button, not the group, so the chevron keeps its own tooltip.
+                    .help("Generate (\(KeyboardShortcutCatalog.generate.symbols))")
                     // Batch button: auto-generates N random seeds into one warm job.
                     // Shown for whichever family has a random (-1) seed selected.
                     if forms.active?.seed == -1 {
@@ -786,7 +796,6 @@ struct ContentView: View {
                 .foregroundStyle(.white)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color.accentColor))
                 .opacity(canGenerate ? 1.0 : 0.5)
-                .help("Generate (\(KeyboardShortcutCatalog.generate.symbols))")
 
                 Button { showingQueue.toggle() } label: {
                     // Width is content-driven (icon, or a progress + count readout), so
@@ -817,9 +826,10 @@ struct ContentView: View {
         }
     }
 
-    /// The full-size viewer or Compare is up, covering the window.
+    /// The full-size viewer or Compare is up, covering the window. Compare counts
+    /// only while both its images resolve, as that is when it draws.
     private var isOverlayShowing: Bool {
-        fullSizeImage != nil || comparePair != nil
+        fullSizeImage != nil || (compareSelectItem != nil && compareCandidateItem != nil)
     }
 
     /// Whether the active model family has a fixed (non-random) seed set.

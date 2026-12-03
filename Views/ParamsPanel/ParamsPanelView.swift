@@ -232,7 +232,7 @@ struct ParamsPanelView: View {
 
     private var styleRow: some View {
         HStack(alignment: .center, spacing: 6) {
-            // styleChips is a single stable view at this position so the popover
+            // StyleChips is a single stable view at this position so the popover
             // anchor survives the empty → active transition without dismissing.
             StyleChips(showingPicker: $showingTemplatePicker)
                 .popover(isPresented: $showingTemplatePicker) { templatePickerPopover }

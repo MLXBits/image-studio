@@ -141,6 +141,7 @@ struct LoraLibraryEditorView: View {
                 .iconLabel("Remove \(entry.displayName)")
                 .opacity(removable ? 1 : 0)
                 .disabled(!removable)
+                .accessibilityHidden(!removable)
         }
         .padding(8)
         .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))

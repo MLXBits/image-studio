@@ -19,11 +19,12 @@ struct ImageDescriptionTests {
     }
 
     @Test func aLongPromptStopsAtAWordWithAnEllipsis() {
-        let prompt = String(repeating: "word ", count: 40) + "end"
+        // Seven characters a word: the cut falls mid-word, so it backs up to a break.
+        let prompt = String(repeating: "rabbit ", count: 40) + "end"
         let spoken = Self.info(prompt: prompt).imageDescription
         let head = spoken.components(separatedBy: "…")[0]
         #expect(head.count <= ImageMetadataInfo.describedPromptLength)
-        #expect(head.hasSuffix("word"))
+        #expect(head.hasSuffix("rabbit"))
         #expect(spoken.hasSuffix("…, FLUX.2 Klein, 768 by 512 pixels"))
     }
 

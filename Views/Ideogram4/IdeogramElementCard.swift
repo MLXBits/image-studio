@@ -40,7 +40,10 @@ struct IdeogramElementCard: View {
 
     var body: some View {
         card
-            .bboxCardChrome(tint: tagColor, isSelected: isSelected, onSelect: onSelect)
+            .bboxCardChrome(
+                tint: tagColor, isSelected: isSelected,
+                name: element.type == .text ? Text("Text Element") : Text("Object Element"), onSelect: onSelect
+            )
     }
 
     private var card: some View {

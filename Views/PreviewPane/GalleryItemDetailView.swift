@@ -8,7 +8,8 @@ struct GalleryItemDetailView: View {
     /// The active family's source-image item, or nil when it has no source input.
     let sourceImage: SourceImageAction?
     var onEditBoxesOverImage: ((Ideogram4Metadata, NSImage) -> Void)?
-    var onShowFullSize: ((NSImage) -> Void)?
+    /// Opens the viewer on the image, with what VoiceOver says for it.
+    var onShowFullSize: ((NSImage, String) -> Void)?
     var onSetFlag: ((PickFlag?) -> Void)?
     var onSetRating: ((Int) -> Void)?
     var onUpscale: ((String) -> Void)?
@@ -44,7 +45,7 @@ struct GalleryItemDetailView: View {
             .padding()
             .onTapGesture(count: 2) {
                 if let img = image {
-                    onShowFullSize?(img)
+                    onShowFullSize?(img, info.imageDescription)
                 }
             }
             .contextMenu {
@@ -139,7 +140,7 @@ struct GalleryItemDetailView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Rating")
-            .accessibilityValue("\(item.rating) of 5")
+            .accessibilityValue(item.rating == 0 ? Text("Not rated") : Text("\(item.rating) of 5"))
             Spacer()
         }
         .font(.callout)

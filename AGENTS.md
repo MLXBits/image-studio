@@ -234,8 +234,9 @@ are exactly **two** sizes and no third — do not invent one, and do not hand-ro
 ```swift
 Button { … } label: { Image(systemName: "dice").font(.caption) }
     .buttonStyle(.iconButton)         // 28pt — the default, use this
-    .buttonStyle(.iconButtonCompact)  // 22pt — dense rows only
     .iconLabel("Random Seed", help: "Roll a new random seed")
+
+    .buttonStyle(.iconButtonCompact)  // or 22pt — dense rows only
 ```
 
 - **Name every icon-only control with `.iconLabel(_:help:)`**, not `.help` alone:

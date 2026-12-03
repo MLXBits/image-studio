@@ -84,7 +84,8 @@ struct CollapsibleSectionCard<Content: View, Trailing: View>: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(.isHeader)
+                // Both traits: the header alone could take the button role away.
+                .accessibilityAddTraits([.isHeader, .isButton])
                 .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
 
                 if let info {

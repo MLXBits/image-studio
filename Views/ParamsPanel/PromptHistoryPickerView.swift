@@ -159,6 +159,13 @@ struct PromptHistoryPickerView: View {
                 .padding(.top, 8)
         }
         .padding(.trailing, 12)
+        // A click anywhere else in the row picks it too, as before; pin and remove
+        // take their own clicks.
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onSelect(entry.prompt)
+            dismiss()
+        }
     }
 
     private func rowActions(_ entry: PromptHistoryEntry) -> some View {
