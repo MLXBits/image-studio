@@ -538,16 +538,11 @@ class AppSettings {
     var settingsSaveFailure = SaveFailure()
     var profileSaveFailure = SaveFailure()
 
-    /// The alert for a failed save, the profile's first. Setting nil dismisses
-    /// it and the other one if it has the same cause; one with another cause
-    /// shows next. Shown by ``SettingsView``, and by the main window while
-    /// Settings is closed.
+    /// The alert for a failed save, the profile's first. Shown by
+    /// ``SettingsView``, and by the main window while Settings is closed;
+    /// ``dismissSaveAlerts(like:)`` dismisses it.
     var saveAlert: AppAlert? {
-        get { profileSaveFailure.alert ?? settingsSaveFailure.alert }
-        set {
-            guard newValue == nil, let shown = saveAlert else { return }
-            dismissSaveAlerts(like: shown)
-        }
+        profileSaveFailure.alert ?? settingsSaveFailure.alert
     }
 
     /// Whether either save is failing.
@@ -851,7 +846,8 @@ class AppSettings {
         outputDir = path
     }
 
-    /// Dismisses the save alerts `shown` covers (``AppAlert/covers(_:)``).
+    /// Dismisses `shown` and the other save alert if it has the same cause
+    /// (``AppAlert/covers(_:)``); one with another cause shows next.
     func dismissSaveAlerts(like shown: AppAlert) {
         profileSaveFailure.dismiss(shown)
         settingsSaveFailure.dismiss(shown)

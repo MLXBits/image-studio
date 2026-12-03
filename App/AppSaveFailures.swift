@@ -10,29 +10,11 @@ struct AppSaveFailures {
     let loraLibrary: LoraLibraryStore
     let histories: [JobHistoryFile]
 
-    /// The first failure to show. Setting nil dismisses it and every other with
-    /// the same cause, which stay dismissed until their save works and fails
-    /// again; one with another cause shows next.
+    /// The first failure to show.
     var alert: AppAlert? {
-        get {
-            histories.lazy.compactMap(\.saveFailure.alert).first
-                ?? (settings.isSettingsWindowOpen ? nil : settings.saveAlert)
-                ?? loraLibrary.saveFailure.alert
-        }
-        nonmutating set {
-            guard newValue == nil, let shown = alert else { return }
-            for history in histories {
-                history.saveFailure.dismiss(shown)
-            }
-            if !settings.isSettingsWindowOpen {
-                settings.dismissSaveAlerts(like: shown)
-            }
-            loraLibrary.saveFailure.dismiss(shown)
-        }
-    }
-
-    var alertBinding: Binding<AppAlert?> {
-        Binding(get: { alert }, set: { alert = $0 })
+        histories.lazy.compactMap(\.saveFailure.alert).first
+            ?? (settings.isSettingsWindowOpen ? nil : settings.saveAlert)
+            ?? loraLibrary.saveFailure.alert
     }
 
     /// Whether any save is still failing.
@@ -40,6 +22,19 @@ struct AppSaveFailures {
         histories.contains { $0.saveFailure.isFailing }
             || settings.isSaveFailing
             || loraLibrary.saveFailure.isFailing
+    }
+
+    /// Dismisses `shown` and every other alert with the same cause, which stay
+    /// dismissed until their save works and fails again; one with another
+    /// cause shows next.
+    func dismiss(_ shown: AppAlert) {
+        for history in histories {
+            history.saveFailure.dismiss(shown)
+        }
+        if !settings.isSettingsWindowOpen {
+            settings.dismissSaveAlerts(like: shown)
+        }
+        loraLibrary.saveFailure.dismiss(shown)
     }
 
     /// Shows every failing save's alert again, one per cause. Settings shows its

@@ -460,7 +460,7 @@ struct ContentView: View {
             // Profile and LoRA-library saves also happen from this window, so a
             // failure must show here, not only in Settings (HIG-W4-16). One alert
             // for every store, so a full disk doesn't stack them (HIG-W4-15).
-            .errorAlert(saveFailures.alertBinding)
+            .errorAlert(saveFailures.alert) { saveFailures.dismiss($0) }
     }
 
     private var saveFailures: AppSaveFailures {
