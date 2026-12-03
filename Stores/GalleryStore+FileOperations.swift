@@ -14,9 +14,9 @@ extension GalleryStore {
     }
 
     /// Standard message when a batch operation skips some attached sources.
-    private func lockMessage(skipped: [GalleryItem]) -> String {
+    private func lockMessage(skipped: [String]) -> String {
         "Skipped \(skipped.count) image\(skipped.count == 1 ? "" : "s") in use "
-            + "as an img2img source: \(skipped.map(\.filename).joined(separator: ", "))"
+            + "as an img2img source: \(skipped.joined(separator: ", "))"
     }
 
     /// Filename of an attached img2img source living under `dir`, if any. Used to
@@ -39,29 +39,9 @@ extension GalleryStore {
     }
 
     /// Standard message when a batch deletion skips some approved images.
-    private func pickMessage(skipped: [GalleryItem]) -> String {
+    private func pickMessage(skipped: [String]) -> String {
         "Skipped \(skipped.count) image\(skipped.count == 1 ? "" : "s") flagged "
-            + "as a pick: \(skipped.map(\.filename).joined(separator: ", "))"
-    }
-
-    func moveItem(_ item: GalleryItem, toBoard board: String, outputDir: String) {
-        // Already there: the name check below would see the image itself and refuse.
-        guard item.board != board else { return }
-        if lockedPaths.contains(item.path) {
-            lockError = lockMessage(item.filename)
-            return
-        }
-        let destDir = board == "Default"
-            ? URL(fileURLWithPath: outputDir)
-            : URL(fileURLWithPath: outputDir).appendingPathComponent(board)
-        do {
-            try Self.moveImageWithSidecar(URL(fileURLWithPath: item.path), to: destDir)
-            // Cache is keyed by absolute path; the moved file regenerates under the new key.
-            ThumbnailCache.purge(path: item.path, in: thumbnailDirectory)
-        } catch {
-            moveError = "Could not move \(item.filename): \(error.localizedDescription)"
-        }
-        scan(outputDir: outputDir)
+            + "as a pick: \(skipped.joined(separator: ", "))"
     }
 
     /// Moves an image and its sidecar to the Trash. Returns what moved, for undo.
@@ -88,13 +68,32 @@ extension GalleryStore {
     }
 
     /// Puts trashed images or folders back where they were (undo of a delete).
-    func restore(_ trashed: [TrashedItem], outputDir: String) {
-        let failures = GalleryTrash.restore(trashed)
-        if !failures.isEmpty {
-            moveError = "Could not put back from the Trash: \(failures.joined(separator: ", ")). "
+    /// Returns the ones that came back.
+    @discardableResult
+    func restore(_ trashed: [TrashedItem], outputDir: String) -> [TrashedItem] {
+        let result = GalleryTrash.restore(trashed)
+        if !result.failures.isEmpty {
+            moveError = "Could not put back from the Trash: \(result.failures.joined(separator: ", ")). "
                 + "A file has taken its name (or its settings file's name) since, or it is no longer in the Trash."
         }
         scan(outputDir: outputDir)
+        return result.restored
+    }
+
+    /// Moves to the Trash again what an undo put back (Redo of a delete). The
+    /// first delete's guards apply again, so an image flagged as a pick or put in
+    /// a drop area since stays. Returns what moved, for undo.
+    func trashAgain(_ restored: [TrashedItem], outputDir: String) -> [TrashedItem] {
+        var trashed: [TrashedItem] = []
+        for folder in restored where folder.isFolder {
+            // A board's folder is always directly under the library, named as the board.
+            trashed += deleteBoard(folder.original.lastPathComponent, outputDir: outputDir)
+        }
+        let images = restored.filter { !$0.isFolder }.map(\.original.path)
+        if !images.isEmpty {
+            trashed += trashImages(atPaths: images, outputDir: outputDir)
+        }
+        return trashed
     }
 
     /// Moves a folder (board) and everything inside it to the Trash — images and
@@ -168,26 +167,41 @@ extension GalleryStore {
         return true
     }
 
-    func moveItems(_ items: [GalleryItem], toBoard board: String, outputDir: String) {
-        // Skip images attached to a drop area — moving them changes their path and
-        // would rug-pull a queued or future generation. The rest move normally.
-        let locked = items.filter { lockedPaths.contains($0.path) }
-        let movable = items.filter { !lockedPaths.contains($0.path) }
-        var purgedPaths: [String] = []
-        var failures: [String] = []
+    /// Moves images and their sidecars into `board`. Images already there are
+    /// skipped. Returns the moves made, for undo.
+    @discardableResult
+    func moveItems(_ items: [GalleryItem], toBoard board: String, outputDir: String) -> [GalleryMove] {
         let destDir = board == "Default"
             ? URL(fileURLWithPath: outputDir)
             : URL(fileURLWithPath: outputDir).appendingPathComponent(board)
-        for item in movable {
-            guard item.board != board else { continue }
+        let moves = items.filter { $0.board != board }.map {
+            GalleryMove(from: $0.url, to: destDir.appendingPathComponent($0.filename))
+        }
+        return perform(moves, outputDir: outputDir)
+    }
+
+    /// Moves each image and its sidecar from `from` to `to`. Skips images attached
+    /// to a drop area: moving one changes its path and would rug-pull a queued or
+    /// future generation. Returns the moves made.
+    @discardableResult
+    func perform(_ moves: [GalleryMove], outputDir: String) -> [GalleryMove] {
+        var done: [GalleryMove] = []
+        var locked: [String] = []
+        var failures: [String] = []
+        for move in moves {
+            if lockedPaths.contains(move.from.path) {
+                locked.append(move.from.lastPathComponent)
+                continue
+            }
             do {
-                try Self.moveImageWithSidecar(URL(fileURLWithPath: item.path), to: destDir)
-                purgedPaths.append(item.path)
+                try Self.moveImageWithSidecar(move.from, to: move.to.deletingLastPathComponent())
+                done.append(move)
             } catch {
-                failures.append("\(item.filename): \(error.localizedDescription)")
+                failures.append("\(move.from.lastPathComponent): \(error.localizedDescription)")
             }
         }
-        ThumbnailCache.purge(paths: purgedPaths, in: thumbnailDirectory)
+        // Cache is keyed by absolute path; the moved files regenerate under their new keys.
+        ThumbnailCache.purge(paths: done.map(\.from.path), in: thumbnailDirectory)
         if !failures.isEmpty {
             moveError = "Could not move:\n" + failures.joined(separator: "\n")
         }
@@ -195,40 +209,47 @@ extension GalleryStore {
             lockError = lockMessage(skipped: locked)
         }
         scan(outputDir: outputDir)
+        return done
     }
 
     /// Moves images and their sidecars to the Trash. Returns what moved, for undo.
     @discardableResult
     func deleteItems(_ items: [GalleryItem], outputDir: String) -> [TrashedItem] {
-        // Skip images attached to an img2img/edit drop area — deleting them would
-        // rug-pull a queued or future generation — and images flagged as a pick,
-        // which are approved keeps. The rest are deleted normally.
-        let locked = items.filter { lockedPaths.contains($0.path) }
-        let unlocked = items.filter { !lockedPaths.contains($0.path) }
-        let picked = unlocked.filter { isPick($0) }
-        let pickedIds = Set(picked.map(\.id))
-        let deletable = unlocked.filter { !pickedIds.contains($0.id) }
+        trashImages(atPaths: items.map(\.path), outputDir: outputDir)
+    }
+
+    /// Moves the images at `paths` and their sidecars to the Trash. Skips images
+    /// attached to an img2img/edit drop area (deleting them would rug-pull a
+    /// queued or future generation) and images flagged as a pick, which are
+    /// approved keeps. Takes paths, not items, so Redo works before the rescan
+    /// that follows an undo has listed the restored images.
+    private func trashImages(atPaths paths: [String], outputDir: String) -> [TrashedItem] {
+        let name = { (path: String) in (path as NSString).lastPathComponent }
+        let pickPaths = Set(items.filter { $0.flag == .pick }.map(\.path))
+        let locked = paths.filter { lockedPaths.contains($0) }
+        let picked = paths.filter {
+            !lockedPaths.contains($0) && (pickPaths.contains($0) || GalleryCulling.readFlag(path: $0) == .pick)
+        }
+        let skipped = Set(locked + picked)
         var failures: [String] = []
-        var deleted: [String] = []
         var trashed: [TrashedItem] = []
-        for item in deletable {
+        for path in paths where !skipped.contains(path) {
             do {
-                try trashed.append(GalleryTrash.trashImage(URL(fileURLWithPath: item.path)))
-                deleted.append(item.path)
+                try trashed.append(GalleryTrash.trashImage(URL(fileURLWithPath: path)))
             } catch {
-                failures.append(item.filename)
+                failures.append(name(path))
             }
         }
-        ThumbnailCache.purge(paths: deleted, in: thumbnailDirectory)
+        ThumbnailCache.purge(paths: trashed.map(\.original.path), in: thumbnailDirectory)
         if !failures.isEmpty {
             deleteError = "Could not move to the Trash: \(failures.joined(separator: ", "))"
         }
         var blocked: [String] = []
         if !locked.isEmpty {
-            blocked.append(lockMessage(skipped: locked))
+            blocked.append(lockMessage(skipped: locked.map(name)))
         }
         if !picked.isEmpty {
-            blocked.append(pickMessage(skipped: picked))
+            blocked.append(pickMessage(skipped: picked.map(name)))
         }
         if !blocked.isEmpty {
             lockError = blocked.joined(separator: "\n\n")
@@ -242,15 +263,20 @@ extension GalleryStore {
     /// data and the app's sidecar `.json` are left untouched, so Remix / Apply
     /// Settings still work — only the shareable file is sanitized. The file's
     /// modification date is preserved so gallery ordering does not shift.
-    /// Returns the number of files successfully stripped. Failures populate
-    /// ``stripError`` for the caller to surface.
+    /// A copy of each original goes to the Trash first, and an image whose copy
+    /// can't be made is left as it is. Returns the images stripped, for undo.
+    /// Failures populate ``stripError`` for the caller to surface.
     @discardableResult
-    func stripMetadata(from items: [GalleryItem]) -> Int {
+    func stripMetadata(from items: [GalleryItem]) -> [StrippedImage] {
         var failures: [String] = []
-        var succeeded = 0
+        var stripped: [StrippedImage] = []
         for item in items {
+            guard let original = try? GalleryTrash.trashCopy(of: item.url) else {
+                failures.append(item.filename)
+                continue
+            }
             if stripImageMetadata(atPath: item.path) {
-                succeeded += 1
+                stripped.append(StrippedImage(path: item.path, original: original))
             } else {
                 failures.append(item.filename)
             }
@@ -258,7 +284,35 @@ extension GalleryStore {
         stripError = failures.isEmpty
             ? nil
             : "Could not strip metadata from: \(failures.joined(separator: ", "))"
-        return succeeded
+        return stripped
+    }
+
+    /// Puts the originals of stripped images back (undo of a strip). Returns the
+    /// ones that came back.
+    @discardableResult
+    func unstrip(_ images: [StrippedImage], outputDir: String) -> [StrippedImage] {
+        let result = GalleryTrash.unstrip(images)
+        if !result.failures.isEmpty {
+            let names = result.failures.formatted(.list(type: .and))
+            moveError = String(
+                localized: "Could not put back the original of \(names): it is no longer in the Trash, or the image has moved.",
+                comment: "Undo Strip Metadata failed. The argument is a list of image file names."
+            )
+        }
+        // The originals replace the files under the same paths, so their thumbnails stay valid.
+        scan(outputDir: outputDir)
+        return result.restored
+    }
+}
+
+/// One image moved between boards, by its full path before and after.
+nonisolated struct GalleryMove: Equatable, Sendable {
+    let from: URL
+    let to: URL
+
+    /// The move that takes it back.
+    var reversed: Self {
+        Self(from: to, to: from)
     }
 }
 

@@ -44,11 +44,7 @@ extension ModelDefaultsView {
     }
 
     func resetSection(name: String, reset: @escaping () -> Void) -> some View {
-        Section {
-            Button("Reset to Defaults", role: .destructive, action: reset)
-                .foregroundStyle(.red)
-                .accessibilityLabel("Reset \(name) to built-in defaults")
-        }
+        ResetDefaultsSection(name: name, reset: reset)
     }
 
     /// The guidance slider, or a note where a distilled model fixes it at 1.0.
@@ -87,5 +83,28 @@ extension ModelDefaultsView {
                 + "they don't apply on the mflux side here."
         )
         .font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+/// The Reset to Defaults button at the foot of a model's settings. It asks first
+/// and says what goes, since the overrides can't be got back (HIG-W9-06).
+private struct ResetDefaultsSection: View {
+    let name: String
+    let reset: () -> Void
+
+    @State private var confirming = false
+
+    var body: some View {
+        Section {
+            Button("Reset to Defaults…", role: .destructive) { confirming = true }
+                .foregroundStyle(.red)
+                .accessibilityLabel("Reset \(name) to built-in defaults")
+                .confirmationDialog("Reset \(name) to Its Defaults?", isPresented: $confirming, titleVisibility: .visible) {
+                    Button("Reset", role: .destructive, action: reset)
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Every setting on this page goes back to its built-in value for \(name). Other models keep their settings.")
+                }
+        }
     }
 }

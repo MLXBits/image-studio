@@ -20,8 +20,6 @@ struct GenerationGalleryView: View {
     var onCompare: ((GalleryItem, GalleryItem) -> Void)?
     var isFullSizeShowing: Bool = false
 
-    @State private var deleteTarget: GalleryItem?
-    @State private var showingDeleteConfirm: Bool = false
     @State private var renamingBoard: String?
     @State private var renameNameDraft: String = ""
     @State private var showingRenameAlert: Bool = false
@@ -40,6 +38,8 @@ struct GenerationGalleryView: View {
     /// Set just before a deletion clears the preview, so the preview observer
     /// keeps the surviving selection instead of treating it as an external clear.
     @State private var previewClearedByDeletion = false
+    /// Images an undo just put back, selected once the rescan lists them.
+    @State private var reselectAfterScan: Set<String>?
     // Transient confirmation toast (e.g. after stripping metadata).
     @State private var statusMessage: String?
     @State private var statusDismissTask: Task<Void, Never>?
@@ -47,7 +47,6 @@ struct GenerationGalleryView: View {
     @State private var searchText: String = ""
     @State private var flagFilter: FlagFilter = .all
     @State private var minRating: Int = 0
-    @State private var showingDeleteRejectsConfirm: Bool = false
 
     /// Store items limited to the selected model family — the source of truth for
     /// everything the gallery displays and navigates (sections, board counts,
@@ -143,9 +142,12 @@ struct GenerationGalleryView: View {
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
                     onDeleteRequest: { item in
                         // The whole selection when the clicked item is in it, like
-                        // Copy, Move and Strip (HIG-W6-04); nil target = selection.
-                        deleteTarget = selection.contains(item.id) && selection.count > 1 ? nil : item
-                        showingDeleteConfirm = true
+                        // Copy, Move and Strip (HIG-W6-04).
+                        if selection.contains(item.id), selection.count > 1 {
+                            deleteSelection()
+                        } else {
+                            trash(item)
+                        }
                     },
                     onCopyPath: { item, isRelative in
                         // One path per line, the whole selection when the clicked item is in it.
@@ -154,13 +156,7 @@ struct GenerationGalleryView: View {
                             isRelative ? PathCopy.relative($0.path, to: settings.outputDir) : $0.path
                         }.joined(separator: "\n"))
                     },
-                    onDeleteMultiRequest: {
-                        deleteTarget = nil
-                        showingDeleteConfirm = true
-                    },
-                    onDeleteMultiImmediate: {
-                        deleteSelection()
-                    },
+                    onDeleteSelection: { deleteSelection() },
                     onCopyItem: { item in
                         copyImages(selection.contains(item.id) ? selectionInGridOrder() : [item])
                     },
@@ -191,7 +187,7 @@ struct GenerationGalleryView: View {
                         if selection.contains(item.id) {
                             batchMove(to: board)
                         } else {
-                            gallery.moveItem(item, toBoard: board, outputDir: settings.outputDir)
+                            registerMoveUndo(gallery.moveItems([item], toBoard: board, outputDir: settings.outputDir))
                         }
                     },
                     onNewGroup: { item in
@@ -261,6 +257,11 @@ struct GenerationGalleryView: View {
             selection = [id]
             anchorItemId = id
         }
+        .onChange(of: gallery.isScanning) { _, scanning in
+            guard !scanning, let paths = reselectAfterScan else { return }
+            reselectAfterScan = nil
+            reselect(paths)
+        }
         .onChange(of: collapsedBoards) { _, newValue in
             settings.galleryCollapsedBoards = newValue.sorted()
         }
@@ -282,49 +283,22 @@ struct GenerationGalleryView: View {
         } message: {
             Text("Enter a new name for \"\(renamingBoard ?? "")\".")
         }
+        // Images go to the Trash at once and ⌘Z brings them back, as in Finder. A
+        // folder can hold many images out of sight, so it still asks first.
         .confirmationDialog(
-            deleteTarget != nil || selection.count <= 1
-                ? "Delete image?"
-                : "Delete \(selection.count) images?",
-            isPresented: $showingDeleteConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                if let item = deleteTarget {
-                    let adjacent = adjacentItem(to: item)
-                    selection.remove(item.id)
-                    if anchorItemId == item.id {
-                        anchorItemId = adjacent?.id
-                        selectedItem = adjacent
-                        if selection.isEmpty, let adj = adjacent {
-                            selection.insert(adj.id)
-                        }
-                    }
-                    registerUndo(gallery.delete(item, outputDir: settings.outputDir))
-                    deleteTarget = nil
-                } else {
-                    deleteSelection()
-                }
-            }
-            Button("Cancel", role: .cancel) { deleteTarget = nil }
-        } message: {
-            if deleteTarget != nil || selection.count <= 1 {
-                Text("The image and its metadata file move to the Trash. Undo with ⌘Z.")
-            } else {
-                Text("\(selection.count) images and their metadata files move to the Trash. Undo with ⌘Z.")
-            }
-        }
-        .confirmationDialog(
-            "Delete folder \"\(deletingBoard ?? "")\"?",
+            "Move “\(deletingBoard ?? "")” to the Trash?",
             isPresented: $showingBoardDeleteConfirm,
             titleVisibility: .visible
         ) {
-            Button("Delete", role: .destructive) {
+            Button("Move to Trash") {
                 if let board = deletingBoard {
                     if collapsedBoards.contains(board) {
                         collapsedBoards.remove(board)
                     }
-                    registerUndo(gallery.deleteBoard(board, outputDir: settings.outputDir), name: "Delete Folder")
+                    registerTrashUndo(
+                        gallery.deleteBoard(board, outputDir: settings.outputDir),
+                        name: String(localized: "Move Folder to Trash", comment: "Undo action name")
+                    )
                 }
                 deletingBoard = nil
             }
@@ -332,22 +306,14 @@ struct GenerationGalleryView: View {
         } message: {
             let count = boardImageCount(deletingBoard)
             if count == 0 {
-                Text("This empty folder moves to the Trash. Undo with ⌘Z.")
+                Text("The empty folder moves to the Trash. You can undo this with ⌘Z.")
             } else {
-                Text("The folder and its \(count) image\(count == 1 ? "" : "s") "
-                    + "(plus their metadata files) move to the Trash. Undo with ⌘Z.")
+                // One literal, so it stays one localizable key.
+                Text("""
+                The folder and its \(count) images, with their settings files, move to the Trash. \
+                You can undo this with ⌘Z.
+                """)
             }
-        }
-        .confirmationDialog(
-            "Delete \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")?",
-            isPresented: $showingDeleteRejectsConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) { deleteAllRejects() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Every reject-flagged image in this model's gallery (and its metadata "
-                + "file), across all groups, moves to the Trash. Undo with ⌘Z.")
         }
     }
 
@@ -401,7 +367,7 @@ struct GenerationGalleryView: View {
                 .accessibilityLabel("Clear filters")
             }
             if rejectCount > 0 {
-                Button(role: .destructive) { showingDeleteRejectsConfirm = true } label: {
+                Button(role: .destructive) { deleteAllRejects() } label: {
                     HStack(spacing: 3) {
                         Image(systemName: "trash")
                         Text("\(rejectCount)")
@@ -413,8 +379,8 @@ struct GenerationGalleryView: View {
                     .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
                 }
                 .buttonStyle(.plain).foregroundStyle(.red)
-                .help("Delete all \(rejectCount) rejected image\(rejectCount == 1 ? "" : "s")"
-                    + " (\(KeyboardShortcutCatalog.deleteRejected.symbols))")
+                .help("Move the \(rejectCount) rejected images to the Trash (\(KeyboardShortcutCatalog.deleteRejected.symbols))")
+                .accessibilityLabel("Move \(rejectCount) rejected images to the Trash")
             }
         }
         .padding(.horizontal, 8)
@@ -622,15 +588,12 @@ struct GenerationGalleryView: View {
             .help("Strip embedded metadata (prompt, parameters) from the selected images")
             .accessibilityLabel("Strip metadata")
 
-            Button(role: .destructive) {
-                deleteTarget = nil
-                showingDeleteConfirm = true
-            } label: {
+            Button(role: .destructive) { deleteSelection() } label: {
                 Image(systemName: "trash").font(.caption)
             }
             .buttonStyle(.iconButton).foregroundStyle(.red)
             .help("Move the selected images to the Trash")
-            .accessibilityLabel("Delete selected images")
+            .accessibilityLabel("Move to Trash")
 
             Button { clearSelection(nextItem: nil) } label: {
                 Image(systemName: "xmark").font(.caption)
@@ -649,17 +612,51 @@ struct GenerationGalleryView: View {
 
     private func batchMove(to board: String) {
         let toMove = gallery.items.filter { selection.contains($0.id) }
-        gallery.moveItems(toMove, toBoard: board, outputDir: settings.outputDir)
+        registerMoveUndo(gallery.moveItems(toMove, toBoard: board, outputDir: settings.outputDir))
         clearSelection(nextItem: nil)
+    }
+
+    /// Lets Edit ▸ Undo move images back, and Redo move them again. Each undo
+    /// registers the reverse of the moves it made, so either way only images that
+    /// moved are moved back.
+    private func registerMoveUndo(_ moves: [GalleryMove]) {
+        guard !moves.isEmpty, let undoManager else { return }
+        let outputDir = settings.outputDir
+        undoManager.registerUndo(withTarget: gallery) { gallery in
+            registerMoveUndo(gallery.perform(moves.map(\.reversed), outputDir: outputDir))
+        }
+        undoManager.setActionName(String(localized: "Move", comment: "Undo action name: moving images to another folder"))
     }
 
     private func stripMetadata(of targets: [GalleryItem]) {
         guard !targets.isEmpty else { return }
         let stripped = gallery.stripMetadata(from: targets)
+        registerStripUndo(stripped)
         // Errors surface via the stripError alert; confirm success with a toast.
-        if stripped > 0 {
-            showStatus("Stripped metadata from \(stripped) image\(stripped == 1 ? "" : "s")")
+        if !stripped.isEmpty {
+            showStatus(String(
+                localized: "Stripped metadata from \(stripped.count) images. The originals are in the Trash.",
+                comment: "Toast after Strip Metadata"
+            ))
         }
+    }
+
+    /// Lets Edit ▸ Undo put the originals back from the Trash, and Redo strip
+    /// them again.
+    private func registerStripUndo(_ stripped: [StrippedImage]) {
+        guard !stripped.isEmpty, let undoManager else { return }
+        let outputDir = settings.outputDir
+        let name = String(localized: "Strip Metadata", comment: "Undo action name")
+        undoManager.registerUndo(withTarget: gallery) { gallery in
+            let restored = gallery.unstrip(stripped, outputDir: outputDir)
+            guard !restored.isEmpty else { return }
+            undoManager.registerUndo(withTarget: gallery) { gallery in
+                let paths = Set(restored.map(\.path))
+                registerStripUndo(gallery.stripMetadata(from: gallery.items.filter { paths.contains($0.path) }))
+            }
+            undoManager.setActionName(name)
+        }
+        undoManager.setActionName(name)
     }
 
     private func showStatus(_ message: String) {
@@ -688,7 +685,15 @@ struct GenerationGalleryView: View {
     private func deleteAllRejects() {
         let rejects = allRejects
         guard !rejects.isEmpty else { return }
-        let ids = Set(rejects.map(\.id))
+        dropFromSelection(Set(rejects.map(\.id)))
+        registerTrashUndo(
+            gallery.deleteItems(rejects, outputDir: settings.outputDir),
+            name: String(localized: "Move Rejected Images to Trash", comment: "Undo action name")
+        )
+    }
+
+    /// Takes `ids` out of the selection, keeping the rest selected.
+    private func dropFromSelection(_ ids: Set<UUID>) {
         let pruned = GallerySelectionState(
             selection: selection,
             anchorId: anchorItemId,
@@ -701,17 +706,46 @@ struct GenerationGalleryView: View {
             previewClearedByDeletion = true
             selectedItem = nil
         }
-        registerUndo(gallery.deleteItems(rejects, outputDir: settings.outputDir), name: "Delete Rejects")
     }
 
-    /// Lets Edit > Undo (⌘Z) put trashed images or folders back.
-    private func registerUndo(_ trashed: [TrashedItem], name: String = "Delete") {
+    /// Lets Edit ▸ Undo put trashed images or folders back and select the images
+    /// again, and Redo move them back to the Trash. Redo can only trash what the
+    /// undo put back, and each trash gives new Trash locations, so every step
+    /// registers the next one with what it actually moved.
+    private func registerTrashUndo(_ trashed: [TrashedItem], name: String = GalleryUndoName.trash) {
         guard !trashed.isEmpty, let undoManager else { return }
         let outputDir = settings.outputDir
         undoManager.registerUndo(withTarget: gallery) { gallery in
-            gallery.restore(trashed, outputDir: outputDir)
+            let restored = gallery.restore(trashed, outputDir: outputDir)
+            guard !restored.isEmpty else { return }
+            reselectAfterScan = Set(restored.filter { !$0.isFolder }.map(\.original.path))
+            undoManager.registerUndo(withTarget: gallery) { gallery in
+                let again = gallery.trashAgain(restored, outputDir: outputDir)
+                dropFromSelection(trashedIds(again))
+                registerTrashUndo(again, name: name)
+            }
+            undoManager.setActionName(name)
         }
         undoManager.setActionName(name)
+    }
+
+    /// The listed images that `trashed` took: its images, and every image under its folders.
+    private func trashedIds(_ trashed: [TrashedItem]) -> Set<UUID> {
+        let paths = Set(trashed.filter { !$0.isFolder }.map(\.original.path))
+        let folders = trashed.filter(\.isFolder).map { $0.original.path + "/" }
+        return Set(gallery.items.filter { item in
+            paths.contains(item.path) || folders.contains { item.path.hasPrefix($0) }
+        }.map(\.id))
+    }
+
+    /// Selects the listed images at `paths` that this gallery shows, the first as the preview.
+    private func reselect(_ paths: Set<String>) {
+        let restored = modelItems.filter { paths.contains($0.path) }
+        guard let first = restored.first else { return }
+        lastRange = nil
+        selection = Set(restored.map(\.id))
+        anchorItemId = first.id
+        selectedItem = first
     }
 
     // MARK: - Range select (shift+click)
@@ -743,7 +777,7 @@ struct GenerationGalleryView: View {
         guard isValidNewGroup(name) else { return }
         if !selection.isEmpty {
             let toMove = gallery.items.filter { selection.contains($0.id) }
-            gallery.moveItems(toMove, toBoard: name, outputDir: settings.outputDir)
+            registerMoveUndo(gallery.moveItems(toMove, toBoard: name, outputDir: settings.outputDir))
             clearSelection(nextItem: nil)
         }
         onSelectBoard?(name)
@@ -766,13 +800,29 @@ struct GenerationGalleryView: View {
         let anchor = gallery.items.first { $0.id == anchorItemId }
         let boardItems = anchor.map { anchor in modelItems.filter { $0.board == anchor.board } } ?? []
         let trashed = gallery.deleteItems(toDelete, outputDir: settings.outputDir)
-        registerUndo(trashed)
+        registerTrashUndo(trashed)
         let trashedPaths = Set(trashed.map(\.original.path))
         let deletedIds = Set(boardItems.filter { trashedPaths.contains($0.path) }.map(\.id))
         let nextId = anchor.flatMap { anchor in
             GallerySelectionState.nearestSurvivor(to: anchor.id, in: boardItems.map(\.id), deleting: deletedIds)
         }
         clearSelection(nextItem: boardItems.first { $0.id == nextId })
+    }
+
+    /// Trashes one image and, when it was the preview, selects its neighbour.
+    private func trash(_ item: GalleryItem) {
+        let adjacent = adjacentItem(to: item)
+        let trashed = gallery.delete(item, outputDir: settings.outputDir)
+        guard !trashed.isEmpty else { return }
+        registerTrashUndo(trashed)
+        selection.remove(item.id)
+        if anchorItemId == item.id {
+            anchorItemId = adjacent?.id
+            selectedItem = adjacent
+            if selection.isEmpty, let adjacent {
+                selection.insert(adjacent.id)
+            }
+        }
     }
 
     private func adjacentItem(to item: GalleryItem) -> GalleryItem? {
@@ -809,10 +859,7 @@ struct GenerationGalleryView: View {
         guard !targets.isEmpty else { return }
         if targets.count > 1 {
             let allHaveIt = flag != nil && targets.allSatisfy { $0.flag == flag }
-            let newFlag = allHaveIt ? nil : flag
-            for item in targets {
-                gallery.setFlag(newFlag, for: item)
-            }
+            gallery.setFlag(allHaveIt ? nil : flag, for: targets, undoManager: undoManager)
         } else {
             let item = targets[0]
             let newFlag = item.flag == flag ? nil : flag
@@ -821,7 +868,7 @@ struct GenerationGalleryView: View {
             // and the post-mutation list would no longer contain it to advance from.
             let boardItems = modelItems.filter { $0.board == item.board }
             let idx = boardItems.firstIndex { $0.id == item.id }
-            gallery.setFlag(newFlag, for: item)
+            gallery.setFlag(newFlag, for: [item], undoManager: undoManager)
             advanceAnchorAfterCull(item: item, boardItems: boardItems, idx: idx)
         }
     }
@@ -830,24 +877,20 @@ struct GenerationGalleryView: View {
     /// group triage. Unlike flags, ratings never auto-advance — you often adjust a rating
     /// in place before moving on.
     private func cullCurrent(rating: Int) {
-        for item in cullTargets() {
-            gallery.setRating(rating, for: item)
-        }
+        let targets = cullTargets()
+        guard !targets.isEmpty else { return }
+        gallery.setRating(rating, for: targets, undoManager: undoManager)
     }
 
     /// Sets a flag from the context menu — no auto-advance. Applies to the whole
     /// selection when the right-clicked item is part of a multi-selection, otherwise
     /// just that item (mirrors the strip/delete context actions).
     private func setMenuFlag(_ flag: PickFlag?, on item: GalleryItem) {
-        for target in menuTargets(for: item) {
-            gallery.setFlag(flag, for: target)
-        }
+        gallery.setFlag(flag, for: menuTargets(for: item), undoManager: undoManager)
     }
 
     private func setMenuRating(_ rating: Int, on item: GalleryItem) {
-        for target in menuTargets(for: item) {
-            gallery.setRating(rating, for: target)
-        }
+        gallery.setRating(rating, for: menuTargets(for: item), undoManager: undoManager)
     }
 
     private func menuTargets(for item: GalleryItem) -> [GalleryItem] {
@@ -929,5 +972,12 @@ private struct AdaptiveLabelStyle: LabelStyle {
                 configuration.title
             }
         }
+    }
+}
+
+/// Edit ▸ Undo names for the gallery's Trash moves.
+private enum GalleryUndoName {
+    static var trash: String {
+        String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
     }
 }

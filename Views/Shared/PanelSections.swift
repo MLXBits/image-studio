@@ -47,13 +47,35 @@ struct PromptAccessoryButtons: View {
     @Binding var prompt: String
     var onQueueScenarioBatch: ([String]) -> Void
 
+    @Environment(\.undoManager) private var undoManager
+
     var body: some View {
         // Explicit HStack: the accessory slot right-aligns its content as a
         // whole; a bare two-view tuple would spread across the row.
         HStack(spacing: 6) {
-            ScenarioGeneratorButton(onSelect: { prompt = $0 }, onQueue: onQueueScenarioBatch)
-            PromptHistoryButton { prompt = $0 }
+            ScenarioGeneratorButton(
+                onSelect: { replacePrompt(with: $0, name: String(localized: "Use Scenario", comment: "Undo action name")) },
+                onQueue: onQueueScenarioBatch
+            )
+            PromptHistoryButton {
+                replacePrompt(with: $0, name: String(localized: "Use Prompt from History", comment: "Undo action name"))
+            }
         }
+    }
+
+    /// Puts `text` in the prompt field as one step Edit ▸ Undo takes back. The
+    /// field's own text undo can't: the text view doesn't record a change made
+    /// through its binding.
+    private func replacePrompt(with text: String, name: String) {
+        let old = prompt
+        guard text != old else { return }
+        let binding = $prompt
+        binding.wrappedValue = text
+        UndoRegistration.register(
+            undoManager, name: name,
+            undo: { binding.wrappedValue = old },
+            redo: { binding.wrappedValue = text }
+        )
     }
 }
 

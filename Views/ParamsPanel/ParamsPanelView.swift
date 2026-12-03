@@ -23,6 +23,7 @@ struct ParamsPanelView: View {
     /// Flux's form, bound for the controls drawn here.
     @Bindable private var params: ParamsPanelState
     @Environment(AppSettings.self) private var settings
+    @Environment(\.undoManager) private var undoManager
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
@@ -279,7 +280,7 @@ struct ParamsPanelView: View {
     }
 
     private var templatePickerPopover: some View {
-        PromptTemplatePickerView()
+        PromptTemplatePickerView(undoManager: undoManager)
             .environment(settings)
     }
 

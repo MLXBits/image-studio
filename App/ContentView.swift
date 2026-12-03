@@ -30,6 +30,7 @@ struct ContentView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(FamilyRegistry.self) private var families
     @Environment(GalleryStore.self) private var gallery
+    @Environment(\.undoManager) private var undoManager
     @Environment(GenerationCoordinator.self) private var coordinator
     @Environment(TimingStore.self) private var timing
     @Environment(MfluxDriverController.self) private var driverController
@@ -241,8 +242,14 @@ struct ContentView: View {
             onClear: clearPreview,
             onEditBoxesOverImage: editBoxesOverImage,
             onShowFullSize: { img in withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img } },
-            onSetGalleryFlag: { flag in updatePreviewItem { gallery.setFlag(flag, for: $0) } },
-            onSetGalleryRating: { rating in updatePreviewItem { gallery.setRating(rating, for: $0) } },
+            onSetGalleryFlag: { flag in
+                updatePreviewItem { gallery.setFlag(flag, for: [$0], undoManager: undoManager, refresh: refreshPreviewItem) }
+            },
+            onSetGalleryRating: { rating in
+                updatePreviewItem {
+                    gallery.setRating(rating, for: [$0], undoManager: undoManager, refresh: refreshPreviewItem)
+                }
+            },
             onUpscale: { path in promptUpscale(paths: [path]) },
             onRetry: { previewState.previewedJob.map { queues.restart($0) } },
             hasPrev: galleryNavInfo.hasPrev,
@@ -1173,13 +1180,16 @@ struct ContentView: View {
 
     private func cullFullSize(flag: PickFlag?) {
         guard let item = fullSizeCullItem else { return }
-        gallery.setFlag(GalleryCull.toggled(item.flag, pressing: flag), for: item)
+        gallery.setFlag(
+            GalleryCull.toggled(item.flag, pressing: flag), for: [item],
+            undoManager: undoManager, refresh: refreshSelectedGalleryItem
+        )
         refreshSelectedGalleryItem()
     }
 
     private func cullFullSize(rating: Int) {
         guard let item = fullSizeCullItem else { return }
-        gallery.setRating(rating, for: item)
+        gallery.setRating(rating, for: [item], undoManager: undoManager, refresh: refreshSelectedGalleryItem)
         refreshSelectedGalleryItem()
     }
 
@@ -1197,8 +1207,16 @@ struct ContentView: View {
         guard let id = selectedGalleryItem?.id,
               let item = gallery.items.first(where: { $0.id == id }) else { return }
         change(item)
-        if let fresh = gallery.items.first(where: { $0.id == id }) {
-            selectedGalleryItem = fresh
+        refreshPreviewItem()
+    }
+
+    /// Re-reads the selected item, and the preview when it shows that item, after
+    /// its flag or rating changed (an undo can run while the preview shows a job).
+    private func refreshPreviewItem() {
+        guard let id = selectedGalleryItem?.id,
+              let fresh = gallery.items.first(where: { $0.id == id }) else { return }
+        selectedGalleryItem = fresh
+        if case let .galleryItem(shown) = previewState, shown.id == id {
             previewState = .galleryItem(fresh)
         }
     }
@@ -1217,20 +1235,27 @@ struct ContentView: View {
     private func compareFlagCandidate(_ flag: PickFlag?) {
         guard let id = comparePair?.candidateId,
               let item = gallery.items.first(where: { $0.id == id }) else { return }
-        gallery.setFlag(GalleryCull.toggled(item.flag, pressing: flag), for: item)
+        gallery.setFlag(GalleryCull.toggled(item.flag, pressing: flag), for: [item], undoManager: undoManager)
     }
 
     private func compareRateCandidate(_ rating: Int) {
         guard let id = comparePair?.candidateId,
               let item = gallery.items.first(where: { $0.id == id }) else { return }
-        gallery.setRating(rating, for: item)
+        gallery.setRating(rating, for: [item], undoManager: undoManager)
     }
 
     // MARK: - Generate
 
     /// Remix or Apply Settings. Remix also presses Generate, with the new seed.
     private func replay(_ sidecar: AnySidecar, _ mode: ReplayMode) {
-        if replayAction(sidecar, mode: mode), mode == .remix {
+        let action = replayAction
+        let before = action.capture(for: sidecar)
+        guard action(sidecar, mode: mode) else { return }
+        // Edit ▸ Undo puts the form back. Remix's queued job stays queued.
+        if let before, let after = action.capture(for: sidecar) {
+            UndoRegistration.register(undoManager, name: mode.undoName, undo: before, redo: after)
+        }
+        if mode == .remix {
             generate()
         }
     }

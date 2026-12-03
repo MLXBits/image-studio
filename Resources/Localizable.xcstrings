@@ -35,9 +35,6 @@
     "%lld elements" : {
 
     },
-    "%lld images and their metadata files move to the Trash. Undo with ⌘Z." : {
-
-    },
     "%lld left" : {
 
     },
@@ -204,6 +201,9 @@
     "Add reference image" : {
 
     },
+    "Add the new box" : {
+
+    },
     "Add to Queue" : {
 
     },
@@ -244,7 +244,7 @@
 
     },
     "Apply Settings" : {
-
+      "comment" : "Undo action name"
     },
     "Apply this job's settings to the form" : {
 
@@ -319,6 +319,9 @@
     "Cancel this job" : {
 
     },
+    "Cancel, or close" : {
+
+    },
     "Cancelled" : {
 
     },
@@ -376,6 +379,9 @@
     "Clear Filters" : {
 
     },
+    "Clear History" : {
+      "comment" : "Undo action name: prompt history"
+    },
     "Clear filters" : {
 
     },
@@ -389,6 +395,9 @@
 
     },
     "Clear the fixed seed (return to random)" : {
+
+    },
+    "Clear the selection" : {
 
     },
     "Clears the description, style, background, boxes, and plain prompt." : {
@@ -422,6 +431,9 @@
 
     },
     "Completed, failed, and cancelled jobs leave the queue. Saved images stay in the gallery." : {
+
+    },
+    "Confirm, or Done" : {
 
     },
     "Connected — %lld model%@ available" : {
@@ -464,6 +476,9 @@
     "Copy image to clipboard" : {
 
     },
+    "Copy its prompt" : {
+
+    },
     "Copy prompt" : {
 
     },
@@ -476,8 +491,14 @@
     "Copy the entire note to the clipboard" : {
 
     },
+    "Copy the selected images" : {
+
+    },
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
+    },
+    "Could not put back the original of %@: it is no longer in the Trash, or the image has moved." : {
+      "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
     },
     "Could not save settings" : {
 
@@ -567,41 +588,16 @@
     "Delete" : {
 
     },
-    "Delete %lld images?" : {
-
-    },
-    "Delete %lld rejected image%@?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Delete %1$lld rejected image%2$@?"
-          }
-        }
-      }
-    },
-    "Delete Folder…" : {
-
-    },
     "Delete Gemma weights?" : {
-
-    },
-    "Delete Rejected Images" : {
 
     },
     "Delete SeedVR2 weights?" : {
 
     },
+    "Delete Template" : {
+      "comment" : "Undo action name: a style template"
+    },
     "Delete cached weights?" : {
-
-    },
-    "Delete folder \"%@\"?" : {
-
-    },
-    "Delete image?" : {
-
-    },
-    "Delete selected images" : {
 
     },
     "Delete template" : {
@@ -614,6 +610,9 @@
 
     },
     "Description" : {
+
+    },
+    "Deselect the box" : {
 
     },
     "Development Build" : {
@@ -738,6 +737,9 @@
     "Every feature is free." : {
 
     },
+    "Every setting on this page goes back to its built-in value for %@. Other models keep their settings." : {
+
+    },
     "Evict after idle" : {
 
     },
@@ -780,7 +782,19 @@
     "Flag" : {
 
     },
+    "Flag as Pick" : {
+      "comment" : "Undo action name: flagging images as picks"
+    },
+    "Flag as pick, then move to the next image" : {
+
+    },
+    "Flag as pick, then show the next image" : {
+
+    },
     "Flag filter: %@" : {
+
+    },
+    "Flag the candidate as pick" : {
 
     },
     "Folder name" : {
@@ -816,7 +830,16 @@
     "Generate Batch of %lld" : {
 
     },
+    "Generate Caption" : {
+      "comment" : "Undo action name: Gemma filled the caption"
+    },
+    "Generate a batch (size set in Settings ▸ Generation)" : {
+
+    },
     "Generate with Gemma" : {
+
+    },
+    "Generate, or add to the queue while a job runs" : {
 
     },
     "Generating — cannot eject" : {
@@ -847,6 +870,9 @@
 
     },
     "HF repo ID or local path for the Gemma model." : {
+
+    },
+    "Help" : {
 
     },
     "Hide Log" : {
@@ -981,6 +1007,9 @@
     "Make Select" : {
 
     },
+    "Make the candidate the select" : {
+
+    },
     "Manage Downloads…" : {
 
     },
@@ -1034,6 +1063,46 @@
 
     },
     "Move" : {
+      "comment" : "Undo action name: moving images to another folder"
+    },
+    "Move %lld Images to Trash" : {
+      "comment" : "Gallery context menu, several images"
+    },
+    "Move %lld rejected images to the Trash" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld rejected image to the Trash"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld rejected images to the Trash"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Move Folder to Trash" : {
+      "comment" : "Undo action name"
+    },
+    "Move Folder to Trash…" : {
+
+    },
+    "Move Rejected Images to Trash" : {
+      "comment" : "Undo action name"
+    },
+    "Move all rejected images to the Trash" : {
+
+    },
+    "Move between images (← and → stay within a board)" : {
 
     },
     "Move down" : {
@@ -1045,13 +1114,54 @@
     "Move image %lld up" : {
 
     },
+    "Move the %lld rejected images to the Trash (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the %#@images@ to the Trash (%2$@)"
+          },
+          "substitutions" : {
+            "images" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rejected image"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rejected images"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Move the selected images to a group" : {
 
     },
     "Move the selected images to the Trash" : {
 
     },
+    "Move the selection to the Trash" : {
+
+    },
+    "Move to Trash" : {
+      "comment" : "Moves images to the Trash: menu item and undo action name"
+    },
     "Move up" : {
+
+    },
+    "Move “%@” to the Trash?" : {
 
     },
     "Name" : {
@@ -1198,6 +1308,12 @@
     "Open Settings" : {
 
     },
+    "Open the Models window" : {
+
+    },
+    "Open the notepad" : {
+
+    },
     "Open the notepad for reusable prompt notes (%@)" : {
 
     },
@@ -1226,6 +1342,12 @@
 
     },
     "Paste" : {
+
+    },
+    "Paste Caption" : {
+      "comment" : "Undo action name: caption JSON pasted"
+    },
+    "Paste an image from the clipboard as the input image" : {
 
     },
     "Paste image from clipboard" : {
@@ -1395,9 +1517,18 @@
 
     },
     "Reject" : {
-
+      "comment" : "Undo action name: flagging images as rejects"
     },
     "Reject (X)" : {
+
+    },
+    "Reject the candidate" : {
+
+    },
+    "Reject, then move to the next image" : {
+
+    },
+    "Reject, then show the next image" : {
 
     },
     "Relative" : {
@@ -1407,7 +1538,7 @@
 
     },
     "Remix" : {
-
+      "comment" : "Undo action name: Remix loaded an image's settings"
     },
     "Remix (new seed)" : {
 
@@ -1420,6 +1551,9 @@
     },
     "Remove All" : {
 
+    },
+    "Remove Flag" : {
+      "comment" : "Undo action name: clearing pick or reject flags"
     },
     "Remove Profile" : {
 
@@ -1460,6 +1594,9 @@
     "Remove finished jobs?" : {
 
     },
+    "Remove from History" : {
+      "comment" : "Undo action name: one prompt"
+    },
     "Remove from history" : {
 
     },
@@ -1470,6 +1607,15 @@
 
     },
     "Remove the box?" : {
+
+    },
+    "Remove the candidate's flag" : {
+
+    },
+    "Remove the flag" : {
+
+    },
+    "Remove the selected box" : {
 
     },
     "Remove “%@” from the library?" : {
@@ -1508,13 +1654,16 @@
     "Reset" : {
 
     },
+    "Reset %@ to Its Defaults?" : {
+
+    },
     "Reset %@ to built-in defaults" : {
 
     },
     "Reset the caption?" : {
 
     },
-    "Reset to Defaults" : {
+    "Reset to Defaults…" : {
 
     },
     "Reset to built-in default" : {
@@ -1601,6 +1750,15 @@
     "Server" : {
 
     },
+    "Set Rating" : {
+      "comment" : "Undo action name: a star rating change"
+    },
+    "Set the candidate's star rating" : {
+
+    },
+    "Set the star rating" : {
+
+    },
     "Set to %@ aspect ratio" : {
 
     },
@@ -1640,7 +1798,19 @@
     "Show more" : {
 
     },
+    "Show or hide the params panel" : {
+
+    },
+    "Show or hide the queue" : {
+
+    },
+    "Show or hide this list" : {
+
+    },
     "Show queue (%@)" : {
+
+    },
+    "Show the previous or next candidate" : {
 
     },
     "Skip folder selection" : {
@@ -1689,17 +1859,46 @@
     "Stop the current job; remaining pending jobs continue" : {
 
     },
+    "Stop the running job" : {
+
+    },
     "Streams transformer blocks from disk to reduce peak memory" : {
 
     },
     "Strength" : {
 
     },
+    "Strip Metadata" : {
+      "comment" : "Undo action name"
+    },
     "Strip embedded metadata (prompt, parameters) from the selected images" : {
 
     },
     "Strip metadata" : {
 
+    },
+    "Stripped metadata from %lld images. The originals are in the Trash." : {
+      "comment" : "Toast after Strip Metadata",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld image. The original is in the Trash."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld images. The originals are in the Trash."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Style Templates" : {
 
@@ -1761,8 +1960,30 @@
     "The editable prompt file governs what the model will write" : {
 
     },
-    "The image and its metadata file move to the Trash. Undo with ⌘Z." : {
+    "The empty folder moves to the Trash. You can undo this with ⌘Z." : {
 
+    },
+    "The folder and its %lld images, with their settings files, move to the Trash. You can undo this with ⌘Z." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The folder and its %lld image, with its settings file, move to the Trash. You can undo this with ⌘Z."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The folder and its %lld images, with their settings files, move to the Trash. You can undo this with ⌘Z."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "The prompt cites this box as <%@>." : {
 
@@ -1786,9 +2007,6 @@
 
     },
     "This deletes the Gemma weights from disk. They download again the next time they are needed." : {
-
-    },
-    "This empty folder moves to the Trash. Undo with ⌘Z." : {
 
     },
     "This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it." : {
@@ -1911,6 +2129,12 @@
     },
     "Use It…" : {
 
+    },
+    "Use Prompt from History" : {
+      "comment" : "Undo action name"
+    },
+    "Use Scenario" : {
+      "comment" : "Undo action name"
     },
     "Use the default" : {
 

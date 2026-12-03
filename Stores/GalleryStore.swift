@@ -228,6 +228,78 @@ final class GalleryStore {
         }
     }
 
+    /// Sets (or clears) `flag` on every one of `targets` as one step that Edit ▸
+    /// Undo takes back. `refresh` runs after each undo and redo, for views that
+    /// hold a copy of an item.
+    func setFlag(
+        _ flag: PickFlag?, for targets: [GalleryItem], undoManager: UndoManager?, refresh: @escaping () -> Void = {}
+    ) {
+        let before = targets.map { (path: $0.path, flag: $0.flag) }
+        for item in targets {
+            setFlag(flag, for: item)
+        }
+        UndoRegistration.register(
+            undoManager, name: undoName(for: flag),
+            undo: { [weak self] in
+                self?.applyFlags(before)
+                refresh()
+            },
+            redo: { [weak self] in
+                self?.applyFlags(before.map { (path: $0.path, flag: flag) })
+                refresh()
+            }
+        )
+    }
+
+    /// Sets `rating` on every one of `targets` as one step that Edit ▸ Undo takes back.
+    func setRating(
+        _ rating: Int, for targets: [GalleryItem], undoManager: UndoManager?, refresh: @escaping () -> Void = {}
+    ) {
+        let before = targets.map { (path: $0.path, rating: $0.rating) }
+        for item in targets {
+            setRating(rating, for: item)
+        }
+        UndoRegistration.register(
+            undoManager, name: String(localized: "Set Rating", comment: "Undo action name: a star rating change"),
+            undo: { [weak self] in
+                self?.applyRatings(before)
+                refresh()
+            },
+            redo: { [weak self] in
+                self?.applyRatings(before.map { (path: $0.path, rating: rating) })
+                refresh()
+            }
+        )
+    }
+
+    private func undoName(for flag: PickFlag?) -> String {
+        switch flag {
+        case .pick: String(localized: "Flag as Pick", comment: "Undo action name: flagging images as picks")
+        case .reject: String(localized: "Reject", comment: "Undo action name: flagging images as rejects")
+        case nil: String(localized: "Remove Flag", comment: "Undo action name: clearing pick or reject flags")
+        }
+    }
+
+    /// Writes each path's flag, found by path: a rescan since the change gives
+    /// items new ids.
+    private func applyFlags(_ flags: [(path: String, flag: PickFlag?)]) {
+        for (path, flag) in flags {
+            GalleryCulling.writeFlag(flag, path: path)
+            if let idx = items.firstIndex(where: { $0.path == path }) {
+                items[idx].flag = flag
+            }
+        }
+    }
+
+    private func applyRatings(_ ratings: [(path: String, rating: Int)]) {
+        for (path, rating) in ratings {
+            GalleryCulling.writeRating(rating, path: path)
+            if let idx = items.firstIndex(where: { $0.path == path }) {
+                items[idx].rating = rating
+            }
+        }
+    }
+
     /// Every reject-flagged image in the given model family, across all boards —
     /// the target set for "delete all rejects in one pass".
     func rejectedItems(modelFamily: ModelFamily) -> [GalleryItem] {

@@ -41,17 +41,18 @@ enum KeyboardShortcutCatalog {
     }
 
     struct Entry: Hashable {
+        /// Localized: the String Catalog holds every action, from the literals below.
         let action: String
         /// Alternatives, each a run of keycaps: `[["⌫"], ["⌦"]]` reads "⌫ or ⌦".
         let keys: [[String]]
 
-        init(_ action: String, _ keys: [String]...) {
-            self.action = action
+        init(_ action: LocalizedStringResource, _ keys: [String]...) {
+            self.action = String(localized: action)
             self.keys = keys
         }
 
-        init(_ action: String, _ binding: Binding) {
-            self.action = action
+        init(_ action: LocalizedStringResource, _ binding: Binding) {
+            self.action = String(localized: action)
             keys = [binding.keycaps]
         }
     }

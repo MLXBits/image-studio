@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct PromptTemplatePickerView: View {
+    /// The main window's: this view shows in a popover, whose own undo manager
+    /// goes away when it closes.
+    let undoManager: UndoManager?
+
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
 
@@ -209,9 +213,26 @@ struct PromptTemplatePickerView: View {
         }
     }
 
+    /// Deletes a custom template; Edit ▸ Undo puts it back, still selected if it was.
     private func deleteCustomTemplate(id: UUID) {
-        settings.customTemplates.removeAll { $0.id == id }
-        settings.activeTemplateIDs.removeAll { $0 == id }
+        let settings = settings
+        let removed = ListUndo.removed(from: settings.customTemplates) { $0.id == id }
+        let activeIndex = settings.activeTemplateIDs.firstIndex(of: id)
+        let delete = {
+            settings.customTemplates.removeAll { $0.id == id }
+            settings.activeTemplateIDs.removeAll { $0 == id }
+        }
+        delete()
+        UndoRegistration.register(
+            undoManager, name: String(localized: "Delete Template", comment: "Undo action name: a style template"),
+            undo: {
+                settings.customTemplates = ListUndo.reinserting(removed, into: settings.customTemplates)
+                if let activeIndex, !settings.activeTemplateIDs.contains(id) {
+                    settings.activeTemplateIDs.insert(id, at: min(activeIndex, settings.activeTemplateIDs.count))
+                }
+            },
+            redo: delete
+        )
     }
 
     private func categorySymbol(for category: TemplateCategory) -> String {
