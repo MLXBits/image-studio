@@ -54,6 +54,10 @@ final class WeightDownloadStore {
         /// The size the download heads for. Nil until a lookup answers, for
         /// a download whose size the app doesn't know (HIG-W5-01).
         var totalBytes: Int64?
+        /// The folder's bytes when the run began, for a run of some of a repo's
+        /// files: SeedVR2's 3B and 7B share one repo, so the other size's
+        /// files would count as this run's. Zero for a whole repo.
+        let baselineBytes: Int64
         /// The repo this run downloads.
         var repo: String {
             spec.repo
@@ -65,10 +69,11 @@ final class WeightDownloadStore {
         @ObservationIgnored fileprivate var process: Process?
         @ObservationIgnored fileprivate var cancelled = false
 
-        init(target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?) {
+        init(target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, baselineBytes: Int64 = 0) {
             self.target = target
             self.spec = spec
             self.totalBytes = totalBytes
+            self.baselineBytes = baselineBytes
         }
     }
 
@@ -102,11 +107,15 @@ final class WeightDownloadStore {
         ModelDownloadStore.cacheFolder(repo: run.repo, hubDir: hubDir)
     }
 
-    /// What `run`'s row shows while it downloads: its folder's bytes, of its size.
+    /// What `run`'s row shows while it downloads: what its folder gained, of its size.
     static func meter(for run: Run, hubDir: URL) -> DownloadMeter {
         let folder = folder(of: run, hubDir: hubDir)
+        let baseline = run.baselineBytes
         return DownloadMeter(
-            startedAt: run.startedAt, bytes: { ModelDownloadStore.blobBytes(in: folder) }, totalBytes: run.totalBytes
+            startedAt: run.startedAt,
+            bytes: { max(0, ModelDownloadStore.blobBytes(in: folder) - baseline) },
+            partialBytes: { ModelDownloadStore.partialBytes(in: folder) },
+            totalBytes: run.totalBytes
         )
     }
 
@@ -190,7 +199,9 @@ final class WeightDownloadStore {
     /// Hub is asked for the size while the download runs.
     func start(_ target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, settings: AppSettings) {
         guard runs[target]?.phase != .running else { return }
-        let run = Run(target: target, spec: spec, totalBytes: totalBytes)
+        let baseline = spec.include.isEmpty
+            ? 0 : ModelDownloadStore.blobBytes(in: ModelDownloadStore.cacheFolder(repo: spec.repo, hubDir: settings.hfHubDir))
+        let run = Run(target: target, spec: spec, totalBytes: totalBytes, baselineBytes: baseline)
         runs[target] = run
         if totalBytes == nil {
             Task { run.totalBytes = await sizeLookup(spec, settings) }

@@ -9,7 +9,7 @@ struct ModelDownloadStatusRow: View {
     let model: String
 
     var body: some View {
-        if let meter = downloads.meter(for: model) {
+        if let meter = downloads.meter(for: model, hubDir: settings.hfHubDir) {
             VStack(alignment: .leading, spacing: 2) {
                 // Stacked: the caption editor sits in the 350pt parameters pane.
                 DownloadProgressView(meter: meter, stacked: true) {
@@ -18,7 +18,7 @@ struct ModelDownloadStatusRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Text("First use only: \(model). It keeps going if you close this window.")
+                Text("Downloading \(model) (first use only). It keeps going if you close this window.")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .lineLimit(2)

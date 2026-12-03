@@ -5,18 +5,45 @@ import Testing
 /// HIG-W5-01: every download shows one bar and one line of numbers, and the
 /// bar is determinate once the size is known.
 struct DownloadProgressTests {
+    /// Sizes and times follow the locale; pinned so the test reads the same anywhere.
+    private let english = Locale(identifier: "en_US")
+
     @Test func theDetailReadsBytesOfTotalAndTime() {
         let progress = DownloadProgress(bytes: 4_400_000_000, totalBytes: 27_000_000_000, elapsed: .seconds(65))
-        #expect(progress.detail == "4.4 GB of 27 GB · 1:05")
+        #expect(progress.detail(locale: english) == "4.4 GB of 27 GB · 1:05")
     }
 
     @Test func withoutATotalTheDetailHasNoOf() {
-        #expect(DownloadProgress(bytes: 2_254_857_830, totalBytes: nil, elapsed: .seconds(65)).detail == "2.25 GB · 1:05")
-        #expect(DownloadProgress(bytes: 2_254_857_830, totalBytes: 0, elapsed: .seconds(65)).detail == "2.25 GB · 1:05")
+        #expect(DownloadProgress(bytes: 2_254_857_830, totalBytes: nil, elapsed: .seconds(65)).detail(locale: english)
+            == "2.25 GB · 1:05")
+        #expect(DownloadProgress(bytes: 2_254_857_830, totalBytes: 0, elapsed: .seconds(65)).detail(locale: english)
+            == "2.25 GB · 1:05")
     }
 
     @Test func beforeAnyBytesTheDetailIsTheTime() {
-        #expect(DownloadProgress(bytes: 0, totalBytes: 27_000_000_000, elapsed: .seconds(7)).detail == "0:07")
+        #expect(DownloadProgress(bytes: 0, totalBytes: 27_000_000_000, elapsed: .seconds(7)).detail(locale: english) == "0:07")
+    }
+
+    /// The catalog's sizes are decimal gigabytes, as the Hub measures them.
+    @Test func aPublishedRepoHasItsCatalogSize() {
+        #expect(FluxModelVariant.publishedSizeBytes(repo: "mflux-community/flux2-klein-4b-mflux-q4") == 4_600_000_000)
+        #expect(FluxModelVariant.publishedSizeBytes(repo: "mflux-community/ideogram-4-mflux-bf16") == 27_000_000_000)
+        #expect(FluxModelVariant.publishedSizeBytes(repo: "someone/custom-model") == nil)
+    }
+
+    /// What a Cancel would throw away: the `.incomplete` files only.
+    @Test func partialBytesCountOnlyFilesStillComingDown() throws {
+        let repo = FakeRuntime.tempDirectory("DownloadProgressTests").appendingPathComponent("models--org--x")
+        let blobs = repo.appendingPathComponent("blobs", isDirectory: true)
+        try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
+        try Data(count: 300).write(to: blobs.appendingPathComponent("done"))
+        try Data(count: 200).write(to: blobs.appendingPathComponent("etag.abc.incomplete"))
+        #expect(ModelDownloadStore.partialBytes(in: repo) == 200)
+        let status = ModelDownloadStore.blobStatus(in: repo)
+        #expect(status.bytes == 500)
+        #expect(status.fetching)
+        try FileManager.default.removeItem(at: blobs.appendingPathComponent("etag.abc.incomplete"))
+        #expect(!ModelDownloadStore.blobStatus(in: repo).fetching)
     }
 
     @Test func theBarIsDeterminateOnlyWithATotal() {
@@ -69,5 +96,54 @@ struct HubRepoSizeTests {
             == ["models", "ls", "org/x", "--recursive", "--json", "--revision", "abc"])
         #expect(HubRepoSize.listArgs(HFDownloadSpec(repo: "org/x", revision: nil, include: []))
             == ["models", "ls", "org/x", "--recursive", "--json"])
+    }
+}
+
+/// HIG-W5-02: a run's preview says "Downloading weights" only while its model comes down.
+struct WeightFetchTests {
+    @Test func theModelArgumentIsTheValueAfterTheFlag() {
+        #expect(RunnerSupport.modelArgument(["--prompt", "x", "--model", "org/repo", "--steps", "4"]) == "org/repo")
+        #expect(RunnerSupport.modelArgument(["--prompt", "x"]) == nil)
+        #expect(RunnerSupport.modelArgument(["--model"]) == nil)
+    }
+
+    /// A partial left behind by an earlier crash doesn't grow, so it doesn't count.
+    @Test func weightsLandOnlyWhileAFileIsWrittenAndTheFolderGrows() {
+        #expect(RunnerSupport.weightsLanding(fetching: true, bytes: 2, baseline: 1))
+        #expect(!RunnerSupport.weightsLanding(fetching: true, bytes: 1, baseline: 1))
+        #expect(!RunnerSupport.weightsLanding(fetching: false, bytes: 2, baseline: 1))
+    }
+}
+
+/// HIG-W5-12: Generate says what blocks it, most pressing first.
+struct GenerateBlockTests {
+    private func resolve(
+        library: Bool = false, python: Bool = false, comfy: Bool = false,
+        form: GenerateBlock? = nil, folderOK: Bool = true
+    ) -> GenerateBlock? {
+        .resolve(libraryMissing: library, pythonMissing: python, runsOnComfy: comfy, form: form, folderNameIsValid: folderOK)
+    }
+
+    @Test func theLibraryComesFirstThenPythonThenTheFormThenTheFolder() {
+        #expect(resolve(library: true, python: true, form: .noPrompt, folderOK: false) == .noLibrary)
+        #expect(resolve(python: true, form: .noPrompt, folderOK: false) == .noPython)
+        #expect(resolve(form: .noPrompt, folderOK: false) == .noPrompt)
+        #expect(resolve(folderOK: false) == .badFolderName)
+        #expect(resolve() == nil)
+    }
+
+    @Test func aComfyUIModelNeedsNoLocalPython() {
+        #expect(resolve(python: true, comfy: true) == nil)
+        #expect(resolve(library: true, comfy: true) == .noLibrary)
+    }
+
+    /// A scenario batch's own prompts make up for what the form lacks, not the rest.
+    @Test func scenarioPromptsStandInOnlyForTheFormsContent() {
+        #expect(GenerateBlock.noPrompt.isFormContent)
+        #expect(GenerateBlock.noDescription.isFormContent)
+        #expect(GenerateBlock.noReference.isFormContent)
+        #expect(!GenerateBlock.noLibrary.isFormContent)
+        #expect(!GenerateBlock.noPython.isFormContent)
+        #expect(!GenerateBlock.badFolderName.isFormContent)
     }
 }

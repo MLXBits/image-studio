@@ -113,6 +113,21 @@ enum GenerateBlock: Equatable {
     case noReference
     case badFolderName
 
+    /// What blocks Generate, most pressing first: the library and Python
+    /// (every job would fail), then the form, then its folder name. A model
+    /// that runs on ComfyUI needs no local Python.
+    static func resolve(
+        libraryMissing: Bool, pythonMissing: Bool, runsOnComfy: Bool, form: Self?, folderNameIsValid: Bool
+    ) -> Self? {
+        if libraryMissing {
+            return .noLibrary
+        }
+        if pythonMissing, !runsOnComfy {
+            return .noPython
+        }
+        return form ?? (folderNameIsValid ? nil : .badFolderName)
+    }
+
     /// What blocks a form, given its prompt and, in Edit mode, its references.
     static func of(prompt: String, needsReference: Bool = false) -> Self? {
         if prompt.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -121,10 +136,15 @@ enum GenerateBlock: Equatable {
         return needsReference ? .noReference : nil
     }
 
+    /// What the form lacks, which a scenario batch's own prompts make up for.
+    var isFormContent: Bool {
+        self == .noPrompt || self == .noDescription || self == .noReference
+    }
+
     var message: LocalizedStringResource {
         switch self {
         case .noLibrary: "Reconnect or choose the library folder to generate."
-        case .noPython: "Python can't run, so nothing can generate. See the message above."
+        case .noPython: "Python can't run, so nothing can generate. See the message below."
         case .noPrompt: "Write a prompt to generate."
         case .noDescription: "Write a description to generate."
         case .noReference: "Add a reference image to generate in Edit mode."

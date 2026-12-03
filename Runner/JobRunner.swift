@@ -240,6 +240,9 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// one has `driverJobActive` set, so this stays scoped to this runner. A CLI
     /// run counts too: mflux finishes its step on SIGTERM before it exits.
     var isStopping: Bool {
+        if comfyClient != nil {
+            return comfyStopRequested
+        }
         guard !driverJobActive else {
             return driver?.isStopping ?? false
         }
@@ -255,6 +258,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// Client of the active remote ComfyUI run — non-nil only while ``runViaComfyUI(_:)`` is executing. Stop routes through it because
     /// there is no local process to signal; the server must be asked (via /interrupt) and our own task made to observe cancellation.
     private var comfyClient: ComfyUIClient?
+    /// Stop asked the ComfyUI server to interrupt the running prompt.
+    private var comfyStopRequested = false
     private let stepwiseWatcher = StepwiseWatcher()
     private var batchPollingTask: Task<Void, Never>?
     /// Polls the model's cache folder for ``weightFetch``.
@@ -303,6 +308,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             // gallery, same as a local cancel leaving partial output on disk.
             Task { await client.interrupt() }
             runTask?.cancel()
+            comfyStopRequested = true
             activeJob?.statusLine = "Stopping…"
             return
         }
@@ -869,6 +875,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
 
     private func finishJob(_ job: Job, status: JobStatus, stepDir: URL) {
         stopWeightWatch()
+        comfyStopRequested = false
         batchPollingTask?.cancel()
         batchPollingTask = nil
         stepwiseWatcher.stop()
@@ -912,14 +919,18 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 try? await Task.sleep(for: .seconds(1))
                 let blobs = await status()
                 guard let self, !Task.isCancelled else { return }
-                guard blobs.fetching, blobs.bytes > baseline, !job.isDenoising else {
-                    weightFetch = nil
+                guard RunnerSupport.weightsLanding(fetching: blobs.fetching, bytes: blobs.bytes, baseline: baseline),
+                      !job.isDenoising else {
+                    // Written only on a change: the preview observes it.
+                    if weightFetch != nil {
+                        weightFetch = nil
+                    }
                     continue
                 }
                 let since = startedAt ?? Date()
                 if startedAt == nil {
                     startedAt = since
-                    if known == nil {
+                    if known == nil, weightFetchTotal?.repo != model {
                         lookUpWeightSize(model, settings: settings)
                     }
                 }

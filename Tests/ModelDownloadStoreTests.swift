@@ -241,7 +241,8 @@ struct ModelDownloadStoreTests {
         #expect(store.sizes == ["mlx-community/gemma": 8_068_021_302])
     }
 
-    @Test func aFailedSizeLookupIsAskedAgain() async {
+    /// Each lookup starts a Python process, so a failed one isn't repeated.
+    @Test func aFailedSizeLookupIsntRepeated() async {
         var asked = 0
         let store = ModelDownloadStore(fetch: { _, _ in }, sizeLookup: { _, _ in
             asked += 1
@@ -249,7 +250,7 @@ struct ModelDownloadStoreTests {
         })
         await store.lookUpSize(of: "org/gemma", settings: settings())
         await store.lookUpSize(of: "org/gemma", settings: settings())
-        #expect(asked == 2)
+        #expect(asked == 1)
         #expect(store.sizes.isEmpty)
     }
 }

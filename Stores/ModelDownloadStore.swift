@@ -107,6 +107,18 @@ final class ModelDownloadStore {
         }
     }
 
+    /// The bytes of the files hf is writing into a `models--…` folder now: its
+    /// `.incomplete` blobs, which a cancel deletes.
+    nonisolated static func partialBytes(in repoFolder: URL) -> Int64 {
+        let blobs = repoFolder.appendingPathComponent("blobs", isDirectory: true)
+        let entries = (try? FileManager.default.contentsOfDirectory(
+            at: blobs, includingPropertiesForKeys: [.fileSizeKey]
+        )) ?? []
+        return entries.filter { $0.pathExtension == "incomplete" }.reduce(0) { total, entry in
+            total + Int64((try? entry.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+    }
+
     /// A `models--…` folder's bytes, as ``blobBytes(in:)``, and whether hf is
     /// writing a file into it now: a `.incomplete` blob.
     nonisolated static func blobStatus(in repoFolder: URL) -> (bytes: Int64, fetching: Bool) {
@@ -196,7 +208,8 @@ final class ModelDownloadStore {
 
     @ObservationIgnored private let fetch: Fetch
     @ObservationIgnored private let sizeLookup: HubRepoSize.Lookup
-    /// Repos whose size is being looked up now.
+    /// Repos whose size is being looked up now, or couldn't be this launch.
+    /// A failed lookup isn't repeated: each one starts a Python process.
     @ObservationIgnored private var sizing: Set<String> = []
     @ObservationIgnored private var tasks: [Key: Task<Void, Never>] = [:]
     @ObservationIgnored private var failures: [Key: Error] = [:]
@@ -209,22 +222,23 @@ final class ModelDownloadStore {
     }
 
     /// Asks the Hub how big `repo` is, for a repo a local run would fetch.
-    /// Once an answer is in, later calls do nothing.
+    /// Once per launch: later calls do nothing, whatever the answer was.
     func lookUpSize(of repo: String, settings: AppSettings) async {
         guard Self.needsFetch(repo, offline: settings.hfOffline), sizes[repo] == nil, !sizing.contains(repo) else { return }
         sizing.insert(repo)
-        defer { sizing.remove(repo) }
         if let bytes = await sizeLookup(HFDownloadSpec(repo: repo, revision: nil, include: []), settings) {
             sizes[repo] = bytes
         }
     }
 
     /// What `repo`'s download shows while it runs, or nil when none runs.
-    func meter(for repo: String) -> DownloadMeter? {
+    func meter(for repo: String, hubDir: URL) -> DownloadMeter? {
         guard let download = active[repo] else { return nil }
+        let folder = Self.cacheFolder(repo: repo, hubDir: hubDir)
         return DownloadMeter(
             startedAt: download.startedAt,
             bytes: { [weak self] in self?.active[repo]?.bytesOnDisk ?? 0 },
+            partialBytes: { Self.partialBytes(in: folder) },
             totalBytes: sizes[repo]
         )
     }

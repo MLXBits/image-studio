@@ -98,7 +98,7 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
     private var emptyState: some View {
         ContentUnavailableView(
             "No Jobs", systemImage: "list.bullet",
-            description: Text("Press \(KeyboardShortcutCatalog.generate.symbols) to generate. Jobs wait here while another runs.")
+            description: Text("Jobs you generate wait here while another runs.")
         )
     }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A running download's numbers: how much has landed, of how much, in how long.
 nonisolated struct DownloadProgress: Equatable {
-    /// Above this much on disk, Cancel asks first (HIG-W5-06).
+    /// Above this much in files still coming down, Cancel asks first (HIG-W5-06).
     static let confirmCancelBytes: Int64 = 1_000_000_000
 
     let bytes: Int64
@@ -20,15 +20,18 @@ nonisolated struct DownloadProgress: Equatable {
 
     /// "4.4 GB of 27 GB · 1:05", without "of …" when the size isn't known,
     /// and only the time before any bytes land.
-    var detail: String {
-        let time = elapsed.formatted(.time(pattern: .minuteSecond))
+    func detail(locale: Locale = .current) -> String {
+        let time = elapsed.formatted(.time(pattern: .minuteSecond).locale(locale))
         guard bytes > 0 else { return time }
-        let done = bytes.formatted(.byteCount(style: .file))
+        let done = bytes.formatted(.byteCount(style: .file).locale(locale))
         guard let totalBytes, totalBytes > 0 else {
-            return String(localized: "\(done) · \(time)", comment: "Download progress: bytes landed, then the time taken")
+            return String(
+                localized: "\(done) · \(time)", locale: locale, comment: "Download progress: bytes landed, then the time taken"
+            )
         }
         return String(
-            localized: "\(done) of \(totalBytes.formatted(.byteCount(style: .file))) · \(time)",
+            localized: "\(done) of \(totalBytes.formatted(.byteCount(style: .file).locale(locale))) · \(time)",
+            locale: locale,
             comment: "Download progress: bytes landed of the total, then the time taken"
         )
     }
@@ -39,6 +42,8 @@ nonisolated struct DownloadProgress: Equatable {
 struct DownloadMeter {
     let startedAt: Date
     let bytes: () -> Int64
+    /// The files hf is writing now: what a Cancel throws away.
+    let partialBytes: () -> Int64
     /// Nil or zero when the size isn't known yet.
     let totalBytes: Int64?
 }
@@ -90,7 +95,7 @@ struct DownloadProgressView<Accessory: View>: View {
     }
 
     private func label(_ progress: DownloadProgress) -> some View {
-        Text("Downloading… \(progress.detail)")
+        Text("Downloading… \(progress.detail())")
             .font(.caption)
             .foregroundStyle(.secondary)
             .monospacedDigit()
@@ -99,8 +104,9 @@ struct DownloadProgressView<Accessory: View>: View {
     }
 }
 
-/// A download's Cancel button. Once more than a gigabyte is on disk it asks
-/// first: hf never resumes a partly downloaded file (HIG-W5-06).
+/// A download's Cancel button. When the files still coming down hold more
+/// than a gigabyte it asks first: hf never resumes a partly downloaded file
+/// (HIG-W5-06).
 struct DownloadCancelButton: View {
     let meter: DownloadMeter
     let cancel: () -> Void
@@ -108,12 +114,14 @@ struct DownloadCancelButton: View {
 
     var body: some View {
         Button("Cancel") {
-            if meter.bytes() > DownloadProgress.confirmCancelBytes {
+            if meter.partialBytes() > DownloadProgress.confirmCancelBytes {
                 confirming = true
             } else {
                 cancel()
             }
         }
+        // A panel can show another Cancel beside it (the Scenario Generator's run).
+        .accessibilityLabel("Cancel Download")
         .confirmationDialog("Cancel Download?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Cancel Download", role: .destructive, action: cancel)
             Button("Continue Downloading", role: .cancel) {}

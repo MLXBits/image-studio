@@ -16,6 +16,13 @@ enum RunnerSupport {
         "INFO: Metadata embedded successfully at: ",
     ]
 
+    /// Whether a run's model is coming down now: hf is writing a file into its
+    /// cache folder, and the folder has grown since the run began. A partial
+    /// left by an earlier crash doesn't grow, so it doesn't count.
+    static func weightsLanding(fetching: Bool, bytes: Int64, baseline: Int64) -> Bool {
+        fetching && bytes > baseline
+    }
+
     /// The `--model` value in a run's arguments: the repo or folder mflux loads.
     static func modelArgument(_ args: [String]) -> String? {
         guard let flag = args.firstIndex(of: "--model"), args.indices.contains(flag + 1) else { return nil }

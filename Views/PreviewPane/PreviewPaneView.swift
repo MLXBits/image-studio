@@ -38,8 +38,9 @@ struct PreviewPaneView: View {
     let onStop: () -> Void
     /// A Stop is waiting for the running job's step to end.
     var isStopping = false
-    /// The running job's model weights coming down, or nil.
-    var weightFetch: DownloadProgress?
+    /// The running job's model weights coming down, or nil. A closure, so
+    /// only the running preview reads it (it changes every second).
+    var weightFetch: () -> DownloadProgress? = { nil }
     let onClear: () -> Void
     var onEditBoxesOverImage: ((Ideogram4Metadata, NSImage) -> Void)?
     /// Opens the viewer on the image, with what VoiceOver says for it.

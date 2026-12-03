@@ -9,8 +9,9 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
     var placeholder: LocalizedStringResource = "Generating…"
     /// A Stop is waiting for the current step to end: the next press forces it (HIG-W5-04).
     var isStopping = false
-    /// The model's weights coming down before it loads (HIG-W5-02).
-    var weightFetch: DownloadProgress?
+    /// The model's weights coming down before it loads (HIG-W5-02). Read in
+    /// this view's body, so its once-a-second change redraws only the preview.
+    var weightFetch: () -> DownloadProgress? = { nil }
 
     @Environment(AppSettings.self) private var settings
     @State private var displayedImage: NSImage?
@@ -42,7 +43,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                     Group {
                         if job.isDenoising, job.totalSteps > 0 {
                             ProgressView(value: Double(job.currentStep) / Double(job.totalSteps))
-                        } else if let fraction = weightFetch?.fraction {
+                        } else if let fraction = weightFetch()?.fraction {
                             ProgressView(value: fraction)
                         } else {
                             ProgressView()
@@ -109,8 +110,8 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                         .foregroundStyle(.tertiary)
                 }
             }
-        } else if let weightFetch {
-            statusText(Text("Downloading weights… \(weightFetch.detail)"))
+        } else if let weightFetch = weightFetch() {
+            statusText(Text("Downloading weights… \(weightFetch.detail())"))
                 .monospacedDigit()
         } else {
             statusText(job.statusLine.isEmpty ? Text("Loading model…") : Text(verbatim: job.statusLine))

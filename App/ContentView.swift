@@ -260,7 +260,7 @@ struct ContentView: View {
             sourceImage: sourceImageAction,
             onStop: { queues.stopAll() },
             isStopping: queues.isStopping,
-            weightFetch: queues.weightFetch,
+            weightFetch: { queues.weightFetch },
             onClear: clearPreview,
             onEditBoxesOverImage: editBoxesOverImage,
             onShowFullSize: { img, description in
@@ -787,16 +787,13 @@ struct ContentView: View {
     /// refuses (HIG-W6-24). A ComfyUI run needs no local Python.
     private var generateBlock: GenerateBlock? {
         guard let form = forms.active else { return nil }
-        if profiles.isLibraryMissing {
-            return .noLibrary
-        }
-        if settings.toolchain.problem != nil, !settings.runsOnComfy(currentSelection.variant) {
-            return .noPython
-        }
-        if let block = form.generateBlock {
-            return block
-        }
-        return BoardName.problem(form.board) == nil ? nil : .badFolderName
+        return .resolve(
+            libraryMissing: profiles.isLibraryMissing,
+            pythonMissing: settings.toolchain.problem != nil,
+            runsOnComfy: settings.runsOnComfy(currentSelection.variant),
+            form: form.generateBlock,
+            folderNameIsValid: BoardName.problem(form.board) == nil
+        )
     }
 
     private var topControlBar: some View {
@@ -1355,6 +1352,12 @@ struct ContentView: View {
 
     /// One Generate press. The preview follows the first new job when nothing else was running.
     private func generate(count: Int = 1, scenarioPrompts: [String]? = nil) {
+        // A scenario batch or Remix comes here without the button: it waits too
+        // while every job would fail. Its own prompts stand in for the form's.
+        if let block = generateBlock, !block.isFormContent {
+            NSSound.beep()
+            return
+        }
         NSApp.keyWindow?.makeFirstResponder(nil)
         if let preview = generateAction(count: count, scenarioPrompts: scenarioPrompts) {
             selectedGalleryItem = nil

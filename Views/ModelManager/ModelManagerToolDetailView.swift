@@ -151,14 +151,14 @@ struct GemmaDetailView: View {
                         .foregroundStyle(.secondary)
                 } else if phase == nil, let size = modelDownloads.sizes[repo] {
                     // Its size before the first use fetches it (HIG-W9-14).
-                    Text("≈\(size.formatted(.byteCount(style: .file))) download").foregroundStyle(.secondary)
+                    Text("\(size.formatted(.byteCount(style: .file))) download").foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 DownloadStateView(
                     phase: phase, cached: cached, start: start,
                     cancel: { modelDownloads.cancel(repo) },
                     remove: { confirmingRemove = true },
-                    meter: modelDownloads.meter(for: repo), canStart: !settings.hfOffline
+                    meter: modelDownloads.meter(for: repo, hubDir: hubDir), canStart: !settings.hfOffline
                 )
             }
             if settings.hfOffline, !cached, phase == nil {

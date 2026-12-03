@@ -13,6 +13,9 @@
     "%@ cached" : {
 
     },
+    "%@ download" : {
+
+    },
     "%@ failed" : {
       "comment" : "Job-failed notification title: a model family"
     },
@@ -868,6 +871,9 @@
     "Download progress" : {
 
     },
+    "Downloading %@ (first use only). It keeps going if you close this window." : {
+
+    },
     "Downloading model…" : {
 
     },
@@ -1023,9 +1029,6 @@
 
     },
     "Finish or stop the running job first" : {
-
-    },
-    "First use only: %@. It keeps going if you close this window." : {
 
     },
     "Fit" : {
@@ -1244,6 +1247,9 @@
 
     },
     "JSON" : {
+
+    },
+    "Jobs you generate wait here while another runs." : {
 
     },
     "Keep Model Warm" : {
@@ -1792,9 +1798,6 @@
     "Preset-based · BF16/Q8/Q4" : {
 
     },
-    "Press %@ to generate. Jobs wait here while another runs." : {
-
-    },
     "Previous candidate" : {
 
     },
@@ -1840,7 +1843,7 @@
     "Python" : {
 
     },
-    "Python can't run, so nothing can generate. See the message above." : {
+    "Python can't run, so nothing can generate. See the message below." : {
 
     },
     "Q4" : {
@@ -2994,9 +2997,6 @@
           }
         }
       }
-    },
-    "≈%@ download" : {
-
     }
   },
   "version" : "1.0"
