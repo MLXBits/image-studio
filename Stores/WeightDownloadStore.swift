@@ -133,6 +133,20 @@ final class WeightDownloadStore {
         ["cache", "rm", "model/\(repo)", "--yes", "--cache-dir", hubDir.path]
     }
 
+    /// The `hf cache rm` arguments that delete some of `repo`'s files, in
+    /// every cached revision. hf frees a file's blob once nothing else uses it.
+    static func removeFileArgs(repo: String, paths: [String], hubDir: URL) -> [String] {
+        ["cache", "rm"] + paths.map { "hf://models/\(repo)/\($0)" } + ["--yes", "--cache-dir", hubDir.path]
+    }
+
+    /// The files removing `spec`'s download deletes while `kept` stays on
+    /// disk: its own, less any `kept` shares (SeedVR2's sizes share a VAE).
+    /// Nil deletes the whole repo: nothing is kept, or `kept` is another repo.
+    static func filesToRemove(_ spec: HFDownloadSpec, keeping kept: HFDownloadSpec?) -> [String]? {
+        guard let kept, kept.repo == spec.repo, !spec.include.isEmpty else { return nil }
+        return spec.include.filter { !kept.include.contains($0) }
+    }
+
     /// Appends tool output to a log the way a terminal shows it: `\r` rewinds
     /// the line, and an ANSI cursor-up removes it (hf's stacked progress bars).
     static func appendLog(_ chunk: String, to log: String) -> String {
@@ -274,6 +288,17 @@ final class WeightDownloadStore {
         let args = Self.removeArgs(repo: repo, hubDir: hubDir)
         if await !runHF(args, settings: settings) {
             try? FileManager.default.removeItem(at: ModelDownloadStore.cacheFolder(repo: repo, hubDir: hubDir))
+        }
+        revision = UUID()
+    }
+
+    /// Deletes some of `repo`'s files through `hf cache rm`
+    /// (``removeFileArgs(repo:paths:hubDir:)``). Bumps ``revision``. If hf
+    /// can't run, the files stay: removing them by hand would leave their
+    /// blobs in the shared store.
+    func deleteFiles(_ paths: [String], repo: String, settings: AppSettings) async {
+        if !paths.isEmpty {
+            _ = await runHF(Self.removeFileArgs(repo: repo, paths: paths, hubDir: settings.hfHubDir), settings: settings)
         }
         revision = UUID()
     }

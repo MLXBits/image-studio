@@ -820,7 +820,7 @@
     "Delete Gemma weights?" : {
 
     },
-    "Delete SeedVR2 weights?" : {
+    "Delete SeedVR2 %@ weights?" : {
 
     },
     "Delete Template" : {
@@ -2051,9 +2051,6 @@
     "Remove Rating" : {
       "comment" : "VoiceOver action on a gallery image"
     },
-    "Remove SeedVR2 weights" : {
-
-    },
     "Remove all %lld boxes?" : {
 
     },
@@ -2611,10 +2608,10 @@
     "Things to avoid (optional)…" : {
 
     },
-    "This deletes both the 3B and 7B SeedVR2 weights from disk. You can re-download them later." : {
+    "This deletes the Gemma weights from disk. They download again the next time they are needed." : {
 
     },
-    "This deletes the Gemma weights from disk. They download again the next time they are needed." : {
+    "This deletes the SeedVR2 %@ weights from disk. You can re-download them later." : {
 
     },
     "This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it." : {

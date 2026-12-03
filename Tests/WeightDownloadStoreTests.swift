@@ -151,6 +151,27 @@ struct WeightDownloadStoreTests {
             == ["cache", "rm", "model/numz/SeedVR2_comfyUI", "--yes", "--cache-dir", "/tmp/hub"])
     }
 
+    @Test func removeFileArgsNameEachFileAsAnHfURI() {
+        let hub = URL(fileURLWithPath: "/tmp/hub")
+        #expect(WeightDownloadStore.removeFileArgs(repo: "numz/SeedVR2_comfyUI", paths: ["a.safetensors", "b.safetensors"], hubDir: hub)
+            == [
+                "cache", "rm", "hf://models/numz/SeedVR2_comfyUI/a.safetensors",
+                "hf://models/numz/SeedVR2_comfyUI/b.safetensors", "--yes", "--cache-dir", "/tmp/hub",
+            ])
+    }
+
+    /// SeedVR2's sizes share a repo and its VAE: removing one keeps what the
+    /// other, still on disk, needs; removing the last takes the whole repo.
+    @Test func removingOneSeedVR2SizeKeepsWhatTheOtherShares() {
+        let repo = "numz/SeedVR2_comfyUI"
+        let threeB = HFDownloadSpec(repo: repo, revision: nil, include: ["seedvr2_ema_3b_fp16.safetensors", "ema_vae_fp16.safetensors"])
+        let sevenB = HFDownloadSpec(repo: repo, revision: nil, include: ["seedvr2_ema_7b_fp16.safetensors", "ema_vae_fp16.safetensors"])
+        #expect(WeightDownloadStore.filesToRemove(sevenB, keeping: threeB) == ["seedvr2_ema_7b_fp16.safetensors"])
+        #expect(WeightDownloadStore.filesToRemove(sevenB, keeping: nil) == nil)
+        let elsewhere = HFDownloadSpec(repo: "org/other", revision: nil, include: ["ema_vae_fp16.safetensors"])
+        #expect(WeightDownloadStore.filesToRemove(sevenB, keeping: elsewhere) == nil)
+    }
+
     // MARK: - Runs
 
     @Test func aFailedRunKeepsTheLevelItWasStartedFor() async throws {

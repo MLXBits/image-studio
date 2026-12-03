@@ -53,7 +53,8 @@ struct DownloadMeter {
 /// (HIG-W5-01). Every download in the app shows this.
 struct DownloadProgressView<Accessory: View>: View {
     let meter: DownloadMeter
-    /// The bar above the numbers, for a narrow column; else beside them.
+    /// The bar above the numbers, for a narrow column, where the numbers
+    /// truncate if they must; else beside them, at their full width.
     var stacked = false
     @ViewBuilder var accessory: () -> Accessory
 
@@ -74,15 +75,14 @@ struct DownloadProgressView<Accessory: View>: View {
                 }
             } else {
                 HStack(spacing: 12) {
-                    // The bar gives way before the numbers do.
-                    bar(progress).frame(minWidth: 80, maxWidth: 140)
-                    label(progress)
+                    // The bar takes the row's spare width; the numbers keep theirs.
+                    bar(progress).frame(minWidth: 80, maxWidth: .infinity)
+                    label(progress).fixedSize()
                     accessory()
                 }
             }
         }
-        // Ahead of a row's Spacer, which would otherwise take half the room
-        // and leave the numbers cut short.
+        // Ahead of a row's Spacer, which would otherwise take half the room.
         .layoutPriority(1)
     }
 

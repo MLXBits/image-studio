@@ -18,7 +18,8 @@ struct SeedVR2DetailView: View {
     let specs: [String: HFDownloadSpec]?
     /// True while the probe is still asking mflux, as opposed to having failed.
     let loading: Bool
-    @State private var confirmingRemove = false
+    /// The size whose Remove asks for confirmation now.
+    @State private var removing: Size?
 
     var body: some View {
         // Reading the revision re-evaluates the cached flags when a download or removal finishes.
@@ -34,19 +35,20 @@ struct SeedVR2DetailView: View {
             if isDownloading {
                 BackgroundDownloadCaption()
             }
-            Divider()
-            Button("Remove SeedVR2 weights", role: .destructive) { confirmingRemove = true }
-                .disabled(specs == nil || isDownloading || !Self.sizes.contains { cached($0.name) })
         }
-        .alert("Delete SeedVR2 weights?", isPresented: $confirmingRemove) {
-            Button("Delete", role: .destructive) {
-                if !isDownloading, let repo = specs?.values.first?.repo {
-                    Task { await weightDownloads.deleteRepo(repo, settings: settings) }
+        .alert(
+            "Delete SeedVR2 \(removing?.label ?? "") weights?",
+            isPresented: Binding { removing != nil } set: { isShown in
+                if !isShown {
+                    removing = nil
                 }
-            }
+            },
+            presenting: removing
+        ) { size in
+            Button("Delete", role: .destructive) { remove(size) }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This deletes both the 3B and 7B SeedVR2 weights from disk. You can re-download them later.")
+        } message: { size in
+            Text("This deletes the SeedVR2 \(size.label) weights from disk. You can re-download them later.")
         }
     }
 
@@ -56,6 +58,21 @@ struct SeedVR2DetailView: View {
 
     private func cached(_ name: String) -> Bool {
         specs?[name].map { ModelInventory.isCached($0, hubDir: settings.hfHubDir) } ?? false
+    }
+
+    /// Deletes `size`'s files, keeping the VAE while the other size is on
+    /// disk; the last size takes the whole repo with it.
+    private func remove(_ size: Size) {
+        guard !isDownloading, let spec = specs?[size.name] else { return }
+        let other = Self.sizes.first { $0.name != size.name && cached($0.name) }
+        let kept = other.flatMap { specs?[$0.name] }
+        Task {
+            if let files = WeightDownloadStore.filesToRemove(spec, keeping: kept) {
+                await weightDownloads.deleteFiles(files, repo: spec.repo, settings: settings)
+            } else {
+                await weightDownloads.deleteRepo(spec.repo, settings: settings)
+            }
+        }
     }
 
     private func sizeRow(_ size: Size) -> some View {
@@ -70,7 +87,8 @@ struct SeedVR2DetailView: View {
                         phase: run?.phase, cached: cached(size.name),
                         start: { weightDownloads.start(target, spec: spec, totalBytes: nil, settings: settings) },
                         cancel: { weightDownloads.cancel(target) },
-                        remove: nil,
+                        // Hidden while either size downloads: they share the VAE.
+                        remove: isDownloading ? nil : { removing = size },
                         meter: run.map { WeightDownloadStore.meter(for: $0) }
                     )
                 } else if loading {
