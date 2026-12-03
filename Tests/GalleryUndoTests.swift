@@ -67,7 +67,8 @@ struct GalleryUndoTests {
 
         #expect(gallery.moveItems([item(image)], toBoard: "Board", outputDir: root.path).isEmpty)
         #expect(fm.fileExists(atPath: image.path))
-        #expect(gallery.lockError?.contains("a.png") == true)
+        #expect(gallery.refusal?.contains("a.png") == true)
+        #expect(gallery.alert == nil)
     }
 
     // MARK: Redo of a trash
@@ -81,7 +82,7 @@ struct GalleryUndoTests {
 
         #expect(again.isEmpty)
         #expect(fm.fileExists(atPath: image.path))
-        #expect(gallery.lockError?.contains("a.png") == true)
+        #expect(gallery.refusal?.contains("a.png") == true)
     }
 
     @Test func redoLeavesAnImagePutInADropAreaSinceTheUndo() throws {

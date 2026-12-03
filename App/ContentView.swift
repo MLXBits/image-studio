@@ -457,26 +457,26 @@ struct ContentView: View {
                 selectedGalleryItem = item
                 pendingSelectPath = nil
             }
-            .errorAlert("Could not save the queue", message: queueSaveError)
+            .errorAlert(queueSaveAlert)
             // Profile and LoRA-library saves also happen from this window, so a
             // failure must show here, not only in Settings (HIG-W4-16).
-            .errorAlert("Could not save settings", message: settingsSaveError)
-            .errorAlert("Could not save the LoRA library", message: Bindable(loraLibrary).saveError)
+            .errorAlert(settingsSaveAlert)
+            .errorAlert(Bindable(loraLibrary).saveFailure.alert)
     }
 
-    /// The first family whose queue history failed to save. Dismissing the alert
-    /// clears it; the next save that fails shows it again.
-    /// Settings' save error, while the Settings window isn't showing it itself.
-    private var settingsSaveError: Binding<String?> {
+    /// A failed settings or profile save, while the Settings window isn't showing it itself.
+    private var settingsSaveAlert: Binding<AppAlert?> {
         Binding(
-            get: { settings.isSettingsWindowOpen ? nil : settings.saveError },
-            set: { settings.saveError = $0 }
+            get: { settings.isSettingsWindowOpen ? nil : settings.saveAlert },
+            set: { settings.saveAlert = $0 }
         )
     }
 
-    private var queueSaveError: Binding<String?> {
-        let failed = queues.histories.first { $0.saveError != nil }
-        return Binding(get: { failed?.saveError }, set: { failed?.saveError = $0 })
+    /// The first family whose queue history failed to save. Dismissing the alert
+    /// clears it until a save of that queue works and a later one fails.
+    private var queueSaveAlert: Binding<AppAlert?> {
+        let failed = queues.histories.first { $0.saveFailure.alert != nil }
+        return Binding(get: { failed?.saveFailure.alert }, set: { failed?.saveFailure.alert = $0 })
     }
 
     private var mainContent: some View {

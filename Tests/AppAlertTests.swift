@@ -1,0 +1,57 @@
+import Foundation
+@testable import MLXBits_Image_Studio
+import Testing
+
+/// Failure alerts say why in a sentence and alert once per run of failed saves.
+struct AppAlertTests {
+    private struct Opaque: Error {}
+
+    private struct Described: LocalizedError {
+        var errorDescription: String? {
+            "The disk is full"
+        }
+    }
+
+    @Test func aSystemReasonIsKeptAsASentence() {
+        let error = CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: "/tmp/a.png"])
+        let reason = AppAlert.reason(error)
+        #expect(reason?.isEmpty == false)
+        #expect(reason?.hasSuffix(".") == true)
+    }
+
+    @Test func aDescribedErrorGetsAFullStop() {
+        #expect(AppAlert.reason(Described()) == "The disk is full.")
+    }
+
+    @Test func anErrorWithNothingToSayGivesNoReason() {
+        #expect(AppAlert.reason(Opaque()) == nil)
+    }
+
+    @Test func sentencesSkipMissingParts() {
+        #expect(AppAlert.sentences("One.", nil, "  ", "Two.") == "One. Two.")
+    }
+
+    @Test func aSaveThatKeepsFailingAlertsOnce() {
+        var save = SaveFailure()
+        let alert = AppAlert(title: "Couldn't Save", message: "No space.")
+        save.failed(alert)
+        #expect(save.alert == alert)
+
+        save.alert = nil
+        save.failed(alert)
+        #expect(save.alert == nil)
+        #expect(save.isFailing)
+
+        save.succeeded()
+        #expect(!save.isFailing)
+        save.failed(alert)
+        #expect(save.alert == alert)
+    }
+
+    @Test func aSaveThatWorksTakesTheAlertAway() {
+        var save = SaveFailure()
+        save.failed(AppAlert(title: "Couldn't Save", message: "No space."))
+        save.succeeded()
+        #expect(save.alert == nil)
+    }
+}

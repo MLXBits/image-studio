@@ -79,18 +79,7 @@ struct SettingsView: View {
                 .environment(settings)
                 .environment(profiles)
         }
-        .alert("Could not save settings", isPresented: Binding(
-            get: { settings.saveError != nil },
-            set: {
-                if !$0 {
-                    settings.saveError = nil
-                }
-            }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(settings.saveError ?? "")
-        }
+        .errorAlert(Bindable(settings).saveAlert)
     }
 
     // MARK: - Generation

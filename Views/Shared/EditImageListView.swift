@@ -39,7 +39,7 @@ struct EditImageListView: View {
 
     @Environment(AppSettings.self) private var settings
     @State private var isDropTargeted: Bool = false
-    @State private var pasteError: String?
+    @State private var pasteError: AppAlert?
 
     private var isFull: Bool {
         maxCount.map { paths.count >= $0 } ?? false
@@ -81,7 +81,7 @@ struct EditImageListView: View {
             append(dropped)
         }
         .dropHighlight(isDropTargeted)
-        .errorAlert("Could not paste image", message: $pasteError)
+        .errorAlert($pasteError)
         // File ▸ Add Reference Images… and Edit ▸ Paste as Reference Image (HIG-W2-07, HIG-W2-14).
         .focusedSceneValue(\.inputImage, isFull ? nil : InputImageActions(
             chooseTitle: "Add Reference Images…",
@@ -197,7 +197,7 @@ struct EditImageListView: View {
                 append([path])
             }
         } catch {
-            pasteError = "The pasted image could not be saved: \(error.localizedDescription)"
+            pasteError = ImagePasteboard.pasteFailed(error)
         }
     }
 }

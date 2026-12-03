@@ -1,0 +1,171 @@
+import Foundation
+
+/// What the gallery says when it leaves images alone on purpose (a refusal, for
+/// the status toast) or when a file operation fails (one ``AppAlert``).
+/// Refusals say what to do; failures say why, without repeating the title, and
+/// name the files only by name (HIG-W4-13, HIG-W4-14).
+nonisolated enum GalleryMessages {
+    static var renameToDefault: String {
+        String(
+            localized: "“Default” is the library's own folder. Choose another name.",
+            comment: "Rename refused: the name is reserved"
+        )
+    }
+
+    // MARK: - Refusals
+
+    static func inDropArea(_ name: String) -> String {
+        String(
+            localized: "\(name) is in use as an img2img source. Clear it from the drop area first.",
+            comment: "Gallery refusal. The argument is an image file name."
+        )
+    }
+
+    static func isPick(_ name: String) -> String {
+        String(
+            localized: "\(name) is flagged as a pick. Clear the flag (press P again) before moving it to the Trash.",
+            comment: "Refusal. The argument is an image file name."
+        )
+    }
+
+    /// What a batch left alone, or nil when it left nothing.
+    static func kept(inDropArea: Int, picks: Int) -> String? {
+        var parts: [String] = []
+        if inDropArea > 0 {
+            parts.append(String(
+                localized: "Kept \(inDropArea) images in use as img2img sources.",
+                comment: "Gallery refusal after a batch. The argument is a count."
+            ))
+        }
+        if picks > 0 {
+            parts.append(String(
+                localized: "Kept \(picks) images flagged as picks.",
+                comment: "Gallery refusal after a batch delete. The argument is a count."
+            ))
+        }
+        return parts.isEmpty ? nil : AppAlert.sentences(parts.joined(separator: " "))
+    }
+
+    static func folder(_ folder: String, holdsSource name: String) -> String {
+        String(
+            localized: "“\(folder)” contains \(name), which is in use as an img2img source. Clear it from the drop area first.",
+            comment: "Gallery refusal. The arguments are a folder name and an image file name."
+        )
+    }
+
+    static func folder(_ folder: String, holdsPick name: String) -> String {
+        String(
+            localized: """
+            “\(folder)” contains \(name), which is flagged as a pick. \
+            Clear the flag (press P again) before moving the folder to the Trash.
+            """,
+            comment: "Refusal. The arguments are a folder name and an image file name."
+        )
+    }
+
+    // MARK: - Failures
+
+    /// Images or a folder that didn't go to the Trash, with the first one's error.
+    static func trashFailed(_ files: [URL], error: Error?) -> AppAlert {
+        let title = String(localized: "Couldn't Move to the Trash", comment: "Alert title")
+        let reason = error.flatMap { AppAlert.reason($0) }
+        let message: String
+        if files.count == 1 {
+            let name = files[0].lastPathComponent
+            message = AppAlert.sentences(
+                reason ?? String(localized: "\(name) is still in the library.", comment: "Trash failed. The argument is a file name."),
+                String(localized: "You can move it to the Trash in Finder.", comment: "Trash failed: the next step")
+            )
+        } else {
+            let names = list(files.map(\.lastPathComponent))
+            message = AppAlert.sentences(
+                String(localized: "\(names) are still in the library.", comment: "Trash failed. The argument is a list of file names."),
+                reason,
+                String(localized: "You can move them to the Trash in Finder.", comment: "Trash failed: the next step")
+            )
+        }
+        return AppAlert(title: title, message: message, files: files)
+    }
+
+    /// Images or folders an undo couldn't take back out of the Trash.
+    static func putBackFailed(_ names: [String]) -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Put Back from the Trash", comment: "Alert title: undo of a delete failed"),
+            message: String(
+                localized: "Not put back: \(list(names)). Another file now has the same name, or the Trash no longer holds it.",
+                comment: "Undo of a delete failed. The argument is a list of file names."
+            )
+        )
+    }
+
+    /// A folder rename that was refused or failed: `reason` is a whole sentence.
+    static func renameFailed(_ reason: String, folder: URL? = nil) -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Rename the Folder", comment: "Alert title"),
+            message: reason,
+            files: folder.map { [$0] } ?? []
+        )
+    }
+
+    /// Images that didn't move to another folder, each with its error.
+    static func moveFailed(_ failures: [(file: URL, error: Error)]) -> AppAlert {
+        let files = failures.map(\.file)
+        guard failures.count > 1 else {
+            let name = files.first?.lastPathComponent ?? ""
+            return AppAlert(
+                title: String(localized: "Couldn't Move the Image", comment: "Alert title"),
+                message: failures.first.flatMap { AppAlert.reason($0.error) }
+                    ?? String(localized: "\(name) is still in its folder.", comment: "Move failed. The argument is a file name."),
+                files: files
+            )
+        }
+        return AppAlert(
+            title: String(localized: "Couldn't Move Some Images", comment: "Alert title"),
+            message: AppAlert.sentences(
+                String(
+                    localized: "\(list(files.map(\.lastPathComponent))) are still in their folders.",
+                    comment: "Move failed. The argument is a list of file names."
+                ),
+                AppAlert.reason(failures[0].error)
+            ),
+            files: files
+        )
+    }
+
+    /// Images Strip Metadata couldn't rewrite.
+    static func stripFailed(_ files: [URL]) -> AppAlert {
+        let names = list(files.map(\.lastPathComponent))
+        let message = files.count == 1
+            ? String(
+                localized: "\(names) still has its metadata. Check that the file isn't locked and that you can change its folder.",
+                comment: "Strip failed. The argument is a file name."
+            )
+            : String(
+                localized: "\(names) still have their metadata. Check that the files aren't locked and that you can change their folder.",
+                comment: "Strip failed. The argument is a list of file names."
+            )
+        return AppAlert(
+            title: String(localized: "Couldn't Strip Metadata", comment: "Alert title"),
+            message: message,
+            files: files
+        )
+    }
+
+    /// Stripped images whose originals an undo couldn't put back.
+    static func unstripFailed(_ names: [String]) -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Put Back the Originals", comment: "Alert title: undo of Strip Metadata failed"),
+            message: String(
+                localized: """
+                \(list(names)) stayed as stripped. The original is no longer in the Trash, \
+                or the image was moved or replaced since.
+                """,
+                comment: "Undo Strip Metadata failed. The argument is a list of image file names."
+            )
+        )
+    }
+
+    private static func list(_ names: [String]) -> String {
+        names.formatted(.list(type: .and))
+    }
+}

@@ -17,7 +17,7 @@ struct IdeogramCaptionEditorView: View {
     @State private var generatorTask: Task<Void, Never>?
     @State private var lastGemmaLog: String = ""
     @State private var showGemmaLog: Bool = false
-    @State private var jsonPasteError: String?
+    @State private var jsonPasteError: AppAlert?
     @State private var autosaveTask: Task<Void, Never>?
     @State private var confirmingReset = false
 
@@ -68,18 +68,7 @@ struct IdeogramCaptionEditorView: View {
                     }
             }
             .padding(.bottom, 8)
-            .alert("Couldn't paste JSON", isPresented: Binding(
-                get: { jsonPasteError != nil },
-                set: {
-                    if !$0 {
-                        jsonPasteError = nil
-                    }
-                }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(jsonPasteError ?? "")
-            }
+            .errorAlert($jsonPasteError)
 
             if usePlainPrompt {
                 plainTextEditor
@@ -399,16 +388,23 @@ struct IdeogramCaptionEditorView: View {
 
     // MARK: - Private-state actions
 
+    private func pasteJSONFailed(_ message: String) -> AppAlert {
+        AppAlert(title: String(localized: "Couldn't Paste the Caption", comment: "Alert title"), message: message)
+    }
+
     /// Parses a caption payload from the clipboard into the structured fields.
     /// Leaves plain-text mode (the pasted JSON drives the structured editor).
     private func pasteJSON() {
         guard let raw = NSPasteboard.general.string(forType: .string),
               !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            jsonPasteError = "The clipboard is empty."
+            jsonPasteError = pasteJSONFailed(String(localized: "The clipboard is empty.", comment: "Paste JSON failed"))
             return
         }
         guard let parsed = parseCaptionJSON(from: raw) else {
-            jsonPasteError = "The clipboard doesn't contain a valid Ideogram caption JSON object."
+            jsonPasteError = pasteJSONFailed(String(
+                localized: "The clipboard doesn't hold an Ideogram caption. Copy one with JSON ▸ Copy, then paste again.",
+                comment: "Paste JSON failed"
+            ))
             return
         }
         replaceCaption(name: String(localized: "Paste Caption", comment: "Undo action name: caption JSON pasted")) {

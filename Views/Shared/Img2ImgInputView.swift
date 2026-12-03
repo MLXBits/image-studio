@@ -22,7 +22,7 @@ struct Img2ImgInputView: View {
 
     @Environment(AppSettings.self) private var settings
     @State private var isDropTargeted: Bool = false
-    @State private var pasteError: String?
+    @State private var pasteError: AppAlert?
 
     var body: some View {
         SectionContainerView(title: "Image Input", info: Self.info) {
@@ -55,7 +55,7 @@ struct Img2ImgInputView: View {
             onAdopt(path)
         }
         .dropHighlight(isDropTargeted)
-        .errorAlert("Could not paste image", message: $pasteError)
+        .errorAlert($pasteError)
         // File ▸ Choose Input Image… and Edit ▸ Paste as Input Image (HIG-W2-07, HIG-W2-14).
         .focusedSceneValue(\.inputImage, InputImageActions(
             chooseTitle: "Choose Input Image…",
@@ -135,7 +135,7 @@ struct Img2ImgInputView: View {
                 onAdopt(path)
             }
         } catch {
-            pasteError = "The pasted image could not be saved: \(error.localizedDescription)"
+            pasteError = ImagePasteboard.pasteFailed(error)
         }
     }
 

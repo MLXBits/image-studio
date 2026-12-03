@@ -1,0 +1,98 @@
+import Foundation
+
+/// What a failure alert says (HIG-W4-13): a title that names what didn't
+/// happen, a message that says why and what to do next, and the files it is
+/// about, which the alert offers to show in Finder. The message never repeats
+/// the title, and a path goes in `files`, not in the text.
+nonisolated struct AppAlert: Equatable, Sendable {
+    /// What a failed save of app state means for the user: nothing is lost yet.
+    static let keptUntilQuit = String(
+        localized: "The change works until you quit, but won't be there next time.",
+        comment: "Alert message after a failed save of settings, a profile or the LoRA library"
+    )
+
+    /// The system's account of `error` as a sentence, or nothing when it is only
+    /// the generic "couldn't be completed" line, which adds nothing to a title.
+    static func reason(_ error: Error) -> String? {
+        let text = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !isGeneric(error) else { return nil }
+        return text.last.map { ".!?".contains($0) } == true ? text : text + "."
+    }
+
+    /// A failed save of app state: `title` names what, `error` says why.
+    static func saveFailed(_ title: String, error: Error, file: URL? = nil) -> Self {
+        Self(
+            title: title,
+            message: sentences(reason(error), keptUntilQuit),
+            files: file.map { [$0] } ?? []
+        )
+    }
+
+    /// `parts` that aren't nil or empty, as one paragraph.
+    static func sentences(_ parts: String?...) -> String {
+        parts.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
+    /// An NSError with no description of its own: Foundation then makes one up
+    /// from the domain and code ("The operation couldn't be completed. (… error 4.)").
+    private static func isGeneric(_ error: Error) -> Bool {
+        if error is LocalizedError {
+            return false
+        }
+        let ns = error as NSError
+        return ns.userInfo[NSLocalizedDescriptionKey] == nil
+            && ns.localizedFailureReason == nil
+            && ![NSCocoaErrorDomain, NSPOSIXErrorDomain, NSURLErrorDomain].contains(ns.domain)
+    }
+
+    /// A fragment in title case: "Couldn't Save the Queue".
+    let title: String
+    /// Whole sentences: the cause, then the next step.
+    let message: String
+    /// The files or folders the failure is about, for Show in Finder.
+    var files: [URL]
+
+    init(title: String, message: String, files: [URL] = []) {
+        self.title = title
+        self.message = message
+        self.files = files
+    }
+}
+
+/// A save that runs again on every change, and so can fail again and again,
+/// alerts once per run of failures: the first failure after a save that
+/// worked shows ``alert``; dismissing it keeps it away until a save works and
+/// a later one fails (HIG-W5-11). A save that works also takes a showing alert away.
+nonisolated struct SaveFailure: Equatable, Sendable {
+    private var shown: AppAlert?
+    private var failing = false
+
+    /// The alert to show. Setting nil dismisses it; nothing else can be set here.
+    var alert: AppAlert? {
+        get { shown }
+        set {
+            if newValue == nil {
+                shown = nil
+            }
+        }
+    }
+
+    /// Whether the last save failed.
+    var isFailing: Bool {
+        failing
+    }
+
+    mutating func succeeded() {
+        failing = false
+        shown = nil
+    }
+
+    mutating func failed(_ alert: AppAlert) {
+        if !failing {
+            shown = alert
+        }
+        failing = true
+    }
+}

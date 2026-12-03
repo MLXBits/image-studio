@@ -56,18 +56,7 @@ struct ProfileActionPresenter: ViewModifier {
             } message: { profile in
                 Text(removalMessage(for: profile))
             }
-            .alert("Profile error", isPresented: Binding(
-                get: { profiles.lastError != nil },
-                set: {
-                    if !$0 {
-                        profiles.lastError = nil
-                    }
-                }
-            )) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(profiles.lastError ?? "")
-            }
+            .errorAlert(Bindable(profiles).lastError)
     }
 
     private func removalMessage(for profile: Profile) -> String {

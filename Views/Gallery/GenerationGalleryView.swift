@@ -50,8 +50,10 @@ struct GenerationGalleryView: View {
     @State private var unkeptStrip: [GalleryItem] = []
     /// Scrolls the grid to images an undo put back.
     @State private var scrollRequest: GalleryScrollRequest?
-    // Transient confirmation toast (e.g. after stripping metadata).
+    // Transient toast: a confirmation (after stripping metadata), or a warning
+    // when the store left images alone on purpose (HIG-W4-14).
     @State private var statusMessage: String?
+    @State private var statusIsWarning = false
     @State private var statusDismissTask: Task<Void, Never>?
     // Culling filter bar state.
     @State private var searchText: String = ""
@@ -268,6 +270,12 @@ struct GenerationGalleryView: View {
             settings.galleryCollapsedBoards = newValue.sorted()
         }
         .modifier(GalleryErrorAlerts())
+        // Images left alone on purpose: a toast, not a modal (HIG-W4-14).
+        .onChange(of: gallery.refusal) { _, refusal in
+            guard let refusal else { return }
+            showStatus(refusal, warning: true)
+            gallery.refusal = nil
+        }
         .alert("Rename Folder", isPresented: $showingRenameAlert) {
             TextField("Folder name", text: $renameNameDraft)
             Button("Rename") {
@@ -467,16 +475,19 @@ struct GenerationGalleryView: View {
     private var statusToast: some View {
         if let statusMessage {
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                Image(systemName: statusIsWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(statusIsWarning ? .yellow : .green)
                     .accessibilityHidden(true)
                 Text(statusMessage)
                     .font(.caption)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(.regularMaterial, in: Capsule())
             .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.2)))
+            .padding(.horizontal, 12)
             .padding(.bottom, 12)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
@@ -715,7 +726,7 @@ struct GenerationGalleryView: View {
         guard !targets.isEmpty else { return }
         let result = gallery.stripMetadata(from: targets, keepingOriginals: keepingOriginals)
         registerStripUndo(result.stripped)
-        // Errors surface via the stripError alert; confirm success with a toast.
+        // Failures surface in the gallery's alert; confirm success with a toast.
         if !result.stripped.isEmpty {
             showStatus(String(
                 localized: "Stripped metadata from \(result.stripped.count) images. The originals are in the Trash.",
@@ -750,13 +761,17 @@ struct GenerationGalleryView: View {
         undoManager.setActionName(name)
     }
 
-    private func showStatus(_ message: String) {
+    /// A warning stays up longer: it is a sentence to read, with a next step.
+    private func showStatus(_ message: String, warning: Bool = false) {
         statusDismissTask?.cancel()
-        withAnimation(.easeInOut(duration: 0.2)) { statusMessage = message }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            statusMessage = message
+            statusIsWarning = warning
+        }
         // The toast goes away on a timer, so VoiceOver says it as it appears.
         AccessibilityNotification.Announcement(message).post()
         statusDismissTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await Task.sleep(for: .seconds(warning ? 5 : 2.5))
             guard !Task.isCancelled else { return }
             withAnimation(.easeInOut(duration: 0.2)) { statusMessage = nil }
         }
