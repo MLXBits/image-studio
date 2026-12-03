@@ -77,6 +77,10 @@ final class GalleryStore {
 
     var items: [GalleryItem] = []
     var boards: [String] = []
+    /// Goes up whenever a flag or rating changes, an undo included, so views
+    /// holding a copy of an item (the preview) know to read it again. `GalleryItem`'s `==`
+    /// compares ids only, so watching `items` would miss it.
+    private(set) var cullRevision = 0
     var selectedBoard: String = "All"
     private(set) var isScanning: Bool = false
     private var scanGeneration = 0
@@ -87,6 +91,8 @@ final class GalleryStore {
     var deleteError: String?
     /// Set when a metadata strip fails. Observed by ``GenerationGalleryView``.
     var stripError: String?
+    /// Set when undoing a strip can't put an original back.
+    var unstripError: String?
     /// Set when moving an image to another board fails, or is refused because the
     /// board already holds a file with the same name. Observed by ``GenerationGalleryView``.
     var moveError: String?
@@ -131,6 +137,7 @@ final class GalleryStore {
         isScanning = false
         deleteError = nil
         stripError = nil
+        unstripError = nil
         lockError = nil
     }
 
@@ -155,6 +162,7 @@ final class GalleryStore {
         let thumbs = thumbnailDirectory
         // Snapshot existing items so the detached task can preserve UUIDs and cached thumbnails.
         let existing = Dictionary(uniqueKeysWithValues: items.map { ($0.path, $0) })
+        let startRevision = cullRevision
         Task.detached(priority: .userInitiated) {
             let found = scanDirectory(outputDir, imageExtensions: exts, existing: existing)
             // Folders are first-class boards even when empty, so list subdirectories
@@ -168,7 +176,14 @@ final class GalleryStore {
             }
             await MainActor.run { [weak self] in
                 guard let self, self.scanGeneration == myGeneration else { return }
-                self.items = found
+                // A flag or rating set while the scan ran (a keypress, an undo) may
+                // be newer than what the scan read; read those from disk again.
+                self.items = self.cullRevision == startRevision ? found : found.map { item in
+                    var item = item
+                    item.flag = GalleryCulling.readFlag(path: item.path)
+                    item.rating = GalleryCulling.readRating(path: item.path)
+                    return item
+                }
                 self.boards = Array(Set(found.map(\.board) + folders)).sorted()
                 self.isScanning = false
                 // Proactively load thumbnails for items new to this scan.
@@ -216,6 +231,7 @@ final class GalleryStore {
         if let idx = items.firstIndex(where: { $0.id == item.id }) {
             items[idx].flag = flag
         }
+        cullRevision += 1
     }
 
     /// Sets the 0–5 star rating for an item (0 clears it), persisting to xattr and
@@ -226,6 +242,71 @@ final class GalleryStore {
         if let idx = items.firstIndex(where: { $0.id == item.id }) {
             items[idx].rating = clamped
         }
+        cullRevision += 1
+    }
+
+    /// Sets (or clears) `flag` on every one of `targets` as one step that Edit ▸
+    /// Undo takes back. Images that already have it are left out, and when none
+    /// change nothing is registered.
+    func setFlag(_ flag: PickFlag?, for targets: [GalleryItem], undoManager: UndoManager?) {
+        let changing = targets.filter { $0.flag != flag }
+        guard !changing.isEmpty else { return }
+        let before = changing.map { (path: $0.path, flag: $0.flag) }
+        for item in changing {
+            setFlag(flag, for: item)
+        }
+        UndoRegistration.register(
+            undoManager, name: undoName(for: flag),
+            undo: { [weak self] in self?.applyFlags(before) },
+            redo: { [weak self] in self?.applyFlags(before.map { (path: $0.path, flag: flag) }) }
+        )
+    }
+
+    /// Sets `rating` on every one of `targets` as one step that Edit ▸ Undo takes
+    /// back, leaving out images that already have it.
+    func setRating(_ rating: Int, for targets: [GalleryItem], undoManager: UndoManager?) {
+        let clamped = min(5, max(0, rating))
+        let changing = targets.filter { $0.rating != clamped }
+        guard !changing.isEmpty else { return }
+        let before = changing.map { (path: $0.path, rating: $0.rating) }
+        for item in changing {
+            setRating(clamped, for: item)
+        }
+        UndoRegistration.register(
+            undoManager, name: String(localized: "Set Rating", comment: "Undo action name: a star rating change"),
+            undo: { [weak self] in self?.applyRatings(before) },
+            redo: { [weak self] in self?.applyRatings(before.map { (path: $0.path, rating: clamped) }) }
+        )
+    }
+
+    private func undoName(for flag: PickFlag?) -> String {
+        switch flag {
+        case .pick: String(localized: "Flag as Pick", comment: "Flags images as picks: a command, also its Edit ▸ Undo action name")
+        case .reject: String(localized: "Reject", comment: "Flags images as rejects: a command, also its Edit ▸ Undo action name")
+        case nil: String(localized: "Remove Flag", comment: "Undo action name: clearing pick or reject flags")
+        }
+    }
+
+    /// Writes each path's flag, found by path: a rescan since the change gives
+    /// items new ids.
+    private func applyFlags(_ flags: [(path: String, flag: PickFlag?)]) {
+        for (path, flag) in flags {
+            GalleryCulling.writeFlag(flag, path: path)
+            if let idx = items.firstIndex(where: { $0.path == path }) {
+                items[idx].flag = flag
+            }
+        }
+        cullRevision += 1
+    }
+
+    private func applyRatings(_ ratings: [(path: String, rating: Int)]) {
+        for (path, rating) in ratings {
+            GalleryCulling.writeRating(rating, path: path)
+            if let idx = items.firstIndex(where: { $0.path == path }) {
+                items[idx].rating = rating
+            }
+        }
+        cullRevision += 1
     }
 
     /// Every reject-flagged image in the given model family, across all boards —

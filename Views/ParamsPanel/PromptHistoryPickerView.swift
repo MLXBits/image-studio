@@ -5,11 +5,18 @@ import SwiftUI
 /// `onSelect` and dismisses. Pinned entries sort first and survive the cap.
 struct PromptHistoryPickerView: View {
     let onSelect: (String) -> Void
+    /// The main window's: this view shows in a popover, whose own undo manager
+    /// goes away when it closes.
+    let undoManager: UndoManager?
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
 
     @State private var searchText: String = ""
+    /// The tallest the list has been. The list asks for it as its height, so the
+    /// popover grows back after a Clear is undone instead of keeping the empty
+    /// state's height, and doesn't shrink as a search narrows the list.
+    @State private var listHeight: CGFloat = 0
 
     private var displayedEntries: [PromptHistoryEntry] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -38,6 +45,7 @@ struct PromptHistoryPickerView: View {
         }
         .frame(width: 360)
         .onExitCommand { dismiss() }
+        .undoShortcuts(undoManager)
     }
 
     // MARK: - Header
@@ -49,12 +57,16 @@ struct PromptHistoryPickerView: View {
                     .font(.headline)
                 Spacer()
                 if settings.promptHistory.contains(where: { !$0.pinned }) {
-                    Button("Clear") { settings.promptHistory.removeAll { !$0.pinned } }
-                        .font(.caption2)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
-                        .focusEffectDisabled()
-                        .help("Remove all unpinned prompts")
+                    Button("Clear") {
+                        removeEntries(named: String(localized: "Clear History", comment: "Undo action name: prompt history")) {
+                            !$0.pinned
+                        }
+                    }
+                    .font(.caption2)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .focusEffectDisabled()
+                    .help("Remove all unpinned prompts")
                 }
             }
             if !settings.promptHistory.isEmpty {
@@ -110,8 +122,9 @@ struct PromptHistoryPickerView: View {
                 }
             }
             .padding(.vertical, 4)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = max(listHeight, $0) }
         }
-        .frame(maxHeight: 420)
+        .frame(minHeight: min(listHeight, 420), maxHeight: 420)
     }
 
     private func entryRow(_ entry: PromptHistoryEntry) -> some View {
@@ -143,7 +156,9 @@ struct PromptHistoryPickerView: View {
             .help(entry.pinned ? "Unpin" : "Pin — pinned prompts are never evicted")
 
             Button {
-                settings.promptHistory.removeAll { $0.id == entry.id }
+                removeEntries(named: String(localized: "Remove from History", comment: "Undo action name: one prompt")) {
+                    $0.id == entry.id
+                }
             } label: {
                 Image(systemName: "trash")
                     .font(.caption)
@@ -161,6 +176,27 @@ struct PromptHistoryPickerView: View {
         }
     }
 
+    /// Removes the entries `matches` picks; Edit ▸ Undo puts them back in place.
+    private func removeEntries(named name: String, where matches: @escaping (PromptHistoryEntry) -> Bool) {
+        let settings = settings
+        let first = ListUndo.removed(from: settings.promptHistory, where: matches)
+        guard !first.isEmpty else { return }
+        let ids = Set(first.map(\.element.id))
+        let taken = ListUndo.Taken<PromptHistoryEntry>()
+        // Records what it removes each time, so Undo after a Redo puts back the
+        // entries as they were then (a pin, a newer use).
+        let remove = {
+            taken.entries = ListUndo.removed(from: settings.promptHistory) { ids.contains($0.id) }
+            settings.promptHistory.removeAll { ids.contains($0.id) }
+        }
+        remove()
+        UndoRegistration.register(
+            undoManager, name: name,
+            undo: { settings.promptHistory = PromptHistoryEntry.restoring(taken.entries, into: settings.promptHistory) },
+            redo: remove
+        )
+    }
+
     private func togglePin(_ entry: PromptHistoryEntry) {
         guard let idx = settings.promptHistory.firstIndex(where: { $0.id == entry.id }) else { return }
         settings.promptHistory[idx].pinned.toggle()
@@ -172,6 +208,7 @@ struct PromptHistoryPickerView: View {
 struct PromptHistoryButton: View {
     let onSelect: (String) -> Void
 
+    @Environment(\.undoManager) private var undoManager
     @State private var showingHistory: Bool = false
 
     var body: some View {
@@ -184,7 +221,7 @@ struct PromptHistoryButton: View {
         .foregroundStyle(.secondary)
         .help("Prompt history")
         .popover(isPresented: $showingHistory) {
-            PromptHistoryPickerView(onSelect: onSelect)
+            PromptHistoryPickerView(onSelect: onSelect, undoManager: undoManager)
         }
     }
 }

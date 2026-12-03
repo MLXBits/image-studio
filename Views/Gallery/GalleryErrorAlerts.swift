@@ -10,16 +10,17 @@ struct GalleryErrorAlerts: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var gallery = gallery
         content
-            .errorAlert("Could not delete", message: $gallery.deleteError)
+            .errorAlert("Could not move to the Trash", message: $gallery.deleteError)
             .errorAlert("Image protected", message: $gallery.lockError)
             .errorAlert("Could not move", message: $gallery.moveError)
             .errorAlert("Could not strip metadata", message: $gallery.stripError)
+            .errorAlert("Could not put back the originals", message: $gallery.unstripError)
     }
 }
 
 extension View {
     /// An OK-only alert shown while `message` is non-nil; dismissing it clears `message`.
-    func errorAlert(_ title: String, message: Binding<String?>) -> some View {
+    func errorAlert(_ title: LocalizedStringKey, message: Binding<String?>) -> some View {
         alert(title, isPresented: Binding(
             get: { message.wrappedValue != nil },
             set: {

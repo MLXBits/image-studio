@@ -200,7 +200,7 @@ private struct SectionHeaderContent: View {
                 Button("Rename Folder…") { fn() }
             }
             if let fn = onDelete {
-                Button("Delete Folder…", role: .destructive) { fn() }
+                Button("Move Folder to Trash…") { fn() }
             }
         }
     }
@@ -323,12 +323,14 @@ final class GalleryNSCollectionView: NSCollectionView {
             }
 
         case 51, 117: // Delete / Forward Delete
-            // ⌘⌫ (Lightroom's "Delete Rejected Photos") is Image ▸ Delete Rejected
-            // Images, which works regardless of focus; when it's enabled its key
-            // equivalent is consumed before this keyDown is reached. Here we only
-            // handle Delete (asks first) and ⇧⌫ (no question) on the selection.
-            guard !event.modifierFlags.contains(.command) else { return }
-            eventDelegate?.deleteKeyPressed(shift: event.modifierFlags.contains(.shift))
+            // ⌘⌫ (Lightroom's "Delete Rejected Photos") is Image ▸ Move Rejected
+            // Images to Trash, which works regardless of focus; when it's enabled its
+            // key equivalent is consumed before this keyDown is reached. Here we only
+            // trash the selection, on ⌫ or ⇧⌫, without asking: ⌘Z brings it back.
+            // Once per press: a trash selects the next image, so a held key
+            // would trash a run of them.
+            guard !event.modifierFlags.contains(.command), !event.isARepeat else { return }
+            eventDelegate?.deleteKeyPressed()
 
         case 53: // Escape
             eventDelegate?.escapeKeyPressed()
@@ -444,7 +446,7 @@ protocol GalleryCollectionViewEvents: AnyObject {
     func shiftClick(at path: IndexPath)
     func didNavigate(to path: IndexPath)
     func rightClick(at path: IndexPath, event: NSEvent)
-    func deleteKeyPressed(shift: Bool)
+    func deleteKeyPressed()
     func escapeKeyPressed()
     func cullFlagKeyPressed(_ flag: PickFlag?)
     func cullRatingKeyPressed(_ rating: Int)
@@ -467,6 +469,8 @@ struct GalleryCollectionView: NSViewRepresentable {
         var parent: GalleryCollectionView
         var sections: [GallerySection] = []
         var dropTargetBoard: String?
+        /// The last ``GalleryScrollRequest`` scrolled to, so each one scrolls once.
+        var handledScroll: UUID?
         weak var collectionView: GalleryNSCollectionView?
 
         var canCopy: Bool {
@@ -570,13 +574,9 @@ struct GalleryCollectionView: NSViewRepresentable {
             parent.onSelect(sections[path.section].visibleItems[path.item])
         }
 
-        func deleteKeyPressed(shift: Bool) {
+        func deleteKeyPressed() {
             guard !parent.multiSelectionIds.isEmpty else { return }
-            if shift {
-                parent.onDeleteMultiImmediate()
-            } else {
-                parent.onDeleteMultiRequest()
-            }
+            parent.onDeleteSelection()
         }
 
         func escapeKeyPressed() {
@@ -893,8 +893,10 @@ struct GalleryCollectionView: NSViewRepresentable {
             menu.addItem(copyPathItem)
             let revealTitle = copyCount > 1 ? "Reveal \(copyCount) in Finder" : "Reveal in Finder"
             menu.addItem(menuItem(revealTitle) { [weak self] in self?.parent.onRevealInFinder(item) })
-            let deleteTitle = copyCount > 1 ? "Delete \(copyCount) Images" : "Delete"
-            menu.addItem(menuItem(deleteTitle) { [weak self] in self?.parent.onDeleteRequest(item) })
+            let trashTitle = copyCount > 1
+                ? String(localized: "Move \(copyCount) Images to Trash", comment: "Gallery context menu, several images")
+                : String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
+            menu.addItem(menuItem(trashTitle) { [weak self] in self?.parent.onDeleteRequest(item) })
 
             return menu
         }
@@ -905,6 +907,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var selectedItemId: UUID?
     var multiSelectionIds: Set<UUID>
     var anchorItemId: UUID?
+    /// Brings an image into view once, as after an undo puts it back.
+    var scrollRequest: GalleryScrollRequest?
     // Callbacks
     var onSelect: (GalleryItem) -> Void
     var onMultiToggle: (GalleryItem) -> Void
@@ -912,8 +916,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var onItemAppear: (GalleryItem) -> Void
     var onDeleteRequest: (GalleryItem) -> Void
     var onCopyPath: (GalleryItem, Bool) -> Void
-    var onDeleteMultiRequest: () -> Void
-    var onDeleteMultiImmediate: () -> Void
+    /// ⌫ or ⇧⌫ with images selected.
+    var onDeleteSelection: () -> Void
     var onCopyItem: (GalleryItem) -> Void
     var onCopySelection: () -> Void
     var onCullFlag: (PickFlag?) -> Void
@@ -1021,6 +1025,19 @@ struct GalleryCollectionView: NSViewRepresentable {
             cv.selectionIndexPaths = wantedPaths
         }
 
+        if let request = scrollRequest, request.token != coord.handledScroll,
+           sections.contains(where: { $0.visibleItems.contains { $0.id == request.itemId } }) {
+            coord.handledScroll = request.token
+            // After a reload the layout isn't done yet; scroll once it is, finding
+            // the image again in case the sections changed in between.
+            DispatchQueue.main.async {
+                let current = coord.sections
+                guard let si = current.firstIndex(where: { $0.visibleItems.contains { $0.id == request.itemId } }),
+                      let ii = current[si].visibleItems.firstIndex(where: { $0.id == request.itemId }) else { return }
+                cv.scrollToItems(at: [IndexPath(item: ii, section: si)], scrollPosition: .nearestHorizontalEdge)
+            }
+        }
+
         // Refresh visible section headers
         for sectionIdx in 0 ..< sections.count {
             let path = IndexPath(item: 0, section: sectionIdx)
@@ -1082,6 +1099,12 @@ private func isGalleryInResponderChain(scrollView: NSScrollView, window: NSWindo
 
 // MARK: - GallerySection model
 
+/// A one-time request to scroll the grid to an image. A new token asks again.
+struct GalleryScrollRequest: Equatable {
+    let itemId: UUID
+    let token = UUID()
+}
+
 struct GallerySection {
     let board: String
     let items: [GalleryItem]
@@ -1102,9 +1125,8 @@ extension KeyboardShortcutCatalog {
         Entry("Set the star rating", ["0–5"]),
         Entry("Compare", ["C"]),
         Entry("Copy the selected images", ["⌘", "C"]),
-        Entry("Delete the selection", ["⌫"], ["⌦"]),
-        Entry("Delete the selection without asking", ["⇧", "⌫"], ["⇧", "⌦"]),
-        Entry("Delete all rejected images", deleteRejected),
+        Entry("Move the selection to the Trash", ["⌫"], ["⌦"]),
+        Entry("Move all rejected images to the Trash", deleteRejected),
         Entry("Clear the selection", ["⎋"]),
     ])
 }

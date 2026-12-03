@@ -337,6 +337,21 @@ nonisolated is not. So:
   - **Anything a job reads from disk** goes in its spec's `accessPaths(job:)`.
 - Support (spec §5): the Support window (`Views/Support/`) shows StoreKit tips in the App Store build and the Ko-fi link in the DMG; the App Store build never shows external donation links (`SupportLinks`). The one-time nudge appears after 50 saved images (`SupportStore`); in DEBUG builds, lower the threshold with the launch argument `-supportNudgeThreshold <n>`. Never call `Product.purchase()` from unit tests: in the hosted test run it shows a real Apple Account sign-in.
   - **Local tips** come from `Resources/Tips.storekit`, set as the App Store scheme's StoreKit configuration (`storeKitConfiguration` in `project.yml`, so `xcodegen generate` keeps it). XcodeGen writes it as `../../Resources/Tips.storekit`, which Xcode resolves from the project's own `project.xcworkspace`; opened through an outside workspace, the path misses and local runs have no tip products. `StoreKitStorefrontTests` don't need it, and are off on CI (`TEST_RUNNER_STOREKIT_TESTS=0`), where unsigned runs aren't entitled to StoreKitTest.
+- **Localization.** Every new or reworded user-facing string goes in
+  `Resources/Localizable.xcstrings`, extracted by the compiler. Strings no
+  change touches wait for the B17 sweep in the HIG audit.
+  - SwiftUI: pass a literal to `Text`, `Button`, `.help`, `.accessibilityLabel`
+    and so on. Keep it **one literal**: `"a \(n)" + "b"` is a `String` and
+    shows verbatim; for a long line use a `"""` literal with a trailing `\`.
+  - A `String` (store messages, `NSMenuItem` titles, undo action names):
+    `String(localized:comment:)`. A parameter that takes UI text takes
+    `LocalizedStringResource` (see `KeyboardShortcutCatalog.Entry`).
+  - Counts: interpolate the number and give the key English `one`/`other`
+    plural variants in the catalog, never `count == 1 ? "" : "s"`.
+  - Xcode syncs the catalog on an IDE build; after a command-line build run
+    `scripts/sync-strings.sh`. If you edit the JSON by hand, keep Xcode's
+    format (an empty entry is `"key" : {` + blank line + `}`), or the next
+    sync rewrites the whole file.
 - Do not script bulk reads or edits over the user's image output directory.
   Fix the code and describe the manual cleanup instead.
 

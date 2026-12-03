@@ -12,6 +12,41 @@ nonisolated struct TrashedItem: Equatable, Sendable {
     let original: URL
     let trashed: URL
     var sidecar: File?
+    /// A whole board's folder, not one image.
+    var isFolder = false
+}
+
+/// The image paths a set of ``TrashedItem``s covers: its images, and every
+/// image under its folders.
+nonisolated struct TrashedPaths: Equatable, Sendable {
+    let images: Set<String>
+    /// Folder paths, each ending in `/`.
+    let folders: [String]
+
+    init(_ trashed: [TrashedItem]) {
+        images = Set(trashed.filter { !$0.isFolder }.map(\.original.path))
+        folders = trashed.filter(\.isFolder).map { $0.original.path + "/" }
+    }
+
+    func covers(_ path: String) -> Bool {
+        images.contains(path) || folders.contains { path.hasPrefix($0) }
+    }
+}
+
+/// What ``GalleryTrash/restore(_:)`` put back, and the names it could not.
+nonisolated struct GalleryRestoreResult: Equatable, Sendable {
+    var restored: [TrashedItem] = []
+    var failures: [String] = []
+}
+
+/// The unstripped original of an image whose metadata was stripped, kept in the
+/// Trash so the strip can be undone.
+nonisolated struct StrippedImage: Equatable, Sendable {
+    let path: String
+    let original: URL
+    /// The stripped file's file number (inode), so an undo replaces that file
+    /// and never one that has taken its name since.
+    let fileNumber: Int
 }
 
 /// Moves gallery images and folders to the Trash and back. The Trash call is
@@ -34,32 +69,82 @@ nonisolated enum GalleryTrash {
 
     /// Moves a whole folder to the Trash.
     static func trashFolder(_ folder: URL, using trash: Mover = systemTrash) throws -> TrashedItem {
-        try TrashedItem(original: folder, trashed: trash(folder))
+        try TrashedItem(original: folder, trashed: trash(folder), isFolder: true)
+    }
+
+    /// Puts a copy of `file` in the Trash under the file's own name and leaves
+    /// `file` where it is. Returns where the copy landed. The copy is made in a
+    /// hidden folder next to the file, so it goes to that volume's Trash.
+    static func trashCopy(of file: URL, using trash: Mover = systemTrash) throws -> URL {
+        let fm = FileManager.default
+        let holder = file.deletingLastPathComponent()
+            .appendingPathComponent(".original-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: holder, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: holder) }
+        let copy = holder.appendingPathComponent(file.lastPathComponent)
+        try fm.copyItem(at: file, to: copy)
+        return try trash(copy)
     }
 
     /// Moves each item back to where it was, recreating its folder if needed.
-    /// Returns the names that could not come back — the name is taken again, or
-    /// the item is no longer in the Trash. Those stay where they are. When another
-    /// file has taken the sidecar's name, the image stays in the Trash too: that
-    /// file would otherwise be read as the restored image's settings. A sidecar
-    /// missing from the Trash is reported; its image still comes back.
-    static func restore(_ items: [TrashedItem]) -> [String] {
+    /// Names that could not come back are in `failures`: the name is taken again,
+    /// or the item is no longer in the Trash. Those stay where they are. When
+    /// another file has taken the sidecar's name, the image stays in the Trash too:
+    /// that file would otherwise be read as the restored image's settings. A
+    /// sidecar missing from the Trash is reported; its image still comes back.
+    static func restore(_ items: [TrashedItem]) -> GalleryRestoreResult {
         let fm = FileManager.default
-        var failures: [String] = []
+        var result = GalleryRestoreResult()
         for item in items {
             if let sidecar = item.sidecar, fm.fileExists(atPath: sidecar.original.path) {
-                failures.append(item.original.lastPathComponent)
+                result.failures.append(item.original.lastPathComponent)
                 continue
             }
             guard move(item.trashed, to: item.original, fm: fm) else {
-                failures.append(item.original.lastPathComponent)
+                result.failures.append(item.original.lastPathComponent)
                 continue
             }
+            result.restored.append(item)
             if let sidecar = item.sidecar, !move(sidecar.trashed, to: sidecar.original, fm: fm) {
-                failures.append(sidecar.original.lastPathComponent)
+                result.failures.append(sidecar.original.lastPathComponent)
             }
         }
-        return failures
+        return result
+    }
+
+    /// The file number (inode) of the file at `path`, or nil when there is none.
+    static func fileNumber(of path: String) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: path))?[.systemFileNumber] as? Int
+    }
+
+    /// Puts each stripped image's original back over the stripped file. The
+    /// file's current flag and rating carry over, as a strip carries them.
+    /// Returns the ones that came back, and the names that could not: the
+    /// original is no longer in the Trash, or the stripped file is gone or has
+    /// been replaced since (another file at that path is never overwritten).
+    static func unstrip(_ images: [StrippedImage]) -> (restored: [StrippedImage], failures: [String]) {
+        let fm = FileManager.default
+        var restored: [StrippedImage] = []
+        var failures: [String] = []
+        for image in images {
+            let url = URL(fileURLWithPath: image.path)
+            guard fm.fileExists(atPath: image.original.path),
+                  fileNumber(of: image.path) == image.fileNumber else {
+                failures.append(url.lastPathComponent)
+                continue
+            }
+            let flag = GalleryCulling.readFlag(path: image.path)
+            let rating = GalleryCulling.readRating(path: image.path)
+            do {
+                _ = try fm.replaceItemAt(url, withItemAt: image.original)
+                GalleryCulling.writeFlag(flag, path: image.path)
+                GalleryCulling.writeRating(rating, path: image.path)
+                restored.append(image)
+            } catch {
+                failures.append(url.lastPathComponent)
+            }
+        }
+        return (restored, failures)
     }
 
     /// `FileManager.trashItem`, returning where the item landed.

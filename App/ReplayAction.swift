@@ -4,6 +4,14 @@ import SwiftUI
 /// Apply Settings keeps it.
 enum ReplayMode {
     case remix, applySettings
+
+    /// The Edit ▸ Undo name for the form change.
+    var undoName: String {
+        switch self {
+        case .remix: String(localized: "Remix", comment: "The Remix command, also its Edit ▸ Undo action name")
+        case .applySettings: String(localized: "Apply Settings", comment: "The Apply Settings command, also its Edit ▸ Undo action name")
+        }
+    }
 }
 
 /// One replay of an image's settings. Moves the model picker to the family (and
@@ -65,7 +73,7 @@ struct ReplayAction {
     }
 
     /// Arms the picker handlers that moving to `model`/`customBase` will fire.
-    private func armGuard(model: FluxModelVariant, customBase: FluxModelVariant) {
+    func armGuard(model: FluxModelVariant, customBase: FluxModelVariant) {
         suppressedModelObservers.wrappedValue = ModelChangeObserver.firing(
             from: (forms.flux.model, forms.flux.customBaseModel),
             to: (model, customBase)

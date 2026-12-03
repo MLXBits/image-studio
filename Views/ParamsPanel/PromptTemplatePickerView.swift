@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct PromptTemplatePickerView: View {
+    /// The main window's: this view shows in a popover, whose own undo manager
+    /// goes away when it closes.
+    let undoManager: UndoManager?
+
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
 
@@ -17,6 +21,7 @@ struct PromptTemplatePickerView: View {
         }
         .frame(width: 360)
         .onExitCommand { dismiss() }
+        .undoShortcuts(undoManager)
         .sheet(isPresented: $showingAddSheet) {
             TemplateEditSheet(template: nil, libraryPath: settings.outputDir) { newTemplate in
                 settings.customTemplates.append(newTemplate)
@@ -209,9 +214,30 @@ struct PromptTemplatePickerView: View {
         }
     }
 
+    /// Deletes a custom template; Edit ▸ Undo puts it back, still selected if it was.
     private func deleteCustomTemplate(id: UUID) {
-        settings.customTemplates.removeAll { $0.id == id }
-        settings.activeTemplateIDs.removeAll { $0 == id }
+        let settings = settings
+        let taken = ListUndo.Taken<PromptTemplate>()
+        var activeIndex: Int?
+        // Records what it removes each time, so Undo after a Redo puts back the
+        // template as it was then.
+        let delete = {
+            taken.entries = ListUndo.removed(from: settings.customTemplates) { $0.id == id }
+            activeIndex = settings.activeTemplateIDs.firstIndex(of: id)
+            settings.customTemplates.removeAll { $0.id == id }
+            settings.activeTemplateIDs.removeAll { $0 == id }
+        }
+        delete()
+        UndoRegistration.register(
+            undoManager, name: String(localized: "Delete Template", comment: "Undo action name: a style template"),
+            undo: {
+                settings.customTemplates = ListUndo.reinserting(taken.entries, into: settings.customTemplates)
+                if let activeIndex, !settings.activeTemplateIDs.contains(id) {
+                    settings.activeTemplateIDs.insert(id, at: min(activeIndex, settings.activeTemplateIDs.count))
+                }
+            },
+            redo: delete
+        )
     }
 
     private func categorySymbol(for category: TemplateCategory) -> String {

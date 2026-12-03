@@ -1,0 +1,2445 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "%@ LoRA Library" : {
+
+    },
+    "%@ aspect ratio" : {
+
+    },
+    "%@ cached" : {
+
+    },
+    "%@ generates this many images at once." : {
+
+    },
+    "%@ is flagged as a pick. Clear the flag (press P again) before moving it to the Trash." : {
+      "comment" : "Refusal. The argument is an image file name."
+    },
+    "%@ stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since." : {
+      "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
+    },
+    "%lld" : {
+
+    },
+    "%lld / %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld boxes" : {
+
+    },
+    "%lld elements" : {
+
+    },
+    "%lld left" : {
+
+    },
+    "%lld model files found." : {
+
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld pixels" : {
+
+    },
+    "%lld selected" : {
+
+    },
+    "%lld × %lld = %@ total pixels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$lld = %3$@ total pixels."
+          }
+        }
+      }
+    },
+    "%lld × %lld. Type a megapixel count to resize at the locked aspect ratio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$lld. Type a megapixel count to resize at the locked aspect ratio."
+          }
+        }
+      }
+    },
+    "%lld+" : {
+
+    },
+    "%lld/%lld images" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld images"
+          }
+        }
+      }
+    },
+    "%lldpt" : {
+
+    },
+    "-1" : {
+
+    },
+    "0" : {
+
+    },
+    "0 keeps maximum detail; higher values smooth noise and artifacts." : {
+
+    },
+    "1 box" : {
+
+    },
+    "10" : {
+
+    },
+    "2×" : {
+
+    },
+    "3" : {
+
+    },
+    "3B — fast" : {
+
+    },
+    "3×" : {
+
+    },
+    "4-bit" : {
+
+    },
+    "4×" : {
+
+    },
+    "5" : {
+
+    },
+    "7B — quality" : {
+
+    },
+    "8-bit" : {
+
+    },
+    "99/99 images" : {
+
+    },
+    "A fixed seed is set — every generation reuses it." : {
+
+    },
+    "API key (optional)" : {
+
+    },
+    "About %@" : {
+
+    },
+    "About MLXBits Image Studio" : {
+
+    },
+    "Absolute" : {
+
+    },
+    "Accept Terms on HuggingFace" : {
+
+    },
+    "Access lost" : {
+
+    },
+    "Acknowledgements" : {
+
+    },
+    "Action" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add <%@> to the prompt" : {
+
+    },
+    "Add HF Token in Settings" : {
+
+    },
+    "Add Image…" : {
+
+    },
+    "Add Library LoRA" : {
+
+    },
+    "Add LoRA" : {
+
+    },
+    "Add a color" : {
+
+    },
+    "Add color" : {
+
+    },
+    "Add custom template" : {
+
+    },
+    "Add element colors" : {
+
+    },
+    "Add from library or apply a stack" : {
+
+    },
+    "Add reference image" : {
+
+    },
+    "Add the new box" : {
+
+    },
+    "Add to Queue" : {
+
+    },
+    "Add to existing" : {
+
+    },
+    "Additional seeds (space-separated)" : {
+
+    },
+    "Adjust Boxes" : {
+
+    },
+    "Adjust Boxes…" : {
+
+    },
+    "Advanced" : {
+
+    },
+    "Already in the prompt" : {
+
+    },
+    "Any depth of field" : {
+
+    },
+    "Any lens" : {
+
+    },
+    "Any rating" : {
+
+    },
+    "Any shot size" : {
+
+    },
+    "Applied automatically when this model is selected" : {
+
+    },
+    "Apply" : {
+
+    },
+    "Apply Settings" : {
+      "comment" : "The Apply Settings command, also its Edit ▸ Undo action name"
+    },
+    "Apply this job's settings to the form" : {
+
+    },
+    "Apply “%@” layout?" : {
+
+    },
+    "Art Style" : {
+
+    },
+    "Asks GitHub whether a newer release exists. The request carries no personal data." : {
+
+    },
+    "Auto-apply to every new %@ generation" : {
+
+    },
+    "Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded" : {
+
+    },
+    "BF16" : {
+
+    },
+    "BF16, Q8 and Q4 each download their own mflux-community repo the first time they're used." : {
+
+    },
+    "Backend" : {
+
+    },
+    "Base URL of an OpenAI-compatible endpoint (e.g. LM Studio)." : {
+
+    },
+    "Base · %lld steps" : {
+
+    },
+    "Base · %lld steps · BF16/Q8/Q4" : {
+
+    },
+    "Batch" : {
+
+    },
+    "Batch Size Shortcut" : {
+
+    },
+    "Bounding Boxes" : {
+
+    },
+    "Bring Forward" : {
+
+    },
+    "Browse…" : {
+
+    },
+    "Bundled (default)" : {
+
+    },
+    "Bundled Python %@ · mflux %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bundled Python %1$@ · mflux %2$@"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+
+    },
+    "Cancel job" : {
+
+    },
+    "Cancel this job" : {
+
+    },
+    "Cancel, or close" : {
+
+    },
+    "Cancelled" : {
+
+    },
+    "Canvas" : {
+
+    },
+    "Canvas Presets" : {
+
+    },
+    "Caption" : {
+
+    },
+    "Change Folder…" : {
+
+    },
+    "Change…" : {
+
+    },
+    "Check for updates when the app opens" : {
+
+    },
+    "Checking for updates…" : {
+
+    },
+    "Checking mflux…" : {
+
+    },
+    "Checking…" : {
+
+    },
+    "Choose Folder…" : {
+
+    },
+    "Choose Image…" : {
+
+    },
+    "Choose a local model folder" : {
+
+    },
+    "Choose output folder" : {
+
+    },
+    "Choose reference image" : {
+
+    },
+    "Choose this folder again with Change… to give the app access." : {
+
+    },
+    "Choose…" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear Filters" : {
+
+    },
+    "Clear History" : {
+      "comment" : "Undo action name: prompt history"
+    },
+    "Clear filters" : {
+
+    },
+    "Clear group" : {
+
+    },
+    "Clear search" : {
+
+    },
+    "Clear selection" : {
+
+    },
+    "Clear the fixed seed (return to random)" : {
+
+    },
+    "Clear the selection" : {
+
+    },
+    "Clears the description, style, background, boxes, and plain prompt." : {
+
+    },
+    "Click to copy seed" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close compare" : {
+
+    },
+    "Close preview" : {
+
+    },
+    "Color Palette" : {
+
+    },
+    "ComfyUI" : {
+
+    },
+    "ComfyUI server URL" : {
+
+    },
+    "Compare" : {
+
+    },
+    "Compare two images side by side (c)" : {
+
+    },
+    "Completed, failed, and cancelled jobs leave the queue. Saved images stay in the gallery." : {
+
+    },
+    "Confirm, or Done" : {
+
+    },
+    "Connected — %lld model%@ available" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Connected — %1$lld model%2$@ available"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Copied" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy Image" : {
+
+    },
+    "Copy Log" : {
+
+    },
+    "Copy Path" : {
+
+    },
+    "Copy Prompt" : {
+
+    },
+    "Copy image" : {
+
+    },
+    "Copy image to clipboard" : {
+
+    },
+    "Copy its prompt" : {
+
+    },
+    "Copy prompt" : {
+
+    },
+    "Copy seed %lld" : {
+
+    },
+    "Copy settings" : {
+
+    },
+    "Copy the entire note to the clipboard" : {
+
+    },
+    "Copy the selected images" : {
+
+    },
+    "Copy these settings (everything but the prompt) to the clipboard" : {
+
+    },
+    "Could not move" : {
+
+    },
+    "Could not move to the Trash" : {
+
+    },
+    "Could not paste image" : {
+
+    },
+    "Could not put back the originals" : {
+
+    },
+    "Could not save settings" : {
+
+    },
+    "Could not save the LoRA library" : {
+
+    },
+    "Could not save the queue" : {
+
+    },
+    "Could not strip metadata" : {
+
+    },
+    "Couldn't check for updates" : {
+
+    },
+    "Couldn't list models from this endpoint — enter the id by hand." : {
+
+    },
+    "Couldn't paste JSON" : {
+
+    },
+    "Create" : {
+
+    },
+    "Currently selected" : {
+
+    },
+    "Custom" : {
+
+    },
+    "Custom Python" : {
+
+    },
+    "Custom Python (advanced)" : {
+
+    },
+    "Custom model repo or path" : {
+
+    },
+    "Custom · " : {
+
+    },
+    "Custom · %@" : {
+
+    },
+    "Default" : {
+
+    },
+    "Default %@ for %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Default %1$@ for %2$@"
+          }
+        }
+      }
+    },
+    "Default LoRA — auto-apply to every new %@ generation" : {
+
+    },
+    "Default Preset" : {
+
+    },
+    "Default group" : {
+
+    },
+    "Default guidance for %@" : {
+
+    },
+    "Default image size for new Ideogram 4 jobs." : {
+
+    },
+    "Default low RAM mode for %@" : {
+
+    },
+    "Default model" : {
+
+    },
+    "Default negative prompt for %@" : {
+
+    },
+    "Default quality" : {
+
+    },
+    "Default quantization for %@" : {
+
+    },
+    "Default steps for %@" : {
+
+    },
+    "Degrade σ" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete Gemma weights?" : {
+
+    },
+    "Delete SeedVR2 weights?" : {
+
+    },
+    "Delete Template" : {
+      "comment" : "Undo action name: a style template"
+    },
+    "Delete cached weights?" : {
+
+    },
+    "Delete template" : {
+
+    },
+    "Delete the stack “%@”?" : {
+
+    },
+    "Depth of field" : {
+
+    },
+    "Description" : {
+
+    },
+    "Deselect the box" : {
+
+    },
+    "Development Build" : {
+
+    },
+    "Diffusion upscaler" : {
+
+    },
+    "Discovering…" : {
+
+    },
+    "Discovery failed: %@" : {
+
+    },
+    "Distilled · %lld steps" : {
+
+    },
+    "Done" : {
+
+    },
+    "Download" : {
+
+    },
+    "Downloading model…" : {
+
+    },
+    "Downloading… %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloading… %1$@%2$@"
+          }
+        }
+      }
+    },
+    "Downloads on first upscale" : {
+
+    },
+    "Drag to resize. Snaps to nearest %lld pixels." : {
+
+    },
+    "Draw a box on the canvas" : {
+
+    },
+    "Duplicate" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit Library LoRA" : {
+
+    },
+    "Edit Stack" : {
+
+    },
+    "Edit System Prompt…" : {
+
+    },
+    "Edit Template" : {
+
+    },
+    "Edit bounding boxes" : {
+
+    },
+    "Edit color" : {
+
+    },
+    "Edit element colors (%lld)" : {
+
+    },
+    "Edit style selection" : {
+
+    },
+    "Edit template" : {
+
+    },
+    "Edit this stack in Settings › LoRAs › Stacks to replace the missing LoRAs" : {
+
+    },
+    "Eject warm model" : {
+
+    },
+    "Element Colors" : {
+
+    },
+    "Elements" : {
+
+    },
+    "Emit {a|b|c} wildcard variations" : {
+
+    },
+    "Empty stack" : {
+
+    },
+    "Enable PiD" : {
+
+    },
+    "Enhance prompt" : {
+
+    },
+    "Enter a URL to discover available models." : {
+
+    },
+    "Enter a new name for \"%@\"." : {
+
+    },
+    "Est. ~%@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Est. ~%1$@%2$@"
+          }
+        }
+      }
+    },
+    "Estimated from previous runs at a similar pixel count." : {
+
+    },
+    "Every feature is free." : {
+
+    },
+    "Evict after idle" : {
+
+    },
+    "Example Image" : {
+
+    },
+    "FLUX 3" : {
+
+    },
+    "FLUX 3 edits take the first reference image's size." : {
+
+    },
+    "FLUX.2" : {
+
+    },
+    "Failed" : {
+
+    },
+    "Filter by minimum star rating" : {
+
+    },
+    "Filter by pick/reject flag" : {
+
+    },
+    "Finish or stop the running job first" : {
+
+    },
+    "First use only. It keeps going if you close this window." : {
+
+    },
+    "Fit" : {
+
+    },
+    "Fixed Seed" : {
+
+    },
+    "Fixed at 1.0 (distilled)" : {
+
+    },
+    "Flag" : {
+
+    },
+    "Flag as Pick" : {
+      "comment" : "Flags images as picks: a command, also its Edit ▸ Undo action name"
+    },
+    "Flag as pick, then move to the next image" : {
+
+    },
+    "Flag as pick, then show the next image" : {
+
+    },
+    "Flag filter: %@" : {
+
+    },
+    "Flag the candidate as pick" : {
+
+    },
+    "Folder name" : {
+
+    },
+    "Force Stop" : {
+
+    },
+    "Force Stop All" : {
+
+    },
+    "From current default LoRAs" : {
+
+    },
+    "GB" : {
+
+    },
+    "Gallery" : {
+
+    },
+    "Gemma Log" : {
+
+    },
+    "Generate" : {
+
+    },
+    "Generate  %@" : {
+
+    },
+    "Generate (%@)" : {
+
+    },
+    "Generate Batch of %lld" : {
+
+    },
+    "Generate Caption" : {
+      "comment" : "Undo action name: Gemma filled the caption"
+    },
+    "Generate a batch (size set in Settings ▸ Generation)" : {
+
+    },
+    "Generate with Gemma" : {
+
+    },
+    "Generate, or add to the queue while a job runs" : {
+
+    },
+    "Generating — cannot eject" : {
+
+    },
+    "Generating — click to view queue (%@)" : {
+
+    },
+    "Generating…" : {
+
+    },
+    "Generation" : {
+
+    },
+    "Generation Log" : {
+
+    },
+    "Generation failed" : {
+
+    },
+    "Great at" : {
+
+    },
+    "Group name" : {
+
+    },
+    "Guidance" : {
+
+    },
+    "HF repo ID or local path for the Gemma model." : {
+
+    },
+    "Help" : {
+
+    },
+    "Hide Log" : {
+
+    },
+    "Hide Params Panel" : {
+
+    },
+    "Hide Queue" : {
+
+    },
+    "How much the reference image influences the output. Higher = closer to the original." : {
+
+    },
+    "Hugging Face token required" : {
+
+    },
+    "HuggingFace" : {
+
+    },
+    "HuggingFace repo ID or local path" : {
+
+    },
+    "Ideogram" : {
+
+    },
+    "Ideogram 4" : {
+
+    },
+    "Image" : {
+
+    },
+    "Image action · 3B/7B · BF16/Q8/Q4" : {
+
+    },
+    "Image protected" : {
+
+    },
+    "Image strength" : {
+
+    },
+    "Images and prompts stay on your Mac unless you connect a server or online service yourself." : {
+
+    },
+    "Inference backend" : {
+
+    },
+    "Insert a composition layout" : {
+
+    },
+    "Invent details for" : {
+
+    },
+    "Iteration" : {
+
+    },
+    "Its LoRAs stay in the library." : {
+
+    },
+    "JSON" : {
+
+    },
+    "Keep Model Warm" : {
+
+    },
+    "Keep Models in the App" : {
+
+    },
+    "Keep model warm between generations" : {
+
+    },
+    "Keyboard Shortcuts" : {
+
+    },
+    "Krea" : {
+
+    },
+    "Krea 2 Turbo" : {
+
+    },
+    "Leave a Tip…" : {
+
+    },
+    "Leave blank for LM Studio. Stored in the system Keychain." : {
+
+    },
+    "Lens" : {
+
+    },
+    "Library: %@" : {
+
+    },
+    "LoRAs" : {
+
+    },
+    "Load all generation settings (including seed) without changing the prompt" : {
+
+    },
+    "Loads as" : {
+
+    },
+    "Local model — managed outside the app" : {
+
+    },
+    "Local run in progress" : {
+
+    },
+    "Locate…" : {
+
+    },
+    "Lock aspect ratio" : {
+
+    },
+    "Log" : {
+
+    },
+    "Log font size" : {
+
+    },
+    "Low RAM mode" : {
+
+    },
+    "MLX" : {
+
+    },
+    "MLXBits Image Studio" : {
+
+    },
+    "MLXBits Image Studio Help" : {
+
+    },
+    "MP" : {
+
+    },
+    "Make Select" : {
+
+    },
+    "Make the candidate the select" : {
+
+    },
+    "Manage Downloads…" : {
+
+    },
+    "Match the size of the last reference" : {
+
+    },
+    "Megapixels" : {
+
+    },
+    "Metal cache limit" : {
+
+    },
+    "Minimum rating" : {
+
+    },
+    "Missing from defaults" : {
+
+    },
+    "Model" : {
+
+    },
+    "Model family" : {
+
+    },
+    "Model id (e.g. as shown in LM Studio)" : {
+
+    },
+    "Model source" : {
+
+    },
+    "Model source override for %@" : {
+
+    },
+    "Models" : {
+
+    },
+    "Models in %@, and older copies in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Models in %1$@, and older copies in %2$@"
+          }
+        }
+      }
+    },
+    "Models: learn about, download and pick models" : {
+
+    },
+    "Models…" : {
+
+    },
+    "Move" : {
+      "comment" : "Undo action name: moving images to another folder"
+    },
+    "Move %lld Images to Trash" : {
+      "comment" : "Gallery context menu, several images",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld Image to Trash"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld Images to Trash"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Move %lld rejected images to the Trash" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld rejected image to the Trash"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld rejected images to the Trash"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Move Folder to Trash" : {
+      "comment" : "Edit ▸ Undo action name for a folder trashed"
+    },
+    "Move Folder to Trash…" : {
+
+    },
+    "Move Rejected Images to Trash" : {
+      "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
+    },
+    "Move all rejected images to the Trash" : {
+
+    },
+    "Move between images (← and → stay within a board)" : {
+
+    },
+    "Move down" : {
+
+    },
+    "Move image %lld down" : {
+
+    },
+    "Move image %lld up" : {
+
+    },
+    "Move the %lld rejected images to the Trash (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the %#@images@ to the Trash (%2$@)"
+          },
+          "substitutions" : {
+            "images" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rejected image"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg rejected images"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Move the selected images to a group" : {
+
+    },
+    "Move the selected images to the Trash" : {
+
+    },
+    "Move the selection to the Trash" : {
+
+    },
+    "Move to Trash" : {
+      "comment" : "Moves images to the Trash: menu item and undo action name"
+    },
+    "Move up" : {
+
+    },
+    "Move “%@” to the Trash?" : {
+
+    },
+    "Name" : {
+
+    },
+    "Named LoRA combinations. Apply a whole stack to a job in one click from the LoRA picker." : {
+
+    },
+    "Needed only for Upsample prompt. Both FLUX 3 models share it." : {
+
+    },
+    "Negative Prompt" : {
+
+    },
+    "Negative Template" : {
+
+    },
+    "New Box" : {
+
+    },
+    "New Element" : {
+
+    },
+    "New Group" : {
+
+    },
+    "New Group…" : {
+
+    },
+    "New Profile" : {
+
+    },
+    "New Profile…" : {
+
+    },
+    "New Stack" : {
+
+    },
+    "New Template" : {
+
+    },
+    "New adds an element, Remove takes one out, Move shifts one, and Keep pins one in place." : {
+
+    },
+    "New group" : {
+
+    },
+    "Next candidate" : {
+
+    },
+    "Next image" : {
+
+    },
+    "No Matching Images" : {
+
+    },
+    "No Thanks" : {
+
+    },
+    "No elements yet" : {
+
+    },
+    "No folder selected" : {
+
+    },
+    "No images yet" : {
+
+    },
+    "No img2img for FLUX 3." : {
+
+    },
+    "No img2img for FLUX 3. Switch to Edit above to use reference images." : {
+
+    },
+    "No jobs" : {
+
+    },
+    "No library folder set — images won't be saved." : {
+
+    },
+    "No models downloaded" : {
+
+    },
+    "No prompts match “%@”" : {
+
+    },
+    "No prompts yet — generate an image and its prompt will appear here." : {
+
+    },
+    "No saved stacks for %@ yet." : {
+
+    },
+    "No valid {a|b|c} groups in this result — it will run as a single prompt." : {
+
+    },
+    "None" : {
+
+    },
+    "Not found on server" : {
+
+    },
+    "Not on server" : {
+
+    },
+    "Not on server: %@" : {
+
+    },
+    "Not used by Queue — each image gets its own roll" : {
+
+    },
+    "Notepad" : {
+
+    },
+    "Notes (trigger words, recommended strength…)" : {
+
+    },
+    "Nothing here yet — switch to Edit and jot down some prompt notes." : {
+
+    },
+    "Number of denoising iterations" : {
+
+    },
+    "O" : {
+
+    },
+    "OK" : {
+
+    },
+    "Object" : {
+
+    },
+    "Off: generate at the size below instead." : {
+
+    },
+    "Offline mode (HF_HUB_OFFLINE=1)" : {
+
+    },
+    "Offline mode is on (Settings ▸ Advanced)" : {
+
+    },
+    "Only models the installed mflux ships a CLI for are listed." : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Open the Models window" : {
+
+    },
+    "Open the notepad" : {
+
+    },
+    "Open the notepad for reusable prompt notes (%@)" : {
+
+    },
+    "Opens a file picker to select an image for img2img generation" : {
+
+    },
+    "Opens a folder picker. Generated images will be saved here." : {
+
+    },
+    "Opens the Models window" : {
+
+    },
+    "Optional — defaults to file name" : {
+
+    },
+    "Outline" : {
+
+    },
+    "Output group" : {
+
+    },
+    "Override set in Settings" : {
+
+    },
+    "P pick · X reject · U unflag · 0–5 rate · ←/→ navigate" : {
+
+    },
+    "Paste" : {
+
+    },
+    "Paste Caption" : {
+      "comment" : "Undo action name: caption JSON pasted"
+    },
+    "Paste an image from the clipboard as the input image" : {
+
+    },
+    "Paste image from clipboard" : {
+
+    },
+    "Paste image from clipboard (%@)" : {
+
+    },
+    "Paste token here…" : {
+
+    },
+    "Photo" : {
+
+    },
+    "Photo: uses camera/lens field. Art Style: uses style description field. These are mutually exclusive." : {
+
+    },
+    "PiD degrade sigma" : {
+
+    },
+    "Pick" : {
+
+    },
+    "Pick (P)" : {
+
+    },
+    "Pick random seed" : {
+
+    },
+    "Pin — pinned prompts are never evicted" : {
+
+    },
+    "Plain text mode" : {
+
+    },
+    "Positive Template" : {
+
+    },
+    "Preset-based · BF16/Q8/Q4" : {
+
+    },
+    "Previous candidate" : {
+
+    },
+    "Previous image" : {
+
+    },
+    "Privacy Policy" : {
+
+    },
+    "Profile" : {
+
+    },
+    "Profile error" : {
+
+    },
+    "Profiles unavailable" : {
+
+    },
+    "Promote the candidate to the select (⏎)" : {
+
+    },
+    "Prompt" : {
+
+    },
+    "Prompt History" : {
+
+    },
+    "Prompt LLM" : {
+
+    },
+    "Prompt history" : {
+
+    },
+    "Prompt upsampler" : {
+
+    },
+    "Prompt, LoRA, seed…" : {
+
+    },
+    "Prompts are saved when a job is queued" : {
+
+    },
+    "Python" : {
+
+    },
+    "Q4" : {
+
+    },
+    "Q8" : {
+
+    },
+    "Q8 and Q4 are gated — accept access on each repo, then set your HF token in Settings → Advanced. Q8: [mflux-community/ideogram-4-mflux-q8](https://huggingface.co/mflux-community/ideogram-4-mflux-q8). Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4)." : {
+
+    },
+    "Quantization" : {
+
+    },
+    "Quantize" : {
+
+    },
+    "Queue" : {
+
+    },
+    "Queue %lld" : {
+
+    },
+    "Queue the %lld prompt%@ already rolled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Queue the %1$lld prompt%2$@ already rolled"
+          }
+        }
+      }
+    },
+    "Quit" : {
+
+    },
+    "Qwen" : {
+
+    },
+    "Qwen3-VL rewrites the edit instruction against the references before encoding. Slower." : {
+
+    },
+    "RRGGBB" : {
+
+    },
+    "Rapid iteration" : {
+
+    },
+    "Rate %lld" : {
+
+    },
+    "Rating" : {
+
+    },
+    "Rating filter: %lld stars and up" : {
+
+    },
+    "Rating filter: any" : {
+
+    },
+    "Re-discover available model files on the server" : {
+
+    },
+    "Re-generate this image with a new, random seed." : {
+
+    },
+    "Re-queue job" : {
+
+    },
+    "Re-queue this job" : {
+
+    },
+    "Re-read the server's LoRA list: adds new files, and marks removed ones so you can remove them here" : {
+
+    },
+    "Ready to generate" : {
+
+    },
+    "Recommended strength, source…" : {
+
+    },
+    "Reconnect the drive it's on, or choose the folder (again) for this profile." : {
+
+    },
+    "Redo" : {
+
+    },
+    "Reject" : {
+      "comment" : "Flags images as rejects: a command, also its Edit ▸ Undo action name"
+    },
+    "Reject (X)" : {
+
+    },
+    "Reject the candidate" : {
+
+    },
+    "Reject, then move to the next image" : {
+
+    },
+    "Reject, then show the next image" : {
+
+    },
+    "Relative" : {
+
+    },
+    "Reload the model list from the endpoint" : {
+
+    },
+    "Remix" : {
+      "comment" : "The Remix command, also its Edit ▸ Undo action name"
+    },
+    "Remix (new seed)" : {
+
+    },
+    "Remote routing stays off until all three files are set for this variant." : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove All" : {
+
+    },
+    "Remove Flag" : {
+      "comment" : "Undo action name: clearing pick or reject flags"
+    },
+    "Remove Profile" : {
+
+    },
+    "Remove SeedVR2 weights" : {
+
+    },
+    "Remove all %lld boxes?" : {
+
+    },
+    "Remove all boxes" : {
+
+    },
+    "Remove all completed, failed, and cancelled jobs" : {
+
+    },
+    "Remove all images" : {
+
+    },
+    "Remove all unpinned prompts" : {
+
+    },
+    "Remove box" : {
+
+    },
+    "Remove color" : {
+
+    },
+    "Remove element" : {
+
+    },
+    "Remove example image" : {
+
+    },
+    "Remove finished jobs" : {
+
+    },
+    "Remove finished jobs?" : {
+
+    },
+    "Remove from History" : {
+      "comment" : "Undo action name: one prompt"
+    },
+    "Remove from history" : {
+
+    },
+    "Remove image" : {
+
+    },
+    "Remove reference image" : {
+
+    },
+    "Remove the box?" : {
+
+    },
+    "Remove the candidate's flag" : {
+
+    },
+    "Remove the flag" : {
+
+    },
+    "Remove the selected box" : {
+
+    },
+    "Remove “%@” from the library?" : {
+
+    },
+    "Remove “%@”?" : {
+
+    },
+    "Remove “%@”…" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename Folder" : {
+
+    },
+    "Rename Folder…" : {
+
+    },
+    "Rename Profile" : {
+
+    },
+    "Rename “%@”…" : {
+
+    },
+    "Reorder this element" : {
+
+    },
+    "Replace existing boxes" : {
+
+    },
+    "Required for gated and private models (e.g. Flux.1 Pro). Stored in the system Keychain. Create one at" : {
+
+    },
+    "Reset" : {
+
+    },
+    "Reset %@ to Its Defaults?" : {
+
+    },
+    "Reset %@ to built-in defaults" : {
+
+    },
+    "Reset the caption?" : {
+
+    },
+    "Reset to Defaults…" : {
+
+    },
+    "Reset to built-in default" : {
+
+    },
+    "Reset to random (-1)" : {
+
+    },
+    "Resets the entire form below, use to start over from scratch" : {
+
+    },
+    "Restore" : {
+
+    },
+    "Restore All" : {
+
+    },
+    "Result" : {
+
+    },
+    "Retry" : {
+
+    },
+    "Retry All Failed" : {
+
+    },
+    "Reveal" : {
+
+    },
+    "Reveal in Finder" : {
+
+    },
+    "Roll one prompt per image, then queue them" : {
+
+    },
+    "Rough estimate — extrapolated from a different image size." : {
+
+    },
+    "Run Next" : {
+
+    },
+    "Save" : {
+
+    },
+    "Saved stacks drop it, unless another library entry uses the same file. The file on disk is not deleted." : {
+
+    },
+    "Saves to Pictures ▸ MLXBits Image Studio" : {
+
+    },
+    "Saves to ~/MLXBits Image Studio — not inside Pictures or Documents" : {
+
+    },
+    "Scale" : {
+
+    },
+    "Scenario generator" : {
+
+    },
+    "Search name, trigger, or tag" : {
+
+    },
+    "Search prompts…" : {
+
+    },
+    "Search shortcuts" : {
+
+    },
+    "Seed" : {
+
+    },
+    "SeedVR2" : {
+
+    },
+    "Selects the pipeline, params panel and mflux CLI used to run it" : {
+
+    },
+    "Send Backward" : {
+
+    },
+    "Send Feedback…" : {
+
+    },
+    "Server" : {
+
+    },
+    "Set Rating" : {
+      "comment" : "Undo action name: a star rating change"
+    },
+    "Set the candidate's star rating" : {
+
+    },
+    "Set the star rating" : {
+
+    },
+    "Set to %@ aspect ratio" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Shot size" : {
+
+    },
+    "Shot size, lens & depth of field → writes the camera/lens field (not a bbox)" : {
+
+    },
+    "Show Gemma generation log" : {
+
+    },
+    "Show Log" : {
+
+    },
+    "Show Params Panel" : {
+
+    },
+    "Show Queue" : {
+
+    },
+    "Show existing groups" : {
+
+    },
+    "Show generation log" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show less" : {
+
+    },
+    "Show more" : {
+
+    },
+    "Show or hide the params panel" : {
+
+    },
+    "Show or hide the queue" : {
+
+    },
+    "Show or hide this list" : {
+
+    },
+    "Show queue (%@)" : {
+
+    },
+    "Show the previous or next candidate" : {
+
+    },
+    "Skip folder selection" : {
+
+    },
+    "Skip for Now" : {
+
+    },
+    "Softness" : {
+
+    },
+    "Stack name" : {
+
+    },
+    "Step %lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Steps" : {
+
+    },
+    "Steps, guidance, quantize, low RAM, and canvas size are configured per-model in the Models tab." : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stop All" : {
+
+    },
+    "Stop immediately without waiting for the current step, and cancel all pending jobs" : {
+
+    },
+    "Stop immediately without waiting for the current step; a warm model is unloaded" : {
+
+    },
+    "Stop the current job and cancel all pending jobs" : {
+
+    },
+    "Stop the current job; remaining pending jobs continue" : {
+
+    },
+    "Stop the running job" : {
+
+    },
+    "Streams transformer blocks from disk to reduce peak memory" : {
+
+    },
+    "Strength" : {
+
+    },
+    "Strip Metadata" : {
+      "comment" : "Undo action name, and the gallery command"
+    },
+    "Strip Metadata Without Keeping the Originals?" : {
+
+    },
+    "Strip embedded metadata (prompt, parameters) from the selected images" : {
+
+    },
+    "Strip metadata" : {
+
+    },
+    "Stripped metadata from %lld images." : {
+      "comment" : "Toast after Strip Metadata when the originals could not be kept",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld image."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld images."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Stripped metadata from %lld images. The originals are in the Trash." : {
+      "comment" : "Toast after Strip Metadata",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld image. The original is in the Trash."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld images. The originals are in the Trash."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Style Templates" : {
+
+    },
+    "Subfolder name for organizing generated images" : {
+
+    },
+    "Support" : {
+
+    },
+    "Support MLXBits Image Studio" : {
+
+    },
+    "Support MLXBits Image Studio…" : {
+
+    },
+    "Swap width and height" : {
+
+    },
+    "Switch profile — each has its own library, notepad, prompt history and queue" : {
+
+    },
+    "Switch to a downloaded model" : {
+
+    },
+    "T" : {
+
+    },
+    "Tag" : {
+
+    },
+    "Tags (comma-separated)" : {
+
+    },
+    "Tap to learn more" : {
+
+    },
+    "Temperature" : {
+
+    },
+    "Test Connection" : {
+
+    },
+    "Text" : {
+
+    },
+    "Text encoder" : {
+
+    },
+    "Text to render" : {
+
+    },
+    "Text to render (optional)" : {
+
+    },
+    "The app can't open this folder. %@" : {
+
+    },
+    "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
+
+    },
+    "The editable prompt file governs what the model will write" : {
+
+    },
+    "The empty folder moves to the Trash. You can undo this with ⌘Z." : {
+
+    },
+    "The folder and its %lld images, with their settings files, move to the Trash. You can undo this with ⌘Z." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The folder and its %lld image, with its settings file, move to the Trash. You can undo this with ⌘Z."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The folder and its %lld images, with their settings files, move to the Trash. You can undo this with ⌘Z."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The originals of %lld images can't go to the Trash on this volume, so this can't be undone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The original of %lld image can't go to the Trash on this volume, so this can't be undone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The originals of %lld images can't go to the Trash on this volume, so this can't be undone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The prompt cites this box as <%@>." : {
+
+    },
+    "The prompt cites this box as <tag>." : {
+
+    },
+    "The search or filters hide all %lld images." : {
+
+    },
+    "The search or filters hide the only image." : {
+
+    },
+    "The server's prompt enhancer rewrites the prompt before encoding. Slower." : {
+
+    },
+    "Things to avoid (optional)…" : {
+
+    },
+    "This deletes both the 3B and 7B SeedVR2 weights from disk. You can re-download them later." : {
+
+    },
+    "This deletes the Gemma weights from disk. They download again the next time they are needed." : {
+
+    },
+    "This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it." : {
+
+    },
+    "This folder isn't there — reconnect its drive or choose another." : {
+
+    },
+    "This model is gated on HuggingFace.\nAccept the terms and add an access token to continue." : {
+
+    },
+    "Tips aren't available on this Mac. Purchases may be turned off in Screen Time." : {
+
+    },
+    "Tips can't be loaded right now." : {
+
+    },
+    "Toggle Params Panel" : {
+
+    },
+    "Toggle params panel (%@)" : {
+
+    },
+    "Tools" : {
+
+    },
+    "Top K" : {
+
+    },
+    "Top P" : {
+
+    },
+    "Trigger: %@" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Turbo · %lld steps · BF16/Q8/Q4" : {
+
+    },
+    "Turbo · %lld steps · Generate + Edit · BF16/Q8/Q4" : {
+
+    },
+    "Type" : {
+
+    },
+    "Type a total size in megapixels; width and height follow at the locked aspect ratio" : {
+
+    },
+    "Type a value or use arrows. Snaps to nearest %lld pixels." : {
+
+    },
+    "Type or paste a hex color (e.g. 1A2B3C)" : {
+
+    },
+    "UI" : {
+
+    },
+    "Undo" : {
+
+    },
+    "Unflagged" : {
+
+    },
+    "Unload all ComfyUI models" : {
+
+    },
+    "Unload all models" : {
+
+    },
+    "Unlock aspect ratio" : {
+
+    },
+    "Unpin" : {
+
+    },
+    "Updates" : {
+
+    },
+    "Upsample prompt" : {
+
+    },
+    "Upscale" : {
+
+    },
+    "Upscale %lld" : {
+
+    },
+    "Upscale all selected images with SeedVR2" : {
+
+    },
+    "Upscale defaults" : {
+
+    },
+    "Upscale with SeedVR2" : {
+
+    },
+    "Upscale…" : {
+
+    },
+    "Use" : {
+
+    },
+    "Use %@ at %@ in the main window" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use %1$@ at %2$@ in the main window"
+          }
+        }
+      }
+    },
+    "Use -1 for random" : {
+
+    },
+    "Use Bundled" : {
+
+    },
+    "Use Cases" : {
+
+    },
+    "Use It…" : {
+
+    },
+    "Use Prompt from History" : {
+      "comment" : "Undo action name"
+    },
+    "Use Scenario" : {
+      "comment" : "Undo action name"
+    },
+    "Use the default" : {
+
+    },
+    "Use this checkpoint in the main window" : {
+
+    },
+    "Version %@ is available" : {
+
+    },
+    "View Log" : {
+
+    },
+    "View Release" : {
+
+    },
+    "Waiting in queue" : {
+
+    },
+    "We found your Hugging Face model cache — use it?" : {
+
+    },
+    "Where mflux stores converted weight files." : {
+
+    },
+    "Where mflux stores converted weight files. Default: ~/Library/Caches/mflux" : {
+
+    },
+    "Where should MLXBits Image Studio save your images?" : {
+
+    },
+    "Where should models be stored?" : {
+
+    },
+    "Write a prompt and press %@" : {
+
+    },
+    "You already have boxes on the canvas." : {
+
+    },
+    "You can close this window — the download continues." : {
+
+    },
+    "You can switch to it once the queue is empty. %@" : {
+
+    },
+    "You're up to date" : {
+
+    },
+    "Z-Image" : {
+
+    },
+    "Z-Image Turbo" : {
+
+    },
+    "describe the element..." : {
+
+    },
+    "describe the element…" : {
+
+    },
+    "drag the pins on the selected box" : {
+
+    },
+    "e.g. 42 137 8001" : {
+
+    },
+    "e.g. Headshots, editorial, social media" : {
+
+    },
+    "e.g. Moody Portrait" : {
+
+    },
+    "e.g. Work" : {
+
+    },
+    "e.g. neon glow, cyberpunk" : {
+
+    },
+    "feet" : {
+
+    },
+    "head" : {
+
+    },
+    "horizon · %@" : {
+
+    },
+    "http://192.168.x.x:8188" : {
+
+    },
+    "http://localhost:1234/v1" : {
+
+    },
+    "huggingface.co/settings/tokens" : {
+
+    },
+    "mflux (local)" : {
+
+    },
+    "min" : {
+
+    },
+    "mlx-community/gemma-3-12b-it-4bit" : {
+
+    },
+    "not in prompt" : {
+
+    },
+    "not set" : {
+
+    },
+    "or" : {
+
+    },
+    "org/repo or /path/to/lora.safetensors" : {
+
+    },
+    "org/repo or /path/to/model" : {
+
+    },
+    "org/repo or /path/to/weights" : {
+
+    },
+    "portrait, film" : {
+
+    },
+    "visible text..." : {
+
+    },
+    "{prompt}, your style additions here…" : {
+
+    },
+    "~%lld / %lld tokens" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "~%1$lld / %2$lld tokens"
+          }
+        }
+      }
+    },
+    "© MLXBits" : {
+
+    },
+    "·" : {
+
+    },
+    "· used %lld×" : {
+
+    },
+    "–" : {
+
+    },
+    "—" : {
+
+    },
+    "— one line, shown as a hint in the picker" : {
+
+    },
+    "— optional, only used by models that support negative prompts" : {
+
+    },
+    "— use {prompt} as placeholder for the user's text" : {
+
+    },
+    "“%@” contains %@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash." : {
+      "comment" : "Refusal. The arguments are a folder name and an image file name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” contains %2$@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash."
+          }
+        }
+      }
+    },
+    "•" : {
+
+    },
+    "←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · scroll to zoom · Esc close" : {
+
+    },
+    "→ %lld×%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "→ %1$lld×%2$lld"
+          }
+        }
+      }
+    },
+    "≈%@ GB with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "≈%1$@ GB with %2$@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

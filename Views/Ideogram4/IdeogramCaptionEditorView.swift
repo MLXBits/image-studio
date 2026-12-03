@@ -11,6 +11,7 @@ struct IdeogramCaptionEditorView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(ModelDownloadStore.self) private var downloads
+    @Environment(\.undoManager) private var undoManager
     @State private var isGenerating: Bool = false
     @State private var generateError: String?
     @State private var generatorTask: Task<Void, Never>?
@@ -407,8 +408,31 @@ struct IdeogramCaptionEditorView: View {
             jsonPasteError = "The clipboard doesn't contain a valid Ideogram caption JSON object."
             return
         }
-        caption = parsed
-        usePlainPrompt = false
+        replaceCaption(name: String(localized: "Paste Caption", comment: "Undo action name: caption JSON pasted")) {
+            caption = parsed
+            usePlainPrompt = false
+        }
+    }
+
+    /// Runs `change` on the caption as one step Edit ▸ Undo takes back.
+    private func replaceCaption(name: String, _ change: () -> Void) {
+        let captionBinding = $caption
+        let plainBinding = $usePlainPrompt
+        let before = (caption: caption, usePlainPrompt: usePlainPrompt)
+        change()
+        let after = (caption: caption, usePlainPrompt: usePlainPrompt)
+        guard after != before else { return }
+        UndoRegistration.register(
+            undoManager, name: name,
+            undo: {
+                captionBinding.wrappedValue = before.caption
+                plainBinding.wrappedValue = before.usePlainPrompt
+            },
+            redo: {
+                captionBinding.wrappedValue = after.caption
+                plainBinding.wrappedValue = after.usePlainPrompt
+            }
+        )
     }
 
     /// Debounces a write of the current prompt state to the persistent store so
@@ -442,15 +466,17 @@ struct IdeogramCaptionEditorView: View {
                 // A reply that lands just as the editor closes must not overwrite the caption.
                 try Task.checkCancellation()
                 lastGemmaLog = generator.lastLog
-                caption.highLevelDescription = result.highLevelDescription
-                if let style = result.styleDescription {
-                    caption.styleDescription = style
-                }
-                caption.compositionalDeconstruction.background =
-                    result.compositionalDeconstruction.background
-                if !result.compositionalDeconstruction.elements.isEmpty {
-                    caption.compositionalDeconstruction.elements =
-                        result.compositionalDeconstruction.elements
+                replaceCaption(name: String(localized: "Generate Caption", comment: "Undo action name: Gemma filled the caption")) {
+                    caption.highLevelDescription = result.highLevelDescription
+                    if let style = result.styleDescription {
+                        caption.styleDescription = style
+                    }
+                    caption.compositionalDeconstruction.background =
+                        result.compositionalDeconstruction.background
+                    if !result.compositionalDeconstruction.elements.isEmpty {
+                        caption.compositionalDeconstruction.elements =
+                            result.compositionalDeconstruction.elements
+                    }
                 }
             } catch is CancellationError {
                 // User cancelled — the subprocess was terminated; no error to show.

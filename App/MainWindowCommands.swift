@@ -113,7 +113,7 @@ struct MainWindowCommands: Commands {
         Divider()
         // Lightroom's "Delete Rejected Photos" binding, kept on purpose. No
         // confirmation: ⌘Z puts the images back (HIG-W2-01).
-        Button("Delete Rejected Images") { deleteRejectsOrEditText() }
+        Button("Move Rejected Images to Trash") { deleteRejectsOrEditText() }
             .keyboardShortcut(KeyboardShortcutCatalog.deleteRejected)
             .disabled(!formIsFree || deleteRejects == nil)
     }
