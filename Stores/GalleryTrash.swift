@@ -27,6 +27,9 @@ nonisolated struct GalleryRestoreResult: Equatable, Sendable {
 nonisolated struct StrippedImage: Equatable, Sendable {
     let path: String
     let original: URL
+    /// The stripped file's file number (inode), so an undo replaces that file
+    /// and never one that has taken its name since.
+    let fileNumber: Int
 }
 
 /// Moves gallery images and folders to the Trash and back. The Trash call is
@@ -92,17 +95,24 @@ nonisolated enum GalleryTrash {
         return result
     }
 
+    /// The file number (inode) of the file at `path`, or nil when there is none.
+    static func fileNumber(of path: String) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: path))?[.systemFileNumber] as? Int
+    }
+
     /// Puts each stripped image's original back over the stripped file. The
     /// file's current flag and rating carry over, as a strip carries them.
     /// Returns the ones that came back, and the names that could not: the
-    /// original is no longer in the Trash, or the stripped file is gone.
+    /// original is no longer in the Trash, or the stripped file is gone or has
+    /// been replaced since (another file at that path is never overwritten).
     static func unstrip(_ images: [StrippedImage]) -> (restored: [StrippedImage], failures: [String]) {
         let fm = FileManager.default
         var restored: [StrippedImage] = []
         var failures: [String] = []
         for image in images {
             let url = URL(fileURLWithPath: image.path)
-            guard fm.fileExists(atPath: image.original.path), fm.fileExists(atPath: image.path) else {
+            guard fm.fileExists(atPath: image.original.path),
+                  fileNumber(of: image.path) == image.fileNumber else {
                 failures.append(url.lastPathComponent)
                 continue
             }

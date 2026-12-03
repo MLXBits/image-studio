@@ -8,8 +8,8 @@ enum ReplayMode {
     /// The Edit ▸ Undo name for the form change.
     var undoName: String {
         switch self {
-        case .remix: String(localized: "Remix", comment: "Undo action name: Remix loaded an image's settings")
-        case .applySettings: String(localized: "Apply Settings", comment: "Undo action name")
+        case .remix: String(localized: "Remix", comment: "The Remix command, also its Edit ▸ Undo action name")
+        case .applySettings: String(localized: "Apply Settings", comment: "The Apply Settings command, also its Edit ▸ Undo action name")
         }
     }
 }

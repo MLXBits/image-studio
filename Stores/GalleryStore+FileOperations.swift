@@ -35,7 +35,10 @@ extension GalleryStore {
 
     /// Standard "this image is approved" message for a single file.
     private func pickMessage(_ name: String) -> String {
-        "\(name) is flagged as a pick. Clear the flag (press P again) before deleting it."
+        String(
+            localized: "\(name) is flagged as a pick. Clear the flag (press P again) before moving it to the Trash.",
+            comment: "Refusal. The argument is an image file name."
+        )
     }
 
     /// Standard message when a batch deletion skips some approved images.
@@ -114,8 +117,13 @@ extension GalleryStore {
         // along, so block until the flag is cleared. Read the flags on disk rather
         // than trusting `items`, which misses images added since the last scan.
         if let pick = Self.pickName(under: dir) {
-            lockError = "\"\(board)\" contains \(pick), which is flagged as a "
-                + "pick. Clear the flag (press P again) before deleting the folder."
+            lockError = String(
+                localized: """
+                “\(board)” contains \(pick), which is flagged as a pick. \
+                Clear the flag (press P again) before moving the folder to the Trash.
+                """,
+                comment: "Refusal. The arguments are a folder name and an image file name."
+            )
             return []
         }
         // Purge cache entries for every image we know lives under this board
@@ -187,7 +195,7 @@ extension GalleryStore {
     func perform(_ moves: [GalleryMove], outputDir: String) -> [GalleryMove] {
         var done: [GalleryMove] = []
         var locked: [String] = []
-        var failures: [String] = []
+        var failures: [(name: String, error: Error)] = []
         for move in moves {
             if lockedPaths.contains(move.from.path) {
                 locked.append(move.from.lastPathComponent)
@@ -197,15 +205,21 @@ extension GalleryStore {
                 try Self.moveImageWithSidecar(move.from, to: move.to.deletingLastPathComponent())
                 done.append(move)
             } catch {
-                failures.append("\(move.from.lastPathComponent): \(error.localizedDescription)")
+                failures.append((move.from.lastPathComponent, error))
             }
         }
         // Cache is keyed by absolute path; the moved files regenerate under their new keys.
         ThumbnailCache.purge(paths: done.map(\.from.path), in: thumbnailDirectory)
-        if !failures.isEmpty {
-            moveError = "Could not move:\n" + failures.joined(separator: "\n")
+        // One image gets the specific message, with what to do about it.
+        if moves.count == 1, let failure = failures.first {
+            moveError = "Could not move \(failure.name): \(failure.error.localizedDescription)"
+        } else if !failures.isEmpty {
+            moveError = "Could not move:\n" + failures.map { "\($0.name): \($0.error.localizedDescription)" }
+                .joined(separator: "\n")
         }
-        if !locked.isEmpty {
+        if moves.count == 1, let name = locked.first {
+            lockError = lockMessage(name)
+        } else if !locked.isEmpty {
             lockError = lockMessage(skipped: locked)
         }
         scan(outputDir: outputDir)
@@ -263,28 +277,41 @@ extension GalleryStore {
     /// data and the app's sidecar `.json` are left untouched, so Remix / Apply
     /// Settings still work — only the shareable file is sanitized. The file's
     /// modification date is preserved so gallery ordering does not shift.
-    /// A copy of each original goes to the Trash first, and an image whose copy
-    /// can't be made is left as it is. Returns the images stripped, for undo.
-    /// Failures populate ``stripError`` for the caller to surface.
+    /// With `keepingOriginals`, a copy of each original goes to the Trash first,
+    /// and an image whose copy can't go there (a volume without a Trash) is left
+    /// as it is and listed in `unkept`, for the caller to offer a strip without
+    /// undo. Returns the images stripped, for undo. Failures populate
+    /// ``stripError`` for the caller to surface.
     @discardableResult
-    func stripMetadata(from items: [GalleryItem]) -> [StrippedImage] {
+    func stripMetadata(from items: [GalleryItem], keepingOriginals: Bool = true) -> GalleryStripResult {
         var failures: [String] = []
-        var stripped: [StrippedImage] = []
+        var result = GalleryStripResult()
         for item in items {
-            guard let original = try? GalleryTrash.trashCopy(of: item.url) else {
+            var original: URL?
+            if keepingOriginals {
+                guard let copy = try? GalleryTrash.trashCopy(of: item.url) else {
+                    result.unkept.append(item)
+                    continue
+                }
+                original = copy
+            }
+            guard stripImageMetadata(atPath: item.path) else {
                 failures.append(item.filename)
+                // Nothing was stripped, so the copy in the Trash is just clutter.
+                if let original {
+                    try? FileManager.default.removeItem(at: original)
+                }
                 continue
             }
-            if stripImageMetadata(atPath: item.path) {
-                stripped.append(StrippedImage(path: item.path, original: original))
-            } else {
-                failures.append(item.filename)
+            result.strippedCount += 1
+            if let original, let number = GalleryTrash.fileNumber(of: item.path) {
+                result.stripped.append(StrippedImage(path: item.path, original: original, fileNumber: number))
             }
         }
         stripError = failures.isEmpty
             ? nil
             : "Could not strip metadata from: \(failures.joined(separator: ", "))"
-        return stripped
+        return result
     }
 
     /// Puts the originals of stripped images back (undo of a strip). Returns the
@@ -294,8 +321,8 @@ extension GalleryStore {
         let result = GalleryTrash.unstrip(images)
         if !result.failures.isEmpty {
             let names = result.failures.formatted(.list(type: .and))
-            moveError = String(
-                localized: "Could not put back the original of \(names): it is no longer in the Trash, or the image has moved.",
+            unstripError = String(
+                localized: "\(names) stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since.",
                 comment: "Undo Strip Metadata failed. The argument is a list of image file names."
             )
         }
@@ -303,6 +330,16 @@ extension GalleryStore {
         scan(outputDir: outputDir)
         return result.restored
     }
+}
+
+/// What ``GalleryStore/stripMetadata(from:keepingOriginals:)`` did.
+struct GalleryStripResult {
+    /// The images stripped with their originals in the Trash, for undo.
+    var stripped: [StrippedImage] = []
+    /// Every image stripped, with or without its original kept.
+    var strippedCount = 0
+    /// Images left unstripped because their original couldn't go to the Trash.
+    var unkept: [GalleryItem] = []
 }
 
 /// One image moved between boards, by its full path before and after.

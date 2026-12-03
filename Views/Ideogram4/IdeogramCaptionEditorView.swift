@@ -421,6 +421,7 @@ struct IdeogramCaptionEditorView: View {
         let before = (caption: caption, usePlainPrompt: usePlainPrompt)
         change()
         let after = (caption: caption, usePlainPrompt: usePlainPrompt)
+        guard after != before else { return }
         UndoRegistration.register(
             undoManager, name: name,
             undo: {

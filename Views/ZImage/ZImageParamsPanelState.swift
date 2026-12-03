@@ -4,7 +4,7 @@ import Foundation
 /// Decoded defensively (a missing or malformed field keeps its default) so adding
 /// a field never silently wipes a saved snapshot. Seed is intentionally not stored
 /// — generation defaults to a fresh random seed on launch, matching Flux.
-struct ZImageFormState: Codable, PromptImageForm {
+struct ZImageFormState: Codable, Equatable, PromptImageForm {
     var variant: FluxModelVariant = .zimageTurbo
     var prompt: String = ""
     var negativePrompt: String = ""

@@ -41,6 +41,7 @@ struct PromptHistoryPickerView: View {
         }
         .frame(width: 360)
         .onExitCommand { dismiss() }
+        .undoShortcuts(undoManager)
     }
 
     // MARK: - Header

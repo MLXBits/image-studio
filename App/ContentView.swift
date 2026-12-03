@@ -193,6 +193,8 @@ struct ContentView: View {
         )
         // Pattern 5: a committed change of model, precision or custom checkpoint proactively
         // evicts a warm model that no longer matches (debounced in the controller).
+        // A flag or rating set anywhere (grid, full-size, Compare, an undo) shows in the preview.
+        .onChange(of: gallery.cullRevision) { refreshPreviewItem() }
         .onChange(of: currentSelection.key, initial: true) { _, key in
             driverController.selectionChanged(to: key)
         }
@@ -242,13 +244,9 @@ struct ContentView: View {
             onClear: clearPreview,
             onEditBoxesOverImage: editBoxesOverImage,
             onShowFullSize: { img in withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img } },
-            onSetGalleryFlag: { flag in
-                updatePreviewItem { gallery.setFlag(flag, for: [$0], undoManager: undoManager, refresh: refreshPreviewItem) }
-            },
+            onSetGalleryFlag: { flag in updatePreviewItem { gallery.setFlag(flag, for: [$0], undoManager: undoManager) } },
             onSetGalleryRating: { rating in
-                updatePreviewItem {
-                    gallery.setRating(rating, for: [$0], undoManager: undoManager, refresh: refreshPreviewItem)
-                }
+                updatePreviewItem { gallery.setRating(rating, for: [$0], undoManager: undoManager) }
             },
             onUpscale: { path in promptUpscale(paths: [path]) },
             onRetry: { previewState.previewedJob.map { queues.restart($0) } },
@@ -1180,43 +1178,30 @@ struct ContentView: View {
 
     private func cullFullSize(flag: PickFlag?) {
         guard let item = fullSizeCullItem else { return }
-        gallery.setFlag(
-            GalleryCull.toggled(item.flag, pressing: flag), for: [item],
-            undoManager: undoManager, refresh: refreshSelectedGalleryItem
-        )
-        refreshSelectedGalleryItem()
+        gallery.setFlag(GalleryCull.toggled(item.flag, pressing: flag), for: [item], undoManager: undoManager)
     }
 
     private func cullFullSize(rating: Int) {
         guard let item = fullSizeCullItem else { return }
-        gallery.setRating(rating, for: [item], undoManager: undoManager, refresh: refreshSelectedGalleryItem)
-        refreshSelectedGalleryItem()
-    }
-
-    /// Re-reads the selected item from the store so views bound to the snapshot pick up
-    /// the new flag/rating. Keeps the same id, so it does not trigger an image reload.
-    private func refreshSelectedGalleryItem() {
-        guard let id = selectedGalleryItem?.id else { return }
-        selectedGalleryItem = gallery.items.first { $0.id == id }
+        gallery.setRating(rating, for: [item], undoManager: undoManager)
     }
 
     /// Detail-pane cull actions. The detail view already resolves the toggle, so `change`
-    /// sets the value directly; then both the selection snapshot and the preview state
-    /// are refreshed (same id, so no image reload) so the badge/stars update in place.
+    /// sets the value directly; the `cullRevision` observer then refreshes the preview.
     private func updatePreviewItem(_ change: (GalleryItem) -> Void) {
         guard let id = selectedGalleryItem?.id,
               let item = gallery.items.first(where: { $0.id == id }) else { return }
         change(item)
-        refreshPreviewItem()
     }
 
-    /// Re-reads the selected item, and the preview when it shows that item, after
-    /// its flag or rating changed (an undo can run while the preview shows a job).
+    /// Re-reads the selected item and the previewed one after a flag or rating
+    /// changed, whichever surface changed it, an undo included. Same ids, so no
+    /// image reloads.
     private func refreshPreviewItem() {
-        guard let id = selectedGalleryItem?.id,
-              let fresh = gallery.items.first(where: { $0.id == id }) else { return }
-        selectedGalleryItem = fresh
-        if case let .galleryItem(shown) = previewState, shown.id == id {
+        if let id = selectedGalleryItem?.id, let fresh = gallery.items.first(where: { $0.id == id }) {
+            selectedGalleryItem = fresh
+        }
+        if case let .galleryItem(shown) = previewState, let fresh = gallery.items.first(where: { $0.id == shown.id }) {
             previewState = .galleryItem(fresh)
         }
     }
@@ -1252,8 +1237,8 @@ struct ContentView: View {
         let before = action.capture(for: sidecar)
         guard action(sidecar, mode: mode) else { return }
         // Edit ▸ Undo puts the form back. Remix's queued job stays queued.
-        if let before, let after = action.capture(for: sidecar) {
-            UndoRegistration.register(undoManager, name: mode.undoName, undo: before, redo: after)
+        if let before, let after = action.capture(for: sidecar), !before.matches(after) {
+            UndoRegistration.register(undoManager, name: mode.undoName, undo: before.restore, redo: after.restore)
         }
         if mode == .remix {
             generate()

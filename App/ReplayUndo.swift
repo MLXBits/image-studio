@@ -4,46 +4,76 @@ import Foundation
 /// and put back, so Edit ▸ Undo can take a replay back. The fields are the ones
 /// the family's `apply(metadata:newSeed:)` sets.
 protocol ReplayUndoableForm: AnyObject {
-    associatedtype ReplayFields
+    associatedtype ReplayFields: Equatable
     var replayFields: ReplayFields { get set }
 }
 
-extension ReplayAction {
-    /// The model picker and the form that replaying `sidecar` would change, as they
-    /// are now. Calling the result puts them back, with the picker guard a replay
-    /// arms. Nil when the sidecar has nothing to replay.
-    func capture(for sidecar: AnySidecar) -> (() -> Void)? {
-        guard let target = sidecar.replayTarget else { return nil }
-        let restoreForm: () -> Void
-        switch target {
-        case .flux: restoreForm = capture(forms.flux)
-        case .ideogram4: restoreForm = capture(forms.ideogram4)
-        case .krea2: restoreForm = capture(forms.krea2)
-        case .zimage: restoreForm = capture(forms.zimage)
-        case .qwen21: restoreForm = capture(forms.qwen21)
-        case .seedVR2: return nil
-        }
-        let picker = forms.flux
-        let model = picker.model
-        let repo = picker.customModelRepo
-        let base = picker.customBaseModel
-        return {
-            armGuard(model: model, customBase: base)
-            picker.customModelRepo = repo
-            picker.customBaseModel = base
-            picker.model = model
-            restoreForm()
-        }
+/// The model picker and one family's replayed fields at one moment.
+struct ReplaySnapshot {
+    private let value: Any
+    private let equals: (Any) -> Bool
+    private let put: () -> Void
+
+    fileprivate init<Value: Equatable>(_ value: Value, restore: @escaping () -> Void) {
+        self.value = value
+        equals = { ($0 as? Value) == value }
+        put = restore
     }
 
-    private func capture(_ form: some ReplayUndoableForm) -> () -> Void {
-        let fields = form.replayFields
-        return { form.replayFields = fields }
+    /// Puts the picker and the form back as they were.
+    func restore() {
+        put()
+    }
+
+    /// Whether `other` holds the same picker and fields, so a replay between
+    /// the two changed nothing.
+    func matches(_ other: Self) -> Bool {
+        equals(other.value)
     }
 }
 
-extension ParamsPanelState: ReplayUndoableForm {
-    struct ReplayFields {
+/// The picker and one family's replayed fields, compared as one value.
+private struct ReplayCapturedState<Fields: Equatable>: Equatable {
+    let model: FluxModelVariant
+    let customModelRepo: String
+    let customBaseModel: FluxModelVariant
+    let fields: Fields
+}
+
+extension ReplayAction {
+    /// The model picker and the form that replaying `sidecar` would change, as
+    /// they are now. Restoring it arms the picker guard a replay arms. Nil when
+    /// the sidecar has nothing to replay.
+    func capture(for sidecar: AnySidecar) -> ReplaySnapshot? {
+        guard let target = sidecar.replayTarget else { return nil }
+        return switch target {
+        case .flux: capture(forms.flux)
+        case .ideogram4: capture(forms.ideogram4)
+        case .krea2: capture(forms.krea2)
+        case .zimage: capture(forms.zimage)
+        case .qwen21: capture(forms.qwen21)
+        case .seedVR2: nil
+        }
+    }
+
+    private func capture(_ form: some ReplayUndoableForm) -> ReplaySnapshot {
+        let picker = forms.flux
+        let state = ReplayCapturedState(
+            model: picker.model, customModelRepo: picker.customModelRepo,
+            customBaseModel: picker.customBaseModel, fields: form.replayFields
+        )
+        return ReplaySnapshot(state) {
+            armGuard(model: state.model, customBase: state.customBaseModel)
+            picker.customModelRepo = state.customModelRepo
+            picker.customBaseModel = state.customBaseModel
+            picker.model = state.model
+            form.replayFields = state.fields
+        }
+    }
+}
+
+extension ParamsPanelState: @MainActor ReplayUndoableForm {
+    struct ReplayFields: Equatable {
         var model: FluxModelVariant
         var customModelRepo: String
         var customBaseModel: FluxModelVariant
@@ -109,8 +139,8 @@ extension ParamsPanelState: ReplayUndoableForm {
     }
 }
 
-extension Ideogram4ParamsPanelState: ReplayUndoableForm {
-    struct ReplayFields {
+extension Ideogram4ParamsPanelState: @MainActor ReplayUndoableForm {
+    struct ReplayFields: Equatable {
         var caption: IdeogramCaption
         var usePlainPrompt: Bool
         var plainPrompt: String
@@ -154,8 +184,8 @@ extension Ideogram4ParamsPanelState: ReplayUndoableForm {
     }
 }
 
-extension Qwen21ParamsPanelState: ReplayUndoableForm {
-    struct ReplayFields {
+extension Qwen21ParamsPanelState: @MainActor ReplayUndoableForm {
+    struct ReplayFields: Equatable {
         var prompt: String
         var isEditMode: Bool
         var editImagePaths: [String]
@@ -200,13 +230,13 @@ extension Qwen21ParamsPanelState: ReplayUndoableForm {
 
 /// Krea 2's and Z-Image's replayed fields: the shared ones, held in the family's
 /// saved-form type, plus the seed.
-struct PromptImageReplayFields<Shared: PromptImageForm> {
+struct PromptImageReplayFields<Shared: PromptImageForm & Equatable>: Equatable {
     var shared: Shared
     var batchSeeds: [Int]
     var seed: Int
 }
 
-extension Krea2ParamsPanelState: ReplayUndoableForm {
+extension Krea2ParamsPanelState: @MainActor ReplayUndoableForm {
     var replayFields: PromptImageReplayFields<Krea2FormState> {
         get {
             var shared = Krea2FormState()
@@ -221,7 +251,7 @@ extension Krea2ParamsPanelState: ReplayUndoableForm {
     }
 }
 
-extension ZImageParamsPanelState: ReplayUndoableForm {
+extension ZImageParamsPanelState: @MainActor ReplayUndoableForm {
     var replayFields: PromptImageReplayFields<ZImageFormState> {
         get {
             var shared = ZImageFormState()

@@ -175,6 +175,9 @@ struct InsetTextEditor: NSViewRepresentable {
         guard textView.string != expected else { return }
 
         let sel = textView.selectedRanges
+        // A text set from outside (Scenario Use, history, a replay) ends the current
+        // typing group, so ⌘Z can't merge typing from before and after it.
+        textView.breakUndoCoalescing()
         // Suppress delegate during programmatic changes to avoid binding feedback loop.
         let delegate = textView.delegate
         textView.delegate = nil

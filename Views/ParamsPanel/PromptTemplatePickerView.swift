@@ -21,6 +21,7 @@ struct PromptTemplatePickerView: View {
         }
         .frame(width: 360)
         .onExitCommand { dismiss() }
+        .undoShortcuts(undoManager)
         .sheet(isPresented: $showingAddSheet) {
             TemplateEditSheet(template: nil, libraryPath: settings.outputDir) { newTemplate in
                 settings.customTemplates.append(newTemplate)

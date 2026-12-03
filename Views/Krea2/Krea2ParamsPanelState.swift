@@ -4,7 +4,7 @@ import Foundation
 /// Decoded defensively (a missing or malformed field keeps its default) so adding
 /// a field never silently wipes a saved snapshot. Seed is intentionally not stored
 /// — generation defaults to a fresh random seed on launch, matching Flux.
-struct Krea2FormState: Codable, PromptImageForm {
+struct Krea2FormState: Codable, Equatable, PromptImageForm {
     var prompt: String = ""
     var negativePrompt: String = ""
     var width: Int = 1024

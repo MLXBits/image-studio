@@ -197,7 +197,8 @@ struct GalleryTrashTests {
         try Data("stripped".utf8).write(to: image)
         GalleryCulling.writeFlag(.pick, path: image.path)
         GalleryCulling.writeRating(4, path: image.path)
-        let stripped = StrippedImage(path: image.path, original: copy)
+        let number = try #require(GalleryTrash.fileNumber(of: image.path))
+        let stripped = StrippedImage(path: image.path, original: copy, fileNumber: number)
 
         let result = GalleryTrash.unstrip([stripped])
 
@@ -214,10 +215,30 @@ struct GalleryTrashTests {
         let image = try write("a.png", in: root, "stripped")
         let gone = trashDir.appendingPathComponent("gone-a.png")
 
-        let result = GalleryTrash.unstrip([StrippedImage(path: image.path, original: gone)])
+        let number = try #require(GalleryTrash.fileNumber(of: image.path))
+
+        let result = GalleryTrash.unstrip([StrippedImage(path: image.path, original: gone, fileNumber: number)])
 
         #expect(result.restored.isEmpty)
         #expect(result.failures == ["a.png"])
         #expect(try String(contentsOf: image, encoding: .utf8) == "stripped")
+    }
+
+    /// A file that took the stripped image's name since (Finder, another tool)
+    /// is never overwritten: the original stays in the Trash.
+    @Test func unstripLeavesAFileThatTookTheName() throws {
+        defer { try? fm.removeItem(at: root) }
+        let image = try write("a.png", in: root, "original")
+        let copy = try GalleryTrash.trashCopy(of: image, using: fakeTrash)
+        try Data("stripped".utf8).write(to: image)
+        let number = try #require(GalleryTrash.fileNumber(of: image.path))
+        try fm.removeItem(at: image)
+        _ = try write("a.png", in: root, "newcomer")
+
+        let result = GalleryTrash.unstrip([StrippedImage(path: image.path, original: copy, fileNumber: number)])
+
+        #expect(result.failures == ["a.png"])
+        #expect(try String(contentsOf: image, encoding: .utf8) == "newcomer")
+        #expect(fm.fileExists(atPath: copy.path))
     }
 }

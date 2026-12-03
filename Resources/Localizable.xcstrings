@@ -16,6 +16,12 @@
     "%@ generates this many images at once." : {
 
     },
+    "%@ is flagged as a pick. Clear the flag (press P again) before moving it to the Trash." : {
+      "comment" : "Refusal. The argument is an image file name."
+    },
+    "%@ stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since." : {
+      "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
+    },
     "%lld" : {
 
     },
@@ -244,7 +250,7 @@
 
     },
     "Apply Settings" : {
-      "comment" : "Undo action name"
+      "comment" : "The Apply Settings command, also its Edit ▸ Undo action name"
     },
     "Apply this job's settings to the form" : {
 
@@ -497,10 +503,28 @@
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
     },
-    "Could not put back the original of %@: it is no longer in the Trash, or the image has moved." : {
-      "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
+    "Could not move" : {
+
+    },
+    "Could not move to the Trash" : {
+
+    },
+    "Could not paste image" : {
+
+    },
+    "Could not put back the originals" : {
+
     },
     "Could not save settings" : {
+
+    },
+    "Could not save the LoRA library" : {
+
+    },
+    "Could not save the queue" : {
+
+    },
+    "Could not strip metadata" : {
 
     },
     "Couldn't check for updates" : {
@@ -737,9 +761,6 @@
     "Every feature is free." : {
 
     },
-    "Every setting on this page goes back to its built-in value for %@. Other models keep their settings." : {
-
-    },
     "Evict after idle" : {
 
     },
@@ -783,7 +804,7 @@
 
     },
     "Flag as Pick" : {
-      "comment" : "Undo action name: flagging images as picks"
+      "comment" : "Flags images as picks: a command, also its Edit ▸ Undo action name"
     },
     "Flag as pick, then move to the next image" : {
 
@@ -906,6 +927,9 @@
 
     },
     "Image action · 3B/7B · BF16/Q8/Q4" : {
+
+    },
+    "Image protected" : {
 
     },
     "Image strength" : {
@@ -1066,7 +1090,27 @@
       "comment" : "Undo action name: moving images to another folder"
     },
     "Move %lld Images to Trash" : {
-      "comment" : "Gallery context menu, several images"
+      "comment" : "Gallery context menu, several images",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld Image to Trash"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld Images to Trash"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Move %lld rejected images to the Trash" : {
       "localizations" : {
@@ -1091,13 +1135,13 @@
       }
     },
     "Move Folder to Trash" : {
-      "comment" : "Undo action name"
+      "comment" : "Edit ▸ Undo action name for a folder trashed"
     },
     "Move Folder to Trash…" : {
 
     },
     "Move Rejected Images to Trash" : {
-      "comment" : "Undo action name"
+      "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
     },
     "Move all rejected images to the Trash" : {
 
@@ -1516,8 +1560,11 @@
     "Reconnect the drive it's on, or choose the folder (again) for this profile." : {
 
     },
+    "Redo" : {
+
+    },
     "Reject" : {
-      "comment" : "Undo action name: flagging images as rejects"
+      "comment" : "Flags images as rejects: a command, also its Edit ▸ Undo action name"
     },
     "Reject (X)" : {
 
@@ -1538,7 +1585,7 @@
 
     },
     "Remix" : {
-      "comment" : "Undo action name: Remix loaded an image's settings"
+      "comment" : "The Remix command, also its Edit ▸ Undo action name"
     },
     "Remix (new seed)" : {
 
@@ -1869,13 +1916,39 @@
 
     },
     "Strip Metadata" : {
-      "comment" : "Undo action name"
+      "comment" : "Undo action name, and the gallery command"
+    },
+    "Strip Metadata Without Keeping the Originals?" : {
+
     },
     "Strip embedded metadata (prompt, parameters) from the selected images" : {
 
     },
     "Strip metadata" : {
 
+    },
+    "Stripped metadata from %lld images." : {
+      "comment" : "Toast after Strip Metadata when the originals could not be kept",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld image."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Stripped metadata from %lld images."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Stripped metadata from %lld images. The originals are in the Trash." : {
       "comment" : "Toast after Strip Metadata",
@@ -1957,6 +2030,9 @@
     "The app can't open this folder. %@" : {
 
     },
+    "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
+
+    },
     "The editable prompt file governs what the model will write" : {
 
     },
@@ -1978,6 +2054,28 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "The folder and its %lld images, with their settings files, move to the Trash. You can undo this with ⌘Z."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The originals of %lld images can't go to the Trash on this volume, so this can't be undone." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The original of %lld image can't go to the Trash on this volume, so this can't be undone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The originals of %lld images can't go to the Trash on this volume, so this can't be undone."
                 }
               }
             }
@@ -2064,6 +2162,9 @@
 
     },
     "UI" : {
+
+    },
+    "Undo" : {
 
     },
     "Unflagged" : {
@@ -2301,6 +2402,17 @@
     },
     "— use {prompt} as placeholder for the user's text" : {
 
+    },
+    "“%@” contains %@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash." : {
+      "comment" : "Refusal. The arguments are a folder name and an image file name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” contains %2$@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash."
+          }
+        }
+      }
     },
     "•" : {
 

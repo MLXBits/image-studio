@@ -22,7 +22,8 @@ enum UndoRegistration {
         redo: @escaping () -> Void
     ) {
         guard let undoManager else { return }
-        undoManager.registerUndo(withTarget: Target.shared) { _ in
+        // Weak: the manager owns this action, so a strong capture is a cycle.
+        undoManager.registerUndo(withTarget: Target.shared) { [weak undoManager] _ in
             undo()
             // Registered while undoing, this lands on the redo stack (and the reverse).
             register(undoManager, name: name, undo: redo, redo: undo)

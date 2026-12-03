@@ -467,6 +467,8 @@ struct GalleryCollectionView: NSViewRepresentable {
         var parent: GalleryCollectionView
         var sections: [GallerySection] = []
         var dropTargetBoard: String?
+        /// The last ``GalleryScrollRequest`` scrolled to, so each one scrolls once.
+        var handledScroll: UUID?
         weak var collectionView: GalleryNSCollectionView?
 
         var canCopy: Bool {
@@ -903,6 +905,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var selectedItemId: UUID?
     var multiSelectionIds: Set<UUID>
     var anchorItemId: UUID?
+    /// Brings an image into view once, as after an undo puts it back.
+    var scrollRequest: GalleryScrollRequest?
     // Callbacks
     var onSelect: (GalleryItem) -> Void
     var onMultiToggle: (GalleryItem) -> Void
@@ -1019,6 +1023,16 @@ struct GalleryCollectionView: NSViewRepresentable {
             cv.selectionIndexPaths = wantedPaths
         }
 
+        if let request = scrollRequest, request.token != coord.handledScroll,
+           let si = sections.firstIndex(where: { $0.visibleItems.contains { $0.id == request.itemId } }),
+           let ii = sections[si].visibleItems.firstIndex(where: { $0.id == request.itemId }) {
+            coord.handledScroll = request.token
+            // After a reload the layout isn't done yet; scroll once it is.
+            DispatchQueue.main.async {
+                cv.scrollToItems(at: [IndexPath(item: ii, section: si)], scrollPosition: .nearestHorizontalEdge)
+            }
+        }
+
         // Refresh visible section headers
         for sectionIdx in 0 ..< sections.count {
             let path = IndexPath(item: 0, section: sectionIdx)
@@ -1079,6 +1093,12 @@ private func isGalleryInResponderChain(scrollView: NSScrollView, window: NSWindo
 }
 
 // MARK: - GallerySection model
+
+/// A one-time request to scroll the grid to an image. A new token asks again.
+struct GalleryScrollRequest: Equatable {
+    let itemId: UUID
+    let token = UUID()
+}
 
 struct GallerySection {
     let board: String

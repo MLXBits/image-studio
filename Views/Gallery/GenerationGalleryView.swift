@@ -40,6 +40,11 @@ struct GenerationGalleryView: View {
     @State private var previewClearedByDeletion = false
     /// Images an undo just put back, selected once the rescan lists them.
     @State private var reselectAfterScan: Set<String>?
+    /// Images whose originals couldn't go to the Trash, so Strip Metadata asks
+    /// before stripping them with no undo.
+    @State private var unkeptStrip: [GalleryItem] = []
+    /// Scrolls the grid to images an undo put back.
+    @State private var scrollRequest: GalleryScrollRequest?
     // Transient confirmation toast (e.g. after stripping metadata).
     @State private var statusMessage: String?
     @State private var statusDismissTask: Task<Void, Never>?
@@ -113,6 +118,7 @@ struct GenerationGalleryView: View {
                     selectedItemId: anchorItemId,
                     multiSelectionIds: selection,
                     anchorItemId: anchorItemId,
+                    scrollRequest: scrollRequest,
                     onSelect: { item in
                         lastRange = nil
                         selection = [item.id]
@@ -238,7 +244,7 @@ struct GenerationGalleryView: View {
             }
         }
         .overlay(alignment: .bottom) { statusToast }
-        // Image ▸ Delete Rejected Images (⌘⌫) reads this; nil disables it.
+        // Image ▸ Move Rejected Images to Trash (⌘⌫) reads this; nil disables it.
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
@@ -297,7 +303,7 @@ struct GenerationGalleryView: View {
                     }
                     registerTrashUndo(
                         gallery.deleteBoard(board, outputDir: settings.outputDir),
-                        name: String(localized: "Move Folder to Trash", comment: "Undo action name")
+                        name: String(localized: "Move Folder to Trash", comment: "Edit ▸ Undo action name for a folder trashed")
                     )
                 }
                 deletingBoard = nil
@@ -314,6 +320,24 @@ struct GenerationGalleryView: View {
                 You can undo this with ⌘Z.
                 """)
             }
+        }
+        .confirmationDialog(
+            "Strip Metadata Without Keeping the Originals?",
+            isPresented: Binding(get: { !unkeptStrip.isEmpty }, set: {
+                if !$0 {
+                    unkeptStrip = []
+                }
+            }),
+            titleVisibility: .visible
+        ) {
+            Button("Strip Metadata", role: .destructive) {
+                let targets = unkeptStrip
+                unkeptStrip = []
+                stripMetadata(of: targets, keepingOriginals: false)
+            }
+            Button("Cancel", role: .cancel) { unkeptStrip = [] }
+        } message: {
+            Text("The originals of \(unkeptStrip.count) images can't go to the Trash on this volume, so this can't be undone.")
         }
     }
 
@@ -628,17 +652,24 @@ struct GenerationGalleryView: View {
         undoManager.setActionName(String(localized: "Move", comment: "Undo action name: moving images to another folder"))
     }
 
-    private func stripMetadata(of targets: [GalleryItem]) {
+    private func stripMetadata(of targets: [GalleryItem], keepingOriginals: Bool = true) {
         guard !targets.isEmpty else { return }
-        let stripped = gallery.stripMetadata(from: targets)
-        registerStripUndo(stripped)
+        let result = gallery.stripMetadata(from: targets, keepingOriginals: keepingOriginals)
+        registerStripUndo(result.stripped)
         // Errors surface via the stripError alert; confirm success with a toast.
-        if !stripped.isEmpty {
+        if !result.stripped.isEmpty {
             showStatus(String(
-                localized: "Stripped metadata from \(stripped.count) images. The originals are in the Trash.",
+                localized: "Stripped metadata from \(result.stripped.count) images. The originals are in the Trash.",
                 comment: "Toast after Strip Metadata"
             ))
+        } else if result.strippedCount > 0 {
+            showStatus(String(
+                localized: "Stripped metadata from \(result.strippedCount) images.",
+                comment: "Toast after Strip Metadata when the originals could not be kept"
+            ))
         }
+        // A volume without a Trash: ask before stripping with no way back.
+        unkeptStrip = result.unkept
     }
 
     /// Lets Edit ▸ Undo put the originals back from the Trash, and Redo strip
@@ -646,13 +677,14 @@ struct GenerationGalleryView: View {
     private func registerStripUndo(_ stripped: [StrippedImage]) {
         guard !stripped.isEmpty, let undoManager else { return }
         let outputDir = settings.outputDir
-        let name = String(localized: "Strip Metadata", comment: "Undo action name")
-        undoManager.registerUndo(withTarget: gallery) { gallery in
+        let name = String(localized: "Strip Metadata", comment: "Undo action name, and the gallery command")
+        // Weak: the manager owns these actions, so a strong capture is a cycle.
+        undoManager.registerUndo(withTarget: gallery) { [weak undoManager] gallery in
             let restored = gallery.unstrip(stripped, outputDir: outputDir)
-            guard !restored.isEmpty else { return }
+            guard !restored.isEmpty, let undoManager else { return }
             undoManager.registerUndo(withTarget: gallery) { gallery in
                 let paths = Set(restored.map(\.path))
-                registerStripUndo(gallery.stripMetadata(from: gallery.items.filter { paths.contains($0.path) }))
+                registerStripUndo(gallery.stripMetadata(from: gallery.items.filter { paths.contains($0.path) }).stripped)
             }
             undoManager.setActionName(name)
         }
@@ -688,7 +720,7 @@ struct GenerationGalleryView: View {
         dropFromSelection(Set(rejects.map(\.id)))
         registerTrashUndo(
             gallery.deleteItems(rejects, outputDir: settings.outputDir),
-            name: String(localized: "Move Rejected Images to Trash", comment: "Undo action name")
+            name: String(localized: "Move Rejected Images to Trash", comment: "Image menu command (⌘⌫), also its Edit ▸ Undo action name")
         )
     }
 
@@ -715,9 +747,10 @@ struct GenerationGalleryView: View {
     private func registerTrashUndo(_ trashed: [TrashedItem], name: String = GalleryUndoName.trash) {
         guard !trashed.isEmpty, let undoManager else { return }
         let outputDir = settings.outputDir
-        undoManager.registerUndo(withTarget: gallery) { gallery in
+        // Weak: the manager owns these actions, so a strong capture is a cycle.
+        undoManager.registerUndo(withTarget: gallery) { [weak undoManager] gallery in
             let restored = gallery.restore(trashed, outputDir: outputDir)
-            guard !restored.isEmpty else { return }
+            guard !restored.isEmpty, let undoManager else { return }
             reselectAfterScan = Set(restored.filter { !$0.isFolder }.map(\.original.path))
             undoManager.registerUndo(withTarget: gallery) { gallery in
                 let again = gallery.trashAgain(restored, outputDir: outputDir)
@@ -739,13 +772,16 @@ struct GenerationGalleryView: View {
     }
 
     /// Selects the listed images at `paths` that this gallery shows, the first as the preview.
+    /// Expands their boards and scrolls the first into view.
     private func reselect(_ paths: Set<String>) {
         let restored = modelItems.filter { paths.contains($0.path) }
         guard let first = restored.first else { return }
+        collapsedBoards.subtract(restored.map(\.board))
         lastRange = nil
         selection = Set(restored.map(\.id))
         anchorItemId = first.id
         selectedItem = first
+        scrollRequest = GalleryScrollRequest(itemId: first.id)
     }
 
     // MARK: - Range select (shift+click)

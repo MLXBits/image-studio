@@ -120,21 +120,36 @@ struct GalleryUndoTests {
         #expect(GalleryCulling.readFlag(path: plain.path) == .reject)
     }
 
-    @Test func undoPutsBackTheRatingAndRunsTheRefresh() throws {
+    @Test func undoPutsBackTheRatingAndTellsThePreview() throws {
         defer { try? fm.removeItem(at: root) }
         let image = try write("a.png", in: root)
         GalleryCulling.writeRating(2, path: image.path)
         var rated = item(image)
         rated.rating = 2
         let manager = undoManager()
-        var refreshes = 0
 
         manager.beginUndoGrouping()
-        gallery.setRating(5, for: [rated], undoManager: manager) { refreshes += 1 }
+        gallery.setRating(5, for: [rated], undoManager: manager)
         manager.endUndoGrouping()
+        let revision = gallery.cullRevision
         manager.undo()
 
         #expect(GalleryCulling.readRating(path: image.path) == 2)
-        #expect(refreshes == 1)
+        #expect(gallery.cullRevision > revision)
+    }
+
+    /// Flagging a pick as a pick changes nothing, so there is nothing to undo.
+    @Test func anUnchangedFlagRegistersNoUndo() throws {
+        defer { try? fm.removeItem(at: root) }
+        var picked = try item(write("a.png", in: root))
+        picked.flag = .pick
+        let manager = undoManager()
+
+        manager.beginUndoGrouping()
+        gallery.setFlag(.pick, for: [picked], undoManager: manager)
+        gallery.setRating(0, for: [picked], undoManager: manager)
+        manager.endUndoGrouping()
+
+        #expect(manager.undoActionName.isEmpty)
     }
 }

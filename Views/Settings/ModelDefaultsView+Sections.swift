@@ -103,7 +103,10 @@ private struct ResetDefaultsSection: View {
                     Button("Reset", role: .destructive, action: reset)
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("Every setting on this page goes back to its built-in value for \(name). Other models keep their settings.")
+                    Text("""
+                    The defaults on this page go back to the built-in values for \(name). \
+                    The backend choice and other models keep their settings.
+                    """)
                 }
         }
     }
