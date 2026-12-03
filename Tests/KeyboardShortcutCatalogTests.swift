@@ -19,6 +19,8 @@ struct KeyboardShortcutCatalogTests {
             Catalog.showShortcuts, Catalog.generate, Catalog.generateBatch, Catalog.toggleQueue,
             Catalog.pasteImage, Catalog.deleteRejected, Catalog.addBox, Catalog.stop, Catalog.toggleParams,
             Catalog.showNotepad, Catalog.revealInFinder, Catalog.copyPrompt, Catalog.showHelp,
+            Catalog.viewFullSize, Catalog.findInGallery, Catalog.zoomIn, Catalog.zoomOut, Catalog.actualSize,
+            Catalog.zoomToFit,
         ]
         for binding in bindings {
             #expect(listed.contains(binding.keycaps), "\(binding.symbols) is bound but not listed")

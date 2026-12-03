@@ -67,6 +67,9 @@ struct CompareView: View {
                     .onChange(of: geo.frame(in: .global)) { _, new in viewFrame = new }
             }
         }
+        // View ▸ Zoom In, Zoom Out, Actual Size and Zoom to Fit, on both panes.
+        // Actual Size only when both images share a size: the panes share one scale.
+        .focusedSceneValue(\.imageZoom, ImageZoomActions(zoom: $zoom, fit: fit, actualSize: fit.imagesShareASize))
         .onAppear { installMonitors() }
         .onDisappear { monitors.removeAll() }
         // Each restarts per item, so a slow earlier load can't land over a newer one.
@@ -144,15 +147,18 @@ struct CompareView: View {
     }
 
     private var hintBar: some View {
-        Text("←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · scroll to zoom · Esc close")
-            .font(.caption2).foregroundStyle(.white.opacity(0.5))
+        Text("""
+        ←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · \
+        scroll to pan · ⌘-scroll to zoom · Esc close
+        """)
+        .font(.caption2).foregroundStyle(.white.opacity(0.5))
     }
 
     /// Both panes share one offset and have the same size, so the Select pane's
     /// frame stands for both, and each image can pan to its own edges.
     private var fit: ImageZoomState.Fit {
         ImageZoomState.Fit(
-            images: [selectImage, candidateImage].compactMap { $0?.size },
+            images: [selectImage, candidateImage].compactMap { $0?.pixelSize },
             frame: selectFrame,
             padding: Self.imagePadding
         )
@@ -199,6 +205,7 @@ struct CompareView: View {
             }
             .gesture(zoom.isZoomed ? panGesture : nil)
             .onTapGesture(count: 2) { toggleZoom() }
+            .contextMenu { paneMenu(isCandidate: isCandidate) }
         }
         .clipped()
         .overlay(alignment: .topLeading) { paneBadge(title: title, item: item, tint: tint) }
@@ -237,6 +244,22 @@ struct CompareView: View {
         .font(.caption2)
     }
 
+    /// The keys' actions for the pointer (HIG-W7-12). Flags and stars go to the
+    /// candidate, as the keys do, so only its pane offers them.
+    @ViewBuilder private func paneMenu(isCandidate: Bool) -> some View {
+        if isCandidate {
+            FlagPicker(flag: candidateItem.flag) { newFlag in
+                if newFlag != candidateItem.flag {
+                    onFlagCandidate(newFlag)
+                }
+            }
+            RatingPicker(rating: candidateItem.rating, onRate: onRateCandidate)
+            Divider()
+            Button("Make Select") { onSwap() }
+        }
+        Button("Close Compare") { onDismiss() }
+    }
+
     // MARK: - Actions
 
     private func cycle(_ delta: Int) {
@@ -268,13 +291,22 @@ struct CompareView: View {
     private func installMonitors() {
         guard !monitors.isInstalled else { return }
         monitors.addKeys(host: hostWindow) { handleKey($0) }
-        monitors.addZoom(host: hostWindow, over: { viewFrame }, onZoom: { factor, _ in
-            zoom.zoom(by: factor, toward: nil, in: fit)
-        })
+        monitors.addZoomAndPan(
+            host: hostWindow,
+            over: { viewFrame },
+            onZoom: { factor, _ in zoom.zoom(by: factor, toward: nil, in: fit) },
+            onPan: { delta in zoom.scroll(by: delta, in: fit) }
+        )
     }
 
     /// Listed in `KeyboardShortcutCatalog.compareView`, at the end of this file.
     private func handleKey(_ event: NSEvent) -> NSEvent? {
+        // ⌘, ⌥ and ⌃ combinations are the menus' and the system's (HIG-W7-11).
+        guard event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return event }
+        // Return / Enter on a focused button is the button's.
+        if event.keyCode == 36 || event.keyCode == 76, OverlayKeys.focusedControlOwnsKey(in: hostWindow.window) {
+            return event
+        }
         switch event.keyCode {
         case 53: onDismiss(); return nil // Escape
         case 123: if canCycle {
@@ -303,6 +335,12 @@ extension KeyboardShortcutCatalog {
         Entry("Reject the candidate", ["X"]),
         Entry("Remove the candidate's flag", ["U"]),
         Entry("Set the candidate's star rating", ["0–5"]),
+        Entry("Pan a zoomed pair", [scrollGesture]),
+        Entry("Zoom", ["⌘", scrollGesture], [pinchGesture]),
+        Entry("Zoom in", zoomIn),
+        Entry("Zoom out", zoomOut),
+        Entry("Actual size", actualSize),
+        Entry("Zoom to fit", zoomToFit),
         Entry("Close", ["⎋"]),
     ])
 }

@@ -120,6 +120,29 @@
     "%lld selected" : {
 
     },
+    "%lld stars" : {
+      "comment" : "VoiceOver: a gallery image's star rating",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld star"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stars"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld × %lld = %@ total pixels." : {
       "localizations" : {
         "en" : {
@@ -229,6 +252,12 @@
 
     },
     "Action" : {
+
+    },
+    "Actual Size" : {
+
+    },
+    "Actual size" : {
 
     },
     "Add" : {
@@ -496,10 +525,19 @@
     "Close" : {
 
     },
+    "Close Compare" : {
+
+    },
+    "Close Full Size" : {
+
+    },
     "Close compare" : {
 
     },
     "Close preview" : {
+
+    },
+    "Collapse All Folders" : {
 
     },
     "Collapsed" : {
@@ -515,7 +553,7 @@
 
     },
     "Compare" : {
-
+      "comment" : "VoiceOver action: open Compare on a gallery image"
     },
     "Compare two images side by side (c)" : {
 
@@ -875,10 +913,16 @@
     "Existing Groups" : {
 
     },
+    "Expand All Folders" : {
+
+    },
     "Expand Editor" : {
 
     },
     "Expanded" : {
+
+    },
+    "Extend the selection" : {
 
     },
     "FLUX 3" : {
@@ -897,6 +941,9 @@
 
     },
     "Filter by pick/reject flag" : {
+
+    },
+    "Find in Gallery" : {
 
     },
     "Finish or stop the running job first" : {
@@ -1440,7 +1487,7 @@
 
     },
     "None" : {
-
+      "comment" : "Gallery menu: no flag, or no rating"
     },
     "Not found on server" : {
 
@@ -1538,7 +1585,13 @@
     "Override set in Settings" : {
 
     },
-    "P pick · X reject · U unflag · 0–5 rate · ←/→ navigate" : {
+    "P pick · X reject · U unflag · 0–5 rate · ←/→ navigate · scroll to pan · ⌘-scroll to zoom" : {
+
+    },
+    "Pan a zoomed image" : {
+
+    },
+    "Pan a zoomed pair" : {
 
     },
     "Paste" : {
@@ -1569,7 +1622,7 @@
 
     },
     "Pick" : {
-
+      "comment" : "VoiceOver action: flag a gallery image as a pick"
     },
     "Pick (P)" : {
 
@@ -1577,11 +1630,17 @@
     "Pick random seed" : {
 
     },
+    "Picked" : {
+      "comment" : "VoiceOver: a gallery image flagged as a pick"
+    },
     "Pin" : {
 
     },
     "Pin — pinned prompts are never evicted" : {
 
+    },
+    "Pinch" : {
+      "comment" : "Keyboard Shortcuts: a trackpad pinch"
     },
     "Plain text mode" : {
 
@@ -1702,6 +1761,29 @@
     "Rate %lld" : {
 
     },
+    "Rate %lld Stars" : {
+      "comment" : "VoiceOver action on a gallery image",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rate %lld Star"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Rate %lld Stars"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Rating" : {
 
     },
@@ -1759,6 +1841,9 @@
     "Reject, then show the next image" : {
 
     },
+    "Rejected" : {
+      "comment" : "VoiceOver: a gallery image flagged as a reject"
+    },
     "Relative" : {
 
     },
@@ -1803,6 +1888,9 @@
     },
     "Remove Profile" : {
 
+    },
+    "Remove Rating" : {
+      "comment" : "VoiceOver action on a gallery image"
     },
     "Remove SeedVR2 weights" : {
 
@@ -1960,6 +2048,9 @@
     "Scenario Generator" : {
 
     },
+    "Scroll" : {
+      "comment" : "Keyboard Shortcuts: a scroll-wheel or two-finger scroll"
+    },
     "Search name, trigger, or tag" : {
 
     },
@@ -1967,6 +2058,9 @@
 
     },
     "Search shortcuts" : {
+
+    },
+    "Search the gallery" : {
 
     },
     "Seed" : {
@@ -1979,6 +2073,9 @@
 
     },
     "Select Box" : {
+
+    },
+    "Select every image shown" : {
 
     },
     "Selects the pipeline, params panel and mflux CLI used to run it" : {
@@ -2067,6 +2164,9 @@
     },
     "Softness" : {
 
+    },
+    "Space" : {
+      "comment" : "Keyboard Shortcuts: the space bar"
     },
     "Stack name" : {
 
@@ -2372,9 +2472,6 @@
     "Undo" : {
 
     },
-    "Unflagged" : {
-
-    },
     "Unload ComfyUI Models" : {
 
     },
@@ -2460,10 +2557,19 @@
     "Version %@ is available" : {
 
     },
+    "View Full Size" : {
+      "comment" : "Opens the full-size viewer: menu item and VoiceOver action"
+    },
     "View Log" : {
 
     },
     "View Release" : {
+
+    },
+    "View full size, or close the viewer" : {
+
+    },
+    "View the image full size (or double-click it)" : {
 
     },
     "Waiting in queue" : {
@@ -2503,6 +2609,27 @@
 
     },
     "Z-Image Turbo" : {
+
+    },
+    "Zoom" : {
+
+    },
+    "Zoom In" : {
+
+    },
+    "Zoom Out" : {
+
+    },
+    "Zoom in" : {
+
+    },
+    "Zoom out" : {
+
+    },
+    "Zoom to Fit" : {
+
+    },
+    "Zoom to fit" : {
 
     },
     "describe the element..." : {
@@ -2631,7 +2758,7 @@
     "•" : {
 
     },
-    "←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · scroll to zoom · Esc close" : {
+    "←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · scroll to pan · ⌘-scroll to zoom · Esc close" : {
 
     },
     "→ %lld×%lld" : {

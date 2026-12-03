@@ -282,6 +282,12 @@ final class GallerySearchTests {
 
     // MARK: - orderedBoards(for:boards:)
 
+    /// As Finder sorts: case doesn't decide, and numbers sort by value (HIG-W6-18).
+    @Test func orderedBoardsSortLikeFinder() {
+        let boards = ["Zebra", "apple", "Board 10", "Board 2"]
+        #expect(GallerySearch.orderedBoards(for: [], boards: boards) == ["apple", "Board 2", "Board 10", "Zebra"])
+    }
+
     @Test func orderedBoardsListsDefaultOnlyWhenPresent() {
         let withDefault = [
             fluxItem(path: "/out/d.png", board: "Default"),

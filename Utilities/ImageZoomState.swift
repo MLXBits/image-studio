@@ -14,6 +14,21 @@ nonisolated struct ImageZoomState: Equatable {
         var frame: CGRect
         var padding: CGFloat
 
+        /// Whether every image has the first one's size, so one scale shows them
+        /// all at actual size.
+        var imagesShareASize: Bool {
+            Set(images.map { [$0.width, $0.height] }).count <= 1
+        }
+
+        /// The first image's scale at fit, in points per pixel; nil before layout.
+        var fittedScale: CGFloat? {
+            guard let image = images.first, image.width > 0, image.height > 0 else { return nil }
+            let availW = frame.width - 2 * padding
+            let availH = frame.height - 2 * padding
+            guard availW > 0, availH > 0 else { return nil }
+            return min(availW / image.width, availH / image.height)
+        }
+
         /// How far the offset may go on each axis at `scale`. With two images,
         /// the further of the two on each axis, so each can reach its own edges.
         func limit(at scale: CGFloat) -> CGSize {
@@ -32,6 +47,8 @@ nonisolated struct ImageZoomState: Equatable {
 
     static let minScale: CGFloat = 1
     static let maxScale: CGFloat = 12
+    /// View ▸ Zoom In's step, and Zoom Out's.
+    static let keyStep: CGFloat = 1.5
 
     /// How far an image fitted into `pane` (inside `padding`) and zoomed by
     /// `scale` can pan before its edge comes inside the pane.
@@ -89,6 +106,20 @@ nonisolated struct ImageZoomState: Equatable {
         let base = drag?.base ?? offset
         drag = Drag(base: base, translation: translation)
         offset = clamped(CGSize(width: base.width + translation.width, height: base.height + translation.height), in: fit)
+    }
+
+    /// View ▸ Actual Size: one image pixel to a point, about the centre. An image
+    /// smaller than the pane stays at fit, the smallest scale there is.
+    mutating func zoomToActualSize(in fit: Fit) {
+        guard let fitted = fit.fittedScale else { return }
+        zoom(by: 1 / (fitted * scale), toward: nil, in: fit)
+    }
+
+    /// Moves a zoomed image by one scroll step, as a scroll view moves its content.
+    /// Does nothing at fit, or while a drag is moving the image.
+    mutating func scroll(by delta: CGSize, in fit: Fit) {
+        guard isZoomed, drag == nil else { return }
+        offset = clamped(CGSize(width: offset.width + delta.width, height: offset.height + delta.height), in: fit)
     }
 
     mutating func endPan(in fit: Fit) {

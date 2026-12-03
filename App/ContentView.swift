@@ -120,6 +120,17 @@ struct ContentView: View {
     }
 
     /// What the menu bar acts on while this window is in front.
+    /// Image ▸ View Full Size: closes whatever the viewer shows, and opens the
+    /// selected image. Disabled while Compare is up, which the viewer would sit under.
+    private var fullSizeToggle: (() -> Void)? {
+        // Open, or still opening: a second ⌘Y cancels.
+        if fullSizeImage != nil || fullSizeLoadTask != nil {
+            return { closeFullSize() }
+        }
+        guard comparePair == nil, let item = selectedGalleryItem else { return nil }
+        return { openFullSize(item) }
+    }
+
     private var mainWindowActions: MainWindowActions {
         MainWindowActions(
             sheetIsUp: showingQueue || showingNotepad || showingOutputDirPrompt || boxOverlay != nil
@@ -136,6 +147,9 @@ struct ContentView: View {
             toggleQueue: { showingQueue.toggle() },
             showNotepad: { showingNotepad = true },
             showModels: { showModels() },
+            showingFullSize: fullSizeImage != nil,
+            overlayIsUp: isOverlayShowing,
+            toggleFullSize: fullSizeToggle,
             image: selectedGalleryItem.map { imageActions(for: $0) }
         )
     }
@@ -285,10 +299,14 @@ struct ContentView: View {
             onSelectBoard: setActiveBoard,
             onClearPreview: clearPreview,
             onCompare: { select, candidate in
+                // A viewer still loading would open under Compare.
+                fullSizeLoadTask?.cancel()
+                fullSizeLoadTask = nil
                 withAnimation(.easeInOut(duration: 0.2)) {
                     comparePair = ComparePair(selectId: select.id, candidateId: candidate.id)
                 }
             },
+            onOpenFullSize: { item in openFullSize(item) },
             isFullSizeShowing: fullSizeImage != nil
         )
     }
@@ -534,11 +552,7 @@ struct ContentView: View {
                 FullSizeImageView(
                     image: img,
                     imageDescription: fullSizeDescription,
-                    onDismiss: {
-                        fullSizeLoadTask?.cancel()
-                        fullSizeLoadTask = nil
-                        withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = nil }
-                    },
+                    onDismiss: { closeFullSize() },
                     hasPrev: galleryNavInfo.hasPrev,
                     hasNext: galleryNavInfo.hasNext,
                     onNavigatePrev: { navigateGallery(-1) },
@@ -611,18 +625,9 @@ struct ContentView: View {
                 return
             }
             previewState = .galleryItem(item)
-            fullSizeLoadTask?.cancel()
-            fullSizeLoadTask = nil
-            if fullSizeImage != nil {
-                let url = item.url
-                fullSizeLoadTask = Task {
-                    let img = await Task.detached(priority: .userInitiated) {
-                        NSImage(contentsOf: url)
-                    }.value
-                    guard !Task.isCancelled, selectedGalleryItem?.id == item.id, let img else { return }
-                    fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
-                    fullSizeImage = img
-                }
+            // The viewer follows the selection, and so does a viewer still opening.
+            if fullSizeImage != nil || fullSizeLoadTask != nil {
+                openFullSize(item)
             }
         }
         .onChange(of: gallery.items.map(\.id)) { _, ids in
@@ -630,6 +635,11 @@ struct ContentView: View {
             // the last image in a group), drop back to the idle/active-job state
             // instead of leaving the detail pane spinning on a missing file.
             guard case let .galleryItem(item) = previewState, !ids.contains(item.id) else { return }
+            // The gallery may already have selected a listed image (after a move, an
+            // image at its new path): that one takes the preview over.
+            if let selected = selectedGalleryItem, ids.contains(selected.id) {
+                return
+            }
             selectedGalleryItem = nil
             restoreActiveJobPreview()
         }
@@ -1191,6 +1201,32 @@ struct ContentView: View {
             return parent.lastPathComponent
         }
         return "Default"
+    }
+
+    /// Shows `item` in the full-size viewer once it has loaded: opening it from
+    /// the gallery or the menu, or following the selection while it is up.
+    private func openFullSize(_ item: GalleryItem) {
+        fullSizeLoadTask?.cancel()
+        let url = item.url
+        fullSizeLoadTask = Task {
+            let img = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
+            guard !Task.isCancelled else { return }
+            fullSizeLoadTask = nil
+            // Compare, opened meanwhile, would cover the viewer.
+            guard selectedGalleryItem?.id == item.id, comparePair == nil, let img else { return }
+            fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
+            if fullSizeImage == nil {
+                withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
+            } else {
+                fullSizeImage = img
+            }
+        }
+    }
+
+    private func closeFullSize() {
+        fullSizeLoadTask?.cancel()
+        fullSizeLoadTask = nil
+        withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = nil }
     }
 
     private func navigateGallery(_ delta: Int) {

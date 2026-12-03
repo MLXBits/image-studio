@@ -87,7 +87,7 @@ nonisolated enum GallerySearch {
     /// in hand don't trigger another full filtered pass.
     static func orderedBoards(for items: [GalleryItem], boards: [String]) -> [String] {
         let hasDefault = items.contains { $0.board == "Default" }
-        let others = boards.filter { $0 != "Default" }.sorted()
+        let others = boards.filter { $0 != "Default" }.sorted(using: .localizedStandard)
         return (hasDefault ? ["Default"] : []) + others
     }
 

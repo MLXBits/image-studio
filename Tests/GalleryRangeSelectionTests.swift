@@ -14,6 +14,15 @@ struct GalleryRangeSelectionTests {
         #expect(range?.result.contains(hidden) == false)
     }
 
+    /// ⇧ and an arrow move the range's far end, so the range remembers it.
+    @Test func rangeRemembersItsFarEnd() {
+        let a = UUID(), b = UUID(), c = UUID()
+        let range = GalleryRangeSelection.extend(
+            selection: [a], anchorId: a, targetId: c, order: [a, b, c], previous: nil
+        )
+        #expect(range?.targetId == c)
+    }
+
     @Test func rangeWorksBackwards() {
         let a = UUID(), b = UUID(), c = UUID()
         let range = GalleryRangeSelection.extend(

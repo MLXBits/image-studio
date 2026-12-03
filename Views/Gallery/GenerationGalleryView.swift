@@ -19,6 +19,8 @@ struct GenerationGalleryView: View {
     var onSelectBoard: ((String) -> Void)?
     var onClearPreview: (() -> Void)?
     var onCompare: ((GalleryItem, GalleryItem) -> Void)?
+    /// Double-click, Space or Return on an image: the full-size viewer.
+    var onOpenFullSize: ((GalleryItem) -> Void)?
     var isFullSizeShowing: Bool = false
 
     @State private var renamingBoard: String?
@@ -39,7 +41,9 @@ struct GenerationGalleryView: View {
     /// Set just before a deletion clears the preview, so the preview observer
     /// keeps the surviving selection instead of treating it as an external clear.
     @State private var previewClearedByDeletion = false
-    /// Images and folders an undo just put back, selected once the rescan lists them.
+    /// Images to select once the rescan lists them: what an undo put back (images,
+    /// and those in folders), or images a move just took to their new paths. A
+    /// selection made by hand before the rescan lands cancels it.
     @State private var reselectAfterScan: TrashedPaths?
     /// Images whose originals couldn't go to the Trash, so Strip Metadata asks
     /// before stripping them with no undo.
@@ -53,6 +57,8 @@ struct GenerationGalleryView: View {
     @State private var searchText: String = ""
     @State private var flagFilter: FlagFilter = .all
     @State private var minRating: Int = 0
+    /// Edit ▸ Find (⌘F) puts the cursor in the search field.
+    @FocusState private var searchFocused: Bool
 
     /// Store items limited to the selected model family — the source of truth for
     /// everything the gallery displays and navigates (sections, board counts,
@@ -122,14 +128,17 @@ struct GenerationGalleryView: View {
                     selectedItemId: anchorItemId,
                     multiSelectionIds: selection,
                     anchorItemId: anchorItemId,
+                    rangeEndId: lastRange?.targetId,
                     scrollRequest: scrollRequest,
                     onSelect: { item in
+                        reselectAfterScan = nil
                         lastRange = nil
                         selection = [item.id]
                         anchorItemId = item.id
                         selectedItem = item
                     },
                     onMultiToggle: { item in
+                        reselectAfterScan = nil
                         lastRange = nil
                         if selection.contains(item.id) {
                             selection.remove(item.id)
@@ -147,8 +156,18 @@ struct GenerationGalleryView: View {
                         }
                     },
                     onRangeSelect: { item in
+                        reselectAfterScan = nil
                         rangeSelect(to: item, order: sections.flatMap(\.visibleItems).map(\.id))
                     },
+                    onMarquee: { ids, finished in
+                        reselectAfterScan = nil
+                        marquee(ids, finished: finished)
+                    },
+                    onSelectAll: {
+                        reselectAfterScan = nil
+                        selectAll(sections.flatMap(\.visibleItems))
+                    },
+                    onOpen: { item in onOpenFullSize?(item) },
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
                     onDeleteRequest: { item in
                         // The whole selection when the clicked item is in it, like
@@ -197,9 +216,10 @@ struct GenerationGalleryView: View {
                         if selection.contains(item.id) {
                             batchMove(to: board)
                         } else {
-                            registerMoveUndo(gallery.moveItems([item], toBoard: board, outputDir: settings.outputDir))
+                            move([item], to: board)
                         }
                     },
+                    onMoveItems: { items, board in move(items, to: board) },
                     onNewGroup: { item in
                         // Ensure the right-clicked item is the move target, then reuse
                         // the shared new-group popover (confirmNewGroup moves the selection).
@@ -221,15 +241,21 @@ struct GenerationGalleryView: View {
                         let items = selection.contains(item.id) ? selectionInGridOrder() : [item]
                         NSWorkspace.shared.activateFileViewerSelecting(items.map { URL(fileURLWithPath: $0.path) })
                     },
-                    onToggleSection: { board in
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            if collapsedBoards.contains(board) {
-                                collapsedBoards.remove(board)
-                            } else {
-                                collapsedBoards.insert(board)
+                    onToggleSection: { board, all in
+                        let expand = collapsedBoards.contains(board)
+                        if all {
+                            setAllExpanded(expand, boards: sections.map(\.board))
+                        } else {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                                if expand {
+                                    collapsedBoards.remove(board)
+                                } else {
+                                    collapsedBoards.insert(board)
+                                }
                             }
                         }
                     },
+                    onSetAllExpanded: { expand in setAllExpanded(expand, boards: sections.map(\.board)) },
                     onRenameBoard: { board in
                         renamingBoard = board
                         renameNameDraft = board
@@ -240,6 +266,7 @@ struct GenerationGalleryView: View {
                         showingBoardDeleteConfirm = true
                     },
                     onEscape: {
+                        reselectAfterScan = nil
                         clearSelection(nextItem: nil)
                         onClearPreview?()
                     }
@@ -250,6 +277,7 @@ struct GenerationGalleryView: View {
         .overlay(alignment: .bottom) { statusToast }
         // Image ▸ Move Rejected Images to Trash (⌘⌫) reads this; nil disables it.
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
+        .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -372,6 +400,7 @@ struct GenerationGalleryView: View {
             TextField("Prompt, LoRA, seed…", text: $searchText)
                 .textFieldStyle(.plain)
                 .font(.caption)
+                .focused($searchFocused)
             if !searchText.isEmpty {
                 Button { searchText = "" } label: {
                     Image(systemName: "xmark.circle.fill")
@@ -640,9 +669,62 @@ struct GenerationGalleryView: View {
     }
 
     private func batchMove(to board: String) {
-        let toMove = gallery.items.filter { selection.contains($0.id) }
-        registerMoveUndo(gallery.moveItems(toMove, toBoard: board, outputDir: settings.outputDir))
-        clearSelection(nextItem: nil)
+        move(gallery.items.filter { selection.contains($0.id) }, to: board)
+    }
+
+    /// Moves `items` to `board`. They stay selected at their new paths once the
+    /// rescan lists them, with the folder open and scrolled to (HIG-W6-12).
+    private func move(_ items: [GalleryItem], to board: String) {
+        let moves = gallery.moveItems(items, toBoard: board, outputDir: settings.outputDir)
+        registerMoveUndo(moves)
+        reselectMoved(moves)
+    }
+
+    /// Selects the images `moves` took, at their new paths, once the rescan lists them.
+    private func reselectMoved(_ moves: [GalleryMove]) {
+        guard !moves.isEmpty else { return }
+        reselectAfterScan = TrashedPaths(images: moves.map(\.to.path))
+    }
+
+    /// Opens or closes every folder the gallery lists.
+    private func setAllExpanded(_ expand: Bool, boards: [String]) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+            if expand {
+                collapsedBoards.subtract(boards)
+            } else {
+                collapsedBoards.formUnion(boards)
+            }
+        }
+    }
+
+    /// A rubber-band selection: the images it covers, previewing the anchor when
+    /// it is one of them, otherwise the first. A click on empty space selects
+    /// nothing and clears the preview, as Escape does.
+    private func marquee(_ ids: [UUID], finished: Bool) {
+        lastRange = nil
+        selection = Set(ids)
+        // The preview waits for the drag to end: each change would load an image.
+        guard finished else { return }
+        guard let first = ids.first else {
+            clearSelection(nextItem: nil)
+            onClearPreview?()
+            return
+        }
+        let anchor = anchorItemId.flatMap { selection.contains($0) ? $0 : nil } ?? first
+        anchorItemId = anchor
+        selectedItem = gallery.items.first { $0.id == anchor }
+    }
+
+    /// Edit ▸ Select All: every image the grid shows, keeping the preview when
+    /// it is one of them.
+    private func selectAll(_ items: [GalleryItem]) {
+        guard let first = items.first else { return }
+        lastRange = nil
+        selection = Set(items.map(\.id))
+        if anchorItemId.map({ !selection.contains($0) }) ?? true {
+            anchorItemId = first.id
+            selectedItem = first
+        }
     }
 
     /// Lets Edit ▸ Undo move images back, and Redo move them again. Each undo
@@ -652,7 +734,10 @@ struct GenerationGalleryView: View {
         guard !moves.isEmpty, let undoManager else { return }
         let outputDir = settings.outputDir
         undoManager.registerUndo(withTarget: gallery) { gallery in
-            registerMoveUndo(gallery.perform(moves.map(\.reversed), outputDir: outputDir))
+            // Undo and Redo keep the images selected where they land, as the move did.
+            let back = gallery.perform(moves.map(\.reversed), outputDir: outputDir)
+            reselectMoved(back)
+            registerMoveUndo(back)
         }
         undoManager.setActionName(String(localized: "Move", comment: "Undo action name: moving images to another folder"))
     }
@@ -819,9 +904,7 @@ struct GenerationGalleryView: View {
         let name = newGroupName.trimmingCharacters(in: .whitespaces)
         guard isValidNewGroup(name) else { return }
         if !selection.isEmpty {
-            let toMove = gallery.items.filter { selection.contains($0.id) }
-            registerMoveUndo(gallery.moveItems(toMove, toBoard: name, outputDir: settings.outputDir))
-            clearSelection(nextItem: nil)
+            move(gallery.items.filter { selection.contains($0.id) }, to: name)
         }
         onSelectBoard?(name)
         showingNewGroup = false
@@ -949,7 +1032,7 @@ struct GenerationGalleryView: View {
     private func selectionInGridOrder() -> [GalleryItem] {
         let byBoard = Dictionary(grouping: gallery.items.filter { selection.contains($0.id) }, by: \.board)
         let boards = GallerySearch.orderedBoards(for: gallery.items, boards: gallery.boards)
-        let unlisted = byBoard.keys.filter { !boards.contains($0) }.sorted()
+        let unlisted = byBoard.keys.filter { !boards.contains($0) }.sorted(using: .localizedStandard)
         return (boards + unlisted).flatMap { byBoard[$0] ?? [] }
     }
 

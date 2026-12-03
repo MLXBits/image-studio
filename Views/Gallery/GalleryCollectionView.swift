@@ -31,58 +31,63 @@ private struct ThumbnailCellView: View, Equatable {
             (lhs.item.thumbnailImage == nil) == (rhs.item.thumbnailImage == nil) &&
             lhs.item.flag == rhs.item.flag &&
             lhs.item.rating == rhs.item.rating &&
-            lhs.isSelected == rhs.isSelected &&
-            lhs.isInMultiSelection == rhs.isInMultiSelection &&
-            lhs.hasAnySelection == rhs.hasAnySelection
+            lhs.state == rhs.state
     }
 
     let item: GalleryItem
-    let isSelected: Bool
-    let isInMultiSelection: Bool
-    let hasAnySelection: Bool
+    let state: GalleryCellState
+    /// Not key: the selection draws in grey, as Finder's does. Secondary label
+    /// grey, not the unemphasized fill, which is too pale for a stroke in Light mode.
+    @Environment(\.controlActiveState) private var activeState
+
+    private var selectionColor: Color {
+        activeState == .key ? .accentColor : Color(nsColor: .secondaryLabelColor)
+    }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                if let img = item.thumbnailImage {
-                    Image(nsImage: img).resizable().scaledToFit()
-                } else {
-                    Color.secondary.opacity(0.15)
-                        .overlay { Image(systemName: "photo").font(.title2).foregroundStyle(.tertiary) }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            if case .flux = item.sidecar {
-                LinearGradient(colors: [.clear, .black.opacity(0.4)], startPoint: .center, endPoint: .bottom)
-                    .frame(height: 36)
+        Group {
+            if let img = item.thumbnailImage {
+                Image(nsImage: img).resizable().scaledToFit()
+            } else {
+                Color.secondary.opacity(0.15)
+                    .overlay { Image(systemName: "photo").font(.title2).foregroundStyle(.tertiary) }
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay {
-            Color.black.opacity((hasAnySelection && !isSelected && !isInMultiSelection) ? 0.45 : 0)
+            Color.black.opacity(state.dimsUnselected && !state.isSelected && !state.isInMultiSelection ? 0.45 : 0)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .allowsHitTesting(false)
         }
         .background(
             RoundedRectangle(cornerRadius: 6)
-                .fill(Color.accentColor).blur(radius: 8)
-                .opacity(isSelected ? 0.7 : 0).padding(-3)
+                .fill(selectionColor).blur(radius: 8)
+                .opacity(state.isSelected && activeState == .key ? 0.7 : 0).padding(-3)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 6)
-                .stroke(isSelected || isInMultiSelection ? Color.accentColor : Color.clear, lineWidth: 3)
+                .stroke(state.isSelected || state.isInMultiSelection ? selectionColor : Color.clear, lineWidth: 3)
         )
+        // The image a context menu acts on, when it isn't the selection (Finder's ring).
+        .overlay {
+            if state.isMenuTarget {
+                RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(Color.accentColor, lineWidth: 2)
+            }
+        }
         .overlay(alignment: .topLeading) {
-            if isInMultiSelection {
+            if state.isInMultiSelection {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Color.accentColor)
+                    .foregroundStyle(.white, selectionColor)
                     .font(.body).padding(4)
             }
         }
         .overlay(alignment: .topTrailing) { flagBadge }
         .overlay(alignment: .bottomLeading) { ratingBadge }
+        // The cell's own view is the VoiceOver element (GalleryCellView).
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder
@@ -130,17 +135,20 @@ private final class GalleryCell: NSCollectionViewItem {
     static let reuseID = NSUserInterfaceItemIdentifier("GalleryCell")
     private var hosting: NSHostingView<ThumbnailCellView>?
 
-    override func loadView() {
-        view = NSView()
+    var cellView: GalleryCellView? {
+        view as? GalleryCellView
     }
 
-    func configure(item: GalleryItem, selected: Bool, multiSelected: Bool, hasAny: Bool) {
-        let content = ThumbnailCellView(
-            item: item,
-            isSelected: selected,
-            isInMultiSelection: multiSelected,
-            hasAnySelection: hasAny
-        )
+    override func loadView() {
+        view = GalleryCellView()
+    }
+
+    func configure(item: GalleryItem, state: GalleryCellState, actions: any GalleryCellActions) {
+        cellView?.item = item
+        cellView?.isChosen = state.isSelected || state.isInMultiSelection
+        cellView?.isAnchor = state.isSelected
+        cellView?.actions = actions
+        let content = ThumbnailCellView(item: item, state: state)
         if let h = hosting {
             h.rootView = content
         } else {
@@ -161,19 +169,30 @@ private final class GalleryCell: NSCollectionViewItem {
 // MARK: - Section header SwiftUI content
 
 private struct SectionHeaderContent: View {
+    /// An Option-click with the mouse. VoiceOver presses with ⌃⌥ held, which
+    /// must open one folder, not all of them.
+    private static var isOptionClick: Bool {
+        guard let event = NSApp.currentEvent, event.type == .leftMouseUp || event.type == .leftMouseDown else { return false }
+        return event.modifierFlags.contains(.option) && !event.modifierFlags.contains(.control)
+    }
+
     let name: String
     let count: Int
     let isExpanded: Bool
     let isDropTarget: Bool
-    var onToggle: () -> Void
-    var onRename: (() -> Void)?
-    var onDelete: (() -> Void)?
+    let actions: SectionHeaderActions
 
     var body: some View {
         // A button, so VoiceOver can open and close the folder; also a heading,
-        // so the rotor steps from folder to folder.
-        Button(action: onToggle) {
+        // so the rotor steps from folder to folder. Option-click opens or closes
+        // every folder, as in a Finder list (HIG-W6-18).
+        Button { actions.onToggle(Self.isOptionClick) } label: {
             HStack(spacing: 6) {
+                // Leading, where a disclosure triangle goes.
+                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                    .font(.caption2).foregroundStyle(.tertiary)
+                    .frame(width: 10)
+                    .accessibilityHidden(true)
                 Image(systemName: isDropTarget ? "folder.fill" : "folder")
                     .font(.caption2)
                     .foregroundStyle(isDropTarget ? Color.accentColor : .secondary)
@@ -182,9 +201,6 @@ private struct SectionHeaderContent: View {
                     .font(.caption).fontWeight(.medium)
                     .foregroundStyle(isDropTarget ? Color.accentColor : .primary)
                 Spacer()
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption2).foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
                 Text("\(count)")
                     .font(.caption2).foregroundStyle(.secondary)
                     .padding(.horizontal, 5).padding(.vertical, 2)
@@ -204,12 +220,15 @@ private struct SectionHeaderContent: View {
         .accessibilityAddTraits([.isHeader, .isButton])
         .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
         .contextMenu {
-            if let fn = onRename {
+            if let fn = actions.onRename {
                 Button("Rename Folder…") { fn() }
             }
-            if let fn = onDelete {
+            if let fn = actions.onDelete {
                 Button("Move Folder to Trash…") { fn() }
             }
+            Divider()
+            Button("Collapse All Folders") { actions.onSetAllExpanded(false) }
+            Button("Expand All Folders") { actions.onSetAllExpanded(true) }
         }
     }
 }
@@ -219,7 +238,9 @@ private struct SectionHeaderContent: View {
 /// Callbacks a section header invokes; bundled to keep ``GallerySectionHeader/configure``
 /// within a sensible parameter count.
 struct SectionHeaderActions {
-    var onToggle: () -> Void
+    /// True with Option held: every folder follows this one.
+    var onToggle: (_ all: Bool) -> Void
+    var onSetAllExpanded: (Bool) -> Void
     var onRename: (() -> Void)?
     var onDelete: (() -> Void)?
 }
@@ -245,9 +266,7 @@ final class GallerySectionHeader: NSView, NSCollectionViewElement {
             count: count,
             isExpanded: isExpanded,
             isDropTarget: isDropTarget,
-            onToggle: actions.onToggle,
-            onRename: actions.onRename,
-            onDelete: actions.onDelete
+            actions: actions
         )
         if let h = hosting {
             h.rootView = content
@@ -269,12 +288,27 @@ final class GallerySectionHeader: NSView, NSCollectionViewElement {
 // MARK: - GalleryNSCollectionView subclass
 
 final class GalleryNSCollectionView: NSCollectionView {
+    /// The arrow an event is, for ⇧-arrow ranges.
+    private static func direction(of event: NSEvent) -> GalleryGridNavigation.Direction? {
+        switch event.keyCode {
+        case 123: .left
+        case 124: .right
+        case 125: .down
+        case 126: .up
+        default: nil
+        }
+    }
+
     weak var eventDelegate: GalleryCollectionViewEvents?
 
     /// When true, NSCollectionView is allowed to change selectionIndexPaths.
-    /// Set only during arrow-key handling so keyboard navigation works normally,
-    /// while mouse-click selection changes are blocked (we manage those ourselves).
+    /// Set during arrow-key handling and marquee drags, so the collection view
+    /// can drive those, while clicks are ours (we manage those ourselves).
     var allowsSelectionChange = false
+
+    /// A drag that began on empty space: a rubber-band selection, reported
+    /// as it grows and once more when the button comes up.
+    private(set) var isMarqueeSelecting = false
 
     /// Tracks the plain-click item path so singleClick can be deferred to mouseUp.
     /// NSCollectionView.mouseDown returns immediately (non-blocking); the drag threshold
@@ -306,9 +340,15 @@ final class GalleryNSCollectionView: NSCollectionView {
 
     /// Listed in `KeyboardShortcutCatalog.gallery`, at the end of this file.
     override func keyDown(with event: NSEvent) {
+        let flags = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if flags == .shift, let direction = Self.direction(of: event) {
+            // ⇧ and an arrow grow or shrink the range from its far end (HIG-W6-02).
+            eventDelegate?.extendSelection(direction)
+            return
+        }
         switch event.keyCode {
         case 123, 124: // Left / Right — keep horizontal navigation within the board
-            let origin = selectionIndexPaths.first
+            let origin = startArrowFromAnchor()
             allowsSelectionChange = true
             super.keyDown(with: event)
             allowsSelectionChange = false
@@ -323,11 +363,21 @@ final class GalleryNSCollectionView: NSCollectionView {
             }
 
         case 125, 126: // Up / Down — NSCollectionView handles 2D navigation across boards
+            _ = startArrowFromAnchor()
             allowsSelectionChange = true
             super.keyDown(with: event)
             allowsSelectionChange = false
             if let path = selectionIndexPaths.first {
                 eventDelegate?.didNavigate(to: path)
+            }
+
+        case 49, 36, 76: // Space / Return / Enter — open the image full size
+            // Once per press: the viewer closes on Space, so a held key would flicker it.
+            guard !event.isARepeat else { return }
+            if flags.isEmpty {
+                eventDelegate?.openPressed()
+            } else {
+                super.keyDown(with: event)
             }
 
         case 51, 117: // Delete / Forward Delete
@@ -360,20 +410,49 @@ final class GalleryNSCollectionView: NSCollectionView {
         }
     }
 
+    /// A plain arrow moves from the previewed image. With several selected, the
+    /// collection view would start from any of them.
+    private func startArrowFromAnchor() -> IndexPath? {
+        guard let anchor = eventDelegate?.anchorPath else { return selectionIndexPaths.first }
+        if selectionIndexPaths != [anchor] {
+            selectionIndexPaths = [anchor]
+        }
+        return anchor
+    }
+
     override func mouseDown(with event: NSEvent) {
         pendingClickPath = nil // clear stale state from any previous drag that consumed mouseUp
+        // A marquee whose mouse-up never came ends here, so this click is a click.
+        isMarqueeSelecting = false
+        allowsSelectionChange = false
         let pt = convert(event.locationInWindow, from: nil)
-        guard let path = indexPathForItem(at: pt) else {
-            super.mouseDown(with: event)
+        let flags = event.modifierFlags
+        // Control-click is a right-click on the Mac.
+        if flags.contains(.control) {
+            showContextMenu(for: event)
             return
         }
-        let flags = event.modifierFlags
+        guard let path = indexPathForItem(at: pt) else {
+            // Empty space: a click clears the selection and a drag draws a
+            // marquee, as in Finder; ⌘ or ⇧ add to what is selected.
+            isMarqueeSelecting = true
+            allowsSelectionChange = true
+            super.mouseDown(with: event)
+            // A tracking loop may have taken the mouse-up.
+            if NSEvent.pressedMouseButtons & 1 == 0 {
+                endMarquee()
+            }
+            return
+        }
         if flags.contains(.command) {
             eventDelegate?.commandClick(at: path)
             super.mouseDown(with: event)
         } else if flags.contains(.shift) {
             eventDelegate?.shiftClick(at: path)
             super.mouseDown(with: event)
+        } else if event.clickCount == 2 {
+            // The first click selected it; the second opens it (HIG-W6-13).
+            eventDelegate?.doubleClick(at: path)
         } else {
             pendingClickPath = path
             super.mouseDown(with: event)
@@ -381,6 +460,11 @@ final class GalleryNSCollectionView: NSCollectionView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if isMarqueeSelecting {
+            super.mouseUp(with: event)
+            endMarquee()
+            return
+        }
         if let path = pendingClickPath {
             pendingClickPath = nil
             eventDelegate?.singleClick(at: path)
@@ -388,13 +472,32 @@ final class GalleryNSCollectionView: NSCollectionView {
         super.mouseUp(with: event)
     }
 
+    private func endMarquee() {
+        guard isMarqueeSelecting else { return }
+        isMarqueeSelecting = false
+        allowsSelectionChange = false
+        eventDelegate?.marqueeChanged(selectionIndexPaths, finished: true)
+    }
+
     override func rightMouseDown(with event: NSEvent) {
+        showContextMenu(for: event)
+    }
+
+    private func showContextMenu(for event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         if let path = indexPathForItem(at: pt) {
             eventDelegate?.rightClick(at: path, event: event)
         } else {
             super.rightMouseDown(with: event)
         }
+    }
+
+    /// The menu AppKit asks for itself, for a Control-click before `mouseDown`
+    /// sees it, or for assistive apps: the image's, as a right-click shows.
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let pt = convert(event.locationInWindow, from: nil)
+        guard let path = indexPathForItem(at: pt) else { return super.menu(for: event) }
+        return eventDelegate?.menu(at: path)
     }
 
     // NSCollectionViewDelegate's validateDrop/acceptDrop are only called when the cursor is
@@ -435,27 +538,52 @@ final class GalleryNSCollectionView: NSCollectionView {
     @objc func copy(_: Any?) {
         eventDelegate?.copyKeyPressed()
     }
+
+    /// Edit ▸ Delete: the selection to the Trash, as ⌫ does (HIG-W2-06).
+    @objc func delete(_: Any?) {
+        eventDelegate?.deleteKeyPressed()
+    }
+
+    /// Edit ▸ Select All (⌘A): every image the grid shows.
+    override func selectAll(_: Any?) {
+        eventDelegate?.selectAllPressed()
+    }
 }
 
 extension GalleryNSCollectionView: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        guard menuItem.action == #selector(copy(_:)) else { return true }
-        return eventDelegate?.canCopy ?? false
+        switch menuItem.action {
+        case #selector(copy(_:)), #selector(delete(_:)): eventDelegate?.canCopy ?? false
+        case #selector(selectAll(_:)): numberOfSections > 0 && (0 ..< numberOfSections).contains { numberOfItems(inSection: $0) > 0 }
+        default: true
+        }
     }
 }
 
 // MARK: - Event protocol
 
 protocol GalleryCollectionViewEvents: AnyObject {
-    /// Whether Edit ▸ Copy (⌘C) has a selection to copy.
+    /// Whether Edit ▸ Copy (⌘C) and Delete have a selection to act on.
     var canCopy: Bool { get }
+    /// The previewed image's cell, when it is on screen.
+    var anchorCellView: GalleryCellView? { get }
+    /// Where the previewed image sits in the grid, when it is shown.
+    var anchorPath: IndexPath? { get }
     func singleClick(at path: IndexPath)
     func commandClick(at path: IndexPath)
     func shiftClick(at path: IndexPath)
+    func doubleClick(at path: IndexPath)
     func didNavigate(to path: IndexPath)
+    /// ⇧ and an arrow.
+    func extendSelection(_ direction: GalleryGridNavigation.Direction)
+    /// The rubber band's selection as it changes, and when the drag ends.
+    func marqueeChanged(_ paths: Set<IndexPath>, finished: Bool)
     func rightClick(at path: IndexPath, event: NSEvent)
+    func menu(at path: IndexPath) -> NSMenu?
+    func openPressed()
     func deleteKeyPressed()
     func escapeKeyPressed()
+    func selectAllPressed()
     func cullFlagKeyPressed(_ flag: PickFlag?)
     func cullRatingKeyPressed(_ rating: Int)
     func compareKeyPressed()
@@ -473,16 +601,29 @@ struct GalleryCollectionView: NSViewRepresentable {
     // MARK: - Coordinator
 
     final class Coordinator: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegateFlowLayout,
-        GalleryCollectionViewEvents {
+        GalleryCollectionViewEvents, GalleryCellActions, NSMenuDelegate {
         var parent: GalleryCollectionView
         var sections: [GallerySection] = []
         var dropTargetBoard: String?
         /// The last ``GalleryScrollRequest`` scrolled to, so each one scrolls once.
         var handledScroll: UUID?
+        /// The image a context menu is open on, ringed while the menu is up.
+        var menuTargetId: UUID?
+        /// The previewed image VoiceOver was last moved to.
+        var focusedAnchorId: UUID?
         weak var collectionView: GalleryNSCollectionView?
 
         var canCopy: Bool {
             !parent.multiSelectionIds.isEmpty
+        }
+
+        var anchorCellView: GalleryCellView? {
+            guard let path = anchorPath else { return nil }
+            return (collectionView?.item(at: path) as? GalleryCell)?.cellView
+        }
+
+        var anchorPath: IndexPath? {
+            parent.anchorItemId.flatMap { path(of: $0) }
         }
 
         init(_ parent: GalleryCollectionView) {
@@ -503,15 +644,53 @@ struct GalleryCollectionView: NSViewRepresentable {
             // swiftlint:disable:next force_cast
             let cell = cv.makeItem(withIdentifier: GalleryCell.reuseID, for: path) as! GalleryCell
             let item = sections[path.section].visibleItems[path.item]
-            let hasAny = !parent.multiSelectionIds.isEmpty
-            cell.configure(
-                item: item,
-                selected: item.id == parent.selectedItemId,
-                multiSelected: parent.multiSelectionIds.count > 1 && parent.multiSelectionIds.contains(item.id),
-                hasAny: hasAny
-            )
+            configure(cell, with: item)
             parent.onItemAppear(item)
             return cell
+        }
+
+        fileprivate func configure(_ cell: GalleryCell, with item: GalleryItem) {
+            let selection = parent.multiSelectionIds
+            let state = GalleryCellState(
+                isSelected: item.id == parent.selectedItemId,
+                isInMultiSelection: selection.count > 1 && selection.contains(item.id),
+                dimsUnselected: selection.count > 1,
+                isMenuTarget: item.id == menuTargetId
+            )
+            cell.configure(item: item, state: state, actions: self)
+        }
+
+        /// Redraws the cells on screen: a thumbnail loaded, or the selection or
+        /// the menu target changed.
+        func refreshVisibleCells() {
+            guard let cv = collectionView else { return }
+            for path in cv.indexPathsForVisibleItems() {
+                guard let item = item(at: path), let cell = cv.item(at: path) as? GalleryCell else { continue }
+                configure(cell, with: item)
+            }
+        }
+
+        func item(at path: IndexPath) -> GalleryItem? {
+            guard path.section < sections.count, path.item < sections[path.section].visibleItems.count else { return nil }
+            return sections[path.section].visibleItems[path.item]
+        }
+
+        func path(of id: UUID) -> IndexPath? {
+            for (si, sec) in sections.enumerated() {
+                if let ii = sec.visibleItems.firstIndex(where: { $0.id == id }) {
+                    return IndexPath(item: ii, section: si)
+                }
+            }
+            return nil
+        }
+
+        func headerActions(for board: String) -> SectionHeaderActions {
+            SectionHeaderActions(
+                onToggle: { [weak self] all in self?.parent.onToggleSection(board, all) },
+                onSetAllExpanded: { [weak self] expanded in self?.parent.onSetAllExpanded(expanded) },
+                onRename: board == "Default" ? nil : { [weak self] in self?.parent.onRenameBoard(board) },
+                onDelete: board == "Default" ? nil : { [weak self] in self?.parent.onDeleteBoard(board) }
+            )
         }
 
         func collectionView(
@@ -531,13 +710,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             header.configure(
                 name: sec.board, count: sec.items.count,
                 isExpanded: sec.isExpanded, isDropTarget: dropTargetBoard == sec.board,
-                actions: SectionHeaderActions(
-                    onToggle: { [weak self] in self?.parent.onToggleSection(sec.board) },
-                    onRename: sec.board == "Default" ? nil
-                        : { [weak self] in self?.parent.onRenameBoard(sec.board) },
-                    onDelete: sec.board == "Default" ? nil
-                        : { [weak self] in self?.parent.onDeleteBoard(sec.board) }
-                )
+                actions: headerActions(for: sec.board)
             )
             return header
         }
@@ -559,27 +732,114 @@ struct GalleryCollectionView: NSViewRepresentable {
         // MARK: GalleryCollectionViewEvents
 
         func singleClick(at path: IndexPath) {
-            guard path.section < sections.count,
-                  path.item < sections[path.section].visibleItems.count else { return }
-            parent.onSelect(sections[path.section].visibleItems[path.item])
+            item(at: path).map { parent.onSelect($0) }
         }
 
         func commandClick(at path: IndexPath) {
-            guard path.section < sections.count,
-                  path.item < sections[path.section].visibleItems.count else { return }
-            parent.onMultiToggle(sections[path.section].visibleItems[path.item])
+            item(at: path).map { parent.onMultiToggle($0) }
         }
 
         func shiftClick(at path: IndexPath) {
-            guard path.section < sections.count,
-                  path.item < sections[path.section].visibleItems.count else { return }
-            parent.onRangeSelect(sections[path.section].visibleItems[path.item])
+            item(at: path).map { parent.onRangeSelect($0) }
+        }
+
+        func doubleClick(at path: IndexPath) {
+            item(at: path).map { open($0) }
         }
 
         func didNavigate(to path: IndexPath) {
-            guard path.section < sections.count,
-                  path.item < sections[path.section].visibleItems.count else { return }
-            parent.onSelect(sections[path.section].visibleItems[path.item])
+            item(at: path).map { parent.onSelect($0) }
+        }
+
+        func extendSelection(_ direction: GalleryGridNavigation.Direction) {
+            // The range's end, or the anchor once a collapse or filter hid that end.
+            guard let cv = collectionView,
+                  let origin = parent.rangeEndId.flatMap({ path(of: $0) }) ?? anchorPath else { return }
+            var cells: [(path: IndexPath, frame: CGRect)] = []
+            for (si, sec) in sections.enumerated() {
+                for ii in sec.visibleItems.indices {
+                    let path = IndexPath(item: ii, section: si)
+                    // Through the collection view, which brings an invalidated layout up to date.
+                    if let frame = cv.layoutAttributesForItem(at: path)?.frame {
+                        cells.append((path, frame))
+                    }
+                }
+            }
+            guard let target = GalleryGridNavigation.neighbor(of: origin, direction, cells: cells),
+                  let item = item(at: target) else { return }
+            parent.onRangeSelect(item)
+            cv.scrollToItems(at: [target], scrollPosition: .nearestHorizontalEdge)
+        }
+
+        func marqueeChanged(_ paths: Set<IndexPath>, finished: Bool) {
+            // Grid order, so the first is the one previewed when the anchor isn't in it.
+            let ids = paths.sorted().compactMap { item(at: $0)?.id }
+            parent.onMarquee(ids, finished)
+        }
+
+        func openPressed() {
+            guard let id = parent.anchorItemId, let path = path(of: id), let item = item(at: path) else { return }
+            parent.onOpen(item)
+        }
+
+        func selectAllPressed() {
+            parent.onSelectAll()
+        }
+
+        func menu(at path: IndexPath) -> NSMenu? {
+            item(at: path).map { menuWithTargetRing(for: $0) }
+        }
+
+        // MARK: Cell VoiceOver actions
+
+        func select(_ item: GalleryItem) {
+            parent.onSelect(item)
+        }
+
+        func showMenu(for item: GalleryItem, in view: NSView) {
+            popUpMenu(for: item) { menu in
+                menu.popUp(positioning: nil, at: NSPoint(x: view.bounds.midX, y: view.bounds.midY), in: view)
+            }
+        }
+
+        func customActions(for item: GalleryItem) -> [NSAccessibilityCustomAction] {
+            let reject = String(localized: "Reject", comment: "Flags images as rejects: a command, also its Edit ▸ Undo action name")
+            let unflag = String(localized: "Remove Flag", comment: "Undo action name: clearing pick or reject flags")
+            let unrate = String(localized: "Remove Rating", comment: "VoiceOver action on a gallery image")
+            let open = String(localized: "View Full Size", comment: "Opens the full-size viewer: menu item and VoiceOver action")
+            let trash = String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
+            var named: [(String, () -> Void)] = [
+                (String(localized: "Pick", comment: "VoiceOver action: flag a gallery image as a pick"), { [weak self] in
+                    self?.parent.onSetFlagItem(item, .pick)
+                }),
+                (reject, { [weak self] in self?.parent.onSetFlagItem(item, .reject) }),
+                (unflag, { [weak self] in self?.parent.onSetFlagItem(item, nil) }),
+            ]
+            named += (1 ... 5).map { stars in
+                (String(localized: "Rate \(stars) Stars", comment: "VoiceOver action on a gallery image"), { [weak self] in
+                    self?.parent.onSetRatingItem(item, stars)
+                })
+            }
+            named += [
+                (unrate, { [weak self] in self?.parent.onSetRatingItem(item, 0) }),
+                (open, { [weak self] in self?.open(item) }),
+                (String(localized: "Compare", comment: "VoiceOver action: open Compare on a gallery image"), { [weak self] in
+                    self?.parent.onCompareItem(item)
+                }),
+                (trash, { [weak self] in self?.parent.onDeleteRequest(item) }),
+            ]
+            return named.map { name, run in
+                NSAccessibilityCustomAction(name: name) {
+                    run()
+                    return true
+                }
+            }
+        }
+
+        /// Selects the image and opens it full size.
+        private func open(_ item: GalleryItem) {
+            parent.onSelect(item)
+            parent.onOpen(item)
         }
 
         func deleteKeyPressed() {
@@ -607,8 +867,9 @@ struct GalleryCollectionView: NSViewRepresentable {
             parent.onCopySelection()
         }
 
-        /// Allow selection changes only during keyboard navigation (arrow keys); block on mouse clicks.
-        /// This lets NSCollectionView drive arrow-key navigation while we own click-based selection.
+        /// Allow selection changes only during keyboard navigation (arrow keys) and marquee
+        /// drags; block on mouse clicks. This lets NSCollectionView drive those while we own
+        /// click-based selection.
         func collectionView(_ cv: NSCollectionView, shouldSelectItemsAt paths: Set<IndexPath>) -> Set<IndexPath> {
             (cv as? GalleryNSCollectionView)?.allowsSelectionChange == true ? paths : []
         }
@@ -617,13 +878,45 @@ struct GalleryCollectionView: NSViewRepresentable {
             (cv as? GalleryNSCollectionView)?.allowsSelectionChange == true ? paths : []
         }
 
+        func collectionView(_ cv: NSCollectionView, didSelectItemsAt _: Set<IndexPath>) {
+            reportMarquee(in: cv)
+        }
+
+        func collectionView(_ cv: NSCollectionView, didDeselectItemsAt _: Set<IndexPath>) {
+            reportMarquee(in: cv)
+        }
+
+        /// The rubber band as it grows, so the cells show it during the drag.
+        private func reportMarquee(in cv: NSCollectionView) {
+            guard let cv = cv as? GalleryNSCollectionView, cv.isMarqueeSelecting else { return }
+            marqueeChanged(cv.selectionIndexPaths, finished: false)
+        }
+
         func rightClick(at path: IndexPath, event: NSEvent) {
-            guard path.section < sections.count,
-                  path.item < sections[path.section].visibleItems.count else { return }
-            let item = sections[path.section].visibleItems[path.item]
+            guard let item = item(at: path), let cv = collectionView else { return }
+            popUpMenu(for: item) { NSMenu.popUpContextMenu($0, with: event, for: cv) }
+        }
+
+        private func popUpMenu(for item: GalleryItem, show: (NSMenu) -> Void) {
+            show(menuWithTargetRing(for: item))
+        }
+
+        /// `item`'s menu, ringing the image until the menu closes when the menu acts
+        /// on it alone, not on the selection (HIG-W6-02).
+        private func menuWithTargetRing(for item: GalleryItem) -> NSMenu {
             let menu = buildMenu(for: item)
-            guard let cv = collectionView else { return }
-            NSMenu.popUpContextMenu(menu, with: event, for: cv)
+            menu.delegate = self
+            if !parent.multiSelectionIds.contains(item.id) {
+                menuTargetId = item.id
+                refreshVisibleCells()
+            }
+            return menu
+        }
+
+        func menuDidClose(_: NSMenu) {
+            guard menuTargetId != nil else { return }
+            menuTargetId = nil
+            refreshVisibleCells()
         }
 
         // MARK: Drag source
@@ -675,13 +968,11 @@ struct GalleryCollectionView: NSViewRepresentable {
             guard !draggedItems.isEmpty else { return false }
 
             // If any dragged item is in the selection, let onMoveToBoard trigger batchMove once
-            // (which moves all selected items). Otherwise move each dragged item individually.
+            // (which moves all selected items). Otherwise move the dragged items together.
             if draggedItems.contains(where: { parent.multiSelectionIds.contains($0.id) }) {
                 parent.onMoveToBoard(draggedItems[0], board)
             } else {
-                for item in draggedItems {
-                    parent.onMoveToBoard(item, board)
-                }
+                parent.onMoveItems(draggedItems, board)
             }
             return true
         }
@@ -753,13 +1044,7 @@ struct GalleryCollectionView: NSViewRepresentable {
                         name: sec.board, count: sec.items.count,
                         isExpanded: sec.isExpanded,
                         isDropTarget: sec.board == newBoard,
-                        actions: SectionHeaderActions(
-                            onToggle: { [weak self] in self?.parent.onToggleSection(sec.board) },
-                            onRename: sec.board == "Default" ? nil
-                                : { [weak self] in self?.parent.onRenameBoard(sec.board) },
-                            onDelete: sec.board == "Default" ? nil
-                                : { [weak self] in self?.parent.onDeleteBoard(sec.board) }
-                        )
+                        actions: headerActions(for: sec.board)
                     )
                     found.insert(sec.board)
                 }
@@ -775,13 +1060,7 @@ struct GalleryCollectionView: NSViewRepresentable {
                     name: sec.board, count: sec.items.count,
                     isExpanded: sec.isExpanded,
                     isDropTarget: sec.board == newBoard,
-                    actions: SectionHeaderActions(
-                        onToggle: { [weak self] in self?.parent.onToggleSection(sec.board) },
-                        onRename: sec.board == "Default" ? nil
-                            : { [weak self] in self?.parent.onRenameBoard(sec.board) },
-                        onDelete: sec.board == "Default" ? nil
-                            : { [weak self] in self?.parent.onDeleteBoard(sec.board) }
-                    )
+                    actions: headerActions(for: sec.board)
                 )
             }
         }
@@ -807,7 +1086,12 @@ struct GalleryCollectionView: NSViewRepresentable {
             pick.state = item.flag == .pick ? .on : .off
             let reject = menuItem("Reject") { [weak self] in self?.parent.onSetFlagItem(item, .reject) }
             reject.state = item.flag == .reject ? .on : .off
-            let unflag = menuItem("Unflag") { [weak self] in self?.parent.onSetFlagItem(item, nil) }
+            let unflag = menuItem(String(localized: "None", comment: "Gallery menu: no flag, or no rating")) { [weak self] in
+                self?.parent.onSetFlagItem(
+                    item,
+                    nil
+                )
+            }
             unflag.state = item.flag == nil ? .on : .off
             flagMenu.addItem(pick)
             flagMenu.addItem(reject)
@@ -817,7 +1101,12 @@ struct GalleryCollectionView: NSViewRepresentable {
             menu.addItem(flagItem)
 
             let ratingMenu = NSMenu(title: "Rating")
-            let none = menuItem("None") { [weak self] in self?.parent.onSetRatingItem(item, 0) }
+            let none = menuItem(String(localized: "None", comment: "Gallery menu: no flag, or no rating")) { [weak self] in
+                self?.parent.onSetRatingItem(
+                    item,
+                    0
+                )
+            }
             none.state = item.rating == 0 ? .on : .off
             ratingMenu.addItem(none)
             for stars in 1 ... 5 {
@@ -915,12 +1204,21 @@ struct GalleryCollectionView: NSViewRepresentable {
     var selectedItemId: UUID?
     var multiSelectionIds: Set<UUID>
     var anchorItemId: UUID?
+    /// The far end of the last range, where ⇧ and an arrow move from; nil
+    /// moves from the anchor.
+    var rangeEndId: UUID?
     /// Brings an image into view once, as after an undo puts it back.
     var scrollRequest: GalleryScrollRequest?
     // Callbacks
     var onSelect: (GalleryItem) -> Void
     var onMultiToggle: (GalleryItem) -> Void
     var onRangeSelect: (GalleryItem) -> Void
+    /// The rubber band's images in grid order, and whether the drag has ended.
+    var onMarquee: ([UUID], Bool) -> Void
+    /// Edit ▸ Select All.
+    var onSelectAll: () -> Void
+    /// Double-click, Space or Return: the image full size.
+    var onOpen: (GalleryItem) -> Void
     var onItemAppear: (GalleryItem) -> Void
     var onDeleteRequest: (GalleryItem) -> Void
     var onCopyPath: (GalleryItem, Bool) -> Void
@@ -939,10 +1237,14 @@ struct GalleryCollectionView: NSViewRepresentable {
     var sourceImage: SourceImageAction?
     var onUpscale: (String) -> Void
     var onMoveToBoard: (GalleryItem, String) -> Void
+    /// Dragged images, none of them selected, moved as one.
+    var onMoveItems: ([GalleryItem], String) -> Void
     var onNewGroup: (GalleryItem) -> Void
     var onStripMetadata: (GalleryItem) -> Void
     var onRevealInFinder: (GalleryItem) -> Void
-    var onToggleSection: (String) -> Void
+    /// A folder's header; true with Option held, for every folder.
+    var onToggleSection: (String, Bool) -> Void
+    var onSetAllExpanded: (Bool) -> Void
     var onRenameBoard: (String) -> Void
     var onDeleteBoard: (String) -> Void
     var onEscape: () -> Void
@@ -1007,18 +1309,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             }
         } else {
             // Refresh visible cells — thumbnail may have loaded or selection changed
-            let hasAny = !multiSelectionIds.isEmpty
-            for path in cv.indexPathsForVisibleItems() {
-                guard path.section < sections.count,
-                      path.item < sections[path.section].visibleItems.count else { continue }
-                let item = sections[path.section].visibleItems[path.item]
-                (cv.item(at: path) as? GalleryCell)?.configure(
-                    item: item,
-                    selected: item.id == selectedItemId,
-                    multiSelected: multiSelectionIds.count > 1 && multiSelectionIds.contains(item.id),
-                    hasAny: hasAny
-                )
-            }
+            coord.refreshVisibleCells()
         }
 
         // Keep NSCollectionView's selectionIndexPaths in sync with our unified selection so it
@@ -1056,13 +1347,25 @@ struct GalleryCollectionView: NSViewRepresentable {
                 header.configure(
                     name: sec.board, count: sec.items.count,
                     isExpanded: sec.isExpanded, isDropTarget: coord.dropTargetBoard == sec.board,
-                    actions: SectionHeaderActions(
-                        onToggle: { coord.parent.onToggleSection(sec.board) },
-                        onRename: sec.board == "Default" ? nil : { coord.parent.onRenameBoard(sec.board) },
-                        onDelete: sec.board == "Default" ? nil : { coord.parent.onDeleteBoard(sec.board) }
-                    )
+                    actions: coord.headerActions(for: sec.board)
                 )
             }
+        }
+
+        moveVoiceOverToAnchor(cv, coord: coord)
+    }
+
+    /// When the keyboard moves the preview to another image, VoiceOver follows
+    /// it there and reads it, as it does in a Finder window (HIG-W7-04).
+    private func moveVoiceOverToAnchor(_ cv: GalleryNSCollectionView, coord: Coordinator) {
+        guard anchorItemId != coord.focusedAnchorId else { return }
+        coord.focusedAnchorId = anchorItemId
+        guard anchorItemId != nil, cv.window?.firstResponder === cv else { return }
+        // After a reload the cell may not be laid out yet.
+        DispatchQueue.main.async {
+            guard let view = coord.anchorCellView else { return }
+            NSAccessibility.post(element: cv, notification: .selectedChildrenChanged)
+            NSAccessibility.post(element: view, notification: .focusedUIElementChanged)
         }
     }
 
@@ -1127,6 +1430,9 @@ struct GallerySection {
 extension KeyboardShortcutCatalog {
     static let gallery = Section("Gallery", [
         Entry("Move between images (← and → stay within a board)", ["←"], ["→"], ["↑"], ["↓"]),
+        Entry("Extend the selection", ["⇧", "←"], ["⇧", "→"], ["⇧", "↑"], ["⇧", "↓"]),
+        Entry("Select every image shown", ["⌘", "A"]),
+        Entry("View the image full size (or double-click it)", [KeyboardShortcutCatalog.spaceKey], ["↵"]),
         Entry("Flag as pick, then move to the next image", ["P"]),
         Entry("Reject, then move to the next image", ["X"]),
         Entry("Remove the flag", ["U"]),
