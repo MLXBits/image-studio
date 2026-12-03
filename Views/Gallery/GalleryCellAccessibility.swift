@@ -34,8 +34,16 @@ final class GalleryCellView: NSView {
     var isAnchor = false
     weak var actions: (any GalleryCellActions)?
 
-    private var enclosingCollectionView: NSView? {
-        sequence(first: superview) { $0?.superview }.lazy.compactMap { $0 as? NSCollectionView }.first
+    /// Nil for a cell waiting in the reuse pool, which has no superview.
+    private var enclosingCollectionView: NSCollectionView? {
+        var view = superview
+        while let current = view {
+            if let collection = current as? NSCollectionView {
+                return collection
+            }
+            view = current.superview
+        }
+        return nil
     }
 
     override func isAccessibilityElement() -> Bool {

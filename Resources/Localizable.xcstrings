@@ -943,7 +943,7 @@
     "Filter by pick/reject flag" : {
 
     },
-    "Find" : {
+    "Find in Gallery" : {
 
     },
     "Finish or stop the running job first" : {
@@ -1639,6 +1639,9 @@
     "Pin — pinned prompts are never evicted" : {
 
     },
+    "Pinch" : {
+      "comment" : "Keyboard Shortcuts: a trackpad pinch"
+    },
     "Plain text mode" : {
 
     },
@@ -2045,6 +2048,9 @@
     "Scenario Generator" : {
 
     },
+    "Scroll" : {
+      "comment" : "Keyboard Shortcuts: a scroll-wheel or two-finger scroll"
+    },
     "Search name, trigger, or tag" : {
 
     },
@@ -2158,6 +2164,9 @@
     },
     "Softness" : {
 
+    },
+    "Space" : {
+      "comment" : "Keyboard Shortcuts: the space bar"
     },
     "Stack name" : {
 

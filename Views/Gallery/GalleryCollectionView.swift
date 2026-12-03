@@ -36,11 +36,12 @@ private struct ThumbnailCellView: View, Equatable {
 
     let item: GalleryItem
     let state: GalleryCellState
-    /// Not key: the selection draws in the unemphasized colour, as Finder's does.
+    /// Not key: the selection draws in grey, as Finder's does. Secondary label
+    /// grey, not the unemphasized fill, which is too pale for a stroke in Light mode.
     @Environment(\.controlActiveState) private var activeState
 
     private var selectionColor: Color {
-        activeState == .key ? .accentColor : Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
+        activeState == .key ? .accentColor : Color(nsColor: .secondaryLabelColor)
     }
 
     var body: some View {
@@ -168,6 +169,13 @@ private final class GalleryCell: NSCollectionViewItem {
 // MARK: - Section header SwiftUI content
 
 private struct SectionHeaderContent: View {
+    /// An Option-click with the mouse. VoiceOver presses with ⌃⌥ held, which
+    /// must open one folder, not all of them.
+    private static var isOptionClick: Bool {
+        guard let event = NSApp.currentEvent, event.type == .leftMouseUp || event.type == .leftMouseDown else { return false }
+        return event.modifierFlags.contains(.option) && !event.modifierFlags.contains(.control)
+    }
+
     let name: String
     let count: Int
     let isExpanded: Bool
@@ -178,7 +186,7 @@ private struct SectionHeaderContent: View {
         // A button, so VoiceOver can open and close the folder; also a heading,
         // so the rotor steps from folder to folder. Option-click opens or closes
         // every folder, as in a Finder list (HIG-W6-18).
-        Button { actions.onToggle(NSEvent.modifierFlags.contains(.option)) } label: {
+        Button { actions.onToggle(Self.isOptionClick) } label: {
             HStack(spacing: 6) {
                 // Leading, where a disclosure triangle goes.
                 Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
@@ -340,7 +348,7 @@ final class GalleryNSCollectionView: NSCollectionView {
         }
         switch event.keyCode {
         case 123, 124: // Left / Right — keep horizontal navigation within the board
-            let origin = selectionIndexPaths.first
+            let origin = startArrowFromAnchor()
             allowsSelectionChange = true
             super.keyDown(with: event)
             allowsSelectionChange = false
@@ -355,6 +363,7 @@ final class GalleryNSCollectionView: NSCollectionView {
             }
 
         case 125, 126: // Up / Down — NSCollectionView handles 2D navigation across boards
+            _ = startArrowFromAnchor()
             allowsSelectionChange = true
             super.keyDown(with: event)
             allowsSelectionChange = false
@@ -363,6 +372,8 @@ final class GalleryNSCollectionView: NSCollectionView {
             }
 
         case 49, 36, 76: // Space / Return / Enter — open the image full size
+            // Once per press: the viewer closes on Space, so a held key would flicker it.
+            guard !event.isARepeat else { return }
             if flags.isEmpty {
                 eventDelegate?.openPressed()
             } else {
@@ -399,8 +410,21 @@ final class GalleryNSCollectionView: NSCollectionView {
         }
     }
 
+    /// A plain arrow moves from the previewed image. With several selected, the
+    /// collection view would start from any of them.
+    private func startArrowFromAnchor() -> IndexPath? {
+        guard let anchor = eventDelegate?.anchorPath else { return selectionIndexPaths.first }
+        if selectionIndexPaths != [anchor] {
+            selectionIndexPaths = [anchor]
+        }
+        return anchor
+    }
+
     override func mouseDown(with event: NSEvent) {
         pendingClickPath = nil // clear stale state from any previous drag that consumed mouseUp
+        // A marquee whose mouse-up never came ends here, so this click is a click.
+        isMarqueeSelecting = false
+        allowsSelectionChange = false
         let pt = convert(event.locationInWindow, from: nil)
         let flags = event.modifierFlags
         // Control-click is a right-click on the Mac.
@@ -468,8 +492,8 @@ final class GalleryNSCollectionView: NSCollectionView {
         }
     }
 
-    /// The menu AppKit asks for itself (a force click, assistive apps): the
-    /// image's, as a right-click shows.
+    /// The menu AppKit asks for itself, for a Control-click before `mouseDown`
+    /// sees it, or for assistive apps: the image's, as a right-click shows.
     override func menu(for event: NSEvent) -> NSMenu? {
         let pt = convert(event.locationInWindow, from: nil)
         guard let path = indexPathForItem(at: pt) else { return super.menu(for: event) }
@@ -543,6 +567,8 @@ protocol GalleryCollectionViewEvents: AnyObject {
     var canCopy: Bool { get }
     /// The previewed image's cell, when it is on screen.
     var anchorCellView: GalleryCellView? { get }
+    /// Where the previewed image sits in the grid, when it is shown.
+    var anchorPath: IndexPath? { get }
     func singleClick(at path: IndexPath)
     func commandClick(at path: IndexPath)
     func shiftClick(at path: IndexPath)
@@ -575,7 +601,7 @@ struct GalleryCollectionView: NSViewRepresentable {
     // MARK: - Coordinator
 
     final class Coordinator: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegateFlowLayout,
-        GalleryCollectionViewEvents, GalleryCellActions {
+        GalleryCollectionViewEvents, GalleryCellActions, NSMenuDelegate {
         var parent: GalleryCollectionView
         var sections: [GallerySection] = []
         var dropTargetBoard: String?
@@ -592,8 +618,12 @@ struct GalleryCollectionView: NSViewRepresentable {
         }
 
         var anchorCellView: GalleryCellView? {
-            guard let id = parent.anchorItemId, let path = path(of: id) else { return nil }
+            guard let path = anchorPath else { return nil }
             return (collectionView?.item(at: path) as? GalleryCell)?.cellView
+        }
+
+        var anchorPath: IndexPath? {
+            parent.anchorItemId.flatMap { path(of: $0) }
         }
 
         init(_ parent: GalleryCollectionView) {
@@ -755,7 +785,7 @@ struct GalleryCollectionView: NSViewRepresentable {
         }
 
         func menu(at path: IndexPath) -> NSMenu? {
-            item(at: path).map { buildMenu(for: $0) }
+            item(at: path).map { menuWithTargetRing(for: $0) }
         }
 
         // MARK: Cell VoiceOver actions
@@ -865,20 +895,26 @@ struct GalleryCollectionView: NSViewRepresentable {
             popUpMenu(for: item) { NSMenu.popUpContextMenu($0, with: event, for: cv) }
         }
 
-        /// Shows `item`'s menu, ringing the image while the menu is up when the menu
-        /// acts on it alone, not on the selection (HIG-W6-02).
         private func popUpMenu(for item: GalleryItem, show: (NSMenu) -> Void) {
+            show(menuWithTargetRing(for: item))
+        }
+
+        /// `item`'s menu, ringing the image until the menu closes when the menu acts
+        /// on it alone, not on the selection (HIG-W6-02).
+        private func menuWithTargetRing(for item: GalleryItem) -> NSMenu {
             let menu = buildMenu(for: item)
-            let actsOnSelection = parent.multiSelectionIds.contains(item.id)
-            if !actsOnSelection {
+            menu.delegate = self
+            if !parent.multiSelectionIds.contains(item.id) {
                 menuTargetId = item.id
                 refreshVisibleCells()
             }
-            show(menu)
-            if menuTargetId != nil {
-                menuTargetId = nil
-                refreshVisibleCells()
-            }
+            return menu
+        }
+
+        func menuDidClose(_: NSMenu) {
+            guard menuTargetId != nil else { return }
+            menuTargetId = nil
+            refreshVisibleCells()
         }
 
         // MARK: Drag source
@@ -930,13 +966,11 @@ struct GalleryCollectionView: NSViewRepresentable {
             guard !draggedItems.isEmpty else { return false }
 
             // If any dragged item is in the selection, let onMoveToBoard trigger batchMove once
-            // (which moves all selected items). Otherwise move each dragged item individually.
+            // (which moves all selected items). Otherwise move the dragged items together.
             if draggedItems.contains(where: { parent.multiSelectionIds.contains($0.id) }) {
                 parent.onMoveToBoard(draggedItems[0], board)
             } else {
-                for item in draggedItems {
-                    parent.onMoveToBoard(item, board)
-                }
+                parent.onMoveItems(draggedItems, board)
             }
             return true
         }
@@ -1050,7 +1084,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             pick.state = item.flag == .pick ? .on : .off
             let reject = menuItem("Reject") { [weak self] in self?.parent.onSetFlagItem(item, .reject) }
             reject.state = item.flag == .reject ? .on : .off
-            let unflag = menuItem("Unflag") { [weak self] in self?.parent.onSetFlagItem(item, nil) }
+            let unflag = menuItem("None") { [weak self] in self?.parent.onSetFlagItem(item, nil) }
             unflag.state = item.flag == nil ? .on : .off
             flagMenu.addItem(pick)
             flagMenu.addItem(reject)
@@ -1191,6 +1225,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var sourceImage: SourceImageAction?
     var onUpscale: (String) -> Void
     var onMoveToBoard: (GalleryItem, String) -> Void
+    /// Dragged images, none of them selected, moved as one.
+    var onMoveItems: ([GalleryItem], String) -> Void
     var onNewGroup: (GalleryItem) -> Void
     var onStripMetadata: (GalleryItem) -> Void
     var onRevealInFinder: (GalleryItem) -> Void
@@ -1384,7 +1420,7 @@ extension KeyboardShortcutCatalog {
         Entry("Move between images (← and → stay within a board)", ["←"], ["→"], ["↑"], ["↓"]),
         Entry("Extend the selection", ["⇧", "←"], ["⇧", "→"], ["⇧", "↑"], ["⇧", "↓"]),
         Entry("Select every image shown", ["⌘", "A"]),
-        Entry("View the image full size (or double-click it)", ["Space"], ["↵"]),
+        Entry("View the image full size (or double-click it)", [KeyboardShortcutCatalog.spaceKey], ["↵"]),
         Entry("Flag as pick, then move to the next image", ["P"]),
         Entry("Reject, then move to the next image", ["X"]),
         Entry("Remove the flag", ["U"]),

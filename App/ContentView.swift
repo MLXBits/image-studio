@@ -120,6 +120,16 @@ struct ContentView: View {
     }
 
     /// What the menu bar acts on while this window is in front.
+    /// Image ▸ View Full Size: closes whatever the viewer shows, and opens the
+    /// selected image. Disabled while Compare is up, which the viewer would sit under.
+    private var fullSizeToggle: (() -> Void)? {
+        if fullSizeImage != nil {
+            return { closeFullSize() }
+        }
+        guard comparePair == nil, let item = selectedGalleryItem else { return nil }
+        return { openFullSize(item) }
+    }
+
     private var mainWindowActions: MainWindowActions {
         MainWindowActions(
             sheetIsUp: showingQueue || showingNotepad || showingOutputDirPrompt || boxOverlay != nil
@@ -137,6 +147,8 @@ struct ContentView: View {
             showNotepad: { showingNotepad = true },
             showModels: { showModels() },
             showingFullSize: fullSizeImage != nil,
+            overlayIsUp: isOverlayShowing,
+            toggleFullSize: fullSizeToggle,
             image: selectedGalleryItem.map { imageActions(for: $0) }
         )
     }
@@ -612,9 +624,6 @@ struct ContentView: View {
             // The viewer follows the selection, and so does a viewer still opening.
             if fullSizeImage != nil || fullSizeLoadTask != nil {
                 openFullSize(item)
-            } else {
-                fullSizeLoadTask?.cancel()
-                fullSizeLoadTask = nil
             }
         }
         .onChange(of: gallery.items.map(\.id)) { _, ids in
@@ -622,6 +631,11 @@ struct ContentView: View {
             // the last image in a group), drop back to the idle/active-job state
             // instead of leaving the detail pane spinning on a missing file.
             guard case let .galleryItem(item) = previewState, !ids.contains(item.id) else { return }
+            // The gallery may already have selected a listed image (after a move, an
+            // image at its new path): that one takes the preview over.
+            if let selected = selectedGalleryItem, ids.contains(selected.id) {
+                return
+            }
             selectedGalleryItem = nil
             restoreActiveJobPreview()
         }
@@ -1301,13 +1315,11 @@ struct ContentView: View {
     private func imageActions(for item: GalleryItem) -> MainWindowActions.ImageActions {
         let prompt = ImageMetadataInfo(galleryItem: item).prompt
         let upscale = { promptUpscale(paths: [item.path]) }
-        let toggleFullSize = { fullSizeImage == nil ? openFullSize(item) : closeFullSize() }
         return MainWindowActions.ImageActions(
             revealInFinder: { NSWorkspace.shared.selectFile(item.path, inFileViewerRootedAtPath: "") },
             copyPrompt: prompt.isEmpty ? nil : { PathCopy.copy(prompt) },
             applySettings: applySettingsAction(for: item),
-            upscale: upscale,
-            toggleFullSize: toggleFullSize
+            upscale: upscale
         )
     }
 

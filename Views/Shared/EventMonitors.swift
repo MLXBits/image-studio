@@ -72,3 +72,16 @@ final class EventMonitors {
         }
     }
 }
+
+/// Space and Return over an image overlay, when a focused button may be the
+/// key's target instead of the overlay.
+enum OverlayKeys {
+    /// With Full Keyboard Access on, Space presses the focused button. The key is
+    /// the overlay's when nothing else could own it: no first responder, the
+    /// window, the gallery grid behind the overlay, or a text view (whose typing
+    /// would land out of sight).
+    static func focusedControlOwnsKey(in window: NSWindow?) -> Bool {
+        guard NSApp.isFullKeyboardAccessEnabled, let window, let responder = window.firstResponder else { return false }
+        return responder !== window && !(responder is NSCollectionView) && !(responder is NSTextView)
+    }
+}

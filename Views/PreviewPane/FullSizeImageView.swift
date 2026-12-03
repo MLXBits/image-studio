@@ -31,6 +31,9 @@ struct FullSizeImageView: View {
     @State private var hideTask: Task<Void, Never>?
     @State private var zoom = ImageZoomState()
     @State private var containerFrame: CGRect = .zero
+    /// The shown image's size, kept in state: the zoom and pan monitors are
+    /// installed once, and `image` as they captured it goes stale on ← and →.
+    @State private var imageSize: CGSize = .zero
 
     var body: some View {
         ZStack {
@@ -125,9 +128,11 @@ struct FullSizeImageView: View {
         .background { WindowAccessor { hostWindow.window = $0 } }
         .focusedSceneValue(\.imageZoom, ImageZoomActions(zoom: $zoom, fit: fit))
         .onAppear {
+            imageSize = image.size
             installMonitors()
             scheduleHide()
         }
+        .onChange(of: image) { _, new in imageSize = new.size }
         .onDisappear {
             monitors.removeAll()
             hideTask?.cancel()
@@ -158,11 +163,13 @@ struct FullSizeImageView: View {
 
     /// The pill's and the keys' actions, for the pointer and assistive apps.
     @ViewBuilder private var contextMenuItems: some View {
-        if onFlag != nil {
-            Button("Pick") { onFlag?(flag == .pick ? nil : .pick) }
-            Button("Reject") { onFlag?(flag == .reject ? nil : .reject) }
-            Button("Remove Flag") { onFlag?(nil) }
-                .disabled(flag == nil)
+        if let onFlag {
+            // onFlag toggles, as the keys do: send only a change.
+            FlagPicker(flag: flag) { newFlag in
+                if newFlag != flag {
+                    onFlag(newFlag)
+                }
+            }
         }
         if let onRating {
             RatingPicker(rating: rating, onRate: onRating)
@@ -174,7 +181,7 @@ struct FullSizeImageView: View {
     // MARK: - Zoom & pan
 
     private var fit: ImageZoomState.Fit {
-        ImageZoomState.Fit(images: [image.size], frame: containerFrame, padding: Self.imagePadding)
+        ImageZoomState.Fit(images: [imageSize], frame: containerFrame, padding: Self.imagePadding)
     }
 
     private var panGesture: some Gesture {
@@ -252,9 +259,19 @@ struct FullSizeImageView: View {
         // ⌘, ⌥ and ⌃ combinations are the menus' and the system's: ⌘← and ⌘→,
         // and View ▸ Zoom In, pass through (HIG-W7-11).
         guard event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return event }
-        // Escape, and Space as in Photos, which opens the viewer from the grid.
+        // Space, as in Photos, which opens the viewer from the grid. A held key
+        // closes it once; with Full Keyboard Access, Space presses a focused button.
+        if event.keyCode == 49 {
+            if OverlayKeys.focusedControlOwnsKey(in: hostWindow.window) {
+                return event
+            }
+            if !event.isARepeat {
+                onDismiss()
+            }
+            return nil
+        }
         // Consumed: prevents the system from exiting tiled/zoomed window state.
-        if event.keyCode == 53 || event.keyCode == 49 {
+        if event.keyCode == 53 {
             onDismiss()
             return nil
         }
@@ -312,14 +329,27 @@ extension KeyboardShortcutCatalog {
         Entry("Reject, then show the next image", ["X"]),
         Entry("Remove the flag", ["U"]),
         Entry("Set the star rating", ["0–5"]),
-        Entry("Pan a zoomed image", ["Scroll"]),
-        Entry("Zoom", ["⌘", "Scroll"], ["Pinch"]),
+        Entry("Pan a zoomed image", [scrollGesture]),
+        Entry("Zoom", ["⌘", scrollGesture], [pinchGesture]),
         Entry("Zoom in", zoomIn),
         Entry("Zoom out", zoomOut),
         Entry("Actual size", actualSize),
         Entry("Zoom to fit", zoomToFit),
-        Entry("Close", ["⎋"], ["Space"]),
+        Entry("Close", ["⎋"], [spaceKey]),
     ])
+
+    /// Key and gesture names the lists show as keycaps.
+    static var spaceKey: String {
+        String(localized: "Space", comment: "Keyboard Shortcuts: the space bar")
+    }
+
+    static var scrollGesture: String {
+        String(localized: "Scroll", comment: "Keyboard Shortcuts: a scroll-wheel or two-finger scroll")
+    }
+
+    static var pinchGesture: String {
+        String(localized: "Pinch", comment: "Keyboard Shortcuts: a trackpad pinch")
+    }
 
     static let zoomIn = Binding(key: "=", modifiers: .command)
     static let zoomOut = Binding(key: "-", modifiers: .command)

@@ -247,10 +247,11 @@ struct CompareView: View {
     /// candidate, as the keys do, so only its pane offers them.
     @ViewBuilder private func paneMenu(isCandidate: Bool) -> some View {
         if isCandidate {
-            Button("Pick") { onFlagCandidate(.pick) }
-            Button("Reject") { onFlagCandidate(.reject) }
-            Button("Remove Flag") { onFlagCandidate(nil) }
-                .disabled(candidateItem.flag == nil)
+            FlagPicker(flag: candidateItem.flag) { newFlag in
+                if newFlag != candidateItem.flag {
+                    onFlagCandidate(newFlag)
+                }
+            }
             RatingPicker(rating: candidateItem.rating, onRate: onRateCandidate)
             Divider()
             Button("Make Select") { onSwap() }
@@ -301,6 +302,10 @@ struct CompareView: View {
     private func handleKey(_ event: NSEvent) -> NSEvent? {
         // ⌘, ⌥ and ⌃ combinations are the menus' and the system's (HIG-W7-11).
         guard event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return event }
+        // Return / Enter on a focused button is the button's.
+        if event.keyCode == 36 || event.keyCode == 76, OverlayKeys.focusedControlOwnsKey(in: hostWindow.window) {
+            return event
+        }
         switch event.keyCode {
         case 53: onDismiss(); return nil // Escape
         case 123: if canCycle {
@@ -329,8 +334,12 @@ extension KeyboardShortcutCatalog {
         Entry("Reject the candidate", ["X"]),
         Entry("Remove the candidate's flag", ["U"]),
         Entry("Set the candidate's star rating", ["0–5"]),
-        Entry("Pan a zoomed pair", ["Scroll"]),
-        Entry("Zoom", ["⌘", "Scroll"], ["Pinch"]),
+        Entry("Pan a zoomed pair", [scrollGesture]),
+        Entry("Zoom", ["⌘", scrollGesture], [pinchGesture]),
+        Entry("Zoom in", zoomIn),
+        Entry("Zoom out", zoomOut),
+        Entry("Actual size", actualSize),
+        Entry("Zoom to fit", zoomToFit),
         Entry("Close", ["⎋"]),
     ])
 }

@@ -209,6 +209,7 @@ struct GenerationGalleryView: View {
                             move([item], to: board)
                         }
                     },
+                    onMoveItems: { items, board in move(items, to: board) },
                     onNewGroup: { item in
                         // Ensure the right-clicked item is the move target, then reuse
                         // the shared new-group popover (confirmNewGroup moves the selection).
@@ -665,9 +666,13 @@ struct GenerationGalleryView: View {
     private func move(_ items: [GalleryItem], to board: String) {
         let moves = gallery.moveItems(items, toBoard: board, outputDir: settings.outputDir)
         registerMoveUndo(moves)
-        if !moves.isEmpty {
-            reselectAfterScan = TrashedPaths(images: moves.map(\.to.path))
-        }
+        reselectMoved(moves)
+    }
+
+    /// Selects the images `moves` took, at their new paths, once the rescan lists them.
+    private func reselectMoved(_ moves: [GalleryMove]) {
+        guard !moves.isEmpty else { return }
+        reselectAfterScan = TrashedPaths(images: moves.map(\.to.path))
     }
 
     /// Opens or closes every folder the gallery lists.
@@ -718,7 +723,10 @@ struct GenerationGalleryView: View {
         guard !moves.isEmpty, let undoManager else { return }
         let outputDir = settings.outputDir
         undoManager.registerUndo(withTarget: gallery) { gallery in
-            registerMoveUndo(gallery.perform(moves.map(\.reversed), outputDir: outputDir))
+            // Undo and Redo keep the images selected where they land, as the move did.
+            let back = gallery.perform(moves.map(\.reversed), outputDir: outputDir)
+            reselectMoved(back)
+            registerMoveUndo(back)
         }
         undoManager.setActionName(String(localized: "Move", comment: "Undo action name: moving images to another folder"))
     }

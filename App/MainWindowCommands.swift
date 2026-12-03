@@ -13,8 +13,6 @@ struct MainWindowActions {
         /// Nil when the image has no settings to apply (an upscale, or no sidecar).
         var applySettings: (() -> Void)?
         var upscale: () -> Void
-        /// Opens the image in the full-size viewer, or closes the viewer.
-        var toggleFullSize: () -> Void
     }
 
     /// True while a sheet is up. Commands that change the form or start work
@@ -36,6 +34,12 @@ struct MainWindowActions {
     var showModels: () -> Void
     /// True while the full-size viewer is up.
     var showingFullSize: Bool
+    /// True while the viewer or Compare covers the window: the gallery's
+    /// search and keys are out of sight behind it.
+    var overlayIsUp: Bool
+    /// Opens the selected image in the viewer, or closes the viewer, whatever it
+    /// shows (a running job's image too). Nil when neither can happen.
+    var toggleFullSize: (() -> Void)?
     var image: ImageActions?
 }
 
@@ -89,9 +93,9 @@ struct MainWindowCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
-            Button("Find") { findInGallery?.perform() }
+            Button("Find in Gallery") { findInGallery?.perform() }
                 .keyboardShortcut(KeyboardShortcutCatalog.findInGallery)
-                .disabled(findInGallery == nil || window?.sheetIsUp == true)
+                .disabled(findInGallery == nil || window?.sheetIsUp != false || window?.overlayIsUp != false)
         }
         CommandGroup(after: .toolbar) {
             Divider()
@@ -158,9 +162,9 @@ struct MainWindowCommands: Commands {
 
     @ViewBuilder private var imageItems: some View {
         let image = window?.image
-        Button(window?.showingFullSize == true ? "Close Full Size" : "View Full Size") { image?.toggleFullSize() }
+        Button(window?.showingFullSize == true ? "Close Full Size" : "View Full Size") { window?.toggleFullSize?() }
             .keyboardShortcut(KeyboardShortcutCatalog.viewFullSize)
-            .disabled(image == nil || window?.sheetIsUp == true)
+            .disabled(window?.toggleFullSize == nil || window?.sheetIsUp == true)
         Divider()
         Button("Reveal in Finder") { image?.revealInFinder() }
             .keyboardShortcut(KeyboardShortcutCatalog.revealInFinder)

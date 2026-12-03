@@ -18,8 +18,8 @@ struct CullControls: View {
                 Image(systemName: flag == .pick ? "flag.fill" : "flag")
                     .foregroundStyle(flag == .pick ? .green : dim)
             }
-            .buttonStyle(.iconButton).help("Pick (P)")
-            .accessibilityLabel("Pick")
+            .buttonStyle(.iconButton)
+            .iconLabel("Pick", help: "Pick (P)")
             .accessibilitySelected(flag == .pick)
 
             Button { onSetFlag(flag == .reject ? nil : .reject) } label: {
@@ -27,8 +27,8 @@ struct CullControls: View {
                 Image(systemName: flag == .reject ? "xmark.circle.fill" : "xmark")
                     .foregroundStyle(flag == .reject ? .red : dim)
             }
-            .buttonStyle(.iconButton).help("Reject (X)")
-            .accessibilityLabel("Reject")
+            .buttonStyle(.iconButton)
+            .iconLabel("Reject", help: "Reject (X)")
             .accessibilitySelected(flag == .reject)
 
             Divider().frame(height: 14)
@@ -41,8 +41,8 @@ struct CullControls: View {
                         Image(systemName: star <= rating ? "star.fill" : "star")
                             .foregroundStyle(star <= rating ? .yellow : dim)
                     }
-                    .buttonStyle(.iconButtonCompact).help("Rate \(star)")
-                    .accessibilityLabel("Rate \(star)")
+                    .buttonStyle(.iconButtonCompact)
+                    .iconLabel("Rate \(star)")
                     .accessibilitySelected(star == rating)
                 }
             }
@@ -65,6 +65,21 @@ struct RatingPicker: View {
             ForEach(1 ... 5, id: \.self) { stars in
                 Text(String(repeating: "★", count: stars)).tag(stars)
             }
+        }
+    }
+}
+
+/// A context menu's Flag submenu: Pick, Reject or None, checked at the current
+/// flag, as the gallery's menu has it.
+struct FlagPicker: View {
+    let flag: PickFlag?
+    let onSet: (PickFlag?) -> Void
+
+    var body: some View {
+        Picker("Flag", selection: Binding(get: { flag }, set: { onSet($0) })) {
+            Text("Pick").tag(PickFlag?.some(.pick))
+            Text("Reject").tag(PickFlag?.some(.reject))
+            Text("None").tag(PickFlag?.none)
         }
     }
 }
