@@ -34,7 +34,12 @@ struct PreviewPaneView: View {
     let onReplay: (AnySidecar, ReplayMode) -> Void
     /// The active family's source-image item, or nil when it has no source input.
     let sourceImage: SourceImageAction?
-    let onCancel: () -> Void
+    /// Stops the running job (the queue goes on).
+    let onStop: () -> Void
+    /// A Stop is waiting for the running job's step to end.
+    var isStopping = false
+    /// The running job's model weights coming down, or nil.
+    var weightFetch: DownloadProgress?
     let onClear: () -> Void
     var onEditBoxesOverImage: ((Ideogram4Metadata, NSImage) -> Void)?
     /// Opens the viewer on the image, with what VoiceOver says for it.
@@ -56,7 +61,7 @@ struct PreviewPaneView: View {
     @State private var hostWindow = WindowRef()
 
     /// Escape should dismiss the preview whenever the ✕ would: any non-running active job
-    /// or a selected gallery item. (The running state has no ✕ and is dismissed via Cancel.)
+    /// or a selected gallery item. (The running state has no ✕; its Stop ends the run.)
     private var escapeActive: Bool {
         escapeEnabled && showsClearButton
     }
@@ -353,12 +358,15 @@ struct PreviewPaneView: View {
     @ViewBuilder
     private func jobPreview(
         _ job: some QueueListedJob,
-        placeholder: String = "Generating…",
+        placeholder: LocalizedStringResource = "Generating…",
         @ViewBuilder completed: () -> some View,
         @ViewBuilder failed: (String) -> some View
     ) -> some View {
         switch job.status {
-        case .running: JobStepwisePreviewView(job: job, onCancel: onCancel, placeholder: placeholder)
+        case .running:
+            JobStepwisePreviewView(
+                job: job, onStop: onStop, placeholder: placeholder, isStopping: isStopping, weightFetch: weightFetch
+            )
         case .completed: completed()
         case let .failed(message): failed(message)
         case .cancelled: cancelledView

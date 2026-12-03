@@ -221,6 +221,10 @@ final class JobRunner<Spec: JobRunnerSpec> {
     }
 
     private(set) var activeJob: Job?
+    /// The model's weights coming down while a run loads it, or nil
+    /// (HIG-W5-02). mflux fetches a repo it doesn't have before loading it,
+    /// and the parser drops download bars, so the preview reads this instead.
+    private(set) var weightFetch: DownloadProgress?
     /// The latest image a run saved. ContentView rescans the gallery when it
     /// changes, and selects the run's first image.
     private(set) var landing: Landing?
@@ -253,6 +257,10 @@ final class JobRunner<Spec: JobRunnerSpec> {
     private var comfyClient: ComfyUIClient?
     private let stepwiseWatcher = StepwiseWatcher()
     private var batchPollingTask: Task<Void, Never>?
+    /// Polls the model's cache folder for ``weightFetch``.
+    @ObservationIgnored private var weightWatch: Task<Void, Never>?
+    /// A repo's size from the Hub, when the catalog doesn't list it.
+    @ObservationIgnored private var weightFetchTotal: (repo: String, bytes: Int64)?
     /// Counts runs, for ``Landing/run``.
     @ObservationIgnored private var runCount = 0
     /// The images the current run has landed, so the end-of-run reconcile
@@ -456,6 +464,9 @@ final class JobRunner<Spec: JobRunnerSpec> {
                     return
                 }
                 if driverReady {
+                    if driver.loadedFingerprint != request.fingerprint {
+                        watchWeightFetch(model: request.model, job: job, settings: settings)
+                    }
                     await runViaDriver(driver, request: request, job: job, stepDir: stepDir, timing: timing)
                     return
                 }
@@ -478,6 +489,9 @@ final class JobRunner<Spec: JobRunnerSpec> {
         }
 
         let args = Spec.buildArgs(job: job, ctx: ctx, settings: settings)
+        if let model = RunnerSupport.modelArgument(args) {
+            watchWeightFetch(model: model, job: job, settings: settings)
+        }
         job.log += "$ \(tool.rawValue) \(args.joined(separator: " "))\n\n"
 
         let process = Process()
@@ -854,6 +868,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
     }
 
     private func finishJob(_ job: Job, status: JobStatus, stepDir: URL) {
+        stopWeightWatch()
         batchPollingTask?.cancel()
         batchPollingTask = nil
         stepwiseWatcher.stop()
@@ -877,6 +892,58 @@ final class JobRunner<Spec: JobRunnerSpec> {
         if case .running = status {} else {
             activeJob = nil
         }
+    }
+
+    // MARK: - Weight downloads
+
+    /// Polls `model`'s cache folder until denoising starts, publishing
+    /// ``weightFetch`` while hf writes into it and the folder grows. A partial
+    /// left behind by an earlier crash doesn't grow, so it doesn't show.
+    private func watchWeightFetch(model: String, job: Job, settings: AppSettings) {
+        stopWeightWatch()
+        guard ModelDownloadStore.needsFetch(model, offline: settings.hfOffline) else { return }
+        let folder = ModelDownloadStore.cacheFolder(repo: model, hubDir: settings.hfHubDir)
+        let known = FluxModelVariant.publishedSizeBytes(repo: model)
+        weightWatch = Task { [weak self] in
+            let status = { await Task.detached(priority: .utility) { ModelDownloadStore.blobStatus(in: folder) }.value }
+            let baseline = await status().bytes
+            var startedAt: Date?
+            while !Task.isCancelled, !job.isDenoising {
+                try? await Task.sleep(for: .seconds(1))
+                let blobs = await status()
+                guard let self, !Task.isCancelled else { return }
+                guard blobs.fetching, blobs.bytes > baseline, !job.isDenoising else {
+                    weightFetch = nil
+                    continue
+                }
+                let since = startedAt ?? Date()
+                if startedAt == nil {
+                    startedAt = since
+                    if known == nil {
+                        lookUpWeightSize(model, settings: settings)
+                    }
+                }
+                let looked = weightFetchTotal.flatMap { $0.repo == model ? $0.bytes : nil }
+                weightFetch = DownloadProgress(
+                    bytes: blobs.bytes, totalBytes: known ?? looked,
+                    elapsed: .seconds(Int(Date().timeIntervalSince(since)))
+                )
+            }
+            self?.weightFetch = nil
+        }
+    }
+
+    private func lookUpWeightSize(_ repo: String, settings: AppSettings) {
+        Task { [weak self] in
+            guard let bytes = await HubRepoSize.hf(HFDownloadSpec(repo: repo, revision: nil, include: []), settings) else { return }
+            self?.weightFetchTotal = (repo, bytes)
+        }
+    }
+
+    private func stopWeightWatch() {
+        weightWatch?.cancel()
+        weightWatch = nil
+        weightFetch = nil
     }
 
     // MARK: - Remote ComfyUI execution

@@ -5,6 +5,7 @@ import SwiftUI
 struct ToolchainBanner: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openURL) private var openURL
 
     @ViewBuilder private var content: some View {
         if let problem = settings.toolchain.problem {
@@ -18,13 +19,23 @@ struct ToolchainBanner: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    // The whole message, when one line cuts it short (HIG-W5-20).
+                    .help(problem.localizedDescription)
                 Spacer()
-                if case .customPythonMissing = problem {
+                switch problem {
+                case .customPythonMissing:
                     Button("Open Settings") {
                         openSettings()
                         DispatchQueue.main.async {
                             NotificationCenter.default.post(name: .openSettingsAdvancedTab, object: nil)
                         }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.mini)
+                case .runtimeMissing:
+                    // Reinstalling is the fix, so offer where a fresh copy comes from.
+                    Button(BuildFlavor.isAppStore ? "Open App Store" : "Download Latest Version") {
+                        openURL(BuildFlavor.isAppStore ? AppLinks.appStore : AppLinks.latestRelease)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)

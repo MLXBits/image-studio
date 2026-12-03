@@ -68,14 +68,10 @@ struct SeedVR2DetailView: View {
                 if let spec = specs?[size.name] {
                     DownloadStateView(
                         phase: run?.phase, cached: cached(size.name),
-                        start: { weightDownloads.start(target, spec: spec, expectedGB: 0, settings: settings) },
+                        start: { weightDownloads.start(target, spec: spec, totalBytes: nil, settings: settings) },
                         cancel: { weightDownloads.cancel(target) },
                         remove: nil,
-                        progress: Group {
-                            if let run {
-                                DownloadElapsedText(run: run, hubDir: settings.hfHubDir)
-                            }
-                        }
+                        meter: run.map { WeightDownloadStore.meter(for: $0, hubDir: settings.hfHubDir) }
                     )
                 } else if loading {
                     ProgressView().controlSize(.small)
@@ -94,10 +90,6 @@ struct SeedVR2DetailView: View {
 
 /// The Models window's pane for Gemma, the local language model behind captions and scenarios.
 struct GemmaDetailView: View {
-    private static func gigabytes(_ bytes: Int64) -> String {
-        String(format: "%.1f GB", Double(bytes) / 1_073_741_824)
-    }
-
     @Environment(AppSettings.self) private var settings
     @Environment(WeightDownloadStore.self) private var weightDownloads
     @Environment(ModelDownloadStore.self) private var modelDownloads
@@ -155,15 +147,18 @@ struct GemmaDetailView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 if cached {
-                    Text(Self.gigabytes(ModelDownloadStore.bytesOnDisk(repo: repo, hubDir: hubDir)))
+                    Text(ModelDownloadStore.bytesOnDisk(repo: repo, hubDir: hubDir).formatted(.byteCount(style: .file)))
                         .foregroundStyle(.secondary)
+                } else if phase == nil, let size = modelDownloads.sizes[repo] {
+                    // Its size before the first use fetches it (HIG-W9-14).
+                    Text("≈\(size.formatted(.byteCount(style: .file))) download").foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 DownloadStateView(
                     phase: phase, cached: cached, start: start,
                     cancel: { modelDownloads.cancel(repo) },
                     remove: { confirmingRemove = true },
-                    progress: downloadingText, canStart: !settings.hfOffline
+                    meter: modelDownloads.meter(for: repo), canStart: !settings.hfOffline
                 )
             }
             if settings.hfOffline, !cached, phase == nil {
@@ -174,12 +169,11 @@ struct GemmaDetailView: View {
             }
         }
         .cachedRowHighlight(cached && phase != .running)
-    }
-
-    private var downloadingText: some View {
-        let bytes = modelDownloads.active[repo]?.bytesOnDisk ?? 0
-        return Text("Downloading…" + (bytes > 0 ? " · \(Self.gigabytes(bytes))" : ""))
-            .font(.caption).foregroundStyle(.secondary)
+        .task(id: repo) {
+            if !cached {
+                await modelDownloads.lookUpSize(of: repo, settings: settings)
+            }
+        }
     }
 
     private func start() {

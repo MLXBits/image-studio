@@ -22,11 +22,11 @@ final class Ideogram4ParamsPanelState {
     /// Latent degradation for PiD (0.0-0.8); ignored unless `pidDecode`.
     var pidDegradeSigma: Double = 0.0
 
-    var canGenerate: Bool {
+    var generateBlock: GenerateBlock? {
         if usePlainPrompt {
-            return !plainPrompt.trimmingCharacters(in: .whitespaces).isEmpty
+            return .of(prompt: plainPrompt)
         }
-        return !caption.highLevelDescription.trimmingCharacters(in: .whitespaces).isEmpty
+        return caption.highLevelDescription.trimmingCharacters(in: .whitespaces).isEmpty ? .noDescription : nil
     }
 
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {

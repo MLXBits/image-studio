@@ -107,6 +107,14 @@ final class ModelDownloadStore {
         }
     }
 
+    /// A `models--…` folder's bytes, as ``blobBytes(in:)``, and whether hf is
+    /// writing a file into it now: a `.incomplete` blob.
+    nonisolated static func blobStatus(in repoFolder: URL) -> (bytes: Int64, fetching: Bool) {
+        let blobs = repoFolder.appendingPathComponent("blobs", isDirectory: true)
+        let entries = (try? FileManager.default.contentsOfDirectory(at: blobs, includingPropertiesForKeys: nil)) ?? []
+        return (blobBytes(in: repoFolder), entries.contains { $0.pathExtension == "incomplete" })
+    }
+
     /// Whether a complete snapshot of the repo is already cached, so a failed
     /// fetch (offline, Hub down) can still run it. An interrupted download
     /// leaves a snapshot without all its weights, which doesn't count.
@@ -183,15 +191,42 @@ final class ModelDownloadStore {
 
     /// Repos downloading now, with how much has landed.
     private(set) var active: [String: Download] = [:]
+    /// Each repo's download size, once the Hub has said (HIG-W5-01, HIG-W9-14).
+    private(set) var sizes: [String: Int64] = [:]
 
     @ObservationIgnored private let fetch: Fetch
+    @ObservationIgnored private let sizeLookup: HubRepoSize.Lookup
+    /// Repos whose size is being looked up now.
+    @ObservationIgnored private var sizing: Set<String> = []
     @ObservationIgnored private var tasks: [Key: Task<Void, Never>] = [:]
     @ObservationIgnored private var failures: [Key: Error] = [:]
     /// Repos fetched this launch, which aren't fetched again.
     @ObservationIgnored private var ready: Set<Key> = []
 
-    init(fetch: Fetch? = nil) {
+    init(fetch: Fetch? = nil, sizeLookup: HubRepoSize.Lookup? = nil) {
         self.fetch = fetch ?? Self.hfDownload
+        self.sizeLookup = sizeLookup ?? HubRepoSize.hf
+    }
+
+    /// Asks the Hub how big `repo` is, for a repo a local run would fetch.
+    /// Once an answer is in, later calls do nothing.
+    func lookUpSize(of repo: String, settings: AppSettings) async {
+        guard Self.needsFetch(repo, offline: settings.hfOffline), sizes[repo] == nil, !sizing.contains(repo) else { return }
+        sizing.insert(repo)
+        defer { sizing.remove(repo) }
+        if let bytes = await sizeLookup(HFDownloadSpec(repo: repo, revision: nil, include: []), settings) {
+            sizes[repo] = bytes
+        }
+    }
+
+    /// What `repo`'s download shows while it runs, or nil when none runs.
+    func meter(for repo: String) -> DownloadMeter? {
+        guard let download = active[repo] else { return nil }
+        return DownloadMeter(
+            startedAt: download.startedAt,
+            bytes: { [weak self] in self?.active[repo]?.bytesOnDisk ?? 0 },
+            totalBytes: sizes[repo]
+        )
     }
 
     /// Returns once `model` is in the cache. That's at once for a local path,

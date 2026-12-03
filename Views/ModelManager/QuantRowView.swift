@@ -44,7 +44,7 @@ struct QuantRowView: View {
                 if !isRunning {
                     DownloadStateView(
                         phase: run?.phase, cached: status.cached, start: start,
-                        cancel: cancel, remove: { confirmingRemove = true }, progress: EmptyView()
+                        cancel: cancel, remove: { confirmingRemove = true }, meter: nil
                     )
                     useButton
                 }
@@ -53,7 +53,7 @@ struct QuantRowView: View {
                 // Its own line, set off from the pills above and centred in the pane.
                 HStack(spacing: 12) {
                     DownloadRunningView(
-                        cancel: cancel, progress: DownloadElapsedText(run: run, hubDir: settings.hfHubDir)
+                        meter: WeightDownloadStore.meter(for: run, hubDir: settings.hfHubDir), cancel: cancel
                     )
                 }
                 .frame(maxWidth: .infinity)

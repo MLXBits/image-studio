@@ -154,4 +154,30 @@ struct FamilyFormsTests {
         forms.flux.editImagePaths = ["/out/a.png"]
         #expect(forms.flux.canGenerate)
     }
+
+    /// HIG-W5-12: a greyed-out Generate says what the form lacks.
+    @Test func eachFormSaysWhatItLacks() {
+        #expect(forms.flux.generateBlock == .noPrompt)
+        forms.flux.prompt = "a fox"
+        forms.flux.isEditMode = true
+        #expect(forms.flux.generateBlock == .noReference)
+
+        forms.qwen21.prompt = "a fox"
+        forms.qwen21.isEditMode = true
+        #expect(forms.qwen21.generateBlock == .noReference)
+
+        #expect(forms.krea2.generateBlock == .noPrompt)
+        #expect(forms.zimage.generateBlock == .noPrompt)
+    }
+
+    /// Ideogram 4's caption needs its Description, not a prompt.
+    @Test func ideogramsCaptionNeedsADescription() {
+        forms.ideogram4.usePlainPrompt = false
+        #expect(forms.ideogram4.generateBlock == .noDescription)
+        forms.ideogram4.caption.highLevelDescription = "a fox"
+        #expect(forms.ideogram4.generateBlock == nil)
+
+        forms.ideogram4.usePlainPrompt = true
+        #expect(forms.ideogram4.generateBlock == .noPrompt)
+    }
 }

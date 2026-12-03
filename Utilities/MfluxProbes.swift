@@ -286,12 +286,21 @@ nonisolated enum MfluxProbes {
 
     /// Runs `python arguments…`, as ``runProbe(python:code:timeout:)``.
     static func runProbe(python: String, arguments: [String], timeout: TimeInterval = 60) -> String? {
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: python)
-        proc.arguments = arguments
-        proc.environment = Toolchain.environment(
-            base: ProcessInfo.processInfo.environment, cachesURL: Toolchain.cachesURL
+        runProbe(
+            executable: python, arguments: arguments,
+            environment: Toolchain.environment(base: ProcessInfo.processInfo.environment, cachesURL: Toolchain.cachesURL),
+            timeout: timeout
         )
+    }
+
+    /// Runs `executable arguments…` in `environment`, as ``runProbe(python:code:timeout:)``.
+    static func runProbe(
+        executable: String, arguments: [String], environment: [String: String], timeout: TimeInterval = 60
+    ) -> String? {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: executable)
+        proc.arguments = arguments
+        proc.environment = environment
         let pipe = Pipe()
         proc.standardOutput = pipe
         proc.standardError = FileHandle.nullDevice

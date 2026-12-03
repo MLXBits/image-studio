@@ -87,11 +87,34 @@ struct WeightDownloadStoreTests {
         let run = WeightDownloadStore.Run(
             target: .weights(.krea2, quantize: 4),
             spec: HFDownloadSpec(repo: "mflux-community/krea-2-turbo-mflux-q4", revision: nil, include: []),
-            expectedGB: FluxModelVariant.krea2.approximateSizeGB(quantize: 4)
+            totalBytes: 15_800_000_000
         )
-        let target = WeightDownloadStore.progressTarget(of: run, hubDir: hub)
-        #expect(target.folder.lastPathComponent == "models--mflux-community--krea-2-turbo-mflux-q4")
-        #expect(target.totalGB == FluxModelVariant.krea2.approximateSizeGB(quantize: 4))
+        #expect(WeightDownloadStore.folder(of: run, hubDir: hub).lastPathComponent
+            == "models--mflux-community--krea-2-turbo-mflux-q4")
+    }
+
+    /// The catalog's sizes are the Hub's, in decimal gigabytes, so a finished
+    /// download's bytes reach the total (HIG-W5-01).
+    @Test func aWeightsRunHeadsForTheCatalogSizeInBytes() throws {
+        let store = store(FakeTool("exit 0"))
+        store.start(model: .krea2, quantize: 4, settings: settings())
+        let run = try #require(store.runs[.weights(.krea2, quantize: 4)])
+        #expect(run.totalBytes == 15_800_000_000)
+    }
+
+    /// SeedVR2's size isn't in the catalog, so the Hub is asked while it downloads.
+    @Test func aRunWithoutASizeLooksItUp() async throws {
+        var asked: [HFDownloadSpec] = []
+        let store = WeightDownloadStore(makeProcess: FakeTool("exit 0").make) { spec, _ in
+            asked.append(spec)
+            return 7_000_000_000
+        }
+        let spec = HFDownloadSpec(repo: "numz/SeedVR2_comfyUI", revision: nil, include: ["seedvr2_ema_3b*"])
+        store.start(.seedVR2(is7B: false), spec: spec, totalBytes: nil, settings: settings())
+        let run = try #require(store.runs[.seedVR2(is7B: false)])
+        try await waitUntil { run.totalBytes != nil }
+        #expect(run.totalBytes == 7_000_000_000)
+        #expect(asked == [spec])
     }
 
     // MARK: - Deleting

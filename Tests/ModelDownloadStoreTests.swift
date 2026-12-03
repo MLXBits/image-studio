@@ -224,10 +224,32 @@ struct ModelDownloadStoreTests {
         #expect(process.terminationStatus == SIGTERM)
     }
 
-    @Test func progressReadsAsSizeAndTime() {
-        let start = Date(timeIntervalSince1970: 0)
-        #expect(ModelDownloadStatusRow.describe(bytes: 2_254_857_830, since: start, now: start.addingTimeInterval(65))
-            == "2.1 GB · 1m 05s")
-        #expect(ModelDownloadStatusRow.describe(bytes: 0, since: start, now: start.addingTimeInterval(7)) == "07s")
+    /// HIG-W9-14: the Hub is asked once for a repo's size, and only for one a
+    /// local run would fetch.
+    @Test func aSizeIsLookedUpOnceAndOnlyForARepo() async {
+        var asked: [String] = []
+        let store = ModelDownloadStore(fetch: { _, _ in }, sizeLookup: { spec, _ in
+            asked.append(spec.repo)
+            return 8_068_021_302
+        })
+        let s = settings()
+        await store.lookUpSize(of: "mlx-community/gemma", settings: s)
+        await store.lookUpSize(of: "mlx-community/gemma", settings: s)
+        await store.lookUpSize(of: "/Volumes/Models/gemma", settings: s)
+        await store.lookUpSize(of: "mlx-community/other", settings: settings(offline: true))
+        #expect(asked == ["mlx-community/gemma"])
+        #expect(store.sizes == ["mlx-community/gemma": 8_068_021_302])
+    }
+
+    @Test func aFailedSizeLookupIsAskedAgain() async {
+        var asked = 0
+        let store = ModelDownloadStore(fetch: { _, _ in }, sizeLookup: { _, _ in
+            asked += 1
+            return nil
+        })
+        await store.lookUpSize(of: "org/gemma", settings: settings())
+        await store.lookUpSize(of: "org/gemma", settings: settings())
+        #expect(asked == 2)
+        #expect(store.sizes.isEmpty)
     }
 }

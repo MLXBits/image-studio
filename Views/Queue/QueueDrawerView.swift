@@ -96,13 +96,10 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
     }
 
     private var emptyState: some View {
-        VStack {
-            Spacer()
-            Text("No jobs")
-                .font(.callout)
-                .foregroundStyle(.tertiary)
-            Spacer()
-        }
+        ContentUnavailableView(
+            "No Jobs", systemImage: "list.bullet",
+            description: Text("Press \(KeyboardShortcutCatalog.generate.symbols) to generate. Jobs wait here while another runs.")
+        )
     }
 
     /// The drawer for a generating family: its rows can be duplicated.
@@ -243,7 +240,7 @@ private struct JobStatusIcon: View {
 
         case .running:
             ProgressView()
-                .scaleEffect(0.6)
+                .controlSize(.mini)
                 .frame(width: 14, height: 14)
 
         case .completed:

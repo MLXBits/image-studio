@@ -16,6 +16,12 @@ enum RunnerSupport {
         "INFO: Metadata embedded successfully at: ",
     ]
 
+    /// The `--model` value in a run's arguments: the repo or folder mflux loads.
+    static func modelArgument(_ args: [String]) -> String? {
+        guard let flag = args.firstIndex(of: "--model"), args.indices.contains(flag + 1) else { return nil }
+        return args[flag + 1]
+    }
+
     /// Wires `process` to a single pipe for combined stdout+stderr and returns an
     /// `AsyncStream` yielding decoded output chunks. The caller is responsible for
     /// tracking the process (e.g. for cancellation).

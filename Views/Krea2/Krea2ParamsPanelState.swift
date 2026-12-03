@@ -55,8 +55,8 @@ final class Krea2ParamsPanelState: PromptImagePanelState {
     /// Latent degradation for PiD (0.0-0.8); ignored unless `pidDecode`.
     var pidDegradeSigma: Double = 0.0
 
-    var canGenerate: Bool {
-        !prompt.trimmingCharacters(in: .whitespaces).isEmpty
+    var generateBlock: GenerateBlock? {
+        .of(prompt: prompt)
     }
 
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {

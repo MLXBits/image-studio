@@ -23,6 +23,8 @@ private final class FakeQueue: AnyFamilyQueue {
     private(set) var restarted: [UUID] = []
     var hasFailedJobs = false
     var hasFinishedJobs = false
+    var isStopping = false
+    var weightFetch: DownloadProgress?
     private(set) var retryAllFailedCalls = 0
     private(set) var removeFinishedCalls = 0
 
@@ -214,6 +216,23 @@ struct FamilyQueuesTests {
         #expect(flux.removeFinishedCalls == 1)
         #expect(krea2.removeFinishedCalls == 1)
         #expect(!all.hasFinishedJobs)
+    }
+
+    /// HIG-W5-04: the preview's Stop turns into Force Stop, and its status
+    /// into "Stopping…", from the running queue's state alone.
+    @Test func stoppingAndWeightsComeFromTheRunningQueue() {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        flux.isStopping = true
+        flux.weightFetch = DownloadProgress(bytes: 1, totalBytes: 2, elapsed: .zero)
+        krea2.isRunning = true
+        #expect(!queues([flux, krea2]).isStopping)
+        #expect(queues([flux, krea2]).weightFetch == nil)
+
+        krea2.isStopping = true
+        krea2.weightFetch = DownloadProgress(bytes: 3, totalBytes: 4, elapsed: .zero)
+        #expect(queues([flux, krea2]).isStopping)
+        #expect(queues([flux, krea2]).weightFetch?.bytes == 3)
     }
 
     // MARK: - App-wide hand-off

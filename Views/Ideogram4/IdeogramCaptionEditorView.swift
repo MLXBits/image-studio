@@ -278,6 +278,9 @@ struct IdeogramCaptionEditorView: View {
             Divider()
             Spacer()
             ModelDownloadStatusRow(model: settings.gemmaModel)
+            if !isGenerating {
+                ModelFirstUseNote(model: settings.gemmaModel)
+            }
             HStack {
                 Spacer()
                 Button {

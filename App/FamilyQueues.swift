@@ -29,6 +29,16 @@ struct FamilyQueues {
         all.first { $0.isRunning }
     }
 
+    /// A Stop is pending on the running job, so Stop now forces it.
+    var isStopping: Bool {
+        runningQueue?.isStopping == true
+    }
+
+    /// The running job's model weights coming down, or nil.
+    var weightFetch: DownloadProgress? {
+        runningQueue?.weightFetch
+    }
+
     /// Every family's queue history file, in run order.
     var histories: [JobHistoryFile] {
         all.map(\.history)

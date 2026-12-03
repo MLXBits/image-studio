@@ -51,8 +51,9 @@ final class WeightDownloadStore {
         /// it: what the row reports, and what Retry starts again (#26).
         let target: DownloadTarget
         let spec: HFDownloadSpec
-        /// The size the download heads for, in GB.
-        let expectedGB: Double
+        /// The size the download heads for. Nil until a lookup answers, for
+        /// a download whose size the app doesn't know (HIG-W5-01).
+        var totalBytes: Int64?
         /// The repo this run downloads.
         var repo: String {
             spec.repo
@@ -64,10 +65,10 @@ final class WeightDownloadStore {
         @ObservationIgnored fileprivate var process: Process?
         @ObservationIgnored fileprivate var cancelled = false
 
-        init(target: DownloadTarget, spec: HFDownloadSpec, expectedGB: Double) {
+        init(target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?) {
             self.target = target
             self.spec = spec
-            self.expectedGB = expectedGB
+            self.totalBytes = totalBytes
         }
     }
 
@@ -96,9 +97,17 @@ final class WeightDownloadStore {
 
     // MARK: - Progress
 
-    /// The hub folder a run's download lands in, and the size it heads for.
-    static func progressTarget(of run: Run, hubDir: URL) -> (folder: URL, totalGB: Double) {
-        (ModelDownloadStore.cacheFolder(repo: run.repo, hubDir: hubDir), run.expectedGB)
+    /// The hub folder a run's download lands in.
+    static func folder(of run: Run, hubDir: URL) -> URL {
+        ModelDownloadStore.cacheFolder(repo: run.repo, hubDir: hubDir)
+    }
+
+    /// What `run`'s row shows while it downloads: its folder's bytes, of its size.
+    static func meter(for run: Run, hubDir: URL) -> DownloadMeter {
+        let folder = folder(of: run, hubDir: hubDir)
+        return DownloadMeter(
+            startedAt: run.startedAt, bytes: { ModelDownloadStore.blobBytes(in: folder) }, totalBytes: run.totalBytes
+        )
     }
 
     /// The `hf cache rm` arguments that delete `repo` from the hub cache.
@@ -155,9 +164,11 @@ final class WeightDownloadStore {
     private(set) var revision = UUID()
 
     @ObservationIgnored private let makeProcess: MakeProcess
+    @ObservationIgnored private let sizeLookup: HubRepoSize.Lookup
 
-    init(makeProcess: MakeProcess? = nil) {
+    init(makeProcess: MakeProcess? = nil, sizeLookup: HubRepoSize.Lookup? = nil) {
         self.makeProcess = makeProcess ?? Self.toolProcess
+        self.sizeLookup = sizeLookup ?? HubRepoSize.hf
     }
 
     // MARK: - Runs
@@ -169,17 +180,21 @@ final class WeightDownloadStore {
         start(
             .weights(model, quantize: quantize),
             spec: HFDownloadSpec(repo: repo, revision: nil, include: []),
-            expectedGB: model.approximateSizeGB(quantize: quantize),
+            totalBytes: Int64(model.approximateSizeGB(quantize: quantize) * 1e9),
             settings: settings
         )
     }
 
     /// Starts fetching `spec` for `target`, unless that target is already
-    /// downloading. Replaces a finished run's row.
-    func start(_ target: DownloadTarget, spec: HFDownloadSpec, expectedGB: Double, settings: AppSettings) {
+    /// downloading. Replaces a finished run's row. Without `totalBytes`, the
+    /// Hub is asked for the size while the download runs.
+    func start(_ target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, settings: AppSettings) {
         guard runs[target]?.phase != .running else { return }
-        let run = Run(target: target, spec: spec, expectedGB: expectedGB)
+        let run = Run(target: target, spec: spec, totalBytes: totalBytes)
         runs[target] = run
+        if totalBytes == nil {
+            Task { run.totalBytes = await sizeLookup(spec, settings) }
+        }
         Task { await execute(run, settings: settings) }
     }
 

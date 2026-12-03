@@ -87,12 +87,50 @@ protocol FamilyParamsForm: AnyObject {
     var board: String { get set }
     var quantize: Int { get set }
     var loras: [LoraEntry] { get set }
-    /// Whether the form can queue a job as it is: a prompt, plus a reference
+    /// What the form lacks to queue a job, or nil: a prompt, plus a reference
     /// in Edit mode. A scenario batch brings its own prompts, so Generate
     /// checks it separately.
-    var canGenerate: Bool { get }
+    var generateBlock: GenerateBlock? { get }
     /// Restores the last-used form, else the Settings → Models defaults.
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore)
+}
+
+extension FamilyParamsForm {
+    /// Whether the form can queue a job as it is.
+    var canGenerate: Bool {
+        generateBlock == nil
+    }
+}
+
+/// Why Generate can't run now. The button's help says it, so a greyed-out
+/// Generate never leaves you guessing (HIG-W5-12).
+enum GenerateBlock: Equatable {
+    case noLibrary
+    case noPython
+    case noPrompt
+    /// Ideogram 4's structured caption needs its Description.
+    case noDescription
+    case noReference
+    case badFolderName
+
+    /// What blocks a form, given its prompt and, in Edit mode, its references.
+    static func of(prompt: String, needsReference: Bool = false) -> Self? {
+        if prompt.trimmingCharacters(in: .whitespaces).isEmpty {
+            return .noPrompt
+        }
+        return needsReference ? .noReference : nil
+    }
+
+    var message: LocalizedStringResource {
+        switch self {
+        case .noLibrary: "Reconnect or choose the library folder to generate."
+        case .noPython: "Python can't run, so nothing can generate. See the message above."
+        case .noPrompt: "Write a prompt to generate."
+        case .noDescription: "Write a description to generate."
+        case .noReference: "Add a reference image to generate in Edit mode."
+        case .badFolderName: "Fix the folder name to generate."
+        }
+    }
 }
 
 extension ParamsPanelState: FamilyParamsForm {}
