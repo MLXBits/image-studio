@@ -36,7 +36,7 @@ done
 # Only sources that still exist: a deleted file's .stringsdata stays in the
 # build folder and would keep its strings alive.
 sources="$(cd "$root" && git ls-files --cached --others --exclude-standard '*.swift' \
-  | while IFS= read -r f; do [[ -f "$f" ]] && basename "$f" .swift; done | sort -u)"
+  | while IFS= read -r f; do if [[ -f "$f" ]]; then basename "$f" .swift; fi; done | sort -u)"
 files=()
 while IFS= read -r -d '' f; do
   name="$(basename "$f" .stringsdata)"

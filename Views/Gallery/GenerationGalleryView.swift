@@ -38,8 +38,8 @@ struct GenerationGalleryView: View {
     /// Set just before a deletion clears the preview, so the preview observer
     /// keeps the surviving selection instead of treating it as an external clear.
     @State private var previewClearedByDeletion = false
-    /// Images an undo just put back, selected once the rescan lists them.
-    @State private var reselectAfterScan: Set<String>?
+    /// Images and folders an undo just put back, selected once the rescan lists them.
+    @State private var reselectAfterScan: TrashedPaths?
     /// Images whose originals couldn't go to the Trash, so Strip Metadata asks
     /// before stripping them with no undo.
     @State private var unkeptStrip: [GalleryItem] = []
@@ -264,9 +264,9 @@ struct GenerationGalleryView: View {
             anchorItemId = id
         }
         .onChange(of: gallery.isScanning) { _, scanning in
-            guard !scanning, let paths = reselectAfterScan else { return }
+            guard !scanning, let restored = reselectAfterScan else { return }
             reselectAfterScan = nil
-            reselect(paths)
+            reselect(restored)
         }
         .onChange(of: collapsedBoards) { _, newValue in
             settings.galleryCollapsedBoards = newValue.sorted()
@@ -753,7 +753,7 @@ struct GenerationGalleryView: View {
         undoManager.registerUndo(withTarget: gallery) { [weak undoManager] gallery in
             let restored = gallery.restore(trashed, outputDir: outputDir)
             guard !restored.isEmpty, let undoManager else { return }
-            reselectAfterScan = Set(restored.filter { !$0.isFolder }.map(\.original.path))
+            reselectAfterScan = TrashedPaths(restored)
             undoManager.registerUndo(withTarget: gallery) { gallery in
                 let again = gallery.trashAgain(restored, outputDir: outputDir)
                 dropFromSelection(trashedIds(again))
@@ -766,17 +766,15 @@ struct GenerationGalleryView: View {
 
     /// The listed images that `trashed` took: its images, and every image under its folders.
     private func trashedIds(_ trashed: [TrashedItem]) -> Set<UUID> {
-        let paths = Set(trashed.filter { !$0.isFolder }.map(\.original.path))
-        let folders = trashed.filter(\.isFolder).map { $0.original.path + "/" }
-        return Set(gallery.items.filter { item in
-            paths.contains(item.path) || folders.contains { item.path.hasPrefix($0) }
-        }.map(\.id))
+        let paths = TrashedPaths(trashed)
+        return Set(gallery.items.filter { paths.covers($0.path) }.map(\.id))
     }
 
-    /// Selects the listed images at `paths` that this gallery shows, the first as the preview.
-    /// Expands their boards and scrolls the first into view.
-    private func reselect(_ paths: Set<String>) {
-        let restored = modelItems.filter { paths.contains($0.path) }
+    /// Selects the images `paths` covers that this gallery shows, the first as the
+    /// preview: the images put back, and those in the folders put back. Expands
+    /// their boards and scrolls the first into view. An empty folder selects nothing.
+    private func reselect(_ paths: TrashedPaths) {
+        let restored = modelItems.filter { paths.covers($0.path) }
         guard let first = restored.first else { return }
         collapsedBoards.subtract(restored.map(\.board))
         lastRange = nil

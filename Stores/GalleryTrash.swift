@@ -16,6 +16,23 @@ nonisolated struct TrashedItem: Equatable, Sendable {
     var isFolder = false
 }
 
+/// The image paths a set of ``TrashedItem``s covers: its images, and every
+/// image under its folders.
+nonisolated struct TrashedPaths: Equatable, Sendable {
+    let images: Set<String>
+    /// Folder paths, each ending in `/`.
+    let folders: [String]
+
+    init(_ trashed: [TrashedItem]) {
+        images = Set(trashed.filter { !$0.isFolder }.map(\.original.path))
+        folders = trashed.filter(\.isFolder).map { $0.original.path + "/" }
+    }
+
+    func covers(_ path: String) -> Bool {
+        images.contains(path) || folders.contains { path.hasPrefix($0) }
+    }
+}
+
 /// What ``GalleryTrash/restore(_:)`` put back, and the names it could not.
 nonisolated struct GalleryRestoreResult: Equatable, Sendable {
     var restored: [TrashedItem] = []

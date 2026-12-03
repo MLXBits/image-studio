@@ -241,4 +241,17 @@ struct GalleryTrashTests {
         #expect(try String(contentsOf: image, encoding: .utf8) == "newcomer")
         #expect(fm.fileExists(atPath: copy.path))
     }
+
+    @Test func trashedPathsCoverImagesAndEverythingUnderAFolder() {
+        let image = TrashedItem(original: URL(fileURLWithPath: "/lib/a.png"), trashed: URL(fileURLWithPath: "/T/a.png"))
+        let folder = TrashedItem(
+            original: URL(fileURLWithPath: "/lib/Cats"), trashed: URL(fileURLWithPath: "/T/Cats"), isFolder: true
+        )
+        let paths = TrashedPaths([image, folder])
+
+        #expect(paths.covers("/lib/a.png"))
+        #expect(paths.covers("/lib/Cats/b.png"))
+        #expect(!paths.covers("/lib/Cats2/c.png"))
+        #expect(!paths.covers("/lib/d.png"))
+    }
 }

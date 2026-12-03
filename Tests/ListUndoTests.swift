@@ -32,4 +32,20 @@ struct ListUndoTests {
         let removed = ListUndo.removed(from: rows) { $0.id == 1 }
         #expect(ListUndo.reinserting(removed, into: rows) == rows)
     }
+
+    @Test func aPromptQueuedAgainSinceFoldsIntoTheEntryPutBack() {
+        let old = Date(timeIntervalSince1970: 100), new = Date(timeIntervalSince1970: 200)
+        let cat = PromptHistoryEntry(prompt: "cat", lastUsedAt: old, useCount: 3, pinned: true)
+        let dog = PromptHistoryEntry(prompt: "dog", lastUsedAt: old)
+        let removed = ListUndo.removed(from: [dog, cat]) { $0.id == cat.id }
+        let since = PromptHistoryEntry(prompt: "cat", lastUsedAt: new)
+
+        let history = PromptHistoryEntry.restoring(removed, into: [since, dog])
+
+        #expect(history.map(\.prompt) == ["dog", "cat"])
+        #expect(history[1].id == cat.id)
+        #expect(history[1].useCount == 4)
+        #expect(history[1].pinned)
+        #expect(history[1].lastUsedAt == new)
+    }
 }

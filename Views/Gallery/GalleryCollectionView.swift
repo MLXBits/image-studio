@@ -327,7 +327,9 @@ final class GalleryNSCollectionView: NSCollectionView {
             // Images to Trash, which works regardless of focus; when it's enabled its
             // key equivalent is consumed before this keyDown is reached. Here we only
             // trash the selection, on ⌫ or ⇧⌫, without asking: ⌘Z brings it back.
-            guard !event.modifierFlags.contains(.command) else { return }
+            // Once per press: a trash selects the next image, so a held key
+            // would trash a run of them.
+            guard !event.modifierFlags.contains(.command), !event.isARepeat else { return }
             eventDelegate?.deleteKeyPressed()
 
         case 53: // Escape

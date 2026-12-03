@@ -187,7 +187,7 @@ struct PromptHistoryPickerView: View {
         remove()
         UndoRegistration.register(
             undoManager, name: name,
-            undo: { settings.promptHistory = ListUndo.reinserting(taken.entries, into: settings.promptHistory) },
+            undo: { settings.promptHistory = PromptHistoryEntry.restoring(taken.entries, into: settings.promptHistory) },
             redo: remove
         )
     }
