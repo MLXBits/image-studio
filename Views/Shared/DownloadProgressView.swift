@@ -74,12 +74,16 @@ struct DownloadProgressView<Accessory: View>: View {
                 }
             } else {
                 HStack(spacing: 12) {
-                    bar(progress).frame(width: 140)
+                    // The bar gives way before the numbers do.
+                    bar(progress).frame(minWidth: 80, maxWidth: 140)
                     label(progress)
                     accessory()
                 }
             }
         }
+        // Ahead of a row's Spacer, which would otherwise take half the room
+        // and leave the numbers cut short.
+        .layoutPriority(1)
     }
 
     private func bar(_ progress: DownloadProgress) -> some View {
@@ -101,6 +105,7 @@ struct DownloadProgressView<Accessory: View>: View {
             .monospacedDigit()
             .lineLimit(1)
             .truncationMode(.middle)
+            .layoutPriority(1)
     }
 }
 
