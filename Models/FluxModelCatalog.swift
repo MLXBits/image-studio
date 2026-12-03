@@ -403,6 +403,17 @@ enum FluxModelVariant: String, CaseIterable, Codable, Hashable {
 }
 
 extension FluxModelVariant {
+    /// The download size of a published repo the catalog lists, in bytes, or
+    /// nil for any other repo (an override or a custom model's).
+    static func publishedSizeBytes(repo: String) -> Int64? {
+        for model in allCases {
+            for quantize in [0, 4, 8] where model.publishedRepoID(quantize: quantize) == repo {
+                return Int64(model.approximateSizeGB(quantize: quantize) * 1e9)
+            }
+        }
+        return nil
+    }
+
     /// A text field commits on focus loss without `.onSubmit`, so every job and saved default clamps here.
     func clampedSteps(_ steps: Int) -> Int {
         min(max(steps, 1), maxSteps)

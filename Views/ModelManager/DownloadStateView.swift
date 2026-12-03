@@ -3,21 +3,24 @@ import SwiftUI
 /// The trailing half of a Models window download row: progress and Cancel while running,
 /// Failed and Retry after an error, else Remove or a Download button. A cached row says so
 /// with ``View/cachedRowHighlight(_:)``, not a label.
-struct DownloadStateView<Progress: View>: View {
+struct DownloadStateView: View {
     let phase: WeightDownloadStore.Phase?
     let cached: Bool
     let start: () -> Void
     let cancel: () -> Void
     /// nil leaves a cached row without a Remove button.
     let remove: (() -> Void)?
-    let progress: Progress
+    /// What a running download shows; nil for a row that shows it elsewhere.
+    let meter: DownloadMeter?
     /// False greys out Download, e.g. while HF offline mode would make it do nothing.
     var canStart = true
 
     var body: some View {
         switch phase {
         case .running:
-            DownloadRunningView(cancel: cancel, progress: progress)
+            if let meter {
+                DownloadRunningView(meter: meter, cancel: cancel)
+            }
 
         case .failed:
             Label("Failed", systemImage: "exclamationmark.triangle.fill")
@@ -50,16 +53,16 @@ extension View {
     }
 }
 
-/// A running download's spinner, progress text and Cancel.
-struct DownloadRunningView<Progress: View>: View {
+/// A running download's bar, progress text and Cancel.
+struct DownloadRunningView: View {
+    let meter: DownloadMeter
     let cancel: () -> Void
-    let progress: Progress
 
     var body: some View {
-        ProgressView().controlSize(.small)
-        progress
-        Button("Cancel", action: cancel)
-            .modelManagerButton()
+        DownloadProgressView(meter: meter) {
+            DownloadCancelButton(meter: meter, cancel: cancel)
+                .modelManagerButton()
+        }
     }
 }
 

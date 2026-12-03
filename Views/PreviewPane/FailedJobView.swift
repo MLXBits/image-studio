@@ -13,6 +13,8 @@ struct FailedJobView: View {
     var onRetry: (() -> Void)?
     var onApplySettings: (() -> Void)?
 
+    @State private var logCopied = false
+
     private var logText: String {
         log.isEmpty ? message : log
     }
@@ -45,9 +47,16 @@ struct FailedJobView: View {
                         Button("Apply Settings", systemImage: "slider.horizontal.3", action: onApplySettings)
                             .help("Apply this job's settings to the form")
                     }
-                    Button("Copy Log", systemImage: "doc.on.doc") {
+                    // A checkmark for a moment, as the other copy buttons do (HIG-W5-19).
+                    Button(logCopied ? "Copied" : "Copy Log", systemImage: logCopied ? "checkmark" : "doc.on.doc") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(logText, forType: .string)
+                        logCopied = true
+                        AccessibilityNotification.Announcement(String(localized: "Log copied")).post()
+                        Task {
+                            try? await Task.sleep(for: .seconds(1.2))
+                            logCopied = false
+                        }
                     }
                 }
                 .controlSize(.small)

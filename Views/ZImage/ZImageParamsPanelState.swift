@@ -64,8 +64,8 @@ final class ZImageParamsPanelState: PromptImagePanelState {
         variant.isZImageTurbo
     }
 
-    var canGenerate: Bool {
-        !prompt.trimmingCharacters(in: .whitespaces).isEmpty
+    var generateBlock: GenerateBlock? {
+        .of(prompt: prompt)
     }
 
     /// Aligns the form to a newly-picked variant: swaps step/guidance defaults

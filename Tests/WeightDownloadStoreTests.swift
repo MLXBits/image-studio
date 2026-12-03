@@ -15,7 +15,7 @@ struct WeightDownloadStoreTests {
             self.script = script
         }
 
-        func make(_: HFDownloadSpec, _: AppSettings) -> Process {
+        func make(_: HFDownloadSpec, _: URL, _: AppSettings) -> Process {
             launches += 1
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -37,7 +37,7 @@ struct WeightDownloadStoreTests {
     }
 
     private func store(_ tool: FakeTool) -> WeightDownloadStore {
-        WeightDownloadStore { tool.make($0, $1) }
+        WeightDownloadStore { tool.make($0, $1, $2) }
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
@@ -87,11 +87,57 @@ struct WeightDownloadStoreTests {
         let run = WeightDownloadStore.Run(
             target: .weights(.krea2, quantize: 4),
             spec: HFDownloadSpec(repo: "mflux-community/krea-2-turbo-mflux-q4", revision: nil, include: []),
-            expectedGB: FluxModelVariant.krea2.approximateSizeGB(quantize: 4)
+            totalBytes: 15_800_000_000,
+            hubDir: hub
         )
-        let target = WeightDownloadStore.progressTarget(of: run, hubDir: hub)
-        #expect(target.folder.lastPathComponent == "models--mflux-community--krea-2-turbo-mflux-q4")
-        #expect(target.totalGB == FluxModelVariant.krea2.approximateSizeGB(quantize: 4))
+        #expect(run.folder.lastPathComponent
+            == "models--mflux-community--krea-2-turbo-mflux-q4")
+    }
+
+    /// The catalog's sizes are the Hub's, in decimal gigabytes, so a finished
+    /// download's bytes reach the total (HIG-W5-01).
+    @Test func aWeightsRunHeadsForTheCatalogSizeInBytes() throws {
+        let store = store(FakeTool("exit 0"))
+        store.start(model: .krea2, quantize: 4, settings: settings())
+        let run = try #require(store.runs[.weights(.krea2, quantize: 4)])
+        #expect(run.totalBytes == 15_800_000_000)
+    }
+
+    /// SeedVR2's size isn't in the catalog, so the Hub is asked while it downloads.
+    @Test func aRunWithoutASizeLooksItUp() async throws {
+        var asked: [HFDownloadSpec] = []
+        let store = WeightDownloadStore(makeProcess: FakeTool("exit 0").make) { spec, _ in
+            asked.append(spec)
+            return 7_000_000_000
+        }
+        let spec = HFDownloadSpec(repo: "numz/SeedVR2_comfyUI", revision: nil, include: ["seedvr2_ema_3b*"])
+        store.start(.seedVR2(is7B: false), spec: spec, totalBytes: nil, settings: settings())
+        let run = try #require(store.runs[.seedVR2(is7B: false)])
+        try await waitUntil { run.totalBytes != nil }
+        #expect(run.totalBytes == 7_000_000_000)
+        #expect(asked == [spec])
+    }
+
+    /// SeedVR2's sizes share a repo: a run counts only what the folder gains
+    /// after the abandoned partials are swept, so neither the other size's
+    /// files nor a swept partial count as this run's.
+    @Test func aRunOfSomeFilesCountsFromWhatTheFolderHeldBeforeIt() async throws {
+        let s = settings()
+        let spec = HFDownloadSpec(repo: "numz/SeedVR2_comfyUI", revision: nil, include: ["seedvr2_ema_3b*"])
+        let blobs = ModelDownloadStore.cacheFolder(repo: spec.repo, hubDir: s.hfHubDir).appendingPathComponent("blobs")
+        try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
+        try Data(count: 700).write(to: blobs.appendingPathComponent("seven-b"))
+        try Data(count: 200).write(to: blobs.appendingPathComponent("etag.x.incomplete"))
+
+        let store = WeightDownloadStore(makeProcess: FakeTool(Self.longRunning).make) { _, _ in nil }
+        store.start(.seedVR2(is7B: false), spec: spec, totalBytes: 6_800_000_000, settings: s)
+        let run = try #require(store.runs[.seedVR2(is7B: false)])
+        try await waitUntil { run.log.contains("started") }
+        #expect(run.baselineBytes == 700)
+        #expect(WeightDownloadStore.meter(for: run).bytes() == 0)
+
+        store.cancel(.seedVR2(is7B: false))
+        try await waitUntil { store.runs[.seedVR2(is7B: false)] == nil }
     }
 
     // MARK: - Deleting
@@ -103,6 +149,27 @@ struct WeightDownloadStoreTests {
         let hub = URL(fileURLWithPath: "/tmp/hub")
         #expect(WeightDownloadStore.removeArgs(repo: "numz/SeedVR2_comfyUI", hubDir: hub)
             == ["cache", "rm", "model/numz/SeedVR2_comfyUI", "--yes", "--cache-dir", "/tmp/hub"])
+    }
+
+    @Test func removeFileArgsNameEachFileAsAnHfURI() {
+        let hub = URL(fileURLWithPath: "/tmp/hub")
+        #expect(WeightDownloadStore.removeFileArgs(repo: "numz/SeedVR2_comfyUI", paths: ["a.safetensors", "b.safetensors"], hubDir: hub)
+            == [
+                "cache", "rm", "hf://models/numz/SeedVR2_comfyUI/a.safetensors",
+                "hf://models/numz/SeedVR2_comfyUI/b.safetensors", "--yes", "--cache-dir", "/tmp/hub",
+            ])
+    }
+
+    /// SeedVR2's sizes share a repo and its VAE: removing one keeps what the
+    /// other, still on disk, needs; removing the last takes the whole repo.
+    @Test func removingOneSeedVR2SizeKeepsWhatTheOtherShares() {
+        let repo = "numz/SeedVR2_comfyUI"
+        let threeB = HFDownloadSpec(repo: repo, revision: nil, include: ["seedvr2_ema_3b_fp16.safetensors", "ema_vae_fp16.safetensors"])
+        let sevenB = HFDownloadSpec(repo: repo, revision: nil, include: ["seedvr2_ema_7b_fp16.safetensors", "ema_vae_fp16.safetensors"])
+        #expect(WeightDownloadStore.filesToRemove(sevenB, keeping: threeB) == ["seedvr2_ema_7b_fp16.safetensors"])
+        #expect(WeightDownloadStore.filesToRemove(sevenB, keeping: nil) == nil)
+        let elsewhere = HFDownloadSpec(repo: "org/other", revision: nil, include: ["ema_vae_fp16.safetensors"])
+        #expect(WeightDownloadStore.filesToRemove(sevenB, keeping: elsewhere) == nil)
     }
 
     // MARK: - Runs
@@ -206,8 +273,8 @@ struct WeightDownloadStoreTests {
         let s = settings()
         let done = FakeTool("exit 0")
         let long = FakeTool(Self.longRunning)
-        let store = WeightDownloadStore { spec, settings in
-            spec.repo.hasSuffix("q8") ? done.make(spec, settings) : long.make(spec, settings)
+        let store = WeightDownloadStore { spec, hubDir, settings in
+            spec.repo.hasSuffix("q8") ? done.make(spec, hubDir, settings) : long.make(spec, hubDir, settings)
         }
         store.start(model: .krea2, quantize: 8, settings: s)
         try await waitUntil { store.runs[.weights(.krea2, quantize: 8)]?.phase == .done }
@@ -221,10 +288,15 @@ struct WeightDownloadStoreTests {
         try await waitUntil { store.runs.isEmpty }
     }
 
-    @Test func downloadArgsCarryRevisionAndIncludes() {
+    /// The cache folder is the run's, so hf writes where its meter looks.
+    @Test func downloadArgsCarryCacheDirRevisionAndIncludes() {
+        let hub = URL(fileURLWithPath: "/tmp/hub")
         let spec = HFDownloadSpec(repo: "numz/SeedVR2_comfyUI", revision: "abc", include: ["a.safetensors", "b.safetensors"])
-        #expect(WeightDownloadStore.downloadArgs(spec)
-            == ["download", "numz/SeedVR2_comfyUI", "--revision", "abc", "--include", "a.safetensors", "--include", "b.safetensors"])
-        #expect(WeightDownloadStore.downloadArgs(HFDownloadSpec(repo: "r/x", revision: nil, include: [])) == ["download", "r/x"])
+        #expect(WeightDownloadStore.downloadArgs(spec, hubDir: hub) == [
+            "download", "numz/SeedVR2_comfyUI", "--cache-dir", "/tmp/hub", "--revision", "abc",
+            "--include", "a.safetensors", "--include", "b.safetensors",
+        ])
+        #expect(WeightDownloadStore.downloadArgs(HFDownloadSpec(repo: "r/x", revision: nil, include: []), hubDir: hub)
+            == ["download", "r/x", "--cache-dir", "/tmp/hub"])
     }
 }

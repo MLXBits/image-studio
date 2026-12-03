@@ -13,6 +13,9 @@
     "%@ cached" : {
 
     },
+    "%@ download" : {
+
+    },
     "%@ failed" : {
       "comment" : "Job-failed notification title: a model family"
     },
@@ -25,11 +28,33 @@
     "%@ is flagged as a pick. Clear the flag (press P again) before moving it to the Trash." : {
       "comment" : "Refusal. The argument is an image file name."
     },
+    "%@ of %@ · %@" : {
+      "comment" : "Download progress: bytes landed of the total, then the time taken",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "%@ stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since." : {
       "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
     },
     "%@ strength" : {
 
+    },
+    "%@ · %@" : {
+      "comment" : "Download progress: bytes landed, then the time taken",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
     },
     "%@. %@" : {
       "comment" : "VoiceOver: a job finished; its title, then its detail",
@@ -318,6 +343,9 @@
     "Add a color" : {
 
     },
+    "Add a reference image to generate in Edit mode." : {
+
+    },
     "Add color" : {
 
     },
@@ -449,6 +477,12 @@
 
     },
     "Cancel" : {
+
+    },
+    "Cancel Download" : {
+
+    },
+    "Cancel Download?" : {
 
     },
     "Cancel job" : {
@@ -612,6 +646,9 @@
 
     },
     "Continue" : {
+
+    },
+    "Continue Downloading" : {
 
     },
     "Copied" : {
@@ -783,7 +820,7 @@
     "Delete Gemma weights?" : {
 
     },
-    "Delete SeedVR2 weights?" : {
+    "Delete SeedVR2 %@ weights?" : {
 
     },
     "Delete Template" : {
@@ -828,18 +865,23 @@
     "Download" : {
 
     },
+    "Download Latest Version" : {
+
+    },
+    "Download progress" : {
+
+    },
+    "Downloading %@ (first use only). It keeps going if you close this window." : {
+
+    },
     "Downloading model…" : {
 
     },
-    "Downloading… %@%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Downloading… %1$@%2$@"
-          }
-        }
-      }
+    "Downloading weights… %@" : {
+
+    },
+    "Downloading… %@" : {
+
     },
     "Downloads on first upscale" : {
 
@@ -974,6 +1016,9 @@
     "Failed" : {
 
     },
+    "Files already downloaded are kept. The file in progress starts over next time." : {
+
+    },
     "Filter by minimum star rating" : {
 
     },
@@ -986,10 +1031,10 @@
     "Finish or stop the running job first" : {
 
     },
-    "First use only. It keeps going if you close this window." : {
+    "Fit" : {
 
     },
-    "Fit" : {
+    "Fix the folder name to generate." : {
 
     },
     "Fixed Seed" : {
@@ -1183,6 +1228,9 @@
     "Images and prompts stay on your Mac unless you connect a server or online service yourself." : {
 
     },
+    "Images you make with this model appear here." : {
+
+    },
     "Inference backend" : {
 
     },
@@ -1199,6 +1247,9 @@
 
     },
     "JSON" : {
+
+    },
+    "Jobs you generate wait here while another runs." : {
 
     },
     "Keep Model Warm" : {
@@ -1246,6 +1297,9 @@
     "Load all generation settings (including seed) without changing the prompt" : {
 
     },
+    "Loading model…" : {
+
+    },
     "Loads as" : {
 
     },
@@ -1265,6 +1319,9 @@
 
     },
     "Log" : {
+
+    },
+    "Log copied" : {
 
     },
     "Log font size" : {
@@ -1519,6 +1576,12 @@
     "Next image" : {
 
     },
+    "No Images Yet" : {
+
+    },
+    "No Jobs" : {
+
+    },
     "No Matching Images" : {
 
     },
@@ -1531,16 +1594,10 @@
     "No folder selected" : {
 
     },
-    "No images yet" : {
-
-    },
     "No img2img for FLUX 3." : {
 
     },
     "No img2img for FLUX 3. Switch to Edit above to use reference images." : {
-
-    },
-    "No jobs" : {
 
     },
     "No library folder set — images won't be saved." : {
@@ -1619,6 +1676,9 @@
 
     },
     "Only models the installed mflux ships a CLI for are listed." : {
+
+    },
+    "Open App Store" : {
 
     },
     "Open Models Window" : {
@@ -1783,6 +1843,9 @@
     "Python" : {
 
     },
+    "Python can't run, so nothing can generate. See the message below." : {
+
+    },
     "Q4" : {
 
     },
@@ -1895,10 +1958,16 @@
     "Re-read the server's LoRA list: adds new files, and marks removed ones so you can remove them here" : {
 
     },
+    "Reading library…" : {
+
+    },
     "Ready to generate" : {
 
     },
     "Recommended strength, source…" : {
+
+    },
+    "Reconnect or choose the library folder to generate." : {
 
     },
     "Reconnect the drive it's on, or choose the folder (again) for this profile." : {
@@ -1981,9 +2050,6 @@
     },
     "Remove Rating" : {
       "comment" : "VoiceOver action on a gallery image"
-    },
-    "Remove SeedVR2 weights" : {
-
     },
     "Remove all %lld boxes?" : {
 
@@ -2310,6 +2376,9 @@
     "Stop immediately without waiting for the current step; a warm model is unloaded" : {
 
     },
+    "Stop the current job (%@); pending jobs continue" : {
+
+    },
     "Stop the current job and cancel all pending jobs" : {
 
     },
@@ -2317,6 +2386,9 @@
 
     },
     "Stop the running job" : {
+
+    },
+    "Stopping…" : {
 
     },
     "Streams transformer blocks from disk to reduce peak memory" : {
@@ -2458,6 +2530,19 @@
     "The empty folder moves to the Trash. You can undo this with ⌘Z." : {
 
     },
+    "The first run downloads %@ (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The first run downloads %1$@ (%2$@)."
+          }
+        }
+      }
+    },
+    "The first run downloads %@." : {
+
+    },
     "The folder and its %lld images, with their settings files, move to the Trash. You can undo this with ⌘Z." : {
       "localizations" : {
         "en" : {
@@ -2523,10 +2608,10 @@
     "Things to avoid (optional)…" : {
 
     },
-    "This deletes both the 3B and 7B SeedVR2 weights from disk. You can re-download them later." : {
+    "This deletes the Gemma weights from disk. They download again the next time they are needed." : {
 
     },
-    "This deletes the Gemma weights from disk. They download again the next time they are needed." : {
+    "This deletes the SeedVR2 %@ weights from disk. You can re-download them later." : {
 
     },
     "This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it." : {
@@ -2631,6 +2716,9 @@
     "Upscale…" : {
 
     },
+    "Upscaling…" : {
+
+    },
     "Use" : {
 
     },
@@ -2710,7 +2798,13 @@
     "Where should models be stored?" : {
 
     },
+    "Write a description to generate." : {
+
+    },
     "Write a prompt and press %@" : {
+
+    },
+    "Write a prompt to generate." : {
 
     },
     "You already have boxes on the canvas." : {

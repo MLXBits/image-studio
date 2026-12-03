@@ -96,13 +96,13 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
     }
 
     private var emptyState: some View {
-        VStack {
-            Spacer()
-            Text("No jobs")
-                .font(.callout)
-                .foregroundStyle(.tertiary)
-            Spacer()
-        }
+        ContentUnavailableView(
+            "No Jobs", systemImage: "list.bullet",
+            description: Text("Jobs you generate wait here while another runs.")
+        )
+        // Fills the sheet: ContentUnavailableView sizes to its content, and
+        // the sheet would then centre the header with it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// The drawer for a generating family: its rows can be duplicated.
@@ -243,7 +243,7 @@ private struct JobStatusIcon: View {
 
         case .running:
             ProgressView()
-                .scaleEffect(0.6)
+                .controlSize(.mini)
                 .frame(width: 14, height: 14)
 
         case .completed:

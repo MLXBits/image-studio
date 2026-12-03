@@ -121,9 +121,10 @@ struct GenerationGalleryView: View {
                 Divider()
             }
 
-            // Named folders stay listed even when the filters empty them, so a search
-            // that matches nothing still needs its own check.
-            if sections.isEmpty || (isFiltering && modelItems.isEmpty) {
+            // Named folders stay listed even when they hold none of this model's
+            // images, so the check is on the images: with none to show, the empty
+            // state says why (still reading, filtered out, or none yet).
+            if sections.isEmpty || modelItems.isEmpty {
                 // Fills the column: ContentUnavailableView sizes to its content,
                 // and the column would then centre the header with it.
                 emptyState
@@ -510,10 +511,18 @@ struct GenerationGalleryView: View {
 
     // MARK: - Empty state
 
-    /// "No results" with a way out when the filters hide every image; "No images
-    /// yet" only when this model really has none.
+    /// "Reading library…" while the first scan runs, "No results" with a way out
+    /// when the filters hide every image, and "No images yet" only when this
+    /// model really has none (HIG-W5-07, HIG-W5-08).
     @ViewBuilder private var emptyState: some View {
-        if isFiltering, familyItemCount > 0 {
+        if gallery.isScanning, gallery.items.isEmpty {
+            // A large library, or one on a slow drive, takes a while to read.
+            VStack(spacing: 12) {
+                ProgressView()
+                Text("Reading library…")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        } else if isFiltering, familyItemCount > 0 {
             ContentUnavailableView {
                 Label("No Matching Images", systemImage: "line.3.horizontal.decrease.circle")
             } description: {
@@ -524,13 +533,10 @@ struct GenerationGalleryView: View {
                 Button("Clear Filters") { clearFilters() }
             }
         } else {
-            VStack(spacing: 12) {
-                Image(systemName: "photo.stack")
-                    .font(.system(size: 36)).foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-                Text("No images yet")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
+            ContentUnavailableView(
+                "No Images Yet", systemImage: "photo.stack",
+                description: Text("Images you make with this model appear here.")
+            )
         }
     }
 

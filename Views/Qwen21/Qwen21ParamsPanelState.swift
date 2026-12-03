@@ -43,8 +43,8 @@ final class Qwen21ParamsPanelState {
     /// Qwen runs on ComfyUI. ContentView sets it at submit: locally, only an edit can carry `enhancePrompt`.
     var routesToComfy: Bool = false
 
-    var canGenerate: Bool {
-        !prompt.trimmingCharacters(in: .whitespaces).isEmpty && (!isEditMode || !editImagePaths.isEmpty)
+    var generateBlock: GenerateBlock? {
+        .of(prompt: prompt, needsReference: isEditMode && editImagePaths.isEmpty)
     }
 
     /// Restores the last-used form, else the Settings → Models defaults.

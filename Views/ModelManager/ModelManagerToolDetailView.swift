@@ -18,35 +18,40 @@ struct SeedVR2DetailView: View {
     let specs: [String: HFDownloadSpec]?
     /// True while the probe is still asking mflux, as opposed to having failed.
     let loading: Bool
-    @State private var confirmingRemove = false
+    /// The size whose Remove asks for confirmation now.
+    @State private var removing: Size?
 
     var body: some View {
         // Reading the revision re-evaluates the cached flags when a download or removal finishes.
         let _ = weightDownloads.revision // swiftlint:disable:this redundant_discardable_let
+        // Read here, not in the rows: the ForEach's closure runs only if SwiftUI
+        // sees its captures change, and a removal changes only the disk.
+        let onDisk = Set(Self.sizes.map(\.name).filter { cached($0) })
         ToolDetailLayout(
             title: "SeedVR2",
             blurb: "Upscales an existing image. 3B is fast; 7B is sharper and slower."
                 + " Both are quantized in memory, so there's one download per size."
         ) {
             ForEach(Self.sizes, id: \.name) { size in
-                sizeRow(size)
+                sizeRow(size, cached: onDisk.contains(size.name))
             }
             if isDownloading {
                 BackgroundDownloadCaption()
             }
-            Divider()
-            Button("Remove SeedVR2 weights", role: .destructive) { confirmingRemove = true }
-                .disabled(specs == nil || isDownloading || !Self.sizes.contains { cached($0.name) })
         }
-        .alert("Delete SeedVR2 weights?", isPresented: $confirmingRemove) {
-            Button("Delete", role: .destructive) {
-                if !isDownloading, let repo = specs?.values.first?.repo {
-                    Task { await weightDownloads.deleteRepo(repo, settings: settings) }
+        .alert(
+            "Delete SeedVR2 \(removing?.label ?? "") weights?",
+            isPresented: Binding { removing != nil } set: { isShown in
+                if !isShown {
+                    removing = nil
                 }
-            }
+            },
+            presenting: removing
+        ) { size in
+            Button("Delete", role: .destructive) { remove(size) }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This deletes both the 3B and 7B SeedVR2 weights from disk. You can re-download them later.")
+        } message: { size in
+            Text("This deletes the SeedVR2 \(size.label) weights from disk. You can re-download them later.")
         }
     }
 
@@ -58,7 +63,22 @@ struct SeedVR2DetailView: View {
         specs?[name].map { ModelInventory.isCached($0, hubDir: settings.hfHubDir) } ?? false
     }
 
-    private func sizeRow(_ size: Size) -> some View {
+    /// Deletes `size`'s files, keeping the VAE while the other size is on
+    /// disk; the last size takes the whole repo with it.
+    private func remove(_ size: Size) {
+        guard !isDownloading, let spec = specs?[size.name] else { return }
+        let other = Self.sizes.first { $0.name != size.name && cached($0.name) }
+        let kept = other.flatMap { specs?[$0.name] }
+        Task {
+            if let files = WeightDownloadStore.filesToRemove(spec, keeping: kept) {
+                await weightDownloads.deleteFiles(files, repo: spec.repo, settings: settings)
+            } else {
+                await weightDownloads.deleteRepo(spec.repo, settings: settings)
+            }
+        }
+    }
+
+    private func sizeRow(_ size: Size, cached: Bool) -> some View {
         let target = DownloadTarget.seedVR2(is7B: size.is7B)
         let run = weightDownloads.runs[target]
         return VStack(alignment: .leading, spacing: 6) {
@@ -67,15 +87,15 @@ struct SeedVR2DetailView: View {
                 Spacer(minLength: 8)
                 if let spec = specs?[size.name] {
                     DownloadStateView(
-                        phase: run?.phase, cached: cached(size.name),
-                        start: { weightDownloads.start(target, spec: spec, expectedGB: 0, settings: settings) },
+                        phase: run?.phase, cached: cached,
+                        start: { weightDownloads.start(target, spec: spec, totalBytes: nil, settings: settings) },
                         cancel: { weightDownloads.cancel(target) },
-                        remove: nil,
-                        progress: Group {
-                            if let run {
-                                DownloadElapsedText(run: run, hubDir: settings.hfHubDir)
-                            }
-                        }
+                        // Hidden while either size downloads: they share the VAE.
+                        remove: isDownloading ? nil : { removing = size },
+                        meter: run.map { WeightDownloadStore.meter(for: $0) },
+                        // One size at a time: both land in one folder, so each
+                        // bar would count the other's bytes.
+                        canStart: !isDownloading
                     )
                 } else if loading {
                     ProgressView().controlSize(.small)
@@ -88,16 +108,12 @@ struct SeedVR2DetailView: View {
                 DownloadFailureView(message: message, log: run.log)
             }
         }
-        .cachedRowHighlight(cached(size.name) && run?.phase != .running)
+        .cachedRowHighlight(cached && run?.phase != .running)
     }
 }
 
 /// The Models window's pane for Gemma, the local language model behind captions and scenarios.
 struct GemmaDetailView: View {
-    private static func gigabytes(_ bytes: Int64) -> String {
-        String(format: "%.1f GB", Double(bytes) / 1_073_741_824)
-    }
-
     @Environment(AppSettings.self) private var settings
     @Environment(WeightDownloadStore.self) private var weightDownloads
     @Environment(ModelDownloadStore.self) private var modelDownloads
@@ -155,15 +171,18 @@ struct GemmaDetailView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 if cached {
-                    Text(Self.gigabytes(ModelDownloadStore.bytesOnDisk(repo: repo, hubDir: hubDir)))
+                    Text(ModelDownloadStore.bytesOnDisk(repo: repo, hubDir: hubDir).formatted(.byteCount(style: .file)))
                         .foregroundStyle(.secondary)
+                } else if phase == nil, let size = modelDownloads.sizes[repo] {
+                    // Its size before the first use fetches it (HIG-W9-14).
+                    Text("\(size.formatted(.byteCount(style: .file))) download").foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 DownloadStateView(
                     phase: phase, cached: cached, start: start,
                     cancel: { modelDownloads.cancel(repo) },
                     remove: { confirmingRemove = true },
-                    progress: downloadingText, canStart: !settings.hfOffline
+                    meter: modelDownloads.meter(for: repo), canStart: !settings.hfOffline
                 )
             }
             if settings.hfOffline, !cached, phase == nil {
@@ -174,12 +193,11 @@ struct GemmaDetailView: View {
             }
         }
         .cachedRowHighlight(cached && phase != .running)
-    }
-
-    private var downloadingText: some View {
-        let bytes = modelDownloads.active[repo]?.bytesOnDisk ?? 0
-        return Text("Downloading…" + (bytes > 0 ? " · \(Self.gigabytes(bytes))" : ""))
-            .font(.caption).foregroundStyle(.secondary)
+        .task(id: repo) {
+            if !cached {
+                await modelDownloads.lookUpSize(of: repo, settings: settings)
+            }
+        }
     }
 
     private func start() {

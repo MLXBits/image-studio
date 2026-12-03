@@ -230,6 +230,9 @@ struct ScenarioGeneratorView: View {
     @ViewBuilder
     private var generatingRow: some View {
         ModelDownloadStatusRow(model: settings.gemmaModel)
+        if !session.isGenerating {
+            ModelFirstUseNote(model: settings.gemmaModel)
+        }
         if session.isGenerating {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)

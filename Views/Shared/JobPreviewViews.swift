@@ -1,11 +1,17 @@
 import SwiftUI
 
-/// Live stepwise preview for a running job of any family.
+/// Live stepwise preview for a running job of any family. The bar and the
+/// status line under it are the run's one progress indicator (HIG-W5-03).
 struct JobStepwisePreviewView<Job: GeneratedJob>: View {
     let job: Job
-    let onCancel: () -> Void
-    /// Shown until the first stepwise frame lands.
-    var placeholder = "Generating…"
+    let onStop: () -> Void
+    /// What VoiceOver says for the image area until the first stepwise frame lands.
+    var placeholder: LocalizedStringResource = "Generating…"
+    /// A Stop is waiting for the current step to end: the next press forces it (HIG-W5-04).
+    var isStopping = false
+    /// The model's weights coming down before it loads (HIG-W5-02). Read in
+    /// this view's body, so its once-a-second change redraws only the preview.
+    var weightFetch: () -> DownloadProgress? = { nil }
 
     @Environment(AppSettings.self) private var settings
     @State private var displayedImage: NSImage?
@@ -37,6 +43,8 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                     Group {
                         if job.isDenoising, job.totalSteps > 0 {
                             ProgressView(value: Double(job.currentStep) / Double(job.totalSteps))
+                        } else if let fraction = weightFetch()?.fraction {
+                            ProgressView(value: fraction)
                         } else {
                             ProgressView()
                         }
@@ -51,10 +59,14 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                     Button(showLog ? "Hide Log" : "View Log") { showLog.toggle() }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                    Button("Cancel") { onCancel() }
+                    // The queue drawer's Stop: the queue goes on (HIG-W3-11).
+                    Button(isStopping ? "Force Stop" : "Stop") { onStop() }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                         .tint(.red)
+                        .help(isStopping
+                            ? "Stop immediately without waiting for the current step; a warm model is unloaded"
+                            : "Stop the current job (\(KeyboardShortcutCatalog.stop.symbols)); pending jobs continue")
                 }
                 .padding(.horizontal)
             }
@@ -72,18 +84,19 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    /// Quiet: the bar and status line below say how the run is going.
     private var generatingPlaceholder: some View {
-        VStack(spacing: 12) {
-            ProgressView().scaleEffect(1.5)
-            Text(placeholder)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        }
+        Image(systemName: "wand.and.stars")
+            .font(.largeTitle)
+            .foregroundStyle(.quaternary)
+            .accessibilityLabel(Text(placeholder))
     }
 
     @ViewBuilder
     private var progressLabel: some View {
-        if job.isDenoising {
+        if isStopping {
+            statusText(Text("Stopping…"))
+        } else if job.isDenoising {
             VStack(alignment: .leading, spacing: 1) {
                 // Mirror tqdm exactly: currentStep is the completed-step count the CLI shows.
                 Text("Step \(job.currentStep)/\(job.totalSteps)")
@@ -97,13 +110,20 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                         .foregroundStyle(.tertiary)
                 }
             }
+        } else if let weightFetch = weightFetch() {
+            statusText(Text("Downloading weights… \(weightFetch.detail())"))
+                .monospacedDigit()
         } else {
-            Text(job.statusLine.isEmpty ? "Loading model…" : job.statusLine)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            statusText(job.statusLine.isEmpty ? Text("Loading model…") : Text(verbatim: job.statusLine))
         }
+    }
+
+    private func statusText(_ text: Text) -> some View {
+        text
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.middle)
     }
 
     private func loadStepwiseImage(path: String?) {

@@ -20,6 +20,10 @@ protocol AnyFamilyQueue {
     var hasFailedJobs: Bool { get }
     /// Some job completed, failed or was cancelled, so Remove Finished Jobs has work.
     var hasFinishedJobs: Bool { get }
+    /// A Stop is waiting for the running job's step to end, so another press forces it.
+    var isStopping: Bool { get }
+    /// The running job's model weights coming down, or nil.
+    var weightFetch: DownloadProgress? { get }
 
     func runNext(settings: AppSettings, coordinator: GenerationCoordinator, timing: TimingStore)
     func cancel()
@@ -54,6 +58,14 @@ struct FamilyQueue<Spec: JobRunnerSpec>: AnyFamilyQueue
 
     var activeJobID: UUID? {
         runner.activeJob?.id
+    }
+
+    var isStopping: Bool {
+        runner.isStopping
+    }
+
+    var weightFetch: DownloadProgress? {
+        runner.weightFetch
     }
 
     var activeJob: (any GeneratedJob)? {

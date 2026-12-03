@@ -16,6 +16,25 @@ enum RunnerSupport {
         "INFO: Metadata embedded successfully at: ",
     ]
 
+    /// How long a download may go without growing before it no longer counts
+    /// as one: it rides out a brief stall between files.
+    static let weightsGrowthWindow: TimeInterval = 5
+
+    /// Whether a run's model is coming down now: hf is writing a file into its
+    /// cache folder, and the folder grew within the last few seconds. A partial
+    /// left by an earlier crash doesn't grow, so it doesn't count, before or
+    /// after the real download.
+    static func weightsLanding(fetching: Bool, secondsSinceGrowth: TimeInterval?) -> Bool {
+        guard fetching, let secondsSinceGrowth else { return false }
+        return secondsSinceGrowth <= weightsGrowthWindow
+    }
+
+    /// The `--model` value in a run's arguments: the repo or folder mflux loads.
+    static func modelArgument(_ args: [String]) -> String? {
+        guard let flag = args.firstIndex(of: "--model"), args.indices.contains(flag + 1) else { return nil }
+        return args[flag + 1]
+    }
+
     /// Wires `process` to a single pipe for combined stdout+stderr and returns an
     /// `AsyncStream` yielding decoded output chunks. The caller is responsible for
     /// tracking the process (e.g. for cancellation).

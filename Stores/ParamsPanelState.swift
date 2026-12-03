@@ -96,8 +96,8 @@ final class ParamsPanelState {
         !(isEditMode && loadsAs.isFlux3)
     }
 
-    var canGenerate: Bool {
-        !prompt.trimmingCharacters(in: .whitespaces).isEmpty && (!isEditMode || !editImagePaths.isEmpty)
+    var generateBlock: GenerateBlock? {
+        .of(prompt: prompt, needsReference: isEditMode && editImagePaths.isEmpty)
     }
 
     /// Upsample prompt turns on only once the upsampler's CLIP file is set, but always turns off: a saved "on"

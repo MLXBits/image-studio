@@ -24,6 +24,9 @@ final class ModelDownloadStore {
 
     struct Download: Equatable {
         let startedAt: Date
+        /// The repo's cache folder when the download started: the models
+        /// folder can change while it runs.
+        let folder: URL
         var bytesOnDisk: Int64 = 0
     }
 
@@ -107,6 +110,26 @@ final class ModelDownloadStore {
         }
     }
 
+    /// The bytes of the files hf is writing into a `models--…` folder now: its
+    /// `.incomplete` blobs, which a cancel deletes.
+    nonisolated static func partialBytes(in repoFolder: URL) -> Int64 {
+        let blobs = repoFolder.appendingPathComponent("blobs", isDirectory: true)
+        let entries = (try? FileManager.default.contentsOfDirectory(
+            at: blobs, includingPropertiesForKeys: [.fileSizeKey]
+        )) ?? []
+        return entries.filter { $0.pathExtension == "incomplete" }.reduce(0) { total, entry in
+            total + Int64((try? entry.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+    }
+
+    /// A `models--…` folder's bytes, as ``blobBytes(in:)``, and whether hf is
+    /// writing a file into it now: a `.incomplete` blob.
+    nonisolated static func blobStatus(in repoFolder: URL) -> (bytes: Int64, fetching: Bool) {
+        let blobs = repoFolder.appendingPathComponent("blobs", isDirectory: true)
+        let entries = (try? FileManager.default.contentsOfDirectory(at: blobs, includingPropertiesForKeys: nil)) ?? []
+        return (blobBytes(in: repoFolder), entries.contains { $0.pathExtension == "incomplete" })
+    }
+
     /// Whether a complete snapshot of the repo is already cached, so a failed
     /// fetch (offline, Hub down) can still run it. An interrupted download
     /// leaves a snapshot without all its weights, which doesn't count.
@@ -183,15 +206,44 @@ final class ModelDownloadStore {
 
     /// Repos downloading now, with how much has landed.
     private(set) var active: [String: Download] = [:]
+    /// Each repo's download size, once the Hub has said (HIG-W5-01, HIG-W9-14).
+    private(set) var sizes: [String: Int64] = [:]
 
     @ObservationIgnored private let fetch: Fetch
+    @ObservationIgnored private let sizeLookup: HubRepoSize.Lookup
+    /// Repos whose size is being looked up now, or couldn't be this launch.
+    /// A failed lookup isn't repeated: each one starts a Python process.
+    @ObservationIgnored private var sizing: Set<String> = []
     @ObservationIgnored private var tasks: [Key: Task<Void, Never>] = [:]
     @ObservationIgnored private var failures: [Key: Error] = [:]
     /// Repos fetched this launch, which aren't fetched again.
     @ObservationIgnored private var ready: Set<Key> = []
 
-    init(fetch: Fetch? = nil) {
+    init(fetch: Fetch? = nil, sizeLookup: HubRepoSize.Lookup? = nil) {
         self.fetch = fetch ?? Self.hfDownload
+        self.sizeLookup = sizeLookup ?? HubRepoSize.hf
+    }
+
+    /// Asks the Hub how big `repo` is, for a repo a local run would fetch.
+    /// Once per launch: later calls do nothing, whatever the answer was.
+    func lookUpSize(of repo: String, settings: AppSettings) async {
+        guard Self.needsFetch(repo, offline: settings.hfOffline), sizes[repo] == nil, !sizing.contains(repo) else { return }
+        sizing.insert(repo)
+        if let bytes = await sizeLookup(HFDownloadSpec(repo: repo, revision: nil, include: []), settings) {
+            sizes[repo] = bytes
+        }
+    }
+
+    /// What `repo`'s download shows while it runs, or nil when none runs.
+    func meter(for repo: String) -> DownloadMeter? {
+        guard let download = active[repo] else { return nil }
+        let folder = download.folder
+        return DownloadMeter(
+            startedAt: download.startedAt,
+            bytes: { [weak self] in self?.active[repo]?.bytesOnDisk ?? 0 },
+            partialBytes: { Self.partialBytes(in: folder) },
+            totalBytes: sizes[repo]
+        )
     }
 
     /// Returns once `model` is in the cache. That's at once for a local path,
@@ -228,11 +280,12 @@ final class ModelDownloadStore {
     private func start(_ key: Key, settings: AppSettings) {
         let (repo, hubDir) = (key.repo, key.hubDir)
         failures[key] = nil
-        active[repo] = Download(startedAt: Date())
+        let folder = Self.cacheFolder(repo: repo, hubDir: hubDir)
+        active[repo] = Download(startedAt: Date(), folder: folder)
         let poll = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                self?.active[repo]?.bytesOnDisk = Self.bytesOnDisk(repo: repo, hubDir: hubDir)
+                self?.active[repo]?.bytesOnDisk = Self.blobBytes(in: folder)
             }
         }
         tasks[key] = Task { [weak self] in

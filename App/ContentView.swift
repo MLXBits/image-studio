@@ -258,7 +258,9 @@ struct ContentView: View {
             state: previewState,
             onReplay: { sidecar, mode in replay(sidecar, mode) },
             sourceImage: sourceImageAction,
-            onCancel: { queues.stopAll() },
+            onStop: { queues.stopAll() },
+            isStopping: queues.isStopping,
+            weightFetch: { queues.weightFetch },
             onClear: clearPreview,
             onEditBoxesOverImage: editBoxesOverImage,
             onShowFullSize: { img, description in
@@ -762,7 +764,7 @@ struct ContentView: View {
             }
             .environment(settings)
             .environment(coordinator)
-            .navigationTitle("Queue")
+            // No navigationTitle: the drawer's header names it.
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { showingQueue = false }
@@ -775,11 +777,16 @@ struct ContentView: View {
 
     // MARK: - Top control bar
 
-    /// The folder field shows why a name is refused; Generate waits for a
-    /// usable one rather than queueing a job that fails (HIG-W6-24).
     private var canGenerate: Bool {
-        guard let form = forms.active else { return false }
-        return form.canGenerate && BoardName.problem(form.board) == nil
+        forms.active != nil && generateBlock == nil
+    }
+
+    /// Why Generate can't run now, or nil when it can (HIG-W5-12). Generate
+    /// waits rather than queue a job that fails: with the library or Python
+    /// missing (as the banners say), or a folder name the folder field
+    /// refuses (HIG-W6-24). A ComfyUI run needs no local Python.
+    private var generateBlock: GenerateBlock? {
+        generateBlock(formContentGiven: false)
     }
 
     private var topControlBar: some View {
@@ -799,8 +806,10 @@ struct ContentView: View {
                     // The title carries the shortcut's glyphs, which VoiceOver would
                     // read out one by one; the menu item already shows them.
                     .accessibilityLabel("Generate")
+                    .accessibilityHint(generateBlock.map { Text($0.message) } ?? Text(""))
                     // On the button, not the group, so the chevron keeps its own tooltip.
-                    .help("Generate (\(KeyboardShortcutCatalog.generate.symbols))")
+                    .help(generateBlock.map { Text($0.message) }
+                        ?? Text("Generate (\(KeyboardShortcutCatalog.generate.symbols))"))
                     // Batch button: auto-generates N random seeds into one warm job.
                     // Shown for whichever family has a random (-1) seed selected.
                     if forms.active?.seed == -1 {
@@ -935,9 +944,20 @@ struct ContentView: View {
     }
 
     /// "3/10 images" while a batch job runs, else how many jobs are left including the running one.
+    /// The circle fills with the batch's images, else the job's steps (HIG-W5-01).
     private func queueProgress(_ job: (any GeneratedJob)?, pending: Int) -> some View {
         HStack(spacing: 6) {
-            ProgressView().controlSize(.small)
+            Group {
+                if let job, job.seeds.count > 1 {
+                    ProgressView(value: Double(job.completedSeedsInBatch), total: Double(job.seeds.count))
+                } else if let job, job.isDenoising, job.totalSteps > 0 {
+                    ProgressView(value: Double(job.currentStep), total: Double(job.totalSteps))
+                } else {
+                    ProgressView()
+                }
+            }
+            .progressViewStyle(.circular)
+            .controlSize(.small)
             Group {
                 if let job, job.seeds.count > 1 {
                     Text("\(job.completedSeedsInBatch)/\(job.seeds.count) images")
@@ -1317,11 +1337,33 @@ struct ContentView: View {
         }
         if mode == .remix {
             generate()
+        } else if !showingParams {
+            // The form just changed: show it, rather than change one out of sight (HIG-W5-19).
+            showingParams = true
         }
+    }
+
+    /// ``generateBlock``, without the form's content when the press brings
+    /// its own: a scenario batch's prompts, or Remix's job.
+    private func generateBlock(formContentGiven: Bool) -> GenerateBlock? {
+        guard let form = forms.active else { return nil }
+        return .resolve(
+            libraryMissing: profiles.isLibraryMissing,
+            pythonMissing: settings.toolchain.problem != nil,
+            runsOnComfy: settings.runsOnComfy(currentSelection.variant),
+            form: formContentGiven ? nil : form.generateBlock,
+            folderNameIsValid: BoardName.problem(form.board) == nil
+        )
     }
 
     /// One Generate press. The preview follows the first new job when nothing else was running.
     private func generate(count: Int = 1, scenarioPrompts: [String]? = nil) {
+        // A scenario batch or Remix comes here without the button: it waits too
+        // while every job would fail, or the folder name is refused.
+        if generateBlock(formContentGiven: true) != nil {
+            NSSound.beep()
+            return
+        }
         NSApp.keyWindow?.makeFirstResponder(nil)
         if let preview = generateAction(count: count, scenarioPrompts: scenarioPrompts) {
             selectedGalleryItem = nil

@@ -39,7 +39,8 @@ enum DownloadTarget: Hashable {
 @Observable
 final class WeightDownloadStore {
     /// Builds the process that downloads a repo. Swapped out in tests.
-    typealias MakeProcess = (_ spec: HFDownloadSpec, _ settings: AppSettings) throws -> Process
+    /// `hubDir` is the run's, from its start: the models folder can change while it waits.
+    typealias MakeProcess = (_ spec: HFDownloadSpec, _ hubDir: URL, _ settings: AppSettings) throws -> Process
 
     enum Phase: Equatable {
         case running, done, failed(String)
@@ -51,11 +52,25 @@ final class WeightDownloadStore {
         /// it: what the row reports, and what Retry starts again (#26).
         let target: DownloadTarget
         let spec: HFDownloadSpec
-        /// The size the download heads for, in GB.
-        let expectedGB: Double
+        /// The size the download heads for. Nil until a lookup answers, for
+        /// a download whose size the app doesn't know (HIG-W5-01).
+        var totalBytes: Int64?
+        /// The folder's bytes when the run began, for a run of some of a repo's
+        /// files: SeedVR2's 3B and 7B share one repo, so the other size's
+        /// files would count as this run's. Zero for a whole repo. Measured
+        /// again once abandoned partials are swept, just before hf starts.
+        var baselineBytes: Int64
+        /// The hub cache the run downloads into, as it was at the start: the
+        /// models folder can change while it runs.
+        let hubDir: URL
         /// The repo this run downloads.
         var repo: String {
             spec.repo
+        }
+
+        /// The hub folder the download lands in.
+        var folder: URL {
+            ModelDownloadStore.cacheFolder(repo: repo, hubDir: hubDir)
         }
 
         let startedAt = Date()
@@ -64,27 +79,29 @@ final class WeightDownloadStore {
         @ObservationIgnored fileprivate var process: Process?
         @ObservationIgnored fileprivate var cancelled = false
 
-        init(target: DownloadTarget, spec: HFDownloadSpec, expectedGB: Double) {
+        init(target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, hubDir: URL, baselineBytes: Int64 = 0) {
             self.target = target
             self.spec = spec
-            self.expectedGB = expectedGB
+            self.totalBytes = totalBytes
+            self.hubDir = hubDir
+            self.baselineBytes = baselineBytes
         }
     }
 
     /// The bundled (or Custom Python) `hf`.
-    private static let toolProcess: MakeProcess = { spec, settings in
+    private static let toolProcess: MakeProcess = { spec, hubDir, settings in
         // The Hugging Face CLI is `hf` now — `huggingface-cli` is a deprecated no-op shim.
         let hf = try settings.toolchain.command(.hf)
         let process = Process()
         process.executableURL = hf.executableURL
-        process.arguments = hf.arguments + downloadArgs(spec)
+        process.arguments = hf.arguments + downloadArgs(spec, hubDir: hubDir)
         process.environment = settings.buildEnvironment()
         return process
     }
 
-    /// The `hf` arguments for `spec`.
-    static func downloadArgs(_ spec: HFDownloadSpec) -> [String] {
-        var args = ["download", spec.repo]
+    /// The `hf` arguments for `spec`, into `hubDir`, the folder the run's meter watches.
+    static func downloadArgs(_ spec: HFDownloadSpec, hubDir: URL) -> [String] {
+        var args = ["download", spec.repo, "--cache-dir", hubDir.path]
         if let revision = spec.revision {
             args += ["--revision", revision]
         }
@@ -96,9 +113,16 @@ final class WeightDownloadStore {
 
     // MARK: - Progress
 
-    /// The hub folder a run's download lands in, and the size it heads for.
-    static func progressTarget(of run: Run, hubDir: URL) -> (folder: URL, totalGB: Double) {
-        (ModelDownloadStore.cacheFolder(repo: run.repo, hubDir: hubDir), run.expectedGB)
+    /// What `run`'s row shows while it downloads: what its folder gained, of its size.
+    static func meter(for run: Run) -> DownloadMeter {
+        let folder = run.folder
+        let baseline = run.baselineBytes
+        return DownloadMeter(
+            startedAt: run.startedAt,
+            bytes: { max(0, ModelDownloadStore.blobBytes(in: folder) - baseline) },
+            partialBytes: { ModelDownloadStore.partialBytes(in: folder) },
+            totalBytes: run.totalBytes
+        )
     }
 
     /// The `hf cache rm` arguments that delete `repo` from the hub cache.
@@ -108,6 +132,20 @@ final class WeightDownloadStore {
     /// fetching. `hf cache rm` frees them once no other repo uses them.
     static func removeArgs(repo: String, hubDir: URL) -> [String] {
         ["cache", "rm", "model/\(repo)", "--yes", "--cache-dir", hubDir.path]
+    }
+
+    /// The `hf cache rm` arguments that delete some of `repo`'s files, in
+    /// every cached revision. hf frees a file's blob once nothing else uses it.
+    static func removeFileArgs(repo: String, paths: [String], hubDir: URL) -> [String] {
+        ["cache", "rm"] + paths.map { "hf://models/\(repo)/\($0)" } + ["--yes", "--cache-dir", hubDir.path]
+    }
+
+    /// The files removing `spec`'s download deletes while `kept` stays on
+    /// disk: its own, less any `kept` shares (SeedVR2's sizes share a VAE).
+    /// Nil deletes the whole repo: nothing is kept, or `kept` is another repo.
+    static func filesToRemove(_ spec: HFDownloadSpec, keeping kept: HFDownloadSpec?) -> [String]? {
+        guard let kept, kept.repo == spec.repo, !spec.include.isEmpty else { return nil }
+        return spec.include.filter { !kept.include.contains($0) }
     }
 
     /// Appends tool output to a log the way a terminal shows it: `\r` rewinds
@@ -155,9 +193,11 @@ final class WeightDownloadStore {
     private(set) var revision = UUID()
 
     @ObservationIgnored private let makeProcess: MakeProcess
+    @ObservationIgnored private let sizeLookup: HubRepoSize.Lookup
 
-    init(makeProcess: MakeProcess? = nil) {
+    init(makeProcess: MakeProcess? = nil, sizeLookup: HubRepoSize.Lookup? = nil) {
         self.makeProcess = makeProcess ?? Self.toolProcess
+        self.sizeLookup = sizeLookup ?? HubRepoSize.hf
     }
 
     // MARK: - Runs
@@ -169,17 +209,24 @@ final class WeightDownloadStore {
         start(
             .weights(model, quantize: quantize),
             spec: HFDownloadSpec(repo: repo, revision: nil, include: []),
-            expectedGB: model.approximateSizeGB(quantize: quantize),
+            totalBytes: Int64(model.approximateSizeGB(quantize: quantize) * 1e9),
             settings: settings
         )
     }
 
     /// Starts fetching `spec` for `target`, unless that target is already
-    /// downloading. Replaces a finished run's row.
-    func start(_ target: DownloadTarget, spec: HFDownloadSpec, expectedGB: Double, settings: AppSettings) {
+    /// downloading. Replaces a finished run's row. Without `totalBytes`, the
+    /// Hub is asked for the size while the download runs.
+    func start(_ target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, settings: AppSettings) {
         guard runs[target]?.phase != .running else { return }
-        let run = Run(target: target, spec: spec, expectedGB: expectedGB)
+        let hubDir = settings.hfHubDir
+        let baseline = spec.include.isEmpty
+            ? 0 : ModelDownloadStore.blobBytes(in: ModelDownloadStore.cacheFolder(repo: spec.repo, hubDir: hubDir))
+        let run = Run(target: target, spec: spec, totalBytes: totalBytes, hubDir: hubDir, baselineBytes: baseline)
         runs[target] = run
+        if totalBytes == nil {
+            Task { run.totalBytes = await sizeLookup(spec, settings) }
+        }
         Task { await execute(run, settings: settings) }
     }
 
@@ -246,6 +293,17 @@ final class WeightDownloadStore {
         revision = UUID()
     }
 
+    /// Deletes some of `repo`'s files through `hf cache rm`
+    /// (``removeFileArgs(repo:paths:hubDir:)``). Bumps ``revision``. If hf
+    /// can't run, the files stay: removing them by hand would leave their
+    /// blobs in the shared store.
+    func deleteFiles(_ paths: [String], repo: String, settings: AppSettings) async {
+        if !paths.isEmpty {
+            _ = await runHF(Self.removeFileArgs(repo: repo, paths: paths, hubDir: settings.hfHubDir), settings: settings)
+        }
+        revision = UUID()
+    }
+
     /// Runs the bundled `hf` with `args` to completion. True if it exited 0.
     private func runHF(_ args: [String], settings: AppSettings) async -> Bool {
         guard let hf = try? settings.toolchain.command(.hf) else { return false }
@@ -267,10 +325,13 @@ final class WeightDownloadStore {
     private func execute(_ run: Run, settings: AppSettings) async {
         let repo = run.repo
         run.log = "▸ Downloading \(repo) into the Hugging Face cache…\n"
-        let hubDir = settings.hfHubDir
+        let hubDir = run.hubDir
         await Task.detached(priority: .utility) {
             ModelDownloadStore.removeAbandonedPartials(repo: repo, hubDir: hubDir)
         }.value
+        if !run.spec.include.isEmpty {
+            run.baselineBytes = ModelDownloadStore.blobBytes(in: run.folder)
+        }
         // Cancelled before there was a process for Cancel to stop.
         guard !run.cancelled, runs[run.target] === run else {
             remove(run)
@@ -278,7 +339,7 @@ final class WeightDownloadStore {
         }
         let process: Process
         do {
-            process = try makeProcess(run.spec, settings)
+            process = try makeProcess(run.spec, run.hubDir, settings)
         } catch {
             run.phase = .failed(error.localizedDescription)
             return
