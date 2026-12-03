@@ -112,7 +112,10 @@ struct GenerationGalleryView: View {
             // Named folders stay listed even when the filters empty them, so a search
             // that matches nothing still needs its own check.
             if sections.isEmpty || (isFiltering && modelItems.isEmpty) {
+                // Fills the column: ContentUnavailableView sizes to its content,
+                // and the column would then centre the header with it.
                 emptyState
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 GalleryCollectionView(
                     sections: sections,
@@ -530,13 +533,11 @@ struct GenerationGalleryView: View {
             }
         } else {
             VStack(spacing: 12) {
-                Spacer()
                 Image(systemName: "photo.stack")
                     .font(.system(size: 36)).foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
                 Text("No images yet")
                     .font(.callout).foregroundStyle(.secondary)
-                Spacer()
             }
         }
     }
