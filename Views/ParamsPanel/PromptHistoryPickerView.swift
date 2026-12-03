@@ -13,6 +13,10 @@ struct PromptHistoryPickerView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var searchText: String = ""
+    /// The tallest the list has been. The list asks for it as its height, so the
+    /// popover grows back after a Clear is undone instead of keeping the empty
+    /// state's height, and doesn't shrink as a search narrows the list.
+    @State private var listHeight: CGFloat = 0
 
     private var displayedEntries: [PromptHistoryEntry] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -118,8 +122,9 @@ struct PromptHistoryPickerView: View {
                 }
             }
             .padding(.vertical, 4)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = max(listHeight, $0) }
         }
-        .frame(maxHeight: 420)
+        .frame(minHeight: min(listHeight, 420), maxHeight: 420)
     }
 
     private func entryRow(_ entry: PromptHistoryEntry) -> some View {
