@@ -97,7 +97,7 @@ struct ImageCommands: Commands {
             if let gallery {
                 ForEach(gallery.boards, id: \.self) { board in
                     Button(board) { gallery.moveTo(board) }
-                        .disabled(board == gallery.item.board)
+                        .disabled(gallery.selectedBoards == [board])
                 }
             }
             Divider()

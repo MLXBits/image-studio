@@ -1153,7 +1153,11 @@ struct GalleryCollectionView: NSViewRepresentable {
             let moveTitle = String(localized: "Move to", comment: "Gallery menu: the folders to move images to")
             let boardsMenu = NSMenu(title: moveTitle)
             boardsMenu.addItem(menuItem("Default") { [weak self] in self?.parent.onMoveToBoard(item, "Default") })
-            let others = allBoards.filter { $0 != "Default" && $0 != item.board }
+            // A folder is left out only when every image the move takes is already in it.
+            let movingBoards = selected.contains(item.id)
+                ? Set(sections.lazy.flatMap(\.items).filter { selected.contains($0.id) }.map(\.board))
+                : [item.board]
+            let others = allBoards.filter { $0 != "Default" && movingBoards != [$0] }
             if !others.isEmpty {
                 boardsMenu.addItem(.separator())
                 for board in others {

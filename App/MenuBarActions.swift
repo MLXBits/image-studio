@@ -66,6 +66,9 @@ struct GalleryMenuActions {
     var upscale: () -> Void
     /// The boards a move can go to, Default first.
     var boards: [String]
+    /// The folders the selected images are in: a folder is greyed out only
+    /// when every one of them is already there.
+    var selectedBoards: Set<String>
     var moveTo: (String) -> Void
     var stripMetadata: () -> Void
     var moveToTrash: () -> Void

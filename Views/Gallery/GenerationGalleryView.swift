@@ -1079,6 +1079,7 @@ struct GenerationGalleryView: View {
             sourceImage: sourceImage,
             upscale: { upscale(from: item) },
             boards: ["Default"] + boards.filter { $0 != "Default" },
+            selectedBoards: Set(gallery.items.lazy.filter { selection.contains($0.id) }.map(\.board)),
             moveTo: { moveToBoard(item, $0) },
             stripMetadata: { stripMetadata(of: selectionTargets(for: item)) },
             moveToTrash: { requestDelete(item) },
