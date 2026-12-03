@@ -62,6 +62,19 @@ struct AppAlertTests {
         #expect(save.alert == nil)
     }
 
+    @Test func anotherFileAlertsOnItsFirstFailure() {
+        var save = SaveFailure()
+        let first = AppAlert(title: "Couldn't Save", message: "Old profile.")
+        save.failed(first)
+        save.alert = nil
+        save.retargeted()
+        #expect(!save.isFailing)
+
+        let next = AppAlert(title: "Couldn't Save", message: "New profile.")
+        save.failed(next)
+        #expect(save.alert == next)
+    }
+
     @Test func aSaveThatWorksTakesTheAlertAway() {
         var save = SaveFailure()
         save.failed(AppAlert(title: "Couldn't Save", message: "No space."))

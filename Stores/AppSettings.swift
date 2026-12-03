@@ -833,6 +833,7 @@ class AppSettings {
     /// fields load without triggering saves.
     func activateProfile(contentURL: URL?, libraryPath: String) {
         profileSaveDebouncer.flush()
+        profileSaveFailure.retargeted()
         profileFileURL = contentURL
         isApplyingProfile = true
         defer { isApplyingProfile = false }

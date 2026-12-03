@@ -39,6 +39,7 @@ final class JobHistoryFile {
     /// profile it was made in.
     func retarget(to dir: URL?) {
         debouncer.flush()
+        saveFailure.retargeted()
         directory = dir
     }
 

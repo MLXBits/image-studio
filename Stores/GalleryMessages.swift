@@ -16,7 +16,7 @@ nonisolated enum GalleryMessages {
 
     static func inDropArea(_ name: String) -> String {
         String(
-            localized: "\(name) is in use as an img2img source. Clear it from the drop area first.",
+            localized: "\(name) is in use as a source image. Clear it from the drop area first.",
             comment: "Gallery refusal. The argument is an image file name."
         )
     }
@@ -33,7 +33,7 @@ nonisolated enum GalleryMessages {
         var parts: [String] = []
         if inDropArea > 0 {
             parts.append(String(
-                localized: "Kept \(inDropArea) images in use as img2img sources. Clear them from the drop area first.",
+                localized: "Kept \(inDropArea) images in use as source images. Clear them from the drop area first.",
                 comment: "Gallery refusal after a batch. The argument is a count."
             ))
         }
@@ -48,7 +48,7 @@ nonisolated enum GalleryMessages {
 
     static func folder(_ folder: String, holdsSource name: String) -> String {
         String(
-            localized: "“\(folder)” contains \(name), which is in use as an img2img source. Clear it from the drop area first.",
+            localized: "“\(folder)” contains \(name), which is in use as a source image. Clear it from the drop area first.",
             comment: "Gallery refusal. The arguments are a folder name and an image file name."
         )
     }

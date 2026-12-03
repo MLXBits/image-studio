@@ -100,6 +100,14 @@ nonisolated struct SaveFailure: Equatable, Sendable {
         failing = true
     }
 
+    /// The saves now go to another file (a profile switch): its first failure
+    /// alerts, and the old file's failures no longer count. An alert already
+    /// showing stays, since it may be the old file's last save failing.
+    mutating func retargeted() {
+        failing = false
+        latest = nil
+    }
+
     /// Shows the latest failure's alert again, while saves are still failing.
     mutating func reopen() {
         if failing {
