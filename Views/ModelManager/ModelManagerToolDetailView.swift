@@ -24,13 +24,16 @@ struct SeedVR2DetailView: View {
     var body: some View {
         // Reading the revision re-evaluates the cached flags when a download or removal finishes.
         let _ = weightDownloads.revision // swiftlint:disable:this redundant_discardable_let
+        // Read here, not in the rows: the ForEach's closure runs only if SwiftUI
+        // sees its captures change, and a removal changes only the disk.
+        let onDisk = Set(Self.sizes.map(\.name).filter { cached($0) })
         ToolDetailLayout(
             title: "SeedVR2",
             blurb: "Upscales an existing image. 3B is fast; 7B is sharper and slower."
                 + " Both are quantized in memory, so there's one download per size."
         ) {
             ForEach(Self.sizes, id: \.name) { size in
-                sizeRow(size)
+                sizeRow(size, cached: onDisk.contains(size.name))
             }
             if isDownloading {
                 BackgroundDownloadCaption()
@@ -75,7 +78,7 @@ struct SeedVR2DetailView: View {
         }
     }
 
-    private func sizeRow(_ size: Size) -> some View {
+    private func sizeRow(_ size: Size, cached: Bool) -> some View {
         let target = DownloadTarget.seedVR2(is7B: size.is7B)
         let run = weightDownloads.runs[target]
         return VStack(alignment: .leading, spacing: 6) {
@@ -84,7 +87,7 @@ struct SeedVR2DetailView: View {
                 Spacer(minLength: 8)
                 if let spec = specs?[size.name] {
                     DownloadStateView(
-                        phase: run?.phase, cached: cached(size.name),
+                        phase: run?.phase, cached: cached,
                         start: { weightDownloads.start(target, spec: spec, totalBytes: nil, settings: settings) },
                         cancel: { weightDownloads.cancel(target) },
                         // Hidden while either size downloads: they share the VAE.
@@ -105,7 +108,7 @@ struct SeedVR2DetailView: View {
                 DownloadFailureView(message: message, log: run.log)
             }
         }
-        .cachedRowHighlight(cached(size.name) && run?.phase != .running)
+        .cachedRowHighlight(cached && run?.phase != .running)
     }
 }
 
