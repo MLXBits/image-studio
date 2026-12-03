@@ -396,13 +396,8 @@ struct PreviewPaneView: View {
         let host = hostWindow
         escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             // Escape, in this window only.
-            guard event.keyCode == 53, host.owns(event) else { return event }
-            if NSApp.keyWindow is NSPanel {
-                return event
-            }
-            if let responder = NSApp.keyWindow?.firstResponder, responder is NSText {
-                return event // mid-edit — let the field cancel instead
-            }
+            guard event.keyCode == 53, host.owns(event),
+                  PreviewEscape.clearsPreview(keyWindow: NSApp.keyWindow) else { return event }
             onClear()
             return nil // consume so AppKit doesn't also exit zoomed/tiled window state
         }
@@ -413,5 +408,19 @@ struct PreviewPaneView: View {
             NSEvent.removeMonitor(monitor)
             escapeMonitor = nil
         }
+    }
+}
+
+/// Who gets Escape while the preview shows an image.
+enum PreviewEscape {
+    /// Whether Escape clears the preview, or belongs to what has the keyboard:
+    /// a panel (the color picker), a text edit, which cancels, or the layout
+    /// canvas, which deselects its box (HIG-W2-15).
+    static func clearsPreview(keyWindow: NSWindow?) -> Bool {
+        if keyWindow is NSPanel {
+            return false
+        }
+        let responder = keyWindow?.firstResponder
+        return !(responder is NSText || responder is KeyView)
     }
 }

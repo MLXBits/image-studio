@@ -55,6 +55,28 @@
         }
       }
     },
+    "%lld Images" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld boxes" : {
 
     },
@@ -284,6 +306,9 @@
     "Add LoRA" : {
 
     },
+    "Add Reference Images…" : {
+
+    },
     "Add Style Template" : {
 
     },
@@ -453,6 +478,9 @@
     "Change…" : {
 
     },
+    "Check for Updates…" : {
+
+    },
     "Check for updates when the app opens" : {
 
     },
@@ -471,7 +499,13 @@
     "Choose Image…" : {
 
     },
+    "Choose Input Image…" : {
+
+    },
     "Choose a local model folder" : {
+
+    },
+    "Choose an input image" : {
 
     },
     "Choose output folder" : {
@@ -596,6 +630,9 @@
 
     },
     "Copy Prompt" : {
+
+    },
+    "Copy Seed" : {
 
     },
     "Copy image" : {
@@ -861,9 +898,6 @@
     "Edit this stack in Settings › LoRAs › Stacks to replace the missing LoRAs" : {
 
     },
-    "Eject warm model" : {
-
-    },
     "Element Colors" : {
 
     },
@@ -902,6 +936,9 @@
 
     },
     "Every feature is free." : {
+
+    },
+    "Every model's completed, failed, and cancelled jobs leave the queue. Saved images stay in the gallery." : {
 
     },
     "Evict after idle" : {
@@ -1009,7 +1046,7 @@
     "Generate (%@)" : {
 
     },
-    "Generate Batch of %lld" : {
+    "Generate Batch" : {
 
     },
     "Generate Caption" : {
@@ -1027,11 +1064,37 @@
     "Generate, or add to the queue while a job runs" : {
 
     },
-    "Generating — cannot eject" : {
+    "Generating" : {
+      "comment" : "Dock menu: a job is finishing"
+    },
+    "Generating — can't unload" : {
 
     },
     "Generating — click to view queue (%@)" : {
 
+    },
+    "Generating: %lld images left" : {
+      "comment" : "Dock menu: progress while a job runs",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Generating: %lld image left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Generating: %lld images left"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Generating…" : {
 
@@ -1069,10 +1132,16 @@
     "Hide Log" : {
 
     },
-    "Hide Params Panel" : {
+    "Hide Parameters" : {
 
     },
     "Hide Queue" : {
+
+    },
+    "Hide Sidebar" : {
+
+    },
+    "Hide the parameters (%@)" : {
 
     },
     "How much the reference image influences the output. Higher = closer to the original." : {
@@ -1331,6 +1400,9 @@
     "Move Rejected Images to Trash" : {
       "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
     },
+    "Move To" : {
+
+    },
     "Move Up" : {
 
     },
@@ -1382,6 +1454,9 @@
 
     },
     "Move the selected images to the Trash" : {
+
+    },
+    "Move the selection to a new group" : {
 
     },
     "Move the selection to the Trash" : {
@@ -1603,6 +1678,12 @@
     "Paste an image from the clipboard as the input image" : {
 
     },
+    "Paste as Input Image" : {
+
+    },
+    "Paste as Reference Image" : {
+
+    },
     "Paste image from clipboard" : {
 
     },
@@ -1679,6 +1760,9 @@
 
     },
     "Prompt History" : {
+
+    },
+    "Prompt History…" : {
 
     },
     "Prompt LLM" : {
@@ -1883,6 +1967,9 @@
     "Remove Example Image" : {
 
     },
+    "Remove Finished Jobs…" : {
+
+    },
     "Remove Flag" : {
       "comment" : "Undo action name: clearing pick or reject flags"
     },
@@ -2012,6 +2099,9 @@
     "Retry All Failed" : {
 
     },
+    "Retry All Failed Jobs" : {
+
+    },
     "Reveal" : {
 
     },
@@ -2114,13 +2204,22 @@
     "Show Gemma generation log" : {
 
     },
+    "Show Library Folder in Finder" : {
+
+    },
     "Show Log" : {
 
     },
-    "Show Params Panel" : {
+    "Show Notepad" : {
+
+    },
+    "Show Parameters" : {
 
     },
     "Show Queue" : {
+      "comment" : "Opens the queue"
+    },
+    "Show Sidebar" : {
 
     },
     "Show existing groups" : {
@@ -2138,7 +2237,7 @@
     "Show more" : {
 
     },
-    "Show or hide the params panel" : {
+    "Show or hide the parameters" : {
 
     },
     "Show or hide the queue" : {
@@ -2148,6 +2247,9 @@
 
     },
     "Show queue (%@)" : {
+
+    },
+    "Show the parameters (%@)" : {
 
     },
     "Show the previous or next candidate" : {
@@ -2188,7 +2290,7 @@
 
     },
     "Stop" : {
-
+      "comment" : "Stops the running job"
     },
     "Stop All" : {
 
@@ -2276,6 +2378,9 @@
 
     },
     "Style Templates" : {
+
+    },
+    "Style Templates…" : {
 
     },
     "Subfolder name for organizing generated images" : {
@@ -2427,12 +2532,6 @@
     "Tips can't be loaded right now." : {
 
     },
-    "Toggle Params Panel" : {
-
-    },
-    "Toggle params panel (%@)" : {
-
-    },
     "Tools" : {
 
     },
@@ -2478,10 +2577,16 @@
     "Unload LLM Models" : {
 
     },
+    "Unload Warm Model" : {
+
+    },
     "Unload all ComfyUI models" : {
 
     },
     "Unload all models" : {
+
+    },
+    "Unload the warm model" : {
 
     },
     "Unlock aspect ratio" : {

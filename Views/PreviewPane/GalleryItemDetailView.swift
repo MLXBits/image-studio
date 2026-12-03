@@ -99,6 +99,11 @@ struct GalleryItemDetailView: View {
         // Restarts per item, so a slow earlier load can't land over a newer one.
         .task(id: item.id) { await loadImage() }
         .sheet(isPresented: $showingLog) { logSheet(log: info.log ?? "") }
+        // Image ▸ Show Log and Adjust Boxes (HIG-W2-05).
+        .focusedSceneValue(\.imageDetail, ImageDetailActions(
+            showLog: info.log != nil ? { showingLog = true } : nil,
+            adjustBoxes: editBoxesAction
+        ))
     }
 
     /// Interactive cull row: the keyboard's pick, reject and stars for mouse users.

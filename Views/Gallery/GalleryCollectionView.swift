@@ -4,23 +4,8 @@ import SwiftUI
 
 // MARK: - Closure-based NSMenuItem helper
 
-private final class MenuAction: NSObject {
-    private let block: () -> Void
-    init(_ block: @escaping () -> Void) {
-        self.block = block
-    }
-
-    @objc func run() {
-        block()
-    }
-}
-
 private func menuItem(_ title: String, action: @escaping () -> Void) -> NSMenuItem {
-    let wrapper = MenuAction(action)
-    let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
-    item.target = wrapper
-    item.representedObject = wrapper // keeps wrapper alive while menu lives
-    return item
+    NSMenuItem(title: title, perform: action)
 }
 
 // MARK: - Cell SwiftUI content

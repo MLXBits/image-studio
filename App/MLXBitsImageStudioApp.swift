@@ -41,6 +41,8 @@ struct MLXBitsImageStudioApp: App {
     /// Models window downloads, which outlive the Settings window (#27).
     @State private var weightDownloads = WeightDownloadStore()
     @State private var router = ModelManagerRouter()
+    /// The Dock menu's and the menu bar's requests to the main window.
+    @State private var requests = MainWindowRequests()
     @State private var support: SupportStore
     @State private var tipJar: TipJarStore
     /// DMG only: whether launch asks GitHub for a newer release (Settings ▸ Advanced).
@@ -66,6 +68,7 @@ struct MLXBitsImageStudioApp: App {
                 .environment(weightDownloads)
                 .environment(router)
                 .environment(support)
+                .environment(requests)
                 .frame(minWidth: 900, minHeight: 600)
                 // Launch-time update check, unless turned off in Settings (HIG-W9-08);
                 // drives the toolbar badge when a newer GitHub release exists.
@@ -78,12 +81,18 @@ struct MLXBitsImageStudioApp: App {
                 .onAppear {
                     appDelegate.isGenerating = { [coordinator] in coordinator.activeFamily != nil }
                 }
+                .modifier(DockMenuInstaller(
+                    delegate: appDelegate, queues: queues, imagesLeft: { [families] in families.imagesLeft },
+                    requests: requests
+                ))
         }
         .windowResizability(.contentMinSize)
         .commands {
-            CommandGroup(replacing: .newItem) {}
-            AboutCommands()
-            MainWindowCommands()
+            FileCommands(context: menuBar)
+            AboutCommands(updates: updateChecker)
+            MainWindowCommands(context: menuBar)
+            GenerateCommands(context: menuBar)
+            ImageCommands()
             HelpCommands(settings: settings)
         }
 
@@ -135,6 +144,21 @@ struct MLXBitsImageStudioApp: App {
         .windowResizability(.contentSize)
         .defaultPosition(.center)
         .commandsRemoved()
+    }
+
+    /// Every family's queue, for the menu bar and the Dock menu.
+    private var queues: FamilyQueues {
+        FamilyQueues(
+            all: families.all,
+            settings: settings, coordinator: coordinator, timing: timing, driverController: driverController
+        )
+    }
+
+    private var menuBar: MenuBarContext {
+        MenuBarContext(
+            settings: settings, queues: queues, profiles: profiles, backendModels: backendModels,
+            driver: driverController, requests: requests
+        )
     }
 
     /// The main window's content for the current profile phase. ContentView is
@@ -218,13 +242,24 @@ struct MLXBitsImageStudioApp: App {
 struct AboutCommands: Commands {
     static let windowID = "about"
 
+    let updates: UpdateChecker
+
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        // About stands alone in its group; Support follows Settings (HIG-W2-12).
+        // About stands alone in its group, with Check for Updates in the DMG
+        // build; Support follows Settings (HIG-W2-12).
         CommandGroup(replacing: .appInfo) {
             Button("About MLXBits Image Studio") {
                 openWindow(id: Self.windowID)
+            }
+            // The toolbar's update badge, as a command (HIG-W3-03). About shows
+            // the result, and the release's link when there is one.
+            if updates.isEnabled {
+                Button("Check for Updates…") {
+                    openWindow(id: Self.windowID)
+                    Task { await updates.check() }
+                }
             }
         }
         CommandGroup(after: .appSettings) {

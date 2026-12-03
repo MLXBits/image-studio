@@ -1,0 +1,99 @@
+import SwiftUI
+
+/// The Generate menu. Stop, the queue's commands and model unloading read
+/// app-wide state, so they work whichever window is in front, or with none
+/// open (HIG-W2-03); the rest act on the main window's form (HIG-W2-05).
+struct GenerateCommands: Commands {
+    let context: MenuBarContext
+
+    @FocusedValue(\.mainWindow) private var window
+    @FocusedValue(\.modelSwitch) private var modelSwitch
+    @FocusedValue(\.promptHistory) private var promptHistory
+    @FocusedValue(\.promptTemplates) private var promptTemplates
+    @FocusedValue(\.scenarioGenerator) private var scenarioGenerator
+
+    var body: some Commands {
+        CommandMenu("Generate") {
+            generateItems
+            Divider()
+            formItems
+            Divider()
+            Button("Retry All Failed Jobs") { context.queues.retryAllFailed() }
+                .disabled(!context.queues.hasFailedJobs)
+            Button("Remove Finished Jobs…") { window?.removeFinishedJobs() }
+                .disabled(!formIsFree || !context.queues.hasFinishedJobs)
+            Divider()
+            unloadItems
+        }
+    }
+
+    private var formIsFree: Bool {
+        guard let window else { return false }
+        return !window.sheetIsUp
+    }
+
+    private var canGenerate: Bool {
+        formIsFree && window?.canGenerate == true
+    }
+
+    @ViewBuilder private var generateItems: some View {
+        let settings = context.settings
+        Button(context.queues.isAnyRunning ? "Add to Queue" : "Generate") { window?.generate() }
+            .keyboardShortcut(KeyboardShortcutCatalog.generate)
+            .disabled(!canGenerate)
+        // The batch button's sizes. ⌥⌘↵ makes the size set in Settings ▸ Generation.
+        Menu("Generate Batch") {
+            ForEach(
+                BatchSizes.counts(preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount),
+                id: \.self
+            ) { count in
+                if count == settings.batchShortcutCount {
+                    Button("\(count) Images") { window?.generateBatch(count) }
+                        .keyboardShortcut(KeyboardShortcutCatalog.generateBatch)
+                } else {
+                    Button("\(count) Images") { window?.generateBatch(count) }
+                }
+            }
+        }
+        .disabled(!canGenerate)
+        Button("Stop") { context.queues.stopAll() }
+            .keyboardShortcut(KeyboardShortcutCatalog.stop)
+            .disabled(!context.queues.isAnyRunning)
+    }
+
+    /// The parameters pane's own commands; each needs its control on screen.
+    @ViewBuilder private var formItems: some View {
+        Menu("Model") {
+            modelSwitch
+        }
+        .disabled(modelSwitch == nil || !formIsFree)
+        Button("Prompt History…") { promptHistory?.perform() }
+            .disabled(promptHistory == nil || !formIsFree)
+        Button("Style Templates…") { promptTemplates?.perform() }
+            .disabled(promptTemplates == nil || !formIsFree)
+        Button("Scenario Generator") { scenarioGenerator?.perform() }
+            .disabled(scenarioGenerator == nil || !formIsFree)
+        Button("Clear Fixed Seed") { window?.clearFixedSeed?() }
+            .disabled(!formIsFree || window?.clearFixedSeed == nil)
+    }
+
+    /// The model button's eject and the residency pills' unload buttons.
+    @ViewBuilder private var unloadItems: some View {
+        let backends = context.backendModels
+        Button("Unload Warm Model") { context.driver.eject() }
+            .disabled(!context.driver.isLoaded || context.driver.isGenerating)
+        Button("Unload ComfyUI Models") { backends.ejectComfy() }
+            .disabled(!backends.canEjectComfy || backends.localRunInFlight)
+        Button("Unload LLM Models") { backends.ejectAllLM() }
+            .disabled(!backends.lmHasResidency || context.settings.llmBackend != .remote)
+    }
+}
+
+/// The batch sizes Generate offers: the button's menu and Generate ▸ Generate Batch.
+nonisolated enum BatchSizes {
+    /// 3, 5 and 10, then the custom size when Settings picks it and it isn't one of them.
+    static func counts(preset: Int, custom: Int) -> [Int] {
+        let counts = [3, 5, 10]
+        return preset == 0 && !counts.contains(custom) ? counts + [custom] : counts
+    }
+}

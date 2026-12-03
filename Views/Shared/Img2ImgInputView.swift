@@ -56,6 +56,13 @@ struct Img2ImgInputView: View {
         }
         .dropHighlight(isDropTargeted)
         .errorAlert("Could not paste image", message: $pasteError)
+        // File ▸ Choose Input Image… and Edit ▸ Paste as Input Image (HIG-W2-07, HIG-W2-14).
+        .focusedSceneValue(\.inputImage, InputImageActions(
+            chooseTitle: "Choose Input Image…",
+            choose: { browseImage() },
+            pasteTitle: "Paste as Input Image",
+            paste: clipboardHasImage ? { pasteImage() } : nil
+        ))
     }
 
     private var addButtons: some View {
@@ -81,7 +88,7 @@ struct Img2ImgInputView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .keyboardShortcut(KeyboardShortcutCatalog.pasteImage)
+                // No key of its own: ⌘V stays Edit ▸ Paste. Edit ▸ Paste as Input Image has ⇧⌘V.
                 .accessibilityLabel("Paste image from clipboard")
                 .help("Paste image from clipboard (\(KeyboardShortcutCatalog.pasteImage.symbols))")
             }

@@ -1,0 +1,150 @@
+import SwiftUI
+
+/// What the menu bar can do in the frontmost main window. `ContentView`
+/// publishes one with `focusedSceneValue`, so each command acts on the window
+/// it was chosen in. Commands that work with no main window (Stop, the queue,
+/// profile switching) read app-wide state instead (HIG-W2-03).
+struct MainWindowActions {
+    /// True while a sheet is up. Commands that change the form or start work
+    /// wait until it closes; the sheet owns the keyboard meanwhile.
+    var sheetIsUp: Bool
+    var canGenerate: Bool
+    var generate: () -> Void
+    /// Generates `count` images with random seeds, as the batch button does.
+    var generateBatch: (_ count: Int) -> Void
+    var showingParams: Bool
+    var toggleParams: () -> Void
+    var showingQueue: Bool
+    var toggleQueue: () -> Void
+    var showNotepad: () -> Void
+    /// Opens the Models window at the main window's model.
+    var showModels: () -> Void
+    /// True while the full-size viewer is up.
+    var showingFullSize: Bool
+    /// True while the viewer or Compare covers the window: the gallery's
+    /// search and keys are out of sight behind it.
+    var overlayIsUp: Bool
+    /// Opens the selected image in the viewer, or closes the viewer, whatever it
+    /// shows (a running job's image too). Nil when neither can happen.
+    var toggleFullSize: (() -> Void)?
+    /// Nil while every family's seed is random.
+    var clearFixedSeed: (() -> Void)?
+    /// Asks before removing every family's finished jobs.
+    var removeFinishedJobs: () -> Void
+    /// New, Rename or Remove Profile: the window presents the sheet or dialog.
+    var profileAction: (ProfileAction) -> Void
+}
+
+/// One command a view offers the menu bar while it's on screen.
+struct MenuBarAction {
+    var perform: () -> Void
+}
+
+/// The gallery selection's commands for the Image menu (HIG-W2-05). The
+/// gallery publishes them while an image is selected; each acts on the whole
+/// selection, as the context menu does on a selected image.
+struct GalleryMenuActions {
+    /// The previewed image: the menus check its flag and rating, and copy its
+    /// prompt and seed.
+    var item: GalleryItem
+    var setFlag: (PickFlag?) -> Void
+    var setRating: (Int) -> Void
+    /// Nil when the board has no second image to compare with.
+    var compare: (() -> Void)?
+    var copyImages: () -> Void
+    /// Nil when the image has no prompt.
+    var copyPrompt: (() -> Void)?
+    /// Nil when the image has no seed.
+    var copySeed: (() -> Void)?
+    var copyPaths: (_ relative: Bool) -> Void
+    var revealInFinder: () -> Void
+    /// Nil when the image has no settings to replay (an upscale, or no sidecar).
+    var applySettings: (() -> Void)?
+    var remix: (() -> Void)?
+    /// The active family's source input, when it has one.
+    var sourceImage: SourceImageAction?
+    var upscale: () -> Void
+    /// The boards a move can go to, Default first.
+    var boards: [String]
+    var moveTo: (String) -> Void
+    var stripMetadata: () -> Void
+    var moveToTrash: () -> Void
+}
+
+/// The previewed gallery image's own commands, from the detail pane.
+struct ImageDetailActions {
+    /// Nil when the image has no log.
+    var showLog: (() -> Void)?
+    /// Nil unless the image is an Ideogram 4 image with boxes, once loaded.
+    var adjustBoxes: (() -> Void)?
+}
+
+/// The active family's image input: File ▸ Choose and Edit ▸ Paste as (HIG-W2-07, HIG-W2-14).
+struct InputImageActions {
+    /// The File menu's title for `choose`.
+    var chooseTitle: LocalizedStringResource
+    var choose: () -> Void
+    /// The Edit menu's title for `paste`.
+    var pasteTitle: LocalizedStringResource
+    /// Nil while the clipboard holds no image.
+    var paste: (() -> Void)?
+}
+
+/// The Models window's sidebar, for View ▸ Show Sidebar while that window is in front.
+struct SidebarToggle {
+    var isShowing: Bool
+    var toggle: () -> Void
+}
+
+/// Deletes every rejected image in the gallery, across boards. The gallery
+/// publishes it only while there are rejects.
+struct DeleteRejectsAction {
+    var perform: () -> Void
+}
+
+/// Puts the cursor in the gallery's search field. The gallery publishes it.
+struct FindInGalleryAction {
+    var perform: () -> Void
+}
+
+/// Zoom for what the full-size viewer or Compare shows, published while one is up.
+struct ImageZoomActions {
+    var isZoomed: Bool
+    var zoomIn: () -> Void
+    var zoomOut: () -> Void
+    /// Nil when no one scale shows the images at actual size.
+    var actualSize: (() -> Void)?
+    var zoomToFit: () -> Void
+}
+
+extension ImageZoomActions {
+    /// The four commands acting on `zoom`, kept within `fit`; Actual Size only
+    /// when `actualSize` is true.
+    init(zoom: Binding<ImageZoomState>, fit: ImageZoomState.Fit, actualSize: Bool = true) {
+        let toActualSize = { zoom.wrappedValue.zoomToActualSize(in: fit) }
+        let toFit = { zoom.wrappedValue.reset() }
+        self.init(
+            isZoomed: zoom.wrappedValue.isZoomed,
+            zoomIn: { zoom.wrappedValue.zoom(by: ImageZoomState.keyStep, toward: nil, in: fit) },
+            zoomOut: { zoom.wrappedValue.zoom(by: 1 / ImageZoomState.keyStep, toward: nil, in: fit) },
+            actualSize: actualSize ? toActualSize : nil,
+            zoomToFit: toFit
+        )
+    }
+}
+
+extension FocusedValues {
+    @Entry var mainWindow: MainWindowActions?
+    @Entry var galleryMenu: GalleryMenuActions?
+    @Entry var imageDetail: ImageDetailActions?
+    @Entry var inputImage: InputImageActions?
+    @Entry var newGroup: MenuBarAction?
+    @Entry var promptHistory: MenuBarAction?
+    @Entry var promptTemplates: MenuBarAction?
+    @Entry var scenarioGenerator: MenuBarAction?
+    @Entry var modelSwitch: ModelSwitchMenuContent?
+    @Entry var modelsSidebar: SidebarToggle?
+    @Entry var deleteRejects: DeleteRejectsAction?
+    @Entry var findInGallery: FindInGalleryAction?
+    @Entry var imageZoom: ImageZoomActions?
+}

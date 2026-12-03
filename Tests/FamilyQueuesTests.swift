@@ -19,6 +19,10 @@ private final class FakeQueue: AnyFamilyQueue {
     private(set) var runNextCalls = 0
     private(set) var cancelCalls = 0
     private(set) var restarted: [UUID] = []
+    var hasFailedJobs = false
+    var hasFinishedJobs = false
+    private(set) var retryAllFailedCalls = 0
+    private(set) var removeFinishedCalls = 0
 
     init(_ family: ModelFamily) {
         self.family = family
@@ -36,6 +40,19 @@ private final class FakeQueue: AnyFamilyQueue {
         guard ownJobs.contains(job.id) else { return false }
         restarted.append(job.id)
         return true
+    }
+
+    func retryAllFailed() {
+        retryAllFailedCalls += 1
+        if hasFailedJobs {
+            hasFailedJobs = false
+            hasWaitingJobs = true
+        }
+    }
+
+    func removeFinishedJobs() {
+        removeFinishedCalls += 1
+        hasFinishedJobs = false
     }
 }
 
@@ -124,6 +141,52 @@ struct FamilyQueuesTests {
         #expect(!queue.restart(Krea2Job(prompt: "a heron")))
         #expect(queue.restart(job))
         #expect(job.status == .pending)
+    }
+
+    // MARK: - Generate menu
+
+    /// Generate ▸ Retry All Failed works across families, then starts the
+    /// first family in run order that has work.
+    @Test func retryAllFailedRetriesEveryFamilyThenStartsOne() {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        krea2.hasFailedJobs = true
+        let all = queues([flux, krea2])
+        #expect(all.hasFailedJobs)
+
+        all.retryAllFailed()
+
+        #expect(flux.retryAllFailedCalls == 1)
+        #expect(krea2.retryAllFailedCalls == 1)
+        #expect(krea2.runNextCalls == 1)
+        #expect(!all.hasFailedJobs)
+    }
+
+    @Test func retryAllFailedWaitsWhileAFamilyRuns() {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        flux.isRunning = true
+        krea2.hasFailedJobs = true
+
+        queues([flux, krea2]).retryAllFailed()
+
+        // The gate hands off to Krea 2 once Flux's queue drains.
+        #expect(krea2.runNextCalls == 0)
+        #expect(krea2.hasWaitingJobs)
+    }
+
+    @Test func removeFinishedJobsClearsEveryFamily() {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        krea2.hasFinishedJobs = true
+        let all = queues([flux, krea2])
+        #expect(all.hasFinishedJobs)
+
+        all.removeFinishedJobs()
+
+        #expect(flux.removeFinishedCalls == 1)
+        #expect(krea2.removeFinishedCalls == 1)
+        #expect(!all.hasFinishedJobs)
     }
 
     // MARK: - Stop and aggregates
