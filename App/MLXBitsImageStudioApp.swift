@@ -33,7 +33,9 @@ struct MLXBitsImageStudioApp: App {
     /// Nil in a test run, which leaves the dock alone.
     @State private var dockBadge: DockBadge?
     @State private var coordinator: GenerationCoordinator
-    @State private var timing = TimingStore()
+    @State private var timing: TimingStore
+    /// Starts the next family's jobs when a queue drains, with or without a window.
+    @State private var handOff: QueueHandOff
     @State private var loraLibrary = LoraLibraryStore()
     @State private var updateChecker = UpdateChecker()
     @State private var backendModels = BackendModelStore()
@@ -135,6 +137,9 @@ struct MLXBitsImageStudioApp: App {
         .defaultSize(width: 900, height: 560)
         .windowResizability(.contentMinSize)
         .defaultPosition(.center)
+        // Window ▸ Models is the menu bar's own item, which opens at the main
+        // window's model; the scene's default item would list it twice.
+        .commandsRemoved()
 
         Window("Support MLXBits Image Studio", id: SupportView.windowID) {
             SupportView()
@@ -210,6 +215,13 @@ struct MLXBitsImageStudioApp: App {
         _coordinator = State(initialValue: coordinator)
         _driverController = State(initialValue: driver)
         _families = State(initialValue: families)
+        let timing = TimingStore()
+        _timing = State(initialValue: timing)
+        _handOff = State(initialValue: QueueHandOff {
+            FamilyQueues(
+                all: families.all, settings: settings, coordinator: coordinator, timing: timing, driverController: driver
+            )
+        })
         let support = Self.makeSupport(testHost: testHost, runners: families.reporters)
         // A test run finishes jobs in the background; it must not post notifications.
         if !testHost {
@@ -247,8 +259,8 @@ struct AboutCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        // About stands alone in its group, with Check for Updates in the DMG
-        // build; Support follows Settings (HIG-W2-12).
+        // About stands alone in its group; Check for Updates (DMG build) and
+        // Support follow it in groups of their own (HIG-W2-12).
         CommandGroup(replacing: .appInfo) {
             Button("About MLXBits Image Studio") {
                 openWindow(id: Self.windowID)
@@ -256,6 +268,7 @@ struct AboutCommands: Commands {
             // The toolbar's update badge, as a command (HIG-W3-03). About shows
             // the result, and the release's link when there is one.
             if updates.isEnabled {
+                Divider()
                 Button("Check for Updates…") {
                     openWindow(id: Self.windowID)
                     Task { await updates.check() }

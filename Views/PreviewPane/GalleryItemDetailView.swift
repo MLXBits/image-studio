@@ -100,7 +100,8 @@ struct GalleryItemDetailView: View {
         .task(id: item.id) { await loadImage() }
         .sheet(isPresented: $showingLog) { logSheet(log: info.log ?? "") }
         // Image ▸ Show Log and Adjust Boxes (HIG-W2-05).
-        .focusedSceneValue(\.imageDetail, ImageDetailActions(
+        // Nil while the log is up: the sheet has the window.
+        .focusedSceneValue(\.imageDetail, showingLog ? nil : ImageDetailActions(
             showLog: info.log != nil ? { showingLog = true } : nil,
             adjustBoxes: editBoxesAction
         ))

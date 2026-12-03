@@ -150,6 +150,6 @@ extension KeyboardShortcutCatalog {
         Entry("View full size, or close the viewer", viewFullSize),
         Entry("Reveal in Finder", revealInFinder),
         Entry("Copy its prompt", copyPrompt),
-        Entry("Move the selection to a new group", newGroup),
+        Entry("New group (the selected images move into it)", newGroup),
     ])
 }

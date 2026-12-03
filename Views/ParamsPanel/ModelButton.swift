@@ -256,7 +256,8 @@ struct ModelSwitchMenuContent: View {
             .disabled(busy && !repoName.isEmpty)
         }
         Divider()
-        Button("Models…", action: onOpen)
+        // Opens a window, so no ellipsis (HIG-W2-11).
+        Button("Open Models Window", action: onOpen)
     }
 
     private func pick(_ entry: ModelSwitchMenu.Entry) {

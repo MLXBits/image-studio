@@ -1138,6 +1138,9 @@
     "Hide Queue" : {
 
     },
+    "Hide Scenario Generator" : {
+
+    },
     "Hide Sidebar" : {
 
     },
@@ -1337,9 +1340,6 @@
     "Models: learn about, download and pick models" : {
 
     },
-    "Models…" : {
-
-    },
     "Move" : {
       "comment" : "Undo action name: moving images to another folder"
     },
@@ -1400,9 +1400,6 @@
     "Move Rejected Images to Trash" : {
       "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
     },
-    "Move To" : {
-
-    },
     "Move Up" : {
 
     },
@@ -1456,11 +1453,11 @@
     "Move the selected images to the Trash" : {
 
     },
-    "Move the selection to a new group" : {
-
-    },
     "Move the selection to the Trash" : {
 
+    },
+    "Move to" : {
+      "comment" : "Gallery menu: the folders to move images to"
     },
     "Move to Trash" : {
       "comment" : "Moves images to the Trash: menu item and undo action name"
@@ -1511,6 +1508,9 @@
 
     },
     "New group" : {
+
+    },
+    "New group (the selected images move into it)" : {
 
     },
     "Next candidate" : {
@@ -1619,6 +1619,9 @@
 
     },
     "Only models the installed mflux ships a CLI for are listed." : {
+
+    },
+    "Open Models Window" : {
 
     },
     "Open Settings" : {
@@ -2168,7 +2171,7 @@
     "Select every image shown" : {
 
     },
-    "Selects the pipeline, params panel and mflux CLI used to run it" : {
+    "Selects the pipeline, parameters and mflux CLI used to run it" : {
 
     },
     "Send Backward" : {
@@ -2218,6 +2221,9 @@
     },
     "Show Queue" : {
       "comment" : "Opens the queue"
+    },
+    "Show Scenario Generator" : {
+
     },
     "Show Sidebar" : {
 
@@ -2284,6 +2290,9 @@
       }
     },
     "Steps" : {
+
+    },
+    "Steps, guidance, and LoRAs are sent to the server per job from the %@ parameters — they don't apply on the mflux side here." : {
 
     },
     "Steps, guidance, quantize, low RAM, and canvas size are configured per-model in the Models tab." : {
@@ -2435,6 +2444,9 @@
 
     },
     "The app can't open this folder. %@" : {
+
+    },
+    "The aspect-ratio buttons in the parameters size the canvas to this total area, keeping the ratio. ⚡ switches them to the rapid-iteration target — draft fast, then upscale with img-2-img. Each model's step size and megapixel ceiling still apply on top." : {
 
     },
     "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
@@ -2652,6 +2664,9 @@
     },
     "Use Scenario" : {
       "comment" : "Undo action name"
+    },
+    "Use as Source" : {
+
     },
     "Use the default" : {
 

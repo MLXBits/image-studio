@@ -43,7 +43,8 @@ struct ProfileMenuContent: View {
     /// Nil disables the whole menu: the main window presents New, Rename and
     /// Remove, and finishes a switch.
     var onAction: ((ProfileAction) -> Void)?
-    var onShowQueue: () -> Void
+    /// Nil disables Show Queue.
+    var onShowQueue: (() -> Void)?
 
     var body: some View {
         let blockReason = profiles.switchBlockReason
@@ -65,7 +66,8 @@ struct ProfileMenuContent: View {
         .disabled(onAction == nil || blockReason != nil)
         if let blockReason {
             Text(blockReason)
-            Button("Show Queue") { onShowQueue() }
+            Button("Show Queue") { onShowQueue?() }
+                .disabled(onShowQueue == nil)
         }
         Divider()
         Button("New Profile…") { onAction?(.create) }

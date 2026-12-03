@@ -50,7 +50,7 @@ struct CustomModelDetailView: View {
                 }
             }
             .fixedSize()
-            .accessibilityHint("Selects the pipeline, params panel and mflux CLI used to run it")
+            .accessibilityHint("Selects the pipeline, parameters and mflux CLI used to run it")
             Text("Only models the installed mflux ships a CLI for are listed.")
                 .font(.caption).foregroundStyle(.secondary)
             Divider()

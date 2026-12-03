@@ -32,8 +32,9 @@ struct FileCommands: Commands {
             Menu("Profile") {
                 ProfileMenuContent(
                     profiles: context.profiles,
-                    onAction: window?.sheetIsUp == false ? window?.profileAction : nil
-                ) { showQueue() }
+                    onAction: window?.sheetIsUp == false ? window?.profileAction : nil,
+                    onShowQueue: showQueueAction
+                )
             }
             Divider()
         }
@@ -43,6 +44,14 @@ struct FileCommands: Commands {
     private var windowIsFree: Bool {
         guard let window else { return false }
         return !window.sheetIsUp && !window.overlayIsUp
+    }
+
+    /// Nil while another sheet is up: the queue is a sheet too.
+    private var showQueueAction: (() -> Void)? {
+        if let window, window.sheetIsUp, !window.showingQueue {
+            return nil
+        }
+        return { showQueue() }
     }
 
     private func showQueue() {

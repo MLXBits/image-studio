@@ -97,6 +97,12 @@ struct GenerationGalleryView: View {
         GallerySearch.sections(modelItems, boards: gallery.boards, collapsed: collapsedBoards)
     }
 
+    /// The New Group popover, a folder alert or dialog, or Strip Metadata's
+    /// no-undo dialog is up.
+    private var isAskingSomething: Bool {
+        showingNewGroup || showingRenameAlert || showingBoardDeleteConfirm || !unkeptStrip.isEmpty
+    }
+
     var body: some View {
         let sections = gallerySections
         return VStack(spacing: 0) {
@@ -218,15 +224,8 @@ struct GenerationGalleryView: View {
                         }
                     },
                     onSetAllExpanded: { expand in setAllExpanded(expand, boards: sections.map(\.board)) },
-                    onRenameBoard: { board in
-                        renamingBoard = board
-                        renameNameDraft = board
-                        showingRenameAlert = true
-                    },
-                    onDeleteBoard: { board in
-                        deletingBoard = board
-                        showingBoardDeleteConfirm = true
-                    },
+                    onRenameBoard: { renameFolder($0) },
+                    onDeleteBoard: { trashFolder($0) },
                     onEscape: {
                         reselectAfterScan = nil
                         clearSelection(nextItem: nil)
@@ -241,7 +240,7 @@ struct GenerationGalleryView: View {
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
         .focusedSceneValue(\.galleryMenu, menuActions(boards: sections.map(\.board)))
-        .focusedSceneValue(\.newGroup, MenuBarAction { showingNewGroup = true })
+        .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { showingNewGroup = true })
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -1035,6 +1034,19 @@ struct GenerationGalleryView: View {
         }
     }
 
+    /// Asks for the folder's new name.
+    private func renameFolder(_ board: String) {
+        renamingBoard = board
+        renameNameDraft = board
+        showingRenameAlert = true
+    }
+
+    /// Asks before moving the folder to the Trash.
+    private func trashFolder(_ board: String) {
+        deletingBoard = board
+        showingBoardDeleteConfirm = true
+    }
+
     private func requestDelete(_ item: GalleryItem) {
         if selection.contains(item.id), selection.count > 1 {
             deleteSelection()
@@ -1044,10 +1056,12 @@ struct GenerationGalleryView: View {
     }
 
     /// The Image menu's commands, acting on the selection through its anchor,
-    /// the previewed image. Nil while nothing is selected.
+    /// the previewed image. Nil while nothing is selected, and while one of the
+    /// gallery's own popovers, alerts or dialogs is up.
     private func menuActions(boards: [String]) -> GalleryMenuActions? {
-        guard let id = anchorItemId, selection.contains(id),
+        guard !isAskingSomething, let id = anchorItemId, selection.contains(id),
               let item = gallery.items.first(where: { $0.id == id }) else { return nil }
+        let folder = item.board == "Default" ? nil : item.board
         let info = ImageMetadataInfo(galleryItem: item)
         let sidecar = item.replaySidecar
         return GalleryMenuActions(
@@ -1067,7 +1081,9 @@ struct GenerationGalleryView: View {
             boards: ["Default"] + boards.filter { $0 != "Default" },
             moveTo: { moveToBoard(item, $0) },
             stripMetadata: { stripMetadata(of: selectionTargets(for: item)) },
-            moveToTrash: { requestDelete(item) }
+            moveToTrash: { requestDelete(item) },
+            renameFolder: folder.map { board in { renameFolder(board) } },
+            trashFolder: folder.map { board in { trashFolder(board) } }
         )
     }
 

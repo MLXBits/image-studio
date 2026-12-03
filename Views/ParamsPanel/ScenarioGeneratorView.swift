@@ -384,7 +384,7 @@ struct ScenarioGeneratorButton: View {
         // main window), which would keep Gemma resident and "Use" a dead closure.
         .onDisappear { controller.close() }
         // Generate ▸ Scenario Generator (HIG-W2-05).
-        .focusedSceneValue(\.scenarioGenerator, MenuBarAction { toggle() })
+        .focusedSceneValue(\.scenarioGenerator, PanelToggle(isShowing: controller.isShowing) { toggle() })
     }
 
     private func toggle() {

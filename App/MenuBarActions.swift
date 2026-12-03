@@ -2,8 +2,8 @@ import SwiftUI
 
 /// What the menu bar can do in the frontmost main window. `ContentView`
 /// publishes one with `focusedSceneValue`, so each command acts on the window
-/// it was chosen in. Commands that work with no main window (Stop, the queue,
-/// profile switching) read app-wide state instead (HIG-W2-03).
+/// it was chosen in. Commands that work with no main window (Stop, Retry All
+/// Failed Jobs, Show Queue, the unloads) read app-wide state instead (HIG-W2-03).
 struct MainWindowActions {
     /// True while a sheet is up. Commands that change the form or start work
     /// wait until it closes; the sheet owns the keyboard meanwhile.
@@ -69,6 +69,9 @@ struct GalleryMenuActions {
     var moveTo: (String) -> Void
     var stripMetadata: () -> Void
     var moveToTrash: () -> Void
+    /// The previewed image's folder: nil for Default, which can't be renamed or trashed.
+    var renameFolder: (() -> Void)?
+    var trashFolder: (() -> Void)?
 }
 
 /// The previewed gallery image's own commands, from the detail pane.
@@ -90,8 +93,9 @@ struct InputImageActions {
     var paste: (() -> Void)?
 }
 
-/// The Models window's sidebar, for View ▸ Show Sidebar while that window is in front.
-struct SidebarToggle {
+/// Something a menu item shows or hides: the Models window's sidebar, the
+/// Scenario Generator panel.
+struct PanelToggle {
     var isShowing: Bool
     var toggle: () -> Void
 }
@@ -141,9 +145,9 @@ extension FocusedValues {
     @Entry var newGroup: MenuBarAction?
     @Entry var promptHistory: MenuBarAction?
     @Entry var promptTemplates: MenuBarAction?
-    @Entry var scenarioGenerator: MenuBarAction?
+    @Entry var scenarioGenerator: PanelToggle?
     @Entry var modelSwitch: ModelSwitchMenuContent?
-    @Entry var modelsSidebar: SidebarToggle?
+    @Entry var modelsSidebar: PanelToggle?
     @Entry var deleteRejects: DeleteRejectsAction?
     @Entry var findInGallery: FindInGalleryAction?
     @Entry var imageZoom: ImageZoomActions?

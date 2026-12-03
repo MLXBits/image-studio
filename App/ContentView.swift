@@ -449,15 +449,6 @@ struct ContentView: View {
                     gallery.scheduleScan(outputDir: settings.outputDir)
                 }
             }
-            // Cross-family queue hand-off: when whichever family was running finishes its
-            // own queue, start the next family's pending jobs. Only one runs at a time
-            // (the GenerationCoordinator gate), so this is what keeps queued work draining.
-            // One handler on the union: pump only starts work once every store is idle.
-            .onChange(of: queues.isAnyRunning) { _, running in
-                if !running {
-                    queues.pump()
-                }
-            }
             .onChange(of: gallery.items) { _, newItems in
                 guard let path = pendingSelectPath,
                       let item = newItems.first(where: { $0.path == path }) else { return }

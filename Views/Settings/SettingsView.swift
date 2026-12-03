@@ -124,11 +124,14 @@ struct SettingsView: View {
                 } header: {
                     Text("Canvas Presets")
                 } footer: {
+                    // One literal, so the String Catalog has it (a `+` concatenation is a String).
                     Text(
-                        "The aspect-ratio buttons in the params panel size the canvas to this total "
-                            + "area, keeping the ratio. ⚡ switches them to the rapid-iteration target — "
-                            + "draft fast, then upscale with img-2-img. Each model's step size and "
-                            + "megapixel ceiling still apply on top."
+                        """
+                        The aspect-ratio buttons in the parameters size the canvas to this total \
+                        area, keeping the ratio. ⚡ switches them to the rapid-iteration target — \
+                        draft fast, then upscale with img-2-img. Each model's step size and \
+                        megapixel ceiling still apply on top.
+                        """
                     )
                     .font(.caption).foregroundStyle(.tertiary)
                 }

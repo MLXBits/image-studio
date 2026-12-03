@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The Generate menu. Stop, the queue's commands and model unloading read
+/// The Generate menu. Stop, Retry All Failed Jobs and the unloads read
 /// app-wide state, so they work whichever window is in front, or with none
-/// open (HIG-W2-03); the rest act on the main window's form (HIG-W2-05).
+/// open (HIG-W2-03); the rest act on the main window (HIG-W2-05). Remove
+/// Finished Jobs… asks first, so it needs the main window too.
 struct GenerateCommands: Commands {
     let context: MenuBarContext
 
@@ -30,6 +31,12 @@ struct GenerateCommands: Commands {
     private var formIsFree: Bool {
         guard let window else { return false }
         return !window.sheetIsUp
+    }
+
+    /// As `formIsFree`, and the viewer or Compare isn't covering the
+    /// parameters, where the prompt tools' popovers open.
+    private var paneIsFree: Bool {
+        formIsFree && window?.overlayIsUp == false && window?.showingParams == true
     }
 
     private var canGenerate: Bool {
@@ -66,13 +73,15 @@ struct GenerateCommands: Commands {
         Menu("Model") {
             modelSwitch
         }
-        .disabled(modelSwitch == nil || !formIsFree)
+        .disabled(modelSwitch == nil || !formIsFree || window?.overlayIsUp != false)
         Button("Prompt History…") { promptHistory?.perform() }
-            .disabled(promptHistory == nil || !formIsFree)
+            .disabled(promptHistory == nil || !paneIsFree)
         Button("Style Templates…") { promptTemplates?.perform() }
-            .disabled(promptTemplates == nil || !formIsFree)
-        Button("Scenario Generator") { scenarioGenerator?.perform() }
-            .disabled(scenarioGenerator == nil || !formIsFree)
+            .disabled(promptTemplates == nil || !paneIsFree)
+        Button(scenarioGenerator?.isShowing == true ? "Hide Scenario Generator" : "Show Scenario Generator") {
+            scenarioGenerator?.toggle()
+        }
+        .disabled(scenarioGenerator == nil || !paneIsFree)
         Button("Clear Fixed Seed") { window?.clearFixedSeed?() }
             .disabled(!formIsFree || window?.clearFixedSeed == nil)
     }

@@ -31,33 +31,31 @@ struct ImageCommands: Commands {
         return !window.sheetIsUp
     }
 
+    /// As `formIsFree`, and the viewer or Compare isn't covering the gallery.
+    private var galleryIsFree: Bool {
+        formIsFree && window?.overlayIsUp == false
+    }
+
     @ViewBuilder private var viewItems: some View {
         Button(window?.showingFullSize == true ? "Close Full Size" : "View Full Size") { window?.toggleFullSize?() }
             .keyboardShortcut(KeyboardShortcutCatalog.viewFullSize)
             .disabled(window?.toggleFullSize == nil || window?.sheetIsUp == true)
         Button("Compare") { gallery?.compare?() }
-            .disabled(!formIsFree || gallery?.compare == nil)
+            .disabled(!galleryIsFree || gallery?.compare == nil)
         Button("Show Log") { detail?.showLog?() }
-            .disabled(!formIsFree || detail?.showLog == nil)
+            .disabled(!galleryIsFree || detail?.showLog == nil)
         Button("Adjust Boxes…") { detail?.adjustBoxes?() }
-            .disabled(!formIsFree || detail?.adjustBoxes == nil)
+            .disabled(!galleryIsFree || detail?.adjustBoxes == nil)
     }
 
     /// The gallery's P, X, U and 0–5 keys, which the menus can't show: a bare
-    /// key equivalent would fire while typing in a text field.
+    /// key equivalent would fire while typing in a text field. Each picker is
+    /// its own submenu. They work over the viewer, as its keys do.
     @ViewBuilder private var cullItems: some View {
-        Menu("Flag") {
-            if let gallery {
-                FlagPicker(flag: gallery.item.flag) { gallery.setFlag($0) }
-            }
-        }
-        .disabled(gallery == nil)
-        Menu("Rating") {
-            if let gallery {
-                RatingPicker(rating: gallery.item.rating) { gallery.setRating($0) }
-            }
-        }
-        .disabled(gallery == nil)
+        FlagPicker(flag: gallery?.item.flag) { gallery?.setFlag($0) }
+            .disabled(gallery == nil)
+        RatingPicker(rating: gallery?.item.rating ?? 0) { gallery?.setRating($0) }
+            .disabled(gallery == nil)
     }
 
     @ViewBuilder private var copyItems: some View {
@@ -80,19 +78,22 @@ struct ImageCommands: Commands {
 
     @ViewBuilder private var replayItems: some View {
         Button("Apply Settings") { gallery?.applySettings?() }
-            .disabled(!formIsFree || gallery?.applySettings == nil)
+            .disabled(!galleryIsFree || gallery?.applySettings == nil)
         Button("Remix (new seed)") { gallery?.remix?() }
-            .disabled(!formIsFree || gallery?.remix == nil)
-        if let gallery, let source = gallery.sourceImage {
-            Button(source.input.title) { source.use(gallery.item.path) }
-                .disabled(!formIsFree)
+            .disabled(!galleryIsFree || gallery?.remix == nil)
+        // Disabled, not hidden, for a family with no source input (HIG-W2-03).
+        Button(gallery?.sourceImage?.input.title ?? String(localized: "Use as Source")) {
+            if let gallery, let source = gallery.sourceImage {
+                source.use(gallery.item.path)
+            }
         }
+        .disabled(!galleryIsFree || gallery?.sourceImage == nil)
         Button("Upscale…") { gallery?.upscale() }
-            .disabled(!formIsFree || gallery == nil)
+            .disabled(!galleryIsFree || gallery == nil)
     }
 
     @ViewBuilder private var fileItems: some View {
-        Menu("Move To") {
+        Menu("Move to") {
             if let gallery {
                 ForEach(gallery.boards, id: \.self) { board in
                     Button(board) { gallery.moveTo(board) }
@@ -103,16 +104,22 @@ struct ImageCommands: Commands {
             Button("New Group…") { newGroup?.perform() }
                 .disabled(newGroup == nil)
         }
-        .disabled(!formIsFree || gallery == nil)
+        .disabled(!galleryIsFree || gallery == nil)
         Button("Strip Metadata") { gallery?.stripMetadata() }
-            .disabled(!formIsFree || gallery == nil)
+            .disabled(!galleryIsFree || gallery == nil)
         Button("Move to Trash") { gallery?.moveToTrash() }
-            .disabled(!formIsFree || gallery == nil)
+            .disabled(!galleryIsFree || gallery == nil)
         // Lightroom's "Delete Rejected Photos" binding, kept on purpose. No
         // confirmation: ⌘Z puts the images back (HIG-W2-01).
         Button("Move Rejected Images to Trash") { deleteRejectsOrEditText() }
             .keyboardShortcut(KeyboardShortcutCatalog.deleteRejected)
-            .disabled(!formIsFree || deleteRejects == nil)
+            .disabled(!galleryIsFree || deleteRejects == nil)
+        Divider()
+        // The folder header's menu, for the previewed image's folder.
+        Button("Rename Folder…") { gallery?.renameFolder?() }
+            .disabled(!galleryIsFree || gallery?.renameFolder == nil)
+        Button("Move Folder to Trash…") { gallery?.trashFolder?() }
+            .disabled(!galleryIsFree || gallery?.trashFolder == nil)
     }
 
     /// ⌘⌫ typed in a text field deletes to the start of the line, as it does

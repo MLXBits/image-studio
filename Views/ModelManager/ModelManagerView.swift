@@ -56,7 +56,7 @@ struct ModelManagerView: View {
         // No hand-summed minWidth: the split view adds the sidebar's own chrome to the column minimums.
         // A sum of the two columns alone squeezed the sidebar and cut its leading edge.
         .frame(minHeight: 420)
-        .focusedSceneValue(\.modelsSidebar, SidebarToggle(isShowing: columnVisibility != .detailOnly) {
+        .focusedSceneValue(\.modelsSidebar, PanelToggle(isShowing: columnVisibility != .detailOnly) {
             columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
         })
         // Escape closes the window, as in Keyboard Shortcuts.

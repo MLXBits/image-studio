@@ -49,7 +49,10 @@ final class KeyView: NSView {
     override func keyDown(with event: NSEvent) {
         switch event.keyCode {
         case 51, 117: onDelete?() // 51 = delete/backspace, 117 = forward delete
-        case 53: onEscape?() // 53 = escape
+        case 53: // escape
+            onEscape?()
+            // Nothing is selected now: the next Escape clears the preview (HIG-W2-15).
+            window?.makeFirstResponder(nil)
         default: super.keyDown(with: event)
         }
     }
