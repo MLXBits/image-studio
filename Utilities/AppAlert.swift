@@ -8,7 +8,13 @@ nonisolated struct AppAlert: Equatable, Sendable {
     /// What a failed save of app state means for the user: nothing is lost yet.
     static let keptUntilQuit = String(
         localized: "The change works until you quit, but won't be there next time.",
-        comment: "Alert message after a failed save of settings, a profile or the LoRA library"
+        comment: "Alert message after a failed save of settings or the LoRA library"
+    )
+
+    /// The same for a profile's own state, which a profile switch also drops.
+    static let keptUntilSwitch = String(
+        localized: "The change works until you quit or switch profiles, but won't be there next time.",
+        comment: "Alert message after a failed save of a profile"
     )
 
     /// The system's account of `error` as a sentence, or nothing when it is only
@@ -19,13 +25,10 @@ nonisolated struct AppAlert: Equatable, Sendable {
         return text.last.map { ".!?".contains($0) } == true ? text : text + "."
     }
 
-    /// A failed save of app state: `title` names what, `error` says why.
-    static func saveFailed(_ title: String, error: Error, file: URL? = nil) -> Self {
-        Self(
-            title: title,
-            message: sentences(reason(error), keptUntilQuit),
-            files: file.map { [$0] } ?? []
-        )
+    /// A failed save of app state: `title` names what, `error` says why, and
+    /// `kept` how long the change lasts.
+    static func saveFailed(_ title: String, error: Error, kept: String = keptUntilQuit) -> Self {
+        Self(title: title, message: sentences(reason(error), kept), cause: causeKey(error))
     }
 
     /// `parts` that aren't nil or empty, as one paragraph.
@@ -33,6 +36,13 @@ nonisolated struct AppAlert: Equatable, Sendable {
         parts.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: " ")
+    }
+
+    /// The error's domain and code: two saves that fail for the same reason
+    /// share it, though each message names its own file.
+    static func causeKey(_ error: Error) -> String {
+        let ns = error as NSError
+        return "\(ns.domain)#\(ns.code)"
     }
 
     /// An NSError with no description of its own: Foundation then makes one up
@@ -53,11 +63,20 @@ nonisolated struct AppAlert: Equatable, Sendable {
     let message: String
     /// The files or folders the failure is about, for Show in Finder.
     var files: [URL]
+    /// What went wrong, as ``causeKey(_:)`` gives it: dismissing an alert also
+    /// dismisses others with the same cause, but never one with another.
+    var cause: String?
 
-    init(title: String, message: String, files: [URL] = []) {
+    init(title: String, message: String, files: [URL] = [], cause: String? = nil) {
         self.title = title
         self.message = message
         self.files = files
+        self.cause = cause
+    }
+
+    /// Whether dismissing `self` also dismisses `other`: the same alert, or the same cause.
+    func covers(_ other: Self) -> Bool {
+        self == other || (cause != nil && cause == other.cause)
     }
 }
 
@@ -106,6 +125,13 @@ nonisolated struct SaveFailure: Equatable, Sendable {
     mutating func retargeted() {
         failing = false
         latest = nil
+    }
+
+    /// Dismisses the alert when `dismissed` covers it (``AppAlert/covers(_:)``).
+    mutating func dismiss(_ dismissed: AppAlert) {
+        if let shown, dismissed.covers(shown) {
+            self.shown = nil
+        }
     }
 
     /// Shows the latest failure's alert again, while saves are still failing.

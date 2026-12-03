@@ -60,11 +60,15 @@ final class JobHistoryFile {
                 message: AppAlert.sentences(
                     AppAlert.reason(error),
                     String(
-                        localized: "The queue works until you quit, but changes since the last save won't be there next time.",
+                        localized: """
+                        The queue works until you quit or switch profiles, but changes since \
+                        the last save won't be there next time.
+                        """,
                         comment: "Alert message after a failed queue save"
                     )
                 ),
-                files: [directory]
+                files: [directory],
+                cause: AppAlert.causeKey(error)
             ))
         }
     }

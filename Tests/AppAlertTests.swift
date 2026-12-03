@@ -75,6 +75,25 @@ struct AppAlertTests {
         #expect(save.alert == next)
     }
 
+    @Test func dismissingAnAlertKeepsOneWithAnotherCause() throws {
+        let full = CocoaError(.fileWriteOutOfSpace)
+        let locked = CocoaError(.fileWriteNoPermission)
+        var settings = SaveFailure()
+        var profile = SaveFailure()
+        var library = SaveFailure()
+        settings.failed(.saveFailed("Couldn't Save Settings", error: full))
+        library.failed(.saveFailed("Couldn't Save the LoRA Library", error: full))
+        profile.failed(.saveFailed("Couldn't Save the Profile", error: locked, kept: AppAlert.keptUntilSwitch))
+
+        let shown = try #require(settings.alert)
+        settings.dismiss(shown)
+        library.dismiss(shown)
+        profile.dismiss(shown)
+        #expect(settings.alert == nil)
+        #expect(library.alert == nil)
+        #expect(profile.alert?.message.hasSuffix(AppAlert.keptUntilSwitch) == true)
+    }
+
     @Test func aSaveThatWorksTakesTheAlertAway() {
         var save = SaveFailure()
         save.failed(AppAlert(title: "Couldn't Save", message: "No space."))

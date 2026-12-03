@@ -107,29 +107,40 @@ nonisolated enum GalleryMessages {
         )
     }
 
-    /// Images that didn't move to another folder, each with its error.
+    /// Images that didn't move to another folder, each with its error. Every
+    /// distinct reason is given; an image whose settings file stayed behind
+    /// did move, so it isn't listed as still in its folder.
     static func moveFailed(_ failures: [(file: URL, error: Error)]) -> AppAlert {
         let files = failures.map(\.file)
-        guard failures.count > 1 else {
-            let name = files.first?.lastPathComponent ?? ""
-            return AppAlert(
-                title: String(localized: "Couldn't Move the Image", comment: "Alert title"),
-                message: failures.first.flatMap { AppAlert.reason($0.error) }
-                    ?? String(localized: "\(name) is still in its folder.", comment: "Move failed. The argument is a file name."),
-                files: files
+        var reasons: [String] = []
+        for reason in failures.compactMap({ AppAlert.reason($0.error) }) where !reasons.contains(reason) {
+            reasons.append(reason)
+        }
+        let stayed = failures.filter { failure in
+            if case .sidecarLeftBehind? = failure.error as? GalleryMoveError {
+                return false
+            }
+            return true
+        }.map(\.file.lastPathComponent)
+        let stayedLine: String? = switch stayed.count {
+        case 0:
+            nil
+        case 1:
+            String(localized: "\(stayed[0]) is still in its folder.", comment: "Move failed. The argument is a file name.")
+        default:
+            String(
+                localized: "\(list(stayed)) are still in their folders.",
+                comment: "Move failed. The argument is a list of file names."
             )
         }
-        return AppAlert(
-            title: String(localized: "Couldn't Move Some Images", comment: "Alert title"),
-            message: AppAlert.sentences(
-                String(
-                    localized: "\(list(files.map(\.lastPathComponent))) are still in their folders.",
-                    comment: "Move failed. The argument is a list of file names."
-                ),
-                AppAlert.reason(failures[0].error)
-            ),
-            files: files
-        )
+        let title = failures.count > 1
+            ? String(localized: "Couldn't Move Some Images", comment: "Alert title")
+            : String(localized: "Couldn't Move the Image", comment: "Alert title")
+        // One image: its reason says it all, when there is one.
+        let message = failures.count == 1 && !reasons.isEmpty
+            ? AppAlert.sentences(reasons[0])
+            : ([stayedLine] + reasons).compactMap(\.self).joined(separator: " ")
+        return AppAlert(title: title, message: message, files: files)
     }
 
     /// Images Strip Metadata couldn't rewrite.

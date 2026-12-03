@@ -63,6 +63,20 @@ struct GalleryMessagesTests {
         #expect(alert.files == [image])
     }
 
+    @Test func aBatchMoveGivesEveryReasonAndListsOnlyWhatStayed() {
+        let a = root.appendingPathComponent("a.png")
+        let b = root.appendingPathComponent("b.png")
+        let alert = GalleryMessages.moveFailed([
+            (a, GalleryMoveError.nameTaken("a.png")),
+            (b, GalleryMoveError.sidecarLeftBehind("b.png")),
+        ])
+        #expect(alert.message.contains(GalleryMoveError.nameTaken("a.png").localizedDescription))
+        #expect(alert.message.contains(GalleryMoveError.sidecarLeftBehind("b.png").localizedDescription))
+        #expect(alert.message.contains("a.png is still in its folder."))
+        #expect(!alert.message.contains("b.png is still"))
+        #expect(alert.files == [a, b])
+    }
+
     @Test func aRenameToDefaultSaysWhatToDo() {
         #expect(!gallery.renameBoard("Board", to: "Default", outputDir: root.path))
         #expect(gallery.alert?.message == GalleryMessages.renameToDefault)

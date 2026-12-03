@@ -419,7 +419,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 finishJob(job, status: .cancelled, stepDir: stepDir)
                 return
             }
-            job.log += "\(error.localizedDescription)\n"
+            logComfyFailure(error, job: job)
             finishJob(job, status: .failed(error.localizedDescription), stepDir: stepDir)
             return
         }
@@ -968,6 +968,15 @@ final class JobRunner<Spec: JobRunnerSpec> {
 
     // MARK: - Remote ComfyUI execution
 
+    /// Logs a ComfyUI run's failure, after the fixed line ``FailureSummary`` reads
+    /// when the server didn't answer.
+    private func logComfyFailure(_ error: Error, job: Job) {
+        if case .unreachable? = error as? ComfyUIError {
+            job.log += FailureSummary.comfyUnreachableMarker + "\n"
+        }
+        job.log += "\(error.localizedDescription)\n"
+    }
+
     private func makeComfyTarget(job: Job, settings: AppSettings) async throws -> ComfyTarget? {
         // The per-family segment (mflux / ComfyUI) is the intent gate: mflux routes locally even when a URL is set.
         guard settings.comfyBackendEnabled[Spec.family.id] == true else { return nil }
@@ -1094,7 +1103,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             job.status = .cancelled
             finishJob(job, status: .cancelled, stepDir: stepDir)
         } catch {
-            job.log += "\(error.localizedDescription)\n"
+            logComfyFailure(error, job: job)
             finishJob(job, status: .failed(error.localizedDescription), stepDir: stepDir)
         }
     }

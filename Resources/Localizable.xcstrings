@@ -789,6 +789,9 @@
     "Couldn't list models from this endpoint — enter the id by hand." : {
 
     },
+    "Couldn't reach the ComfyUI server (%@). Is it running?" : {
+      "comment" : "ComfyUI failure. The argument is the system's reason, such as a timeout."
+    },
     "Create" : {
 
     },
@@ -2679,8 +2682,11 @@
     "The caption generator's instructions are missing from the app. Reinstall the app." : {
       "comment" : "Caption generation failed"
     },
+    "The change works until you quit or switch profiles, but won't be there next time." : {
+      "comment" : "Alert message after a failed save of a profile"
+    },
     "The change works until you quit, but won't be there next time." : {
-      "comment" : "Alert message after a failed save of settings, a profile or the LoRA library"
+      "comment" : "Alert message after a failed save of settings or the LoRA library"
     },
     "The clipboard doesn't hold an Ideogram caption. Copy one with JSON ▸ Copy, then paste again." : {
       "comment" : "Paste JSON failed"
@@ -2808,7 +2814,7 @@
     "The prompt cites this box as <tag>." : {
 
     },
-    "The queue works until you quit, but changes since the last save won't be there next time." : {
+    "The queue works until you quit or switch profiles, but changes since the last save won't be there next time." : {
       "comment" : "Alert message after a failed queue save"
     },
     "The run stopped with an error." : {
