@@ -2,11 +2,16 @@ import AppKit
 import SwiftUI
 
 extension View {
-    /// Shows `alert` while it is set; dismissing it sets it to nil. OK is the
+    /// Shows `alert` while it is set; dismissing it sets it to nil, unless
+    /// another alert replaced it meanwhile, which then shows next. OK is the
     /// default button. An alert about a file also offers Show in Finder, so the
     /// message needn't spell out its path (HIG-W4-13).
     func errorAlert(_ alert: Binding<AppAlert?>) -> some View {
-        errorAlert(alert.wrappedValue) { _ in alert.wrappedValue = nil }
+        errorAlert(alert.wrappedValue) { shown in
+            if alert.wrappedValue == shown {
+                alert.wrappedValue = nil
+            }
+        }
     }
 
     /// Shows `alert` while it is set, and calls `dismiss` with the alert on

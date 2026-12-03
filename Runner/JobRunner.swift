@@ -498,7 +498,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
         if let model = RunnerSupport.modelArgument(args) {
             watchWeightFetch(model: model, job: job, settings: settings)
         }
-        job.log += "$ \(tool.rawValue) \(args.joined(separator: " "))\n\n"
+        job.log += RunnerSupport.commandLine(tool: tool.rawValue, args: args) + "\n\n"
 
         let process = Process()
         process.executableURL = command.executableURL

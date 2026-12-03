@@ -89,7 +89,8 @@ nonisolated enum FailureSummary {
 
     /// The message and the log's diagnostics: the log without the command line,
     /// which carries the prompt and file names, so a prompt that reads "No space
-    /// left on device" isn't taken for a full disk.
+    /// left on device" isn't taken for a full disk. The runner writes the command
+    /// on one line (``RunnerSupport/commandLine(tool:args:)``).
     private static func diagnostics(message: String, log: String) -> String {
         ([message] + logLines(log).filter { !$0.hasPrefix("$ ") }).joined(separator: "\n")
     }
