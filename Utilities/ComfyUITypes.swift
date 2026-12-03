@@ -23,8 +23,8 @@ enum ComfyUIError: LocalizedError, Equatable {
         case let .httpStatus(code, body):
             var msg = "ComfyUI returned status \(code):\n…\(body.suffix(600))"
             if code >= 500 && !body.contains("\"error\"") && !body.hasPrefix("{") {
-                msg += "\n\nThis is a generic server-internal error — the real traceback printed to your "
-                    + "ComfyUI server's console. Check the terminal where `main.py` is running for the failing node/field."
+                msg += "\n\nThe server hit an internal error. Its console, where ComfyUI is running, "
+                    + "shows which node or field failed."
             }
             return msg
         case let .graphRejected(msg):

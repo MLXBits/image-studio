@@ -14,7 +14,7 @@ final class ScenarioSession {
     var isGenerating: Bool = false
     var isLoadingModel: Bool = false
     var result: String = ""
-    var generateError: String?
+    var generateError: ErrorReport?
     var lastGemmaLog: String = ""
     var hasSeeded: Bool = false
     var task: Task<Void, Never>?
@@ -76,7 +76,7 @@ struct ScenarioGeneratorView: View {
                     wildcardRow
                     generatingRow
                     if let err = session.generateError {
-                        errorBox(err)
+                        ErrorBox(report: err, maxHeight: 100)
                     }
                     if !session.result.isEmpty {
                         resultPreview
@@ -303,20 +303,6 @@ struct ScenarioGeneratorView: View {
 
     // MARK: - Actions
 
-    private func errorBox(_ message: String) -> some View {
-        ScrollView {
-            Text(message)
-                .font(.caption)
-                .foregroundStyle(.red)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(6)
-        }
-        .frame(height: 100)
-        .background(Color.red.opacity(0.07))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-    }
-
     private func categoryBinding(_ category: ScenarioCategory) -> Binding<Bool> {
         Binding(
             get: { session.categories.contains(category) },
@@ -353,7 +339,7 @@ struct ScenarioGeneratorView: View {
                 session.lastGemmaLog = session.generator.lastLog
             } catch {
                 session.lastGemmaLog = session.generator.lastLog
-                session.generateError = error.localizedDescription
+                session.generateError = ErrorReport(error)
             }
         }
     }

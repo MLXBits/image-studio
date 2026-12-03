@@ -13,7 +13,7 @@ struct IdeogramCaptionEditorView: View {
     @Environment(ModelDownloadStore.self) private var downloads
     @Environment(\.undoManager) private var undoManager
     @State private var isGenerating: Bool = false
-    @State private var generateError: String?
+    @State private var generateError: ErrorReport?
     @State private var generatorTask: Task<Void, Never>?
     @State private var lastGemmaLog: String = ""
     @State private var showGemmaLog: Bool = false
@@ -338,17 +338,7 @@ struct IdeogramCaptionEditorView: View {
             }
 
             if let err = generateError {
-                ScrollView {
-                    Text(err)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxHeight: 120)
-                .padding(6)
-                .background(Color.red.opacity(0.07))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                ErrorBox(report: err)
             }
         }
     }
@@ -482,7 +472,7 @@ struct IdeogramCaptionEditorView: View {
                 lastGemmaLog = generator.lastLog
             } catch {
                 lastGemmaLog = generator.lastLog
-                generateError = error.localizedDescription
+                generateError = ErrorReport(error)
             }
             isGenerating = false
         }

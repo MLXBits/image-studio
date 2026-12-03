@@ -331,7 +331,12 @@ struct SettingsView: View {
 
                 StorageSettingsRows()
 
-                Toggle("Offline mode (HF_HUB_OFFLINE=1)", isOn: $s.hfOffline)
+                // The environment variable lives in the tooltip, not the label (HIG-W8-15).
+                Toggle(isOn: $s.hfOffline) {
+                    Text("Offline mode")
+                    Text("Use only models already downloaded. Nothing is fetched from Hugging Face.")
+                }
+                .help("Sets HF_HUB_OFFLINE=1 for every model run")
             }
 
             // The App Store build updates through the store and never checks GitHub.
@@ -398,7 +403,7 @@ struct SettingsView: View {
             } header: {
                 Text("Keep Model Warm")
             } footer: {
-                Text(warmModelFooter)
+                warmModelFooter
                     .font(.caption).foregroundStyle(.tertiary)
             }
 
@@ -421,22 +426,28 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    /// Footer for the Keep Model Warm section, with a memory warning on
-    /// smaller Macs (per the warm-driver plan: caution at ≤32 GB).
-    private var warmModelFooter: String {
-        var text = "Runs generations in a persistent driver so the model stays loaded between "
-            + "jobs — back-to-back generations skip the model load. Low-RAM jobs, FLUX custom "
-            + "checkpoints and edits with no reference image still use the one-shot CLI. "
-            + "0 min = never evict on idle."
+    /// Footer for the Keep Model Warm section: what "warm" means, where it
+    /// first appears (HIG-W8-15), and a memory warning on smaller Macs (per the
+    /// warm-driver plan: caution at ≤32 GB) with a glyph, not an emoji (HIG-W8-16).
+    private var warmModelFooter: some View {
         let physicalGB = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
-        if physicalGB <= 33 {
-            text += String(
-                format: " ⚠️ This Mac has %.0f GB unified memory — a warm 9B model leaves "
-                    + "little headroom for other apps.",
-                physicalGB
-            )
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("""
+            A warm model stays loaded between runs, so back-to-back generations skip loading it. \
+            Low-RAM runs, FLUX custom checkpoints and edits with no reference image still load \
+            the model each time. 0 min keeps it loaded however long the app is idle.
+            """)
+            if physicalGB <= 33 {
+                Label {
+                    Text("""
+                    This Mac has \(physicalGB, format: .number.precision(.fractionLength(0))) GB of memory. \
+                    A warm 9B model leaves little for other apps.
+                    """)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+            }
         }
-        return text
     }
 
     // MARK: - Helpers

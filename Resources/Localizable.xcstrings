@@ -7,6 +7,12 @@
     "%@ LoRA Library" : {
 
     },
+    "%@ are still in the library." : {
+      "comment" : "Trash failed. The argument is a list of file names."
+    },
+    "%@ are still in their folders." : {
+      "comment" : "Move failed. The argument is a list of file names."
+    },
     "%@ aspect ratio" : {
 
     },
@@ -28,6 +34,18 @@
     "%@ is flagged as a pick. Clear the flag (press P again) before moving it to the Trash." : {
       "comment" : "Refusal. The argument is an image file name."
     },
+    "%@ is in use as an img2img source. Clear it from the drop area first." : {
+      "comment" : "Gallery refusal. The argument is an image file name."
+    },
+    "%@ is still in its folder." : {
+      "comment" : "Move failed. The argument is a file name."
+    },
+    "%@ is still in the library." : {
+      "comment" : "Trash failed. The argument is a file name."
+    },
+    "%@ moved, but its settings file stayed in the old folder." : {
+      "comment" : "Move half done. The argument is a file name."
+    },
     "%@ of %@ · %@" : {
       "comment" : "Download progress: bytes landed of the total, then the time taken",
       "localizations" : {
@@ -41,6 +59,12 @@
     },
     "%@ stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since." : {
       "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
+    },
+    "%@ still has its metadata. Check that the file isn't locked and that you can change its folder." : {
+      "comment" : "Strip failed. The argument is a file name."
+    },
+    "%@ still have their metadata. Check that the files aren't locked and that you can change their folder." : {
+      "comment" : "Strip failed. The argument is a list of file names."
     },
     "%@ strength" : {
 
@@ -271,7 +295,16 @@
     "99/99 images" : {
 
     },
+    "A LoRA couldn't be applied." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "A LoRA couldn't be applied. Check that it was made for this model, or turn it off, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
     "A fixed seed is set — every generation reuses it." : {
+
+    },
+    "A warm model stays loaded between runs, so back-to-back generations skip loading it. Low-RAM runs, FLUX custom checkpoints and edits with no reference image still load the model each time. 0 min keeps it loaded however long the app is idle." : {
 
     },
     "API key (optional)" : {
@@ -289,7 +322,7 @@
     "Absolute" : {
 
     },
-    "Accept Terms on HuggingFace" : {
+    "Accept Terms on Hugging Face" : {
 
     },
     "Access lost" : {
@@ -319,9 +352,6 @@
     "Add Element" : {
 
     },
-    "Add HF Token in Settings" : {
-
-    },
     "Add Image…" : {
 
     },
@@ -338,6 +368,9 @@
 
     },
     "Add Tag to Prompt" : {
+
+    },
+    "Add Token in Settings…" : {
 
     },
     "Add a color" : {
@@ -364,10 +397,10 @@
     "Add the new box" : {
 
     },
-    "Add to Queue" : {
+    "Add to Existing" : {
 
     },
-    "Add to existing" : {
+    "Add to Queue" : {
 
     },
     "Additional seeds (space-separated)" : {
@@ -399,6 +432,9 @@
     },
     "Applied automatically when this model is selected" : {
 
+    },
+    "Applies guidance (CFG) only for this share of the steps, then finishes the rest faster without it. Guidance shapes mostly the early steps, so 60% usually looks the same as full guidance and saves about 40% of the extra work. Off applies guidance on every step." : {
+      "comment" : "Info text for the CFG truncation setting"
     },
     "Apply" : {
 
@@ -482,10 +518,10 @@
     "Cancel Download" : {
 
     },
-    "Cancel Download?" : {
+    "Cancel job" : {
 
     },
-    "Cancel job" : {
+    "Cancel the download?" : {
 
     },
     "Cancel this job" : {
@@ -699,37 +735,52 @@
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
     },
-    "Could not move" : {
-
+    "Couldn't Move Some Images" : {
+      "comment" : "Alert title"
     },
-    "Could not move to the Trash" : {
-
+    "Couldn't Move the Image" : {
+      "comment" : "Alert title"
     },
-    "Could not paste image" : {
-
+    "Couldn't Move to the Trash" : {
+      "comment" : "Alert title"
     },
-    "Could not put back the originals" : {
-
+    "Couldn't Paste the Caption" : {
+      "comment" : "Alert title"
     },
-    "Could not save settings" : {
-
+    "Couldn't Paste the Image" : {
+      "comment" : "Alert title"
     },
-    "Could not save the LoRA library" : {
-
+    "Couldn't Put Back from the Trash" : {
+      "comment" : "Alert title: undo of a delete failed"
     },
-    "Could not save the queue" : {
-
+    "Couldn't Put Back the Originals" : {
+      "comment" : "Alert title: undo of Strip Metadata failed"
     },
-    "Could not strip metadata" : {
-
+    "Couldn't Rename the Folder" : {
+      "comment" : "Alert title"
+    },
+    "Couldn't Save Settings" : {
+      "comment" : "Alert title"
+    },
+    "Couldn't Save the LoRA Library" : {
+      "comment" : "Alert title"
+    },
+    "Couldn't Save the Profile" : {
+      "comment" : "Alert title"
+    },
+    "Couldn't Save the Profile List" : {
+      "comment" : "Alert title"
+    },
+    "Couldn't Save the Queue" : {
+      "comment" : "Alert title"
+    },
+    "Couldn't Strip Metadata" : {
+      "comment" : "Alert title"
     },
     "Couldn't check for updates" : {
 
     },
     "Couldn't list models from this endpoint — enter the id by hand." : {
-
-    },
-    "Couldn't paste JSON" : {
 
     },
     "Create" : {
@@ -817,22 +868,32 @@
     "Delete %@" : {
 
     },
-    "Delete Gemma weights?" : {
-
-    },
-    "Delete SeedVR2 %@ weights?" : {
-
-    },
     "Delete Template" : {
       "comment" : "Undo action name: a style template"
-    },
-    "Delete cached weights?" : {
-
     },
     "Delete template" : {
 
     },
+    "Delete the %@ weights for %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete the %1$@ weights for %2$@?"
+          }
+        }
+      }
+    },
+    "Delete the Gemma weights?" : {
+
+    },
+    "Delete the SeedVR2 %@ weights?" : {
+
+    },
     "Delete the stack “%@”?" : {
+
+    },
+    "Delete…" : {
 
     },
     "Depth of field" : {
@@ -842,6 +903,9 @@
 
     },
     "Deselect the box" : {
+
+    },
+    "Details" : {
 
     },
     "Development Build" : {
@@ -1070,6 +1134,9 @@
     "Force Stop All" : {
 
     },
+    "Found a Hugging Face model cache. Use it?" : {
+
+    },
     "From current default LoRAs" : {
 
     },
@@ -1153,9 +1220,6 @@
     "Generation Mode" : {
 
     },
-    "Generation failed" : {
-
-    },
     "Great at" : {
 
     },
@@ -1195,6 +1259,9 @@
     "How much the reference image influences the output. Higher = closer to the original." : {
 
     },
+    "Hugging Face has no model by that name that you can see. Check the name, or if the model is private, add an access token in Settings ▸ Advanced." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
     "Hugging Face token required" : {
 
     },
@@ -1217,9 +1284,6 @@
 
     },
     "Image in progress" : {
-
-    },
-    "Image protected" : {
 
     },
     "Image strength" : {
@@ -1260,6 +1324,52 @@
     },
     "Keep model warm between generations" : {
 
+    },
+    "Kept %lld images flagged as picks." : {
+      "comment" : "Gallery refusal after a batch delete. The argument is a count.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept %lld image flagged as a pick."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept %lld images flagged as picks."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Kept %lld images in use as img2img sources." : {
+      "comment" : "Gallery refusal after a batch. The argument is a count.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept %lld image in use as an img2img source."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Kept %lld images in use as img2img sources."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Keyboard Shortcuts" : {
 
@@ -1630,6 +1740,9 @@
     "Not on server: %@" : {
 
     },
+    "Not put back: %@. Another file now has the same name, or the Trash no longer holds it." : {
+      "comment" : "Undo of a delete failed. The argument is a list of file names."
+    },
     "Not rated" : {
 
     },
@@ -1669,7 +1782,7 @@
     "Off: generate at the size below instead." : {
 
     },
-    "Offline mode (HF_HUB_OFFLINE=1)" : {
+    "Offline mode" : {
 
     },
     "Offline mode is on (Settings ▸ Advanced)" : {
@@ -1689,6 +1802,9 @@
     },
     "Open the Models window" : {
 
+    },
+    "Open the app for details." : {
+      "comment" : "Failure notification: the next step"
     },
     "Open the notepad" : {
 
@@ -1713,6 +1829,9 @@
     },
     "Orientation anchor (select a box, drag the pins)" : {
 
+    },
+    "Out of memory — this model needs more unified memory than is free. Try Low RAM mode, a lower precision or a smaller size, or quit other apps." : {
+      "comment" : "Failed run: the cause and the next step"
     },
     "Outline" : {
 
@@ -1808,9 +1927,6 @@
 
     },
     "Profile" : {
-
-    },
-    "Profile error" : {
 
     },
     "Profiles unavailable" : {
@@ -2123,7 +2239,7 @@
     "Reorder this element" : {
 
     },
-    "Replace existing boxes" : {
+    "Replace Existing Boxes" : {
 
     },
     "Required for gated and private models (e.g. Flux.1 Pro). Stored in the system Keychain. Create one at" : {
@@ -2132,10 +2248,10 @@
     "Reset" : {
 
     },
-    "Reset %@ to Its Defaults?" : {
+    "Reset %@ to built-in defaults" : {
 
     },
-    "Reset %@ to built-in defaults" : {
+    "Reset %@ to its defaults?" : {
 
     },
     "Reset the caption?" : {
@@ -2191,6 +2307,9 @@
     },
     "Save" : {
 
+    },
+    "Save the image to a file, then drag it here or click Choose." : {
+      "comment" : "Paste failed: the next step"
     },
     "Saved stacks drop it, unless another library entry uses the same file. The file on disk is not deleted." : {
 
@@ -2256,6 +2375,9 @@
 
     },
     "Set the star rating" : {
+
+    },
+    "Sets HF_HUB_OFFLINE=1 for every model run" : {
 
     },
     "Settings" : {
@@ -2391,6 +2513,9 @@
     "Stopping…" : {
 
     },
+    "Stops a run whose caption doesn't follow Ideogram's caption format, instead of quietly fixing it. Useful when you hand-edit or paste caption JSON." : {
+      "comment" : "Info text for the Strict caption validation setting"
+    },
     "Streams transformer blocks from disk to reduce peak memory" : {
 
     },
@@ -2400,13 +2525,13 @@
     "Strip Metadata" : {
       "comment" : "Undo action name, and the gallery command"
     },
-    "Strip Metadata Without Keeping the Originals?" : {
-
-    },
     "Strip embedded metadata (prompt, parameters) from the selected images" : {
 
     },
     "Strip metadata" : {
+
+    },
+    "Strip metadata without keeping the originals?" : {
 
     },
     "Stripped metadata from %lld images." : {
@@ -2515,14 +2640,38 @@
     "Text to render (optional)" : {
 
     },
+    "The Mac ran out of memory." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The Scenario Generator's instructions are missing from the app. Reinstall the app." : {
+      "comment" : "Scenario generation failed"
+    },
     "The app can't open this folder. %@" : {
 
     },
     "The aspect-ratio buttons in the parameters size the canvas to this total area, keeping the ratio. ⚡ switches them to the rapid-iteration target — draft fast, then upscale with img-2-img. Each model's step size and megapixel ceiling still apply on top." : {
 
     },
+    "The caption generator's instructions are missing from the app. Reinstall the app." : {
+      "comment" : "Caption generation failed"
+    },
+    "The change works until you quit, but won't be there next time." : {
+      "comment" : "Alert message after a failed save of settings, a profile or the LoRA library"
+    },
+    "The clipboard doesn't hold an Ideogram caption. Copy one with JSON ▸ Copy, then paste again." : {
+      "comment" : "Paste JSON failed"
+    },
+    "The clipboard is empty." : {
+      "comment" : "Paste JSON failed"
+    },
     "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
 
+    },
+    "The disk is full." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The disk is full. Free some space, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
     },
     "The editable prompt file governs what the model will write" : {
 
@@ -2542,6 +2691,9 @@
     },
     "The first run downloads %@." : {
 
+    },
+    "The folder already has a file named %@." : {
+      "comment" : "Move refused. The argument is a file name."
     },
     "The folder and its %lld images, with their settings files, move to the Trash. You can undo this with ⌘Z." : {
       "localizations" : {
@@ -2565,8 +2717,50 @@
         }
       }
     },
+    "The folder kept its name." : {
+      "comment" : "Rename failed"
+    },
     "The job finished." : {
       "comment" : "Job-finish notification: no image count"
+    },
+    "The language model didn't write a caption. Try again." : {
+      "comment" : "Caption generation failed"
+    },
+    "The language model stopped unexpectedly. Try again to restart it." : {
+      "comment" : "Scenario generation failed"
+    },
+    "The language model stopped with an error. Try again; if it keeps failing, the details say why." : {
+      "comment" : "Scenario or caption generation failed"
+    },
+    "The language model wrote no prompt. Try again, or reword the outline." : {
+      "comment" : "Scenario generation failed"
+    },
+    "The language model's caption didn't follow Ideogram's format. Try again." : {
+      "comment" : "Caption generation failed"
+    },
+    "The model couldn't be downloaded." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The model isn't downloaded, and Offline mode is on." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The model isn't downloaded, and Offline mode is on. Download it in the Models window, or turn off Offline mode in Settings ▸ Advanced, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
+    "The model needs access on Hugging Face." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The model wasn't found on Hugging Face." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The model's files are damaged." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The model's files are damaged. Delete them in the Models window and download them again." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
+    "The model's files couldn't be downloaded from Hugging Face. Check the internet connection, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
     },
     "The originals of %lld images can't go to the Trash on this volume, so this can't be undone." : {
       "localizations" : {
@@ -2596,6 +2790,9 @@
     "The prompt cites this box as <tag>." : {
 
     },
+    "The queue works until you quit, but changes since the last save won't be there next time." : {
+      "comment" : "Alert message after a failed queue save"
+    },
     "The search or filters hide all %lld images." : {
 
     },
@@ -2605,13 +2802,19 @@
     "The server's prompt enhancer rewrites the prompt before encoding. Slower." : {
 
     },
+    "The tip didn't go through. Try again later." : {
+      "comment" : "Tip purchase failed"
+    },
+    "They're deleted from disk, not moved to the Trash. They download again the next time they're needed." : {
+
+    },
+    "They're deleted from disk, not moved to the Trash. You can download them again later." : {
+
+    },
     "Things to avoid (optional)…" : {
 
     },
-    "This deletes the Gemma weights from disk. They download again the next time they are needed." : {
-
-    },
-    "This deletes the SeedVR2 %@ weights from disk. You can re-download them later." : {
+    "This Mac has %@ GB of memory. A warm 9B model leaves little for other apps." : {
 
     },
     "This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it." : {
@@ -2620,8 +2823,8 @@
     "This folder isn't there — reconnect its drive or choose another." : {
 
     },
-    "This model is gated on HuggingFace.\nAccept the terms and add an access token to continue." : {
-
+    "This model is gated on Hugging Face. Accept its terms on the model page and add an access token in Settings ▸ Advanced, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
     },
     "Tips aren't available on this Mac. Purchases may be turned off in Screen Time." : {
 
@@ -2756,6 +2959,9 @@
     "Use as Source" : {
 
     },
+    "Use only models already downloaded. Nothing is fetched from Hugging Face." : {
+
+    },
     "Use the default" : {
 
     },
@@ -2781,9 +2987,6 @@
 
     },
     "Waiting in queue" : {
-
-    },
-    "We found your Hugging Face model cache — use it?" : {
 
     },
     "Where mflux stores converted weight files." : {
@@ -2813,11 +3016,20 @@
     "You can close this window — the download continues." : {
 
     },
+    "You can move it to the Trash in Finder." : {
+      "comment" : "Trash failed: the next step"
+    },
+    "You can move them to the Trash in Finder." : {
+      "comment" : "Trash failed: the next step"
+    },
     "You can switch to it once the queue is empty. %@" : {
 
     },
     "You're up to date" : {
 
+    },
+    "Your profiles are as they were before the change." : {
+      "comment" : "Profile list save failed"
     },
     "Z-Image" : {
 
@@ -2968,6 +3180,20 @@
           }
         }
       }
+    },
+    "“%@” contains %@, which is in use as an img2img source. Clear it from the drop area first." : {
+      "comment" : "Gallery refusal. The arguments are a folder name and an image file name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” contains %2$@, which is in use as an img2img source. Clear it from the drop area first."
+          }
+        }
+      }
+    },
+    "“Default” is the library's own folder. Choose another name." : {
+      "comment" : "Rename refused: the name is reserved"
     },
     "•" : {
 

@@ -164,7 +164,7 @@ struct ModelButton: View {
         let repo = ModelSelection.shortName(of: customRepo)
         let name = isCustom ? "Custom, \(repo.isEmpty ? "no repo" : repo)" : model.displayName
         let state = switch halo {
-        case .warm: "warm"
+        case .warm: "loaded"
         case .loading: "loading"
         case .cold: "not loaded"
         }

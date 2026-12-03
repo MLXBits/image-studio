@@ -96,3 +96,26 @@ nonisolated struct SaveFailure: Equatable, Sendable {
         failing = true
     }
 }
+
+/// An error whose description is a plain sentence, with the raw output behind
+/// it (a traceback, the model's reply) kept apart for a Details disclosure
+/// (HIG-W8-15).
+nonisolated protocol DetailedError: LocalizedError {
+    var detail: String? { get }
+}
+
+/// A failure shown inline: the sentence, and the raw output when there is one.
+nonisolated struct ErrorReport: Equatable, Sendable {
+    let message: String
+    var detail: String?
+
+    init(message: String, detail: String? = nil) {
+        self.message = message
+        self.detail = detail
+    }
+
+    init(_ error: Error) {
+        message = error.localizedDescription
+        detail = (error as? DetailedError)?.detail
+    }
+}

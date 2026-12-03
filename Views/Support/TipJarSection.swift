@@ -7,7 +7,7 @@ struct TipJarSection: View {
         switch phase {
         case .thanked: "Thank you! Your tip helps keep Image Studio going."
         case .pending: "Your tip is waiting for approval."
-        case .failed: "The tip didn't go through. Please try again later."
+        case .failed: String(localized: "The tip didn't go through. Try again later.", comment: "Tip purchase failed")
         default: nil
         }
     }
