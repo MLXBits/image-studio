@@ -100,6 +100,9 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
             "No Jobs", systemImage: "list.bullet",
             description: Text("Jobs you generate wait here while another runs.")
         )
+        // Fills the sheet: ContentUnavailableView sizes to its content, and
+        // the sheet would then centre the header with it.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// The drawer for a generating family: its rows can be duplicated.

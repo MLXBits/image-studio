@@ -121,9 +121,10 @@ struct GenerationGalleryView: View {
                 Divider()
             }
 
-            // Named folders stay listed even when the filters empty them, so a search
-            // that matches nothing still needs its own check.
-            if sections.isEmpty || (isFiltering && modelItems.isEmpty) {
+            // Named folders stay listed even when they hold none of this model's
+            // images, so the check is on the images: with none to show, the empty
+            // state says why (still reading, filtered out, or none yet).
+            if sections.isEmpty || modelItems.isEmpty {
                 // Fills the column: ContentUnavailableView sizes to its content,
                 // and the column would then centre the header with it.
                 emptyState

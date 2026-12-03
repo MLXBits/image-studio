@@ -764,7 +764,7 @@ struct ContentView: View {
             }
             .environment(settings)
             .environment(coordinator)
-            .navigationTitle("Queue")
+            // No navigationTitle: the drawer's header names it.
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { showingQueue = false }
