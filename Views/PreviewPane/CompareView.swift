@@ -67,14 +67,25 @@ struct CompareView: View {
                     .onChange(of: geo.frame(in: .global)) { _, new in viewFrame = new }
             }
         }
-        .onAppear {
-            loadSelect()
-            loadCandidate()
-            installMonitors()
-        }
+        .onAppear { installMonitors() }
         .onDisappear { monitors.removeAll() }
-        .onChange(of: selectItem.id) { _, _ in loadSelect(); zoom.reset() }
-        .onChange(of: candidateItem.id) { _, _ in loadCandidate(); zoom.reset() }
+        // Each restarts per item, so a slow earlier load can't land over a newer one.
+        .task(id: selectItem.id) {
+            selectImage = nil
+            let img = await decode(selectItem)
+            if !Task.isCancelled {
+                selectImage = img
+            }
+        }
+        .task(id: candidateItem.id) {
+            candidateImage = nil
+            let img = await decode(candidateItem)
+            if !Task.isCancelled {
+                candidateImage = img
+            }
+        }
+        .onChange(of: selectItem.id) { _, _ in zoom.reset() }
+        .onChange(of: candidateItem.id) { _, _ in zoom.reset() }
     }
 
     // MARK: - Chrome
@@ -243,22 +254,11 @@ struct CompareView: View {
 
     // MARK: - Image loading
 
-    private func loadSelect() {
-        selectImage = nil
-        let url = selectItem.url
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOf: url)
-            await MainActor.run { selectImage = img }
-        }
-    }
-
-    private func loadCandidate() {
-        candidateImage = nil
-        let url = candidateItem.url
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOf: url)
-            await MainActor.run { candidateImage = img }
-        }
+    /// Decodes `item` off the main actor. The caller drops the result when its task
+    /// was cancelled: another item took the pane while this one decoded.
+    private func decode(_ item: GalleryItem) async -> NSImage? {
+        let url = item.url
+        return await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
     }
 
     // MARK: - Event monitors

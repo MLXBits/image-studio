@@ -175,8 +175,8 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 onUpscale: withOutput(onUpscale)
             )
         }
-        .onAppear { load() }
-        .onChange(of: job.outputPath) { _, _ in load() }
+        // Restarts per output, so a slow earlier load can't land over a newer one.
+        .task(id: job.outputPath) { await load() }
         .sheet(isPresented: $showingLog) { logSheet }
     }
 
@@ -235,12 +235,13 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         return { action(path) }
     }
 
-    private func load() {
+    private func load() async {
         sidecar = sidecarOf(job)
+        // The old output's image would otherwise show under the new one's description.
+        image = nil
         guard let path = job.outputPath else { return }
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOfFile: path)
-            await MainActor.run { image = img }
-        }
+        let img = await Task.detached(priority: .userInitiated) { NSImage(contentsOfFile: path) }.value
+        guard !Task.isCancelled else { return }
+        image = img
     }
 }

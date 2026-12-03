@@ -96,8 +96,8 @@ struct GalleryItemDetailView: View {
                 onUpscale: onUpscale.map { fn in { fn(item.path) } }
             )
         }
-        .onAppear { loadImage() }
-        .onChange(of: item.id) { _, _ in loadImage() }
+        // Restarts per item, so a slow earlier load can't land over a newer one.
+        .task(id: item.id) { await loadImage() }
         .sheet(isPresented: $showingLog) { logSheet(log: info.log ?? "") }
     }
 
@@ -179,12 +179,13 @@ struct GalleryItemDetailView: View {
         .frame(width: 640, height: 480)
     }
 
-    private func loadImage() {
+    private func loadImage() async {
         image = nil
         let url = item.url
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOf: url)
-            await MainActor.run { image = img }
-        }
+        let img = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
+        // Another item took over while this one decoded: its image and description
+        // must stay together.
+        guard !Task.isCancelled else { return }
+        image = img
     }
 }

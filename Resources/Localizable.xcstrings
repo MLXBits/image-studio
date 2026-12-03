@@ -13,6 +13,12 @@
     "%@ cached" : {
 
     },
+    "%@ failed" : {
+      "comment" : "Job-failed notification title: a model family"
+    },
+    "%@ finished" : {
+      "comment" : "Job-finish notification title: a model family"
+    },
     "%@ generates this many images at once." : {
 
     },
@@ -65,6 +71,29 @@
     },
     "%lld elements" : {
 
+    },
+    "%lld images saved." : {
+      "comment" : "Job-finish notification: images saved",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image saved."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images saved."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld left" : {
 
@@ -2233,6 +2262,9 @@
           }
         }
       }
+    },
+    "The job finished." : {
+      "comment" : "Job-finish notification: no image count"
     },
     "The originals of %lld images can't go to the Trash on this volume, so this can't be undone." : {
       "localizations" : {

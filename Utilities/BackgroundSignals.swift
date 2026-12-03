@@ -24,14 +24,13 @@ enum BackgroundSignals {
         let family = finish.family.displayName
         switch finish.outcome {
         case let .completed(images):
-            let body = switch images {
-            case 0: "The job finished."
-            case 1: "1 image saved."
-            default: "\(images) images saved."
-            }
-            return ("\(family) finished", body)
+            let body = images == 0
+                ? String(localized: "The job finished.", comment: "Job-finish notification: no image count")
+                : String(localized: "\(images) images saved.", comment: "Job-finish notification: images saved")
+            return (String(localized: "\(family) finished", comment: "Job-finish notification title: a model family"), body)
         case let .failed(summary):
-            return ("\(family) failed", summary)
+            // The summary is the run's own error line: shown as it came.
+            return (String(localized: "\(family) failed", comment: "Job-failed notification title: a model family"), summary)
         }
     }
 
