@@ -84,8 +84,10 @@ struct FailureSummaryTests {
         (
             "huggingface_hub.errors.LocalEntryNotFoundError: Cannot find the requested files in the disk cache "
                 + "and outgoing traffic has been disabled.",
-            .offlineMode
+            .filesNotDownloaded
         ),
+        ("RuntimeError: [load_safetensors] Invalid json header length", .damagedWeights),
+        ("httpx.ConnectError: [Errno 65] No route to host", .network),
         ("requests.exceptions.ConnectionError: HTTPSConnectionPool(host='huggingface.co')", .network),
         ("huggingface_hub.errors.GatedRepoError: 401 Client Error. Cannot access gated repo", .gatedRepo),
         ("huggingface_hub.errors.RepositoryNotFoundError: 401 Client Error. Repository Not Found for url", .repoNotFound),
@@ -112,9 +114,29 @@ struct FailureSummaryTests {
         #expect(!known.contains("Errno"))
     }
 
-    @Test func theAppsOwnMessageReachesTheNotificationAsItIs() {
-        let message = "Could not reach the ComfyUI server. Is it running?"
-        #expect(FailureSummary.notificationBody(message: message, log: "") == message)
+    @Test func aWarmDriverMessageWithoutTheClassNameStaysOutOfTheNotification() {
+        let body = FailureSummary.notificationBody(message: "'NoneType' object has no attribute 'shape'", log: "")
+        #expect(!body.contains("NoneType"))
+    }
+
+    @Test func aWarmDriverMessageIsReadForItsCause() {
+        // The driver sends `pkg.SomeError: text` as the message, with nothing in the log.
+        let message = "huggingface_hub.errors.GatedRepoError: 401 Client Error. Cannot access gated repo"
+        #expect(FailureSummary.cause(message: message, log: "⚠️  \(message)\n") == .gatedRepo)
+        #expect(FailureSummary.line(message: message, log: "⚠️  \(message)\n") == message)
+    }
+
+    @Test func aComfyUIRunIsExplainedAsTheServers() {
+        let log = FailureSummary.comfyRunMarker + "http://host:8188\nsafetensors_rust.SafetensorError: Error while deserializing header\n"
+        #expect(FailureSummary.cause(message: "ComfyUI execution failed", log: log) == nil)
+        let unreachable = "Couldn't reach the ComfyUI server (timed out). Is it running?"
+        #expect(FailureSummary.cause(message: unreachable, log: log) == .serverUnreachable)
+    }
+
+    @Test func aMissingRepoIsNotGated() {
+        let log = "huggingface_hub.errors.RepositoryNotFoundError: 401 Client Error. Repository Not Found for url. "
+            + "If you are trying to access a private or gated repo, make sure you are authenticated.\n"
+        #expect(FailureSummary.cause(message: "x", log: log) == .repoNotFound)
     }
 
     @Test func theFailingRepoComesFromTheLog() {

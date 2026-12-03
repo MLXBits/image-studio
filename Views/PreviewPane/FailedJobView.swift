@@ -7,7 +7,7 @@ import SwiftUI
 /// the end. A gated-repo failure also offers the model page, where the user
 /// accepts its terms, and the token field in Settings, for every family (HIG-W5-10).
 struct FailedJobView: View {
-    var title = "Generation failed"
+    var title: LocalizedStringKey = "Generation failed"
     let message: String
     let log: String
     /// The model page to fall back on when the log names no repo.
@@ -27,11 +27,11 @@ struct FailedJobView: View {
     }
 
     private var explanation: String? {
-        FailureSummary.explanation(message: message, log: log)
+        cause.map(FailureSummary.explanation)
     }
 
-    private var needsAccess: Bool {
-        FailureSummary.isGatedRepo(message: message, log: log)
+    private var cause: FailureSummary.Cause? {
+        FailureSummary.cause(message: message, log: log)
     }
 
     var body: some View {
@@ -57,7 +57,7 @@ struct FailedJobView: View {
                         .textSelection(.enabled)
                         .help(rawLine)
                 }
-                if needsAccess {
+                if cause == .gatedRepo || cause == .repoNotFound {
                     accessButtons
                 }
                 actionButtons
@@ -80,10 +80,11 @@ struct FailedJobView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// The two steps a gated or private repo needs: its terms, and a token.
+    /// The steps a gated repo needs, its terms and a token; a private one needs
+    /// only the token, and one that doesn't exist has no page to open.
     private var accessButtons: some View {
         HStack(spacing: 8) {
-            if let page = FailureSummary.repoPageURL(message: message, log: log) ?? repoURL {
+            if cause == .gatedRepo, let page = FailureSummary.repoPageURL(message: message, log: log) ?? repoURL {
                 Link(destination: page) {
                     Label("Accept Terms on Hugging Face", systemImage: "arrow.up.right.square")
                 }

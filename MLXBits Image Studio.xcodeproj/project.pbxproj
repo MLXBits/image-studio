@@ -95,6 +95,7 @@
 		2CC11F502034DF27EC0B4B36 /* GalleryTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = B35873C3514FE2856A592F7C /* GalleryTrash.swift */; };
 		2CE5231419CEA80AC78A2EEB /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DFB6BA799C59DAA55470EC3 /* ContentView.swift */; };
 		2D3599C74C715FF459BB3B65 /* GalleryDragPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F097C70E4F3814D38910D5D /* GalleryDragPayload.swift */; };
+		2D3C32AB2086138D2B8DA467 /* AppSaveFailures.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADCAE2BD474FDD5ACEBC114 /* AppSaveFailures.swift */; };
 		2D4D25652D94083934260EC4 /* SupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85DB88D6B84C411325D139CB /* SupportView.swift */; };
 		2E5AEC6FB2E38B5F83D54C63 /* PublishedRepoRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1172C86DEB5264DC82C02963 /* PublishedRepoRouteTests.swift */; };
 		2ED8533D337CC7476CBE8A99 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D923D32E0D737D888C711FE7 /* KeychainHelper.swift */; };
@@ -907,6 +908,7 @@
 		E8FA3F6FF98DBA0D3A3F05C3 /* ModelManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelManagerView.swift; sourceTree = "<group>"; };
 		E982AB0083FDDE2E7A28A7D9 /* ModelDefaultsView+FluxForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDefaultsView+FluxForm.swift"; sourceTree = "<group>"; };
 		E9A0FCCEEF7103CD4889BEF8 /* Toolchain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Toolchain.swift; sourceTree = "<group>"; };
+		EADCAE2BD474FDD5ACEBC114 /* AppSaveFailures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSaveFailures.swift; sourceTree = "<group>"; };
 		EB81238D56D5225614F52CB2 /* SandboxFileAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxFileAccess.swift; sourceTree = "<group>"; };
 		EB8EA10AEC906888FA045BF3 /* FluxModelCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FluxModelCatalog.swift; sourceTree = "<group>"; };
 		EB9B23607A627A711FA11B06 /* ComfyTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfyTemplate.swift; sourceTree = "<group>"; };
@@ -1520,6 +1522,7 @@
 			children = (
 				8A4582D2C62E4D086CBB7454 /* AppDelegate.swift */,
 				76C1DDB5C97F9B016DFFF1D1 /* AppMain.swift */,
+				EADCAE2BD474FDD5ACEBC114 /* AppSaveFailures.swift */,
 				174F374D4B5F7A05666D31B3 /* Assets.xcassets */,
 				0DFB6BA799C59DAA55470EC3 /* ContentView.swift */,
 				3315AA2B572A1D44AEF44256 /* FamilyForms.swift */,
@@ -1803,6 +1806,7 @@
 				FA29AEEB00D982A7EA7EF2BF /* AppDelegate.swift in Sources */,
 				6493AA455FE0C159476C0214 /* AppLinks.swift in Sources */,
 				7780AA0AFE3488A2AADA4683 /* AppMain.swift in Sources */,
+				2D3C32AB2086138D2B8DA467 /* AppSaveFailures.swift in Sources */,
 				A5DA058778AC0E6C6FAB56D6 /* AppSettings+FileAccess.swift in Sources */,
 				CDE3ED1509016EE4CBD8501B /* AppSettings+ModelCache.swift in Sources */,
 				793E45C9CF209FA385820A6E /* AppSettings+ModelInventoryRow.swift in Sources */,

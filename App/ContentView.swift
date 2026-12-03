@@ -457,26 +457,14 @@ struct ContentView: View {
                 selectedGalleryItem = item
                 pendingSelectPath = nil
             }
-            .errorAlert(queueSaveAlert)
             // Profile and LoRA-library saves also happen from this window, so a
-            // failure must show here, not only in Settings (HIG-W4-16).
-            .errorAlert(settingsSaveAlert)
-            .errorAlert(Bindable(loraLibrary).saveFailure.alert)
+            // failure must show here, not only in Settings (HIG-W4-16). One alert
+            // for every store, so a full disk doesn't stack them (HIG-W4-15).
+            .errorAlert(saveFailures.alertBinding)
     }
 
-    /// A failed settings or profile save, while the Settings window isn't showing it itself.
-    private var settingsSaveAlert: Binding<AppAlert?> {
-        Binding(
-            get: { settings.isSettingsWindowOpen ? nil : settings.saveAlert },
-            set: { settings.saveAlert = $0 }
-        )
-    }
-
-    /// The first family whose queue history failed to save. Dismissing the alert
-    /// clears it until a save of that queue works and a later one fails.
-    private var queueSaveAlert: Binding<AppAlert?> {
-        let failed = queues.histories.first { $0.saveFailure.alert != nil }
-        return Binding(get: { failed?.saveFailure.alert }, set: { failed?.saveFailure.alert = $0 })
+    private var saveFailures: AppSaveFailures {
+        AppSaveFailures(settings: settings, loraLibrary: loraLibrary, histories: queues.histories)
     }
 
     private var mainContent: some View {
@@ -536,6 +524,7 @@ struct ContentView: View {
                     topControlBar
                     ToolchainBanner()
                     MissingLibraryBanner()
+                    SaveFailureBanner(failures: saveFailures)
                     SupportNudgeBanner()
                 }
             }

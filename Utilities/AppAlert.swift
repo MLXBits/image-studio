@@ -67,6 +67,8 @@ nonisolated struct AppAlert: Equatable, Sendable {
 /// a later one fails (HIG-W5-11). A save that works also takes a showing alert away.
 nonisolated struct SaveFailure: Equatable, Sendable {
     private var shown: AppAlert?
+    /// The latest failure's alert, for Details… while saves keep failing.
+    private var latest: AppAlert?
     private var failing = false
 
     /// The alert to show. Setting nil dismisses it; nothing else can be set here.
@@ -87,13 +89,22 @@ nonisolated struct SaveFailure: Equatable, Sendable {
     mutating func succeeded() {
         failing = false
         shown = nil
+        latest = nil
     }
 
     mutating func failed(_ alert: AppAlert) {
         if !failing {
             shown = alert
         }
+        latest = alert
         failing = true
+    }
+
+    /// Shows the latest failure's alert again, while saves are still failing.
+    mutating func reopen() {
+        if failing {
+            shown = latest
+        }
     }
 }
 

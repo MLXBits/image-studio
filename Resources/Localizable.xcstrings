@@ -509,6 +509,9 @@
         }
       }
     },
+    "CFG truncation" : {
+      "comment" : "Info title for the CFG truncation setting"
+    },
     "Camera" : {
 
     },
@@ -543,6 +546,9 @@
 
     },
     "Change Folder…" : {
+
+    },
+    "Changes aren't being saved, so they'll be lost when you quit." : {
 
     },
     "Change…" : {
@@ -908,6 +914,9 @@
     "Details" : {
 
     },
+    "Details…" : {
+
+    },
     "Development Build" : {
 
     },
@@ -1220,6 +1229,9 @@
     "Generation Mode" : {
 
     },
+    "Generation failed" : {
+
+    },
     "Great at" : {
 
     },
@@ -1325,7 +1337,7 @@
     "Keep model warm between generations" : {
 
     },
-    "Kept %lld images flagged as picks." : {
+    "Kept %lld images flagged as picks. Clear the flag (press P) first." : {
       "comment" : "Gallery refusal after a batch delete. The argument is a count.",
       "localizations" : {
         "en" : {
@@ -1334,13 +1346,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kept %lld image flagged as a pick."
+                  "value" : "Kept %lld image flagged as a pick. Clear the flag (press P) first."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kept %lld images flagged as picks."
+                  "value" : "Kept %lld images flagged as picks. Clear the flag (press P) first."
                 }
               }
             }
@@ -1348,7 +1360,7 @@
         }
       }
     },
-    "Kept %lld images in use as img2img sources." : {
+    "Kept %lld images in use as img2img sources. Clear them from the drop area first." : {
       "comment" : "Gallery refusal after a batch. The argument is a count.",
       "localizations" : {
         "en" : {
@@ -1357,13 +1369,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kept %lld image in use as an img2img source."
+                  "value" : "Kept %lld image in use as an img2img source. Clear it from the drop area first."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Kept %lld images in use as img2img sources."
+                  "value" : "Kept %lld images in use as img2img sources. Clear them from the drop area first."
                 }
               }
             }
@@ -2461,6 +2473,12 @@
     "Softness" : {
 
     },
+    "Some files this run needs aren't downloaded. Download the model in the Models window; if Offline mode is on in Settings ▸ Advanced, turn it off so runs can fetch them. Then retry." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
+    "Some of the model's files aren't downloaded." : {
+      "comment" : "Failure notification: the cause"
+    },
     "Space" : {
       "comment" : "Keyboard Shortcuts: the space bar"
     },
@@ -2640,6 +2658,12 @@
     "Text to render (optional)" : {
 
     },
+    "The ComfyUI server didn't answer." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The ComfyUI server didn't answer. Check that it's running and that its address in Settings ▸ Models is right, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
     "The Mac ran out of memory." : {
       "comment" : "Failure notification: the cause"
     },
@@ -2741,12 +2765,6 @@
     "The model couldn't be downloaded." : {
       "comment" : "Failure notification: the cause"
     },
-    "The model isn't downloaded, and Offline mode is on." : {
-      "comment" : "Failure notification: the cause"
-    },
-    "The model isn't downloaded, and Offline mode is on. Download it in the Models window, or turn off Offline mode in Settings ▸ Advanced, then retry." : {
-      "comment" : "Failed run: the cause and the next step"
-    },
     "The model needs access on Hugging Face." : {
       "comment" : "Failure notification: the cause"
     },
@@ -2793,11 +2811,17 @@
     "The queue works until you quit, but changes since the last save won't be there next time." : {
       "comment" : "Alert message after a failed queue save"
     },
+    "The run stopped with an error." : {
+      "comment" : "Failure notification: the cause"
+    },
     "The search or filters hide all %lld images." : {
 
     },
     "The search or filters hide the only image." : {
 
+    },
+    "The server hit an internal error. Its console, where ComfyUI is running, shows which node or field failed." : {
+      "comment" : "ComfyUI failure: where to look"
     },
     "The server's prompt enhancer rewrites the prompt before encoding. Slower." : {
 
@@ -2911,6 +2935,9 @@
 
     },
     "Upscale defaults" : {
+
+    },
+    "Upscale failed" : {
 
     },
     "Upscale with SeedVR2" : {
@@ -3100,6 +3127,12 @@
     "huggingface.co/settings/tokens" : {
 
     },
+    "loaded" : {
+      "comment" : "Model state, spoken by VoiceOver"
+    },
+    "loading" : {
+      "comment" : "Model state, spoken by VoiceOver"
+    },
     "mflux (local)" : {
 
     },
@@ -3111,6 +3144,9 @@
     },
     "not in prompt" : {
 
+    },
+    "not loaded" : {
+      "comment" : "Model state, spoken by VoiceOver"
     },
     "not set" : {
 

@@ -48,6 +48,20 @@ struct AppAlertTests {
         #expect(save.alert == alert)
     }
 
+    @Test func detailsShowTheLatestFailureOnlyWhileSavesFail() {
+        var save = SaveFailure()
+        save.failed(AppAlert(title: "Couldn't Save", message: "First."))
+        save.alert = nil
+        let latest = AppAlert(title: "Couldn't Save", message: "Second.")
+        save.failed(latest)
+        save.reopen()
+        #expect(save.alert == latest)
+
+        save.succeeded()
+        save.reopen()
+        #expect(save.alert == nil)
+    }
+
     @Test func aSaveThatWorksTakesTheAlertAway() {
         var save = SaveFailure()
         save.failed(AppAlert(title: "Couldn't Save", message: "No space."))

@@ -33,13 +33,13 @@ nonisolated enum GalleryMessages {
         var parts: [String] = []
         if inDropArea > 0 {
             parts.append(String(
-                localized: "Kept \(inDropArea) images in use as img2img sources.",
+                localized: "Kept \(inDropArea) images in use as img2img sources. Clear them from the drop area first.",
                 comment: "Gallery refusal after a batch. The argument is a count."
             ))
         }
         if picks > 0 {
             parts.append(String(
-                localized: "Kept \(picks) images flagged as picks.",
+                localized: "Kept \(picks) images flagged as picks. Clear the flag (press P) first.",
                 comment: "Gallery refusal after a batch delete. The argument is a count."
             ))
         }

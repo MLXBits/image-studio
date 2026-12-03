@@ -485,12 +485,19 @@ struct GenerationGalleryView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(.regularMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.2)))
+            // A warning wraps to a few lines in a narrow gallery: a capsule's ends would cut its corners.
+            .background(.regularMaterial, in: toastShape)
+            .overlay(toastShape.strokeBorder(Color.secondary.opacity(0.2)))
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
+    }
+
+    /// A one-line confirmation keeps its capsule look (half its ~32pt height); a
+    /// warning gets corners its wrapped lines fit inside.
+    private var toastShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: statusIsWarning ? 10 : 16, style: .continuous)
     }
 
     // MARK: - New group popover

@@ -164,9 +164,9 @@ struct ModelButton: View {
         let repo = ModelSelection.shortName(of: customRepo)
         let name = isCustom ? "Custom, \(repo.isEmpty ? "no repo" : repo)" : model.displayName
         let state = switch halo {
-        case .warm: "loaded"
-        case .loading: "loading"
-        case .cold: "not loaded"
+        case .warm: String(localized: "loaded", comment: "Model state, spoken by VoiceOver")
+        case .loading: String(localized: "loading", comment: "Model state, spoken by VoiceOver")
+        case .cold: String(localized: "not loaded", comment: "Model state, spoken by VoiceOver")
         }
         // A fit segment says its fit too: on screen only its colour does.
         let details = caption.map { segment in

@@ -30,6 +30,7 @@ struct GalleryMessagesTests {
         let kept = try #require(GalleryMessages.kept(inDropArea: 2, picks: 3))
         #expect(kept.contains("2"))
         #expect(kept.contains("3"))
+        #expect(kept.contains("first"))
     }
 
     @Test func aBatchDeleteThatSkipsSourcesAndPicksIsARefusalNotAnAlert() throws {

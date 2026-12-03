@@ -90,7 +90,7 @@ extension ModelDefaultsView {
                 range: 0.3 ... 1.0,
                 step: 0.05,
                 format: { $0 >= 1.0 ? "Off" : "\(Int($0 * 100))%" },
-                infoTitle: "CFG truncation",
+                infoTitle: String(localized: "CFG truncation", comment: "Info title for the CFG truncation setting"),
                 infoDescription: String(
                     localized: """
                     Applies guidance (CFG) only for this share of the steps, then finishes the rest \

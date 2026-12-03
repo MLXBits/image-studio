@@ -977,7 +977,17 @@ final class JobRunner<Spec: JobRunnerSpec> {
         // Expose the client while the spec prepares (e.g. uploads a source image) so Stop already routes into this run.
         comfyClient = client
         defer { comfyClient = nil }
-        guard let graph = try await Spec.comfyGraph(job: job, settings: settings, client: client) else { return nil }
+        // Marks the log as a server run, so its failure is explained as the server's (FailureSummary).
+        let marker = FailureSummary.comfyRunMarker + url + "\n"
+        let graph: ComfyGraph?
+        do {
+            graph = try await Spec.comfyGraph(job: job, settings: settings, client: client)
+        } catch {
+            job.log += marker
+            throw error
+        }
+        guard let graph else { return nil }
+        job.log += marker
         return ComfyTarget(client: client, graph: graph)
     }
 

@@ -18,13 +18,16 @@ extension View {
             ),
             presenting: alert.wrappedValue
         ) { shown in
-            if !shown.files.isEmpty {
+            if shown.files.isEmpty {
+                Button("OK", role: .cancel) {}
+            } else {
+                // OK first, with no role: the first plain button is the alert's
+                // default, so Return dismisses rather than opening Finder.
+                Button("OK") {}
                 Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting(shown.files)
                 }
             }
-            Button("OK", role: .cancel) {}
-                .keyboardShortcut(.defaultAction)
         } message: { shown in
             Text(verbatim: shown.message)
         }

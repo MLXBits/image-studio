@@ -8,29 +8,46 @@ nonisolated enum FailureSummary {
     enum Cause: Equatable {
         case outOfMemory
         case diskFull
-        case offlineMode
+        /// Files the run needed aren't in the cache and weren't fetched: Offline
+        /// mode, or a file mflux looks up in the cache only (a tokenizer, a LoRA).
+        case filesNotDownloaded
         case network
         /// The repo doesn't exist, or is private to someone else.
         case repoNotFound
         case gatedRepo
         case damagedWeights
         case lora
+        /// A ComfyUI run whose server didn't answer.
+        case serverUnreachable
     }
 
+    /// The first line of a run on a ComfyUI server's log. Its failures are the
+    /// server's, so they get server wording, never advice about this Mac.
+    static let comfyRunMarker = "▸ Running on the ComfyUI server at "
+
     private static let diskFullMarkers = ["No space left on device", "[Errno 28]", "ENOSPC"]
-    /// `HF_HUB_OFFLINE=1` with the model not in the cache: huggingface_hub's
-    /// `OfflineModeIsEnabled`, or its cache miss "outgoing traffic has been disabled".
-    private static let offlineMarkers = ["OfflineModeIsEnabled", "outgoing traffic has been disabled"]
+    /// huggingface_hub's cache miss with no download allowed: `HF_HUB_OFFLINE=1`, or
+    /// `local_files_only=True`, which mflux passes for tokenizers and LoRAs. Both raise
+    /// `OfflineModeIsEnabled` or say "outgoing traffic has been disabled".
+    private static let notDownloadedMarkers = ["OfflineModeIsEnabled", "outgoing traffic has been disabled"]
+    /// requests' and httpx's connection errors (huggingface_hub 1.x uses httpx:
+    /// `ConnectError`), and hf_hub_download's own "check your connection".
     private static let networkMarkers = [
-        "ConnectionError", "MaxRetryError", "NameResolutionError", "Failed to resolve",
+        "ConnectionError", "ConnectError", "MaxRetryError", "NameResolutionError", "Failed to resolve",
         "Temporary failure in name resolution", "nodename nor servname provided",
-        "Network is unreachable", "ConnectTimeout", "ReadTimeout", "Connection reset by peer",
-        "LocalEntryNotFoundError",
+        "Network is unreachable", "No route to host", "ConnectTimeout", "ReadTimeout",
+        "Connection reset by peer", "LocalEntryNotFoundError", "check your connection",
+        "check your internet connection",
     ]
     private static let repoNotFoundMarkers = ["RepositoryNotFoundError", "Repository Not Found"]
+    /// The safetensors library's errors, and MLX's own loader's (`mx.load`), which
+    /// mflux uses: `[load_safetensors] Invalid json header length`, `… Failed to open`.
     private static let damagedWeightsMarkers = [
         "SafetensorError", "Error while deserializing header", "HeaderTooLarge", "MetadataIncompleteBuffer",
+        "[load_safetensors]",
     ]
+    /// ``ComfyUIError/unreachable(_:)``'s description.
+    private static let serverUnreachableMarker = "reach the ComfyUI server"
 
     private static let gatedMarkers = [
         "private or gated repo", "GatedRepoError", "is restricted", "403 Client Error", "401 Client Error",
@@ -51,13 +68,14 @@ nonisolated enum FailureSummary {
     )
 
     /// What ran out of memory, in words, when the job did; else the last Python
-    /// exception line in the log (`ValueError: …`), which names the real cause;
-    /// otherwise the first line of the message; otherwise the last non-empty log line.
+    /// exception line in the log or the message (`ValueError: …`), which names the
+    /// real cause; otherwise the first line of the message; otherwise the last
+    /// non-empty log line.
     static func line(message: String, log: String) -> String {
         if isOutOfMemory(message: message, log: log) {
             return outOfMemoryLine
         }
-        if let exception = exceptionLine(log) {
+        if let exception = exceptionLine(message: message, log: log) {
             return exception
         }
         let firstMessageLine = message.split(whereSeparator: \.isNewline).first
@@ -74,25 +92,30 @@ nonisolated enum FailureSummary {
             .filter { !$0.isEmpty }
     }
 
-    /// The last Python exception line in the log, which names the real cause.
-    private static func exceptionLine(_ log: String) -> String? {
-        logLines(log).last { isExceptionLine($0) }
+    /// The last Python exception line in the log, which names the real cause, or
+    /// else in the message: the warm driver reports `pkg.SomeError: text` there.
+    private static func exceptionLine(message: String, log: String) -> String? {
+        logLines(log).last { isExceptionLine($0) } ?? logLines(message).last { isExceptionLine($0) }
     }
 
     /// The cause, when the message or log shows one this knows; nil otherwise.
     /// The order matters: a gated repo's 401 also reads as a missing repo, and a
-    /// network failure in offline mode is the mode, not the network.
+    /// cache miss with downloads off is not the network. A ComfyUI run knows only
+    /// an unreachable server: the rest happened on the server, not this Mac.
     static func cause(message: String, log: String) -> Cause? {
         let combined = message + "\n" + log
         let has = { (markers: [String]) in markers.contains { combined.contains($0) } }
+        if log.contains(comfyRunMarker) {
+            return message.contains(serverUnreachableMarker) ? .serverUnreachable : nil
+        }
         if isOutOfMemory(message: message, log: log) {
             return .outOfMemory
         }
         if has(diskFullMarkers) {
             return .diskFull
         }
-        if has(offlineMarkers) {
-            return .offlineMode
+        if has(notDownloadedMarkers) {
+            return .filesNotDownloaded
         }
         if combined.contains("GatedRepoError") {
             return .gatedRepo
@@ -109,7 +132,7 @@ nonisolated enum FailureSummary {
         if has(networkMarkers) {
             return .network
         }
-        if let exception = exceptionLine(log), exception.localizedCaseInsensitiveContains("lora") {
+        if let exception = exceptionLine(message: message, log: log), exception.localizedCaseInsensitiveContains("lora") {
             return .lora
         }
         return nil
@@ -130,11 +153,11 @@ nonisolated enum FailureSummary {
                 localized: "The disk is full. Free some space, then retry.",
                 comment: "Failed run: the cause and the next step"
             )
-        case .offlineMode:
+        case .filesNotDownloaded:
             String(
                 localized: """
-                The model isn't downloaded, and Offline mode is on. Download it in the Models window, \
-                or turn off Offline mode in Settings ▸ Advanced, then retry.
+                Some files this run needs aren't downloaded. Download the model in the Models window; \
+                if Offline mode is on in Settings ▸ Advanced, turn it off so runs can fetch them. Then retry.
                 """,
                 comment: "Failed run: the cause and the next step"
             )
@@ -169,24 +192,33 @@ nonisolated enum FailureSummary {
                 localized: "A LoRA couldn't be applied. Check that it was made for this model, or turn it off, then retry.",
                 comment: "Failed run: the cause and the next step"
             )
+        case .serverUnreachable:
+            String(
+                localized: """
+                The ComfyUI server didn't answer. Check that it's running and that its address in \
+                Settings ▸ Models is right, then retry.
+                """,
+                comment: "Failed run: the cause and the next step"
+            )
         }
     }
 
-    /// The failure notification's body: a short cause and where to look. The
-    /// app's own messages are already sentences, so one with no Python exception
-    /// behind it is shown as it is.
+    /// The failure notification's body: a short cause and where to look, never
+    /// raw output (HIG-W5-09). A cause this doesn't know says only where to look:
+    /// the message may be a Python exception's text with its class name missing.
     static func notificationBody(message: String, log: String) -> String {
         let details = String(localized: "Open the app for details.", comment: "Failure notification: the next step")
         guard let cause = cause(message: message, log: log) else {
-            return exceptionLine(log) == nil ? line(message: message, log: log) : details
+            return String(localized: "The run stopped with an error.", comment: "Failure notification: the cause")
+                + " " + details
         }
         let brief = switch cause {
         case .outOfMemory:
             String(localized: "The Mac ran out of memory.", comment: "Failure notification: the cause")
         case .diskFull:
             String(localized: "The disk is full.", comment: "Failure notification: the cause")
-        case .offlineMode:
-            String(localized: "The model isn't downloaded, and Offline mode is on.", comment: "Failure notification: the cause")
+        case .filesNotDownloaded:
+            String(localized: "Some of the model's files aren't downloaded.", comment: "Failure notification: the cause")
         case .network:
             String(localized: "The model couldn't be downloaded.", comment: "Failure notification: the cause")
         case .repoNotFound:
@@ -197,6 +229,8 @@ nonisolated enum FailureSummary {
             String(localized: "The model's files are damaged.", comment: "Failure notification: the cause")
         case .lora:
             String(localized: "A LoRA couldn't be applied.", comment: "Failure notification: the cause")
+        case .serverUnreachable:
+            String(localized: "The ComfyUI server didn't answer.", comment: "Failure notification: the cause")
         }
         return brief + " " + details
     }
