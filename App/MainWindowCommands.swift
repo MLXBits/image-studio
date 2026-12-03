@@ -59,19 +59,23 @@ struct ImageZoomActions {
     var isZoomed: Bool
     var zoomIn: () -> Void
     var zoomOut: () -> Void
-    var actualSize: () -> Void
+    /// Nil when no one scale shows the images at actual size.
+    var actualSize: (() -> Void)?
     var zoomToFit: () -> Void
 }
 
 extension ImageZoomActions {
-    /// The four commands acting on `zoom`, kept within `fit`.
-    init(zoom: Binding<ImageZoomState>, fit: ImageZoomState.Fit) {
+    /// The four commands acting on `zoom`, kept within `fit`; Actual Size only
+    /// when `actualSize` is true.
+    init(zoom: Binding<ImageZoomState>, fit: ImageZoomState.Fit, actualSize: Bool = true) {
+        let toActualSize = { zoom.wrappedValue.zoomToActualSize(in: fit) }
+        let toFit = { zoom.wrappedValue.reset() }
         self.init(
             isZoomed: zoom.wrappedValue.isZoomed,
             zoomIn: { zoom.wrappedValue.zoom(by: ImageZoomState.keyStep, toward: nil, in: fit) },
             zoomOut: { zoom.wrappedValue.zoom(by: 1 / ImageZoomState.keyStep, toward: nil, in: fit) },
-            actualSize: { zoom.wrappedValue.zoomToActualSize(in: fit) },
-            zoomToFit: { zoom.wrappedValue.reset() }
+            actualSize: actualSize ? toActualSize : nil,
+            zoomToFit: toFit
         )
     }
 }
@@ -152,9 +156,9 @@ struct MainWindowCommands: Commands {
         Button("Zoom Out") { imageZoom?.zoomOut() }
             .keyboardShortcut(KeyboardShortcutCatalog.zoomOut)
             .disabled(imageZoom?.isZoomed != true)
-        Button("Actual Size") { imageZoom?.actualSize() }
+        Button("Actual Size") { imageZoom?.actualSize?() }
             .keyboardShortcut(KeyboardShortcutCatalog.actualSize)
-            .disabled(imageZoom == nil)
+            .disabled(imageZoom?.actualSize == nil)
         Button("Zoom to Fit") { imageZoom?.zoomToFit() }
             .keyboardShortcut(KeyboardShortcutCatalog.zoomToFit)
             .disabled(imageZoom?.isZoomed != true)

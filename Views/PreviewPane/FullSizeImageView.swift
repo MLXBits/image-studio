@@ -128,11 +128,11 @@ struct FullSizeImageView: View {
         .background { WindowAccessor { hostWindow.window = $0 } }
         .focusedSceneValue(\.imageZoom, ImageZoomActions(zoom: $zoom, fit: fit))
         .onAppear {
-            imageSize = image.size
+            imageSize = image.pixelSize
             installMonitors()
             scheduleHide()
         }
-        .onChange(of: image) { _, new in imageSize = new.size }
+        .onChange(of: image) { _, new in imageSize = new.pixelSize }
         .onDisappear {
             monitors.removeAll()
             hideTask?.cancel()

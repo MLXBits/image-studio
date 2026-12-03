@@ -167,6 +167,11 @@ struct ImageZoomStateTests {
         #expect(state.offset == CGSize(width: 60, height: -180))
     }
 
+    @Test func actualSizeNeedsImagesOfOneSize() {
+        #expect(fit(square, square).imagesShareASize)
+        #expect(!fit(square, CGSize(width: 1600, height: 1600)).imagesShareASize)
+    }
+
     @Test func resetReturnsToFit() {
         var state = ImageZoomState()
         state.zoom(by: 5, toward: CGPoint(x: 400, y: 400), in: fit(square))

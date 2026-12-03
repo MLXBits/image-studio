@@ -14,6 +14,12 @@ nonisolated struct ImageZoomState: Equatable {
         var frame: CGRect
         var padding: CGFloat
 
+        /// Whether every image has the first one's size, so one scale shows them
+        /// all at actual size.
+        var imagesShareASize: Bool {
+            Set(images.map { [$0.width, $0.height] }).count <= 1
+        }
+
         /// The first image's scale at fit, in points per pixel; nil before layout.
         var fittedScale: CGFloat? {
             guard let image = images.first, image.width > 0, image.height > 0 else { return nil }

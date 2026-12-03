@@ -370,6 +370,7 @@
 		CE75497921DCA53F9677935E /* ImageZoomState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955DE39B14D3028201FB4C82 /* ImageZoomState.swift */; };
 		CE7A84EE6F5F4BC0C76E9F8F /* Flux3LayoutFormTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 449BEE4667B7336B3F3057F3 /* Flux3LayoutFormTests.swift */; };
 		CE7BF1F7A54C21E1DC45D311 /* SourceImageInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5643B0C3583850BF9D86C7 /* SourceImageInput.swift */; };
+		CF0CD109F8CA3A2097534E2C /* NSImagePixelSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20FA85A7EC0E147FA34B4E08 /* NSImagePixelSizeTests.swift */; };
 		CF29E56985F1E02CF7241BD7 /* ModelAvailabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15867BF96F3C6A4258A837A4 /* ModelAvailabilityTests.swift */; };
 		CF596B2952ECED2CB446B1FE /* FileAccessPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BFE2281C9D0F3F494471F9 /* FileAccessPath.swift */; };
 		CFE9109A3F6CD4F2AF7D281F /* ComfyModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 038221717CE794F77B7AEBF1 /* ComfyModelStore.swift */; };
@@ -412,6 +413,7 @@
 		EB43180E2654DBD82AB43B97 /* Flux3EditSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30972565D2E50808D971ED8C /* Flux3EditSizeTests.swift */; };
 		EC28831810D463E6067AE872 /* BBoxCanvasElement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8208A3C0CACF718EAF88D7E3 /* BBoxCanvasElement.swift */; };
 		ED4DDCD94B96DF5BCF8E8F61 /* ZImageParamsPanelState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 050EE7381BE7F16200F99AD6 /* ZImageParamsPanelState.swift */; };
+		ED9E1F3DCF7A4AC495A0B927 /* NSImage+PixelSize.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFF951F100F6C9C1483F12AE /* NSImage+PixelSize.swift */; };
 		EEBF4E221B30F1A8CF11C79A /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85EC0C84DEFADEB7756B4B0F /* ProfileStore.swift */; };
 		EF0306EBB67FC93520FA8C03 /* StepClampTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E29C4BD5FBC92A1C2C0C6DE9 /* StepClampTests.swift */; };
 		EF113144EC0E822A2551EF74 /* ModelDefaultsView+Ideogram4Form.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4420F429A61B2BD0284305E8 /* ModelDefaultsView+Ideogram4Form.swift */; };
@@ -519,6 +521,7 @@
 		1D1D5414F9D0FB67F011301E /* GalleryItemFamilyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryItemFamilyTests.swift; sourceTree = "<group>"; };
 		1E6617CA61E62244D246073A /* FileAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileAccess.swift; sourceTree = "<group>"; };
 		20929E59AB251C273A8C9999 /* OpenAIChat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIChat.swift; sourceTree = "<group>"; };
+		20FA85A7EC0E147FA34B4E08 /* NSImagePixelSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NSImagePixelSizeTests.swift; sourceTree = "<group>"; };
 		210AD648086077896627DBBC /* SupportNudgeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportNudgeBanner.swift; sourceTree = "<group>"; };
 		21E9941365DEC0EAED7E96C3 /* BackgroundSignalsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundSignalsTests.swift; sourceTree = "<group>"; };
 		227EE7213E5136D3C610D09D /* GalleryCullTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCullTests.swift; sourceTree = "<group>"; };
@@ -823,6 +826,7 @@
 		CD95ADD5D2C2E7652E42DEA5 /* PythonToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PythonToolTests.swift; sourceTree = "<group>"; };
 		CDEE759E1BCCC5C90FFF5675 /* ComfySeedVR2WorkflowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfySeedVR2WorkflowTests.swift; sourceTree = "<group>"; };
 		CFCE372F86D94D8323281395 /* JobQueueOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobQueueOrderTests.swift; sourceTree = "<group>"; };
+		CFF951F100F6C9C1483F12AE /* NSImage+PixelSize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSImage+PixelSize.swift"; sourceTree = "<group>"; };
 		D03905E77AAAEB13B171F104 /* JobHistoryFileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobHistoryFileTests.swift; sourceTree = "<group>"; };
 		D07C86B92053779C5988498B /* JobRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobRunner.swift; sourceTree = "<group>"; };
 		D07D1607090AF3726CB37B85 /* ModelDefaultsView+FormKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDefaultsView+FormKind.swift"; sourceTree = "<group>"; };
@@ -951,6 +955,7 @@
 				4BE8D8821D022789E6524216 /* LoraBaseModelHeuristic.swift */,
 				529C1CDA0E09FB681D68CA6E /* MetadataSidecar.swift */,
 				620C7773AFC771C44901D728 /* MfluxProbes.swift */,
+				CFF951F100F6C9C1483F12AE /* NSImage+PixelSize.swift */,
 				985F3C0FD2619F10E9F451D5 /* OpenAIChatClient.swift */,
 				A59AA35E854A366BCB4324E7 /* PathCopy.swift */,
 				5C27A5CF90BAB6C6953325E2 /* ProfileRules.swift */,
@@ -1209,6 +1214,7 @@
 				645A8CB0BA8C5A879965FB21 /* ModelInventoryTests.swift */,
 				A00F7C2D9B96F8DA93E8316A /* ModelManagerRouterTests.swift */,
 				A7A449E27885EA8EF3AE1022 /* ModelSelectionTests.swift */,
+				20FA85A7EC0E147FA34B4E08 /* NSImagePixelSizeTests.swift */,
 				C90C6D1E633010C5A77C0DBE /* OpenAIChatClientTests.swift */,
 				80B2DBBD00C8B4C362252F40 /* PathCopyTests.swift */,
 				BEBC098467186F40B0AA4214 /* ProfileBootstrapTests.swift */,
@@ -1917,6 +1923,7 @@
 				837E10D5EB890BACDA9118AB /* ModelManagerView.swift in Sources */,
 				E0D6A9AE3CBFC8CBDF54044B /* ModelSelection.swift in Sources */,
 				6D4A9B7B0C1E714BF6E7E65B /* ModelsFolderStepView.swift in Sources */,
+				ED9E1F3DCF7A4AC495A0B927 /* NSImage+PixelSize.swift in Sources */,
 				4813F8F7952A1288E79F0BAA /* NotepadView.swift in Sources */,
 				499C6F5744EC44732A518B5D /* OpenAIChat.swift in Sources */,
 				EA83B400F4041AFE4F5297BA /* OpenAIChatClient.swift in Sources */,
@@ -2120,6 +2127,7 @@
 				F38970F6CA7C1A9782CA090C /* ModelInventoryTests.swift in Sources */,
 				322D4A5B40FC2196D427BA63 /* ModelManagerRouterTests.swift in Sources */,
 				71606B9EC70CE3F30AE5ABDA /* ModelSelectionTests.swift in Sources */,
+				CF0CD109F8CA3A2097534E2C /* NSImagePixelSizeTests.swift in Sources */,
 				5D1F115D51D6DA55F3B1EF10 /* OpenAIChatClientTests.swift in Sources */,
 				1F289D8B3A833EA1CC8BB557 /* PathCopyTests.swift in Sources */,
 				D1094CC00BD2E11264BBE490 /* ProfileBootstrapTests.swift in Sources */,

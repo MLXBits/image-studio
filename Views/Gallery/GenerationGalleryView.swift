@@ -42,7 +42,8 @@ struct GenerationGalleryView: View {
     /// keeps the surviving selection instead of treating it as an external clear.
     @State private var previewClearedByDeletion = false
     /// Images to select once the rescan lists them: what an undo put back (images,
-    /// and those in folders), or images a move just took to their new paths.
+    /// and those in folders), or images a move just took to their new paths. A
+    /// selection made by hand before the rescan lands cancels it.
     @State private var reselectAfterScan: TrashedPaths?
     /// Images whose originals couldn't go to the Trash, so Strip Metadata asks
     /// before stripping them with no undo.
@@ -130,12 +131,14 @@ struct GenerationGalleryView: View {
                     rangeEndId: lastRange?.targetId,
                     scrollRequest: scrollRequest,
                     onSelect: { item in
+                        reselectAfterScan = nil
                         lastRange = nil
                         selection = [item.id]
                         anchorItemId = item.id
                         selectedItem = item
                     },
                     onMultiToggle: { item in
+                        reselectAfterScan = nil
                         lastRange = nil
                         if selection.contains(item.id) {
                             selection.remove(item.id)
@@ -153,10 +156,17 @@ struct GenerationGalleryView: View {
                         }
                     },
                     onRangeSelect: { item in
+                        reselectAfterScan = nil
                         rangeSelect(to: item, order: sections.flatMap(\.visibleItems).map(\.id))
                     },
-                    onMarquee: { ids, finished in marquee(ids, finished: finished) },
-                    onSelectAll: { selectAll(sections.flatMap(\.visibleItems)) },
+                    onMarquee: { ids, finished in
+                        reselectAfterScan = nil
+                        marquee(ids, finished: finished)
+                    },
+                    onSelectAll: {
+                        reselectAfterScan = nil
+                        selectAll(sections.flatMap(\.visibleItems))
+                    },
                     onOpen: { item in onOpenFullSize?(item) },
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
                     onDeleteRequest: { item in
@@ -256,6 +266,7 @@ struct GenerationGalleryView: View {
                         showingBoardDeleteConfirm = true
                     },
                     onEscape: {
+                        reselectAfterScan = nil
                         clearSelection(nextItem: nil)
                         onClearPreview?()
                     }

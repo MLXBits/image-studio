@@ -68,7 +68,8 @@ struct CompareView: View {
             }
         }
         // View ▸ Zoom In, Zoom Out, Actual Size and Zoom to Fit, on both panes.
-        .focusedSceneValue(\.imageZoom, ImageZoomActions(zoom: $zoom, fit: fit))
+        // Actual Size only when both images share a size: the panes share one scale.
+        .focusedSceneValue(\.imageZoom, ImageZoomActions(zoom: $zoom, fit: fit, actualSize: fit.imagesShareASize))
         .onAppear { installMonitors() }
         .onDisappear { monitors.removeAll() }
         // Each restarts per item, so a slow earlier load can't land over a newer one.
@@ -157,7 +158,7 @@ struct CompareView: View {
     /// frame stands for both, and each image can pan to its own edges.
     private var fit: ImageZoomState.Fit {
         ImageZoomState.Fit(
-            images: [selectImage, candidateImage].compactMap { $0?.size },
+            images: [selectImage, candidateImage].compactMap { $0?.pixelSize },
             frame: selectFrame,
             padding: Self.imagePadding
         )

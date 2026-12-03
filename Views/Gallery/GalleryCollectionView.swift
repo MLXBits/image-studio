@@ -752,13 +752,15 @@ struct GalleryCollectionView: NSViewRepresentable {
         }
 
         func extendSelection(_ direction: GalleryGridNavigation.Direction) {
-            guard let cv = collectionView, let layout = cv.collectionViewLayout,
-                  let endId = parent.rangeEndId ?? parent.anchorItemId, let origin = path(of: endId) else { return }
+            // The range's end, or the anchor once a collapse or filter hid that end.
+            guard let cv = collectionView,
+                  let origin = parent.rangeEndId.flatMap({ path(of: $0) }) ?? anchorPath else { return }
             var cells: [(path: IndexPath, frame: CGRect)] = []
             for (si, sec) in sections.enumerated() {
                 for ii in sec.visibleItems.indices {
                     let path = IndexPath(item: ii, section: si)
-                    if let frame = layout.layoutAttributesForItem(at: path)?.frame {
+                    // Through the collection view, which brings an invalidated layout up to date.
+                    if let frame = cv.layoutAttributesForItem(at: path)?.frame {
                         cells.append((path, frame))
                     }
                 }
@@ -1084,7 +1086,12 @@ struct GalleryCollectionView: NSViewRepresentable {
             pick.state = item.flag == .pick ? .on : .off
             let reject = menuItem("Reject") { [weak self] in self?.parent.onSetFlagItem(item, .reject) }
             reject.state = item.flag == .reject ? .on : .off
-            let unflag = menuItem("None") { [weak self] in self?.parent.onSetFlagItem(item, nil) }
+            let unflag = menuItem(String(localized: "None", comment: "Gallery menu: no flag, or no rating")) { [weak self] in
+                self?.parent.onSetFlagItem(
+                    item,
+                    nil
+                )
+            }
             unflag.state = item.flag == nil ? .on : .off
             flagMenu.addItem(pick)
             flagMenu.addItem(reject)
@@ -1094,7 +1101,12 @@ struct GalleryCollectionView: NSViewRepresentable {
             menu.addItem(flagItem)
 
             let ratingMenu = NSMenu(title: "Rating")
-            let none = menuItem("None") { [weak self] in self?.parent.onSetRatingItem(item, 0) }
+            let none = menuItem(String(localized: "None", comment: "Gallery menu: no flag, or no rating")) { [weak self] in
+                self?.parent.onSetRatingItem(
+                    item,
+                    0
+                )
+            }
             none.state = item.rating == 0 ? .on : .off
             ratingMenu.addItem(none)
             for stars in 1 ... 5 {

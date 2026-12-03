@@ -1487,7 +1487,7 @@
 
     },
     "None" : {
-
+      "comment" : "Gallery menu: no flag, or no rating"
     },
     "Not found on server" : {
 

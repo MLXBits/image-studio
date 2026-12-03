@@ -123,7 +123,8 @@ struct ContentView: View {
     /// Image ▸ View Full Size: closes whatever the viewer shows, and opens the
     /// selected image. Disabled while Compare is up, which the viewer would sit under.
     private var fullSizeToggle: (() -> Void)? {
-        if fullSizeImage != nil {
+        // Open, or still opening: a second ⌘Y cancels.
+        if fullSizeImage != nil || fullSizeLoadTask != nil {
             return { closeFullSize() }
         }
         guard comparePair == nil, let item = selectedGalleryItem else { return nil }
@@ -298,6 +299,9 @@ struct ContentView: View {
             onSelectBoard: setActiveBoard,
             onClearPreview: clearPreview,
             onCompare: { select, candidate in
+                // A viewer still loading would open under Compare.
+                fullSizeLoadTask?.cancel()
+                fullSizeLoadTask = nil
                 withAnimation(.easeInOut(duration: 0.2)) {
                     comparePair = ComparePair(selectId: select.id, candidateId: candidate.id)
                 }
@@ -1208,7 +1212,8 @@ struct ContentView: View {
             let img = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
             guard !Task.isCancelled else { return }
             fullSizeLoadTask = nil
-            guard selectedGalleryItem?.id == item.id, let img else { return }
+            // Compare, opened meanwhile, would cover the viewer.
+            guard selectedGalleryItem?.id == item.id, comparePair == nil, let img else { return }
             fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
             if fullSizeImage == nil {
                 withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
