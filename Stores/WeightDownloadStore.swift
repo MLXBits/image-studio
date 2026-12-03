@@ -39,7 +39,8 @@ enum DownloadTarget: Hashable {
 @Observable
 final class WeightDownloadStore {
     /// Builds the process that downloads a repo. Swapped out in tests.
-    typealias MakeProcess = (_ spec: HFDownloadSpec, _ settings: AppSettings) throws -> Process
+    /// `hubDir` is the run's, from its start: the models folder can change while it waits.
+    typealias MakeProcess = (_ spec: HFDownloadSpec, _ hubDir: URL, _ settings: AppSettings) throws -> Process
 
     enum Phase: Equatable {
         case running, done, failed(String)
@@ -88,19 +89,19 @@ final class WeightDownloadStore {
     }
 
     /// The bundled (or Custom Python) `hf`.
-    private static let toolProcess: MakeProcess = { spec, settings in
+    private static let toolProcess: MakeProcess = { spec, hubDir, settings in
         // The Hugging Face CLI is `hf` now — `huggingface-cli` is a deprecated no-op shim.
         let hf = try settings.toolchain.command(.hf)
         let process = Process()
         process.executableURL = hf.executableURL
-        process.arguments = hf.arguments + downloadArgs(spec)
+        process.arguments = hf.arguments + downloadArgs(spec, hubDir: hubDir)
         process.environment = settings.buildEnvironment()
         return process
     }
 
-    /// The `hf` arguments for `spec`.
-    static func downloadArgs(_ spec: HFDownloadSpec) -> [String] {
-        var args = ["download", spec.repo]
+    /// The `hf` arguments for `spec`, into `hubDir`, the folder the run's meter watches.
+    static func downloadArgs(_ spec: HFDownloadSpec, hubDir: URL) -> [String] {
+        var args = ["download", spec.repo, "--cache-dir", hubDir.path]
         if let revision = spec.revision {
             args += ["--revision", revision]
         }
@@ -338,7 +339,7 @@ final class WeightDownloadStore {
         }
         let process: Process
         do {
-            process = try makeProcess(run.spec, settings)
+            process = try makeProcess(run.spec, run.hubDir, settings)
         } catch {
             run.phase = .failed(error.localizedDescription)
             return

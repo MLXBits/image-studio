@@ -89,7 +89,10 @@ struct SeedVR2DetailView: View {
                         cancel: { weightDownloads.cancel(target) },
                         // Hidden while either size downloads: they share the VAE.
                         remove: isDownloading ? nil : { removing = size },
-                        meter: run.map { WeightDownloadStore.meter(for: $0) }
+                        meter: run.map { WeightDownloadStore.meter(for: $0) },
+                        // One size at a time: both land in one folder, so each
+                        // bar would count the other's bytes.
+                        canStart: !isDownloading
                     )
                 } else if loading {
                     ProgressView().controlSize(.small)

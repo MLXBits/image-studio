@@ -15,7 +15,7 @@ struct WeightDownloadStoreTests {
             self.script = script
         }
 
-        func make(_: HFDownloadSpec, _: AppSettings) -> Process {
+        func make(_: HFDownloadSpec, _: URL, _: AppSettings) -> Process {
             launches += 1
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -37,7 +37,7 @@ struct WeightDownloadStoreTests {
     }
 
     private func store(_ tool: FakeTool) -> WeightDownloadStore {
-        WeightDownloadStore { tool.make($0, $1) }
+        WeightDownloadStore { tool.make($0, $1, $2) }
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
@@ -273,8 +273,8 @@ struct WeightDownloadStoreTests {
         let s = settings()
         let done = FakeTool("exit 0")
         let long = FakeTool(Self.longRunning)
-        let store = WeightDownloadStore { spec, settings in
-            spec.repo.hasSuffix("q8") ? done.make(spec, settings) : long.make(spec, settings)
+        let store = WeightDownloadStore { spec, hubDir, settings in
+            spec.repo.hasSuffix("q8") ? done.make(spec, hubDir, settings) : long.make(spec, hubDir, settings)
         }
         store.start(model: .krea2, quantize: 8, settings: s)
         try await waitUntil { store.runs[.weights(.krea2, quantize: 8)]?.phase == .done }
@@ -288,10 +288,15 @@ struct WeightDownloadStoreTests {
         try await waitUntil { store.runs.isEmpty }
     }
 
-    @Test func downloadArgsCarryRevisionAndIncludes() {
+    /// The cache folder is the run's, so hf writes where its meter looks.
+    @Test func downloadArgsCarryCacheDirRevisionAndIncludes() {
+        let hub = URL(fileURLWithPath: "/tmp/hub")
         let spec = HFDownloadSpec(repo: "numz/SeedVR2_comfyUI", revision: "abc", include: ["a.safetensors", "b.safetensors"])
-        #expect(WeightDownloadStore.downloadArgs(spec)
-            == ["download", "numz/SeedVR2_comfyUI", "--revision", "abc", "--include", "a.safetensors", "--include", "b.safetensors"])
-        #expect(WeightDownloadStore.downloadArgs(HFDownloadSpec(repo: "r/x", revision: nil, include: [])) == ["download", "r/x"])
+        #expect(WeightDownloadStore.downloadArgs(spec, hubDir: hub) == [
+            "download", "numz/SeedVR2_comfyUI", "--cache-dir", "/tmp/hub", "--revision", "abc",
+            "--include", "a.safetensors", "--include", "b.safetensors",
+        ])
+        #expect(WeightDownloadStore.downloadArgs(HFDownloadSpec(repo: "r/x", revision: nil, include: []), hubDir: hub)
+            == ["download", "r/x", "--cache-dir", "/tmp/hub"])
     }
 }
