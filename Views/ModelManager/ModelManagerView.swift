@@ -17,10 +17,12 @@ struct ModelManagerView: View {
     @State private var seedVR2Specs: [String: HFDownloadSpec]?
     @State private var seedVR2Probing = true
     @State private var diskBytes: Int64 = 0
+    /// View ▸ Show Sidebar (⌃⌘S) reads and sets it while this window is in front.
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
         @Bindable var router = router
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             List(selection: $router.selection) {
                 ForEach(ModelInventory.sections) { section in
                     Section(section.title) {
@@ -54,6 +56,9 @@ struct ModelManagerView: View {
         // No hand-summed minWidth: the split view adds the sidebar's own chrome to the column minimums.
         // A sum of the two columns alone squeezed the sidebar and cut its leading edge.
         .frame(minHeight: 420)
+        .focusedSceneValue(\.modelsSidebar, PanelToggle(isShowing: columnVisibility != .detailOnly) {
+            columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
+        })
         // Escape closes the window, as in Keyboard Shortcuts.
         .background {
             Button("") { dismissWindow(id: Self.windowID) }

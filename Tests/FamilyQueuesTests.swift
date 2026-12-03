@@ -1,9 +1,11 @@
 import Foundation
 @testable import MLXBits_Image_Studio
+import Observation
 import Testing
 
 /// A queue that records what ``FamilyQueues`` asks of it, without a runner.
 @MainActor
+@Observable
 private final class FakeQueue: AnyFamilyQueue {
     let family: ModelFamily
     var isRunning = false
@@ -19,6 +21,10 @@ private final class FakeQueue: AnyFamilyQueue {
     private(set) var runNextCalls = 0
     private(set) var cancelCalls = 0
     private(set) var restarted: [UUID] = []
+    var hasFailedJobs = false
+    var hasFinishedJobs = false
+    private(set) var retryAllFailedCalls = 0
+    private(set) var removeFinishedCalls = 0
 
     init(_ family: ModelFamily) {
         self.family = family
@@ -36,6 +42,19 @@ private final class FakeQueue: AnyFamilyQueue {
         guard ownJobs.contains(job.id) else { return false }
         restarted.append(job.id)
         return true
+    }
+
+    func retryAllFailed() {
+        retryAllFailedCalls += 1
+        if hasFailedJobs {
+            hasFailedJobs = false
+            hasWaitingJobs = true
+        }
+    }
+
+    func removeFinishedJobs() {
+        removeFinishedCalls += 1
+        hasFinishedJobs = false
     }
 }
 
@@ -124,6 +143,114 @@ struct FamilyQueuesTests {
         #expect(!queue.restart(Krea2Job(prompt: "a heron")))
         #expect(queue.restart(job))
         #expect(job.status == .pending)
+    }
+
+    // MARK: - Generate menu
+
+    /// The real queue reads its store: a failed job is retryable, and every
+    /// finished one is removable, while a waiting one stays.
+    @Test func aFamilyQueueRetriesAndRemovesFromItsStore() {
+        let store = SeedVR2JobStore()
+        let queue = FamilyQueue(store: store, runner: SeedVR2JobRunner())
+        let failed = SeedVR2Job(sourcePath: "/a.png")
+        failed.status = .failed("boom")
+        let done = SeedVR2Job(sourcePath: "/b.png")
+        done.status = .completed
+        let waiting = SeedVR2Job(sourcePath: "/c.png")
+        store.jobs = [failed, done, waiting]
+        #expect(queue.hasFailedJobs)
+        #expect(queue.hasFinishedJobs)
+
+        queue.retryAllFailed()
+
+        #expect(failed.status == .pending)
+        #expect(!queue.hasFailedJobs)
+
+        queue.removeFinishedJobs()
+
+        #expect(store.jobs.map(\.id).sorted() == [failed.id, waiting.id].sorted())
+        #expect(!queue.hasFinishedJobs)
+    }
+
+    /// Generate ▸ Retry All Failed works across families, then starts the
+    /// first family in run order that has work.
+    @Test func retryAllFailedRetriesEveryFamilyThenStartsOne() {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        krea2.hasFailedJobs = true
+        let all = queues([flux, krea2])
+        #expect(all.hasFailedJobs)
+
+        all.retryAllFailed()
+
+        #expect(flux.retryAllFailedCalls == 1)
+        #expect(krea2.retryAllFailedCalls == 1)
+        #expect(krea2.runNextCalls == 1)
+        #expect(!all.hasFailedJobs)
+    }
+
+    @Test func retryAllFailedWaitsWhileAFamilyRuns() {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        flux.isRunning = true
+        krea2.hasFailedJobs = true
+
+        queues([flux, krea2]).retryAllFailed()
+
+        // The gate hands off to Krea 2 once Flux's queue drains.
+        #expect(krea2.runNextCalls == 0)
+        #expect(krea2.hasWaitingJobs)
+    }
+
+    @Test func removeFinishedJobsClearsEveryFamily() {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        krea2.hasFinishedJobs = true
+        let all = queues([flux, krea2])
+        #expect(all.hasFinishedJobs)
+
+        all.removeFinishedJobs()
+
+        #expect(flux.removeFinishedCalls == 1)
+        #expect(krea2.removeFinishedCalls == 1)
+        #expect(!all.hasFinishedJobs)
+    }
+
+    // MARK: - App-wide hand-off
+
+    /// The hand-off lives in the app, not the main window, so it runs with
+    /// the window closed.
+    @Test func theHandOffStartsTheNextFamilyWhenTheRunningOneDrains() async {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        flux.isRunning = true
+        krea2.hasWaitingJobs = true
+        let handOff = QueueHandOff { queues([flux, krea2]) }
+        #expect(krea2.runNextCalls == 0)
+
+        flux.isRunning = false
+        for _ in 0 ..< 10 {
+            await Task.yield()
+        }
+
+        #expect(krea2.runNextCalls == 1)
+        withExtendedLifetime(handOff) {}
+    }
+
+    @Test func theHandOffWaitsForARunToEnd() async {
+        let flux = FakeQueue(.flux)
+        let krea2 = FakeQueue(.krea2)
+        krea2.hasWaitingJobs = true
+        let handOff = QueueHandOff { queues([flux, krea2]) }
+
+        // A run starting is a change too, but nothing finished.
+        flux.isRunning = true
+        for _ in 0 ..< 10 {
+            await Task.yield()
+        }
+
+        #expect(krea2.runNextCalls == 0)
+        withExtendedLifetime(handOff) {}
     }
 
     // MARK: - Stop and aggregates

@@ -71,10 +71,12 @@ struct ModelButton: View {
                 }
                 .buttonStyle(.iconButton)
                 .disabled(driver.isGenerating)
-                .help(driver.isGenerating ? "Generating — cannot eject" : "Eject warm model")
-                .accessibilityLabel("Eject warm model")
+                .help(driver.isGenerating ? "Generating — can't unload" : "Unload the warm model")
+                .accessibilityLabel("Unload Warm Model")
             }
         }
+        // Generate ▸ Model (HIG-W2-05).
+        .focusedSceneValue(\.modelSwitch, switchMenu)
     }
 
     // MARK: - Split button
@@ -179,13 +181,55 @@ struct ModelButton: View {
 
     // MARK: - Chevron menu
 
-    @ViewBuilder private var switchMenu: some View {
+    /// The chevron's menu, which Generate ▸ Model shows too (HIG-W2-05).
+    private var switchMenu: ModelSwitchMenuContent {
+        ModelSwitchMenuContent(
+            settings: settings, model: model, customRepo: customRepo, customBase: customBase, quantize: quantize,
+            busy: busy, onOpen: onOpen, onUse: onUse
+        )
+    }
+
+    /// A fit segment's own symbol in place of its icon, when colour can't carry it.
+    private func symbol(for segment: ModelButtonCaption.Segment) -> String? {
+        if differentiateWithoutColor, case let .fit(fit) = segment.tone {
+            return fit.systemImage
+        }
+        return segment.systemImage
+    }
+
+    private func color(for tone: ModelButtonCaption.Tone) -> Color {
+        switch tone {
+        case .secondary: .secondary
+        case let .fit(fit): fit.color
+        }
+    }
+}
+
+/// The downloaded models to switch to, with a check on the current one, then
+/// Custom and the Models window: the model button's chevron menu and
+/// Generate ▸ Model. Its inputs are explicit, so the menu bar can show it.
+struct ModelSwitchMenuContent: View {
+    let settings: AppSettings
+    let model: FluxModelVariant
+    let customRepo: String
+    let customBase: FluxModelVariant
+    let quantize: Int
+    /// A job is running: every row but Custom without a repo is disabled.
+    let busy: Bool
+    let onOpen: () -> Void
+    let onUse: (ModelManagerRouter.UseRequest) -> Void
+
+    private var isCustom: Bool {
+        model == .custom
+    }
+
+    var body: some View {
         let groups = ModelSwitchMenu.groups(
             sections: ModelInventory.sections,
             rows: Dictionary(uniqueKeysWithValues: ModelInventory.sections.flatMap(\.models).map {
                 ($0, settings.inventoryRow(for: $0))
             }),
-            current: isCustom ? nil : selection,
+            current: isCustom ? nil : .picked(model, quantize: quantize, customRepo: customRepo, customBase: customBase),
             overridden: Set(FluxModelVariant.allModels.filter { settings.modelSourceOverride(for: $0) != nil })
         )
         if groups.isEmpty && customRepo.isEmpty {
@@ -212,22 +256,8 @@ struct ModelButton: View {
             .disabled(busy && !repoName.isEmpty)
         }
         Divider()
-        Button("Models…", action: onOpen)
-    }
-
-    /// A fit segment's own symbol in place of its icon, when colour can't carry it.
-    private func symbol(for segment: ModelButtonCaption.Segment) -> String? {
-        if differentiateWithoutColor, case let .fit(fit) = segment.tone {
-            return fit.systemImage
-        }
-        return segment.systemImage
-    }
-
-    private func color(for tone: ModelButtonCaption.Tone) -> Color {
-        switch tone {
-        case .secondary: .secondary
-        case let .fit(fit): fit.color
-        }
+        // Opens a window, so no ellipsis (HIG-W2-11).
+        Button("Open Models Window", action: onOpen)
     }
 
     private func pick(_ entry: ModelSwitchMenu.Entry) {

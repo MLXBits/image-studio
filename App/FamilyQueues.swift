@@ -39,6 +39,16 @@ struct FamilyQueues {
         all.map(\.landing)
     }
 
+    /// Some family has a failed job to retry.
+    var hasFailedJobs: Bool {
+        all.contains { $0.hasFailedJobs }
+    }
+
+    /// Some family has a finished job to remove.
+    var hasFinishedJobs: Bool {
+        all.contains { $0.hasFinishedJobs }
+    }
+
     /// Adds `jobs` to a family's queue and starts it if the gate is free.
     /// Returns whether every queue was idle before, so the preview can follow
     /// the first new job.
@@ -74,6 +84,23 @@ struct FamilyQueues {
             driverController.eject(reason: "model_switch")
         }
         next.runNext(settings: settings, coordinator: coordinator, timing: timing)
+    }
+
+    /// Generate ▸ Retry All Failed: every family's failed jobs go back in line,
+    /// and the gate starts the first family that has work.
+    func retryAllFailed() {
+        for queue in all {
+            queue.retryAllFailed()
+        }
+        pump()
+    }
+
+    /// Generate ▸ Remove Finished Jobs: every family's, as each queue drawer's
+    /// trash button does for its own.
+    func removeFinishedJobs() {
+        for queue in all {
+            queue.removeFinishedJobs()
+        }
     }
 
     func stopAll() {

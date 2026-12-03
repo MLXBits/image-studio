@@ -16,12 +16,20 @@ protocol AnyFamilyQueue {
     var activePreview: PreviewState? { get }
     var history: JobHistoryFile { get }
     var landing: Landing? { get }
+    /// Some job failed, so Retry All Failed has work.
+    var hasFailedJobs: Bool { get }
+    /// Some job completed, failed or was cancelled, so Remove Finished Jobs has work.
+    var hasFinishedJobs: Bool { get }
 
     func runNext(settings: AppSettings, coordinator: GenerationCoordinator, timing: TimingStore)
     func cancel()
     /// Puts `job` back at the front of this queue. False, and nothing changes,
     /// when `job` belongs to another family.
     func restart(_ job: any GeneratedJob) -> Bool
+    /// Puts every failed job back in line, in list order. Starts nothing.
+    func retryAllFailed()
+    /// Removes every completed, failed and cancelled job, with its log.
+    func removeFinishedJobs()
 }
 
 /// A family's job store and runner, typed by the family's runner spec.
@@ -68,6 +76,19 @@ struct FamilyQueue<Spec: JobRunnerSpec>: AnyFamilyQueue
         runner.landing
     }
 
+    var hasFailedJobs: Bool {
+        store.jobs.contains {
+            if case .failed = $0.status {
+                return true
+            }
+            return false
+        }
+    }
+
+    var hasFinishedJobs: Bool {
+        store.jobs.contains { $0.status.isTerminal }
+    }
+
     func add(_ jobs: [Spec.Job]) {
         for job in jobs {
             store.add(job)
@@ -86,5 +107,13 @@ struct FamilyQueue<Spec: JobRunnerSpec>: AnyFamilyQueue
         guard let job = job as? Spec.Job else { return false }
         store.restart(job)
         return true
+    }
+
+    func retryAllFailed() {
+        store.retryAllFailed()
+    }
+
+    func removeFinishedJobs() {
+        store.purgeTerminal()
     }
 }

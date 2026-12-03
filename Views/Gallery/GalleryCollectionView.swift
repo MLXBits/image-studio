@@ -4,23 +4,8 @@ import SwiftUI
 
 // MARK: - Closure-based NSMenuItem helper
 
-private final class MenuAction: NSObject {
-    private let block: () -> Void
-    init(_ block: @escaping () -> Void) {
-        self.block = block
-    }
-
-    @objc func run() {
-        block()
-    }
-}
-
 private func menuItem(_ title: String, action: @escaping () -> Void) -> NSMenuItem {
-    let wrapper = MenuAction(action)
-    let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
-    item.target = wrapper
-    item.representedObject = wrapper // keeps wrapper alive while menu lives
-    return item
+    NSMenuItem(title: title, perform: action)
 }
 
 // MARK: - Cell SwiftUI content
@@ -1164,9 +1149,15 @@ struct GalleryCollectionView: NSViewRepresentable {
             addReplayAndSourceItems(to: menu, for: item)
 
             let allBoards = sections.map(\.board)
-            let boardsMenu = NSMenu(title: "Move to…")
+            // A submenu, so no ellipsis: choosing a folder moves at once.
+            let moveTitle = String(localized: "Move to", comment: "Gallery menu: the folders to move images to")
+            let boardsMenu = NSMenu(title: moveTitle)
             boardsMenu.addItem(menuItem("Default") { [weak self] in self?.parent.onMoveToBoard(item, "Default") })
-            let others = allBoards.filter { $0 != "Default" && $0 != item.board }
+            // A folder is left out only when every image the move takes is already in it.
+            let movingBoards = selected.contains(item.id)
+                ? Set(sections.lazy.flatMap(\.items).filter { selected.contains($0.id) }.map(\.board))
+                : [item.board]
+            let others = allBoards.filter { $0 != "Default" && movingBoards != [$0] }
             if !others.isEmpty {
                 boardsMenu.addItem(.separator())
                 for board in others {
@@ -1175,7 +1166,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             }
             boardsMenu.addItem(.separator())
             boardsMenu.addItem(menuItem("New Group…") { [weak self] in self?.parent.onNewGroup(item) })
-            let boardsItem = NSMenuItem(title: "Move to…", action: nil, keyEquivalent: "")
+            let boardsItem = NSMenuItem(title: moveTitle, action: nil, keyEquivalent: "")
             boardsItem.submenu = boardsMenu
             menu.addItem(boardsItem)
 

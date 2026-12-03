@@ -79,8 +79,10 @@ extension ModelDefaultsView {
     /// Replaces the mflux rows while a family runs on ComfyUI, which takes them per job from the panel.
     func comfyPerJobNote(panel: String) -> some View {
         Text(
-            "Steps, guidance, and LoRAs are sent to the server per job from the \(panel) params panel — "
-                + "they don't apply on the mflux side here."
+            """
+            Steps, guidance, and LoRAs are sent to the server per job from the \(panel) parameters — \
+            they don't apply on the mflux side here.
+            """
         )
         .font(.caption).foregroundStyle(.secondary)
     }

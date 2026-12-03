@@ -82,6 +82,13 @@ struct EditImageListView: View {
         }
         .dropHighlight(isDropTargeted)
         .errorAlert("Could not paste image", message: $pasteError)
+        // File ▸ Add Reference Images… and Edit ▸ Paste as Reference Image (HIG-W2-07, HIG-W2-14).
+        .focusedSceneValue(\.inputImage, isFull ? nil : InputImageActions(
+            chooseTitle: "Add Reference Images…",
+            choose: { browse() },
+            pasteTitle: "Paste as Reference Image",
+            paste: clipboardHasImage ? { paste() } : nil
+        ))
     }
 
     private var addButtons: some View {
@@ -108,7 +115,7 @@ struct EditImageListView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .keyboardShortcut(KeyboardShortcutCatalog.pasteImage)
+                // No key of its own: ⌘V stays Edit ▸ Paste. Edit ▸ Paste as Reference Image has ⇧⌘V.
                 .accessibilityLabel("Paste image from clipboard")
                 .help("Paste image from clipboard (\(KeyboardShortcutCatalog.pasteImage.symbols))")
             }

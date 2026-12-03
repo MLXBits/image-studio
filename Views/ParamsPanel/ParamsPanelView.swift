@@ -236,6 +236,8 @@ struct ParamsPanelView: View {
             // anchor survives the empty → active transition without dismissing.
             StyleChips(showingPicker: $showingTemplatePicker)
                 .popover(isPresented: $showingTemplatePicker) { templatePickerPopover }
+                // Generate ▸ Style Templates… (HIG-W2-05).
+                .focusedSceneValue(\.promptTemplates, MenuBarAction { showingTemplatePicker = true })
         }
     }
 
@@ -429,8 +431,4 @@ private struct ThumbnailHoverPreview: ViewModifier {
                 }
             }
     }
-}
-
-extension KeyboardShortcutCatalog {
-    static let pasteImage = Binding(key: "v", modifiers: .command)
 }

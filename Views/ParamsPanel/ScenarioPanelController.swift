@@ -6,15 +6,18 @@ import SwiftUI
 /// button; the panel is reused (never released) so a click toggles it, and closing it
 /// frees the warm Gemma model.
 @MainActor
+@Observable
 final class ScenarioPanelController: NSObject, NSWindowDelegate {
-    private var panel: NSPanel?
-    private weak var session: ScenarioSession?
+    /// The panel is up: Generate ▸ Hide Scenario Generator.
+    private(set) var isShowing = false
+    @ObservationIgnored private var panel: NSPanel?
+    @ObservationIgnored private weak var session: ScenarioSession?
     // The panel is built once and reused, so the hosted view can't capture the
     // callbacks directly — it would pin the very first SwiftUI closure forever.
     // They're stored here and refreshed on every toggle instead.
-    private var onSelect: (String) -> Void = { _ in }
-    private var onQueue: ([String]) -> Void = { _ in }
-    private var profileObserver: NSObjectProtocol?
+    @ObservationIgnored private var onSelect: (String) -> Void = { _ in }
+    @ObservationIgnored private var onQueue: ([String]) -> Void = { _ in }
+    @ObservationIgnored private var profileObserver: NSObjectProtocol?
 
     override init() {
         super.init()
@@ -104,11 +107,13 @@ final class ScenarioPanelController: NSObject, NSWindowDelegate {
             parent.addChildWindow(panel, ordered: .above)
         }
         panel.makeKeyAndOrderFront(nil)
+        isShowing = true
     }
 
     /// Fires on both the titlebar close button and programmatic `close()`, so the warm
     /// LLM is always released (kept resident across re-rolls only while the panel is up).
     func windowWillClose(_: Notification) {
+        isShowing = false
         session?.task?.cancel()
         session?.generator.shutdown()
     }

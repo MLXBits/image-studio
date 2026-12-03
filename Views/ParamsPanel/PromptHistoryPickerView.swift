@@ -242,5 +242,7 @@ struct PromptHistoryButton: View {
         .popover(isPresented: $showingHistory) {
             PromptHistoryPickerView(onSelect: onSelect, undoManager: undoManager)
         }
+        // Generate ▸ Prompt History… (HIG-W2-05).
+        .focusedSceneValue(\.promptHistory, MenuBarAction { showingHistory = true })
     }
 }

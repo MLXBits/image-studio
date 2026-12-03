@@ -372,11 +372,7 @@ struct ScenarioGeneratorButton: View {
     @State private var controller = ScenarioPanelController()
 
     var body: some View {
-        Button {
-            controller.toggle(
-                session: session, settings: settings, downloads: downloads, onSelect: onSelect, onQueue: onQueue
-            )
-        } label: {
+        Button { toggle() } label: {
             Image(systemName: "wand.and.stars")
                 .font(.system(size: 10))
         }
@@ -387,5 +383,13 @@ struct ScenarioGeneratorButton: View {
         // A family switch tears this button down but not the panel (a child of the
         // main window), which would keep Gemma resident and "Use" a dead closure.
         .onDisappear { controller.close() }
+        // Generate ▸ Scenario Generator (HIG-W2-05).
+        .focusedSceneValue(\.scenarioGenerator, PanelToggle(isShowing: controller.isShowing) { toggle() })
+    }
+
+    private func toggle() {
+        controller.toggle(
+            session: session, settings: settings, downloads: downloads, onSelect: onSelect, onQueue: onQueue
+        )
     }
 }

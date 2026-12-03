@@ -97,6 +97,12 @@ struct GenerationGalleryView: View {
         GallerySearch.sections(modelItems, boards: gallery.boards, collapsed: collapsedBoards)
     }
 
+    /// The New Group popover, a folder alert or dialog, or Strip Metadata's
+    /// no-undo dialog is up.
+    private var isAskingSomething: Bool {
+        showingNewGroup || showingRenameAlert || showingBoardDeleteConfirm || !unkeptStrip.isEmpty
+    }
+
     var body: some View {
         let sections = gallerySections
         return VStack(spacing: 0) {
@@ -169,26 +175,10 @@ struct GenerationGalleryView: View {
                     },
                     onOpen: { item in onOpenFullSize?(item) },
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
-                    onDeleteRequest: { item in
-                        // The whole selection when the clicked item is in it, like
-                        // Copy, Move and Strip (HIG-W6-04).
-                        if selection.contains(item.id), selection.count > 1 {
-                            deleteSelection()
-                        } else {
-                            trash(item)
-                        }
-                    },
-                    onCopyPath: { item, isRelative in
-                        // One path per line, the whole selection when the clicked item is in it.
-                        let items = selection.contains(item.id) ? selectionInGridOrder() : [item]
-                        PathCopy.copy(items.map {
-                            isRelative ? PathCopy.relative($0.path, to: settings.outputDir) : $0.path
-                        }.joined(separator: "\n"))
-                    },
+                    onDeleteRequest: { requestDelete($0) },
+                    onCopyPath: { copyPaths(of: $0, relative: $1) },
                     onDeleteSelection: { deleteSelection() },
-                    onCopyItem: { item in
-                        copyImages(selection.contains(item.id) ? selectionInGridOrder() : [item])
-                    },
+                    onCopyItem: { copyImages(selectionTargets(for: $0)) },
                     onCopySelection: { copyImages(selectionInGridOrder()) },
                     onCullFlag: { flag in cullCurrent(flag: flag) },
                     onCullRating: { rating in cullCurrent(rating: rating) },
@@ -199,26 +189,13 @@ struct GenerationGalleryView: View {
                     onReplay: onReplay,
                     sourceImage: sourceImage,
                     onUpscale: { path in
-                        // Upscale the whole selection when the right-clicked item is
-                        // part of it; otherwise just the clicked image. Mirrors the
-                        // strip/move/delete context actions.
-                        let item = gallery.items.first { $0.path == path }
-                        let targets: [String] = if let item, selection.contains(item.id) {
-                            gallery.items
-                                .filter { selection.contains($0.id) }
-                                .map(\.path)
+                        if let item = gallery.items.first(where: { $0.path == path }) {
+                            upscale(from: item)
                         } else {
-                            [path]
-                        }
-                        onUpscale?(targets)
-                    },
-                    onMoveToBoard: { item, board in
-                        if selection.contains(item.id) {
-                            batchMove(to: board)
-                        } else {
-                            move([item], to: board)
+                            onUpscale?([path])
                         }
                     },
+                    onMoveToBoard: { moveToBoard($0, $1) },
                     onMoveItems: { items, board in move(items, to: board) },
                     onNewGroup: { item in
                         // Ensure the right-clicked item is the move target, then reuse
@@ -230,17 +207,8 @@ struct GenerationGalleryView: View {
                         }
                         showingNewGroup = true
                     },
-                    onStripMetadata: { item in
-                        let targets = selection.contains(item.id)
-                            ? gallery.items.filter { selection.contains($0.id) }
-                            : [item]
-                        stripMetadata(of: targets)
-                    },
-                    onRevealInFinder: { item in
-                        // The whole selection when the clicked item is in it (HIG-W6-04).
-                        let items = selection.contains(item.id) ? selectionInGridOrder() : [item]
-                        NSWorkspace.shared.activateFileViewerSelecting(items.map { URL(fileURLWithPath: $0.path) })
-                    },
+                    onStripMetadata: { stripMetadata(of: selectionTargets(for: $0)) },
+                    onRevealInFinder: { revealInFinder($0) },
                     onToggleSection: { board, all in
                         let expand = collapsedBoards.contains(board)
                         if all {
@@ -256,15 +224,8 @@ struct GenerationGalleryView: View {
                         }
                     },
                     onSetAllExpanded: { expand in setAllExpanded(expand, boards: sections.map(\.board)) },
-                    onRenameBoard: { board in
-                        renamingBoard = board
-                        renameNameDraft = board
-                        showingRenameAlert = true
-                    },
-                    onDeleteBoard: { board in
-                        deletingBoard = board
-                        showingBoardDeleteConfirm = true
-                    },
+                    onRenameBoard: { renameFolder($0) },
+                    onDeleteBoard: { trashFolder($0) },
                     onEscape: {
                         reselectAfterScan = nil
                         clearSelection(nextItem: nil)
@@ -278,6 +239,8 @@ struct GenerationGalleryView: View {
         // Image ▸ Move Rejected Images to Trash (⌘⌫) reads this; nil disables it.
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
+        .focusedSceneValue(\.galleryMenu, menuActions(boards: sections.map(\.board)))
+        .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { showingNewGroup = true })
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -1040,22 +1003,110 @@ struct GenerationGalleryView: View {
         ImagePasteboard.copyImages(atPaths: items.map(\.path))
     }
 
+    // MARK: - Selection commands (the context menu and the Image menu)
+
+    /// What a command on `item` acts on: the whole selection when `item` is in
+    /// it, in grid order, otherwise `item` alone (HIG-W6-04).
+    private func selectionTargets(for item: GalleryItem) -> [GalleryItem] {
+        selection.contains(item.id) ? selectionInGridOrder() : [item]
+    }
+
+    /// One path per line.
+    private func copyPaths(of item: GalleryItem, relative: Bool) {
+        PathCopy.copy(selectionTargets(for: item).map {
+            relative ? PathCopy.relative($0.path, to: settings.outputDir) : $0.path
+        }.joined(separator: "\n"))
+    }
+
+    private func revealInFinder(_ item: GalleryItem) {
+        NSWorkspace.shared.activateFileViewerSelecting(selectionTargets(for: item).map { URL(fileURLWithPath: $0.path) })
+    }
+
+    private func upscale(from item: GalleryItem) {
+        onUpscale?(selectionTargets(for: item).map(\.path))
+    }
+
+    private func moveToBoard(_ item: GalleryItem, _ board: String) {
+        if selection.contains(item.id) {
+            batchMove(to: board)
+        } else {
+            move([item], to: board)
+        }
+    }
+
+    /// Asks for the folder's new name.
+    private func renameFolder(_ board: String) {
+        renamingBoard = board
+        renameNameDraft = board
+        showingRenameAlert = true
+    }
+
+    /// Asks before moving the folder to the Trash.
+    private func trashFolder(_ board: String) {
+        deletingBoard = board
+        showingBoardDeleteConfirm = true
+    }
+
+    private func requestDelete(_ item: GalleryItem) {
+        if selection.contains(item.id), selection.count > 1 {
+            deleteSelection()
+        } else {
+            trash(item)
+        }
+    }
+
+    /// The Image menu's commands, acting on the selection through its anchor,
+    /// the previewed image. Nil while nothing is selected, and while one of the
+    /// gallery's own popovers, alerts or dialogs is up.
+    private func menuActions(boards: [String]) -> GalleryMenuActions? {
+        guard !isAskingSomething, let id = anchorItemId, selection.contains(id),
+              let item = gallery.items.first(where: { $0.id == id }) else { return nil }
+        let folder = item.board == "Default" ? nil : item.board
+        let info = ImageMetadataInfo(galleryItem: item)
+        let sidecar = item.replaySidecar
+        return GalleryMenuActions(
+            item: item,
+            setFlag: { setMenuFlag($0, on: item) },
+            setRating: { setMenuRating($0, on: item) },
+            compare: compareCandidate(for: item) == nil ? nil : { startCompare() },
+            copyImages: { copyImages(selectionTargets(for: item)) },
+            copyPrompt: info.prompt.isEmpty ? nil : { PathCopy.copy(info.prompt) },
+            copySeed: info.seed.map { seed in { PathCopy.copy(String(seed)) } },
+            copyPaths: { copyPaths(of: item, relative: $0) },
+            revealInFinder: { revealInFinder(item) },
+            applySettings: sidecar.map { sidecar in { onReplay(sidecar, .applySettings) } },
+            remix: sidecar.map { sidecar in { onReplay(sidecar, .remix) } },
+            sourceImage: sourceImage,
+            upscale: { upscale(from: item) },
+            boards: ["Default"] + boards.filter { $0 != "Default" },
+            selectedBoards: Set(gallery.items.lazy.filter { selection.contains($0.id) }.map(\.board)),
+            moveTo: { moveToBoard(item, $0) },
+            stripMetadata: { stripMetadata(of: selectionTargets(for: item)) },
+            moveToTrash: { requestDelete(item) },
+            renameFolder: folder.map { board in { renameFolder(board) } },
+            trashFolder: folder.map { board in { trashFolder(board) } }
+        )
+    }
+
     // MARK: - Compare
 
     /// Opens Compare from the anchor: pins it as the select, and picks the candidate —
     /// the other selected image if two-plus are selected, otherwise the next sibling.
     private func startCompare() {
-        guard let id = anchorItemId, let anchor = gallery.items.first(where: { $0.id == id }) else { return }
-        let boardItems = modelItems.filter { $0.board == anchor.board }
-        let candidate: GalleryItem? = if selection.count >= 2 {
-            boardItems.first { selection.contains($0.id) && $0.id != anchor.id }
-        } else if let idx = boardItems.firstIndex(where: { $0.id == anchor.id }) {
-            idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
-        } else {
-            nil
-        }
-        guard let candidate else { return }
+        guard let id = anchorItemId, let anchor = gallery.items.first(where: { $0.id == id }),
+              let candidate = compareCandidate(for: anchor) else { return }
         onCompare?(anchor, candidate)
+    }
+
+    /// The other selected image when two or more are selected, otherwise the
+    /// anchor's next sibling, or its previous one at the board's end.
+    private func compareCandidate(for anchor: GalleryItem) -> GalleryItem? {
+        let boardItems = modelItems.filter { $0.board == anchor.board }
+        if selection.count >= 2 {
+            return boardItems.first { selection.contains($0.id) && $0.id != anchor.id }
+        }
+        guard let idx = boardItems.firstIndex(where: { $0.id == anchor.id }) else { return nil }
+        return idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
     }
 
     /// Opens Compare from the context menu: the clicked item is the select, its next

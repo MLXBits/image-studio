@@ -38,6 +38,7 @@ struct ContentView: View {
     @Environment(UpdateChecker.self) private var updates
     @Environment(BackendModelStore.self) private var backendModels
     @Environment(ModelManagerRouter.self) private var router
+    @Environment(MainWindowRequests.self) private var requests
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
@@ -48,6 +49,8 @@ struct ContentView: View {
     @State private var showingNotepad: Bool = false
     /// New / Rename / Remove, as picked from the toolbar's profile menu.
     @State private var profileAction: ProfileAction?
+    /// Generate ▸ Remove Finished Jobs asks first: the jobs' logs go with them.
+    @State private var confirmingRemoveFinished = false
     @State private var showingOutputDirPrompt: Bool = false
     @AppStorage(ModelsFolderStepView.doneKey) private var modelsFolderStepDone = false
     /// The Models window opens once, when the first-run sheet closes.
@@ -134,13 +137,10 @@ struct ContentView: View {
     private var mainWindowActions: MainWindowActions {
         MainWindowActions(
             sheetIsUp: showingQueue || showingNotepad || showingOutputDirPrompt || boxOverlay != nil
-                || upscaleTarget != nil || profileAction != nil,
+                || upscaleTarget != nil || profileAction != nil || confirmingRemoveFinished,
             canGenerate: canGenerate,
-            isGenerating: queues.isAnyRunning,
             generate: { generate() },
-            batchCount: settings.batchShortcutCount,
-            generateBatch: { generate(count: settings.batchShortcutCount) },
-            stop: { queues.stopAll() },
+            generateBatch: { generate(count: $0) },
             showingParams: showingParams,
             toggleParams: { showingParams.toggle() },
             showingQueue: showingQueue,
@@ -150,7 +150,9 @@ struct ContentView: View {
             showingFullSize: fullSizeImage != nil,
             overlayIsUp: isOverlayShowing,
             toggleFullSize: fullSizeToggle,
-            image: selectedGalleryItem.map { imageActions(for: $0) }
+            clearFixedSeed: seedIsFixed ? { forms.clearFixedSeeds() } : nil,
+            removeFinishedJobs: { confirmingRemoveFinished = true },
+            profileAction: { profileAction = $0 }
         )
     }
 
@@ -447,15 +449,6 @@ struct ContentView: View {
                     gallery.scheduleScan(outputDir: settings.outputDir)
                 }
             }
-            // Cross-family queue hand-off: when whichever family was running finishes its
-            // own queue, start the next family's pending jobs. Only one runs at a time
-            // (the GenerationCoordinator gate), so this is what keeps queued work draining.
-            // One handler on the union: pump only starts work once every store is idle.
-            .onChange(of: queues.isAnyRunning) { _, running in
-                if !running {
-                    queues.pump()
-                }
-            }
             .onChange(of: gallery.items) { _, newItems in
                 guard let path = pendingSelectPath,
                       let item = newItems.first(where: { $0.path == path }) else { return }
@@ -606,6 +599,23 @@ struct ContentView: View {
                 .environment(settings)
         }
         .modifier(ProfileActionPresenter(action: $profileAction))
+        .confirmationDialog("Remove finished jobs?", isPresented: $confirmingRemoveFinished, titleVisibility: .visible) {
+            Button("Remove", role: .destructive) { queues.removeFinishedJobs() }
+        } message: {
+            Text("Every model's completed, failed, and cancelled jobs leave the queue. Saved images stay in the gallery.")
+        }
+        // The Dock menu, or the menu bar with this window closed, asked for the
+        // queue or the notepad; a sheet already up keeps the window.
+        .onChange(of: requests.pending, initial: true) { _, request in
+            guard let request else { return }
+            requests.pending = nil
+            guard !showingQueue, !showingNotepad, !showingOutputDirPrompt, boxOverlay == nil,
+                  upscaleTarget == nil, profileAction == nil, !confirmingRemoveFinished else { return }
+            switch request {
+            case .queue: showingQueue = true
+            case .notepad: showingNotepad = true
+            }
+        }
         .sheet(item: $upscaleTarget) { target in
             SeedVR2UpscaleSheet(
                 sources: target.sources,
@@ -649,10 +659,13 @@ struct ContentView: View {
     @ToolbarContentBuilder
     private var mainToolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
+            // The title says what a click does, as the View menu's does (HIG-W1-16).
             Button { showingParams.toggle() } label: {
-                Label("Toggle Params Panel", systemImage: "sidebar.leading")
+                Label(showingParams ? "Hide Parameters" : "Show Parameters", systemImage: "sidebar.leading")
             }
-            .help("Toggle params panel (\(KeyboardShortcutCatalog.toggleParams.symbols))")
+            .help(showingParams
+                ? "Hide the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))"
+                : "Show the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))")
         }
 
         // Debug builds carry the in-repo MARKETING_VERSION, which trails the
@@ -795,8 +808,9 @@ struct ContentView: View {
                             .fill(.white.opacity(0.35))
                             .frame(width: 1, height: 16)
                         BatchMenuButton(
-                            counts: [3, 5, 10] + (settings.batchShortcutPreset == 0
-                                ? [settings.batchShortcutCustomCount] : []),
+                            counts: BatchSizes.counts(
+                                preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
+                            ),
                             shortcutCount: settings.batchShortcutCount,
                             isDisabled: !canGenerate
                         ) { count in generate(count: count) }
@@ -1313,23 +1327,5 @@ struct ContentView: View {
             selectedGalleryItem = nil
             previewState = preview
         }
-    }
-
-    // MARK: - Menu commands
-
-    private func imageActions(for item: GalleryItem) -> MainWindowActions.ImageActions {
-        let prompt = ImageMetadataInfo(galleryItem: item).prompt
-        let upscale = { promptUpscale(paths: [item.path]) }
-        return MainWindowActions.ImageActions(
-            revealInFinder: { NSWorkspace.shared.selectFile(item.path, inFileViewerRootedAtPath: "") },
-            copyPrompt: prompt.isEmpty ? nil : { PathCopy.copy(prompt) },
-            applySettings: applySettingsAction(for: item),
-            upscale: upscale
-        )
-    }
-
-    /// Apply Settings for the image, as the gallery's context menu does.
-    private func applySettingsAction(for item: GalleryItem) -> (() -> Void)? {
-        item.replaySidecar.map { sidecar in { replay(sidecar, .applySettings) } }
     }
 }
