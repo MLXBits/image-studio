@@ -79,7 +79,7 @@ struct SettingsView: View {
                 .environment(settings)
                 .environment(profiles)
         }
-        .errorAlert(Bindable(settings).saveAlert)
+        .errorAlert(settings.saveAlert) { settings.dismissSaveAlerts(like: $0) }
     }
 
     // MARK: - Generation

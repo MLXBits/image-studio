@@ -10,48 +10,43 @@ struct AppSaveFailures {
     let loraLibrary: LoraLibraryStore
     let histories: [JobHistoryFile]
 
-    /// The first failure to show. Setting nil dismisses every one: they stay
-    /// dismissed until their save works and fails again.
+    /// The first failure to show.
     var alert: AppAlert? {
-        get {
-            histories.lazy.compactMap(\.saveFailure.alert).first
-                ?? (settings.isSettingsWindowOpen ? nil : settings.saveAlert)
-                ?? loraLibrary.saveFailure.alert
-        }
-        nonmutating set {
-            guard newValue == nil else { return }
-            for history in histories {
-                history.saveFailure.alert = nil
-            }
-            if !settings.isSettingsWindowOpen {
-                settings.saveAlert = nil
-            }
-            loraLibrary.saveFailure.alert = nil
-        }
-    }
-
-    var alertBinding: Binding<AppAlert?> {
-        Binding(get: { alert }, set: { alert = $0 })
+        histories.lazy.compactMap(\.saveFailure.alert).first
+            ?? (settings.isSettingsWindowOpen ? nil : settings.saveAlert)
+            ?? loraLibrary.saveFailure.alert
     }
 
     /// Whether any save is still failing.
     var isFailing: Bool {
         histories.contains { $0.saveFailure.isFailing }
-            || settings.profileSaveFailure.isFailing
-            || settings.settingsSaveFailure.isFailing
+            || settings.isSaveFailing
             || loraLibrary.saveFailure.isFailing
     }
 
-    /// Shows the first failing save's alert again.
-    func showDetails() {
-        if let history = histories.first(where: { $0.saveFailure.isFailing }) {
+    /// Dismisses `shown` and every other alert with the same cause, which stay
+    /// dismissed until their save works and fails again; one with another
+    /// cause shows next.
+    func dismiss(_ shown: AppAlert) {
+        for history in histories {
+            history.saveFailure.dismiss(shown)
+        }
+        if !settings.isSettingsWindowOpen {
+            settings.dismissSaveAlerts(like: shown)
+        }
+        loraLibrary.saveFailure.dismiss(shown)
+    }
+
+    /// Shows every failing save's alert again, one per cause. Settings shows its
+    /// own while it is open, so `openSettings` brings it to the front.
+    func showDetails(openSettings: () -> Void) {
+        for history in histories {
             history.saveFailure.reopen()
-        } else if settings.profileSaveFailure.isFailing {
-            settings.profileSaveFailure.reopen()
-        } else if settings.settingsSaveFailure.isFailing {
-            settings.settingsSaveFailure.reopen()
-        } else {
-            loraLibrary.saveFailure.reopen()
+        }
+        settings.reopenSaveAlerts()
+        loraLibrary.saveFailure.reopen()
+        if settings.isSettingsWindowOpen, settings.isSaveFailing {
+            openSettings()
         }
     }
 }
@@ -60,6 +55,8 @@ struct AppSaveFailures {
 /// dismissed, so a failure that loses changes at quit stays in view (HIG-W5-11).
 struct SaveFailureBanner: View {
     let failures: AppSaveFailures
+
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         if failures.isFailing, failures.alert == nil {
@@ -73,7 +70,7 @@ struct SaveFailureBanner: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                 Spacer()
-                Button("Details…") { failures.showDetails() }
+                Button("Details…") { failures.showDetails { openSettings() } }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }

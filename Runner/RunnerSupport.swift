@@ -35,6 +35,18 @@ enum RunnerSupport {
         return args[flag + 1]
     }
 
+    /// The log's `$ tool args` line. A line break in an argument (a multi-line
+    /// prompt) is written as `\n`, so the command stays on one line and
+    /// ``FailureSummary`` can leave all of it out of its search for a cause.
+    static func commandLine(tool: String, args: [String]) -> String {
+        let flat = args.map {
+            $0.replacingOccurrences(of: "\r\n", with: "\\n")
+                .replacingOccurrences(of: "\n", with: "\\n")
+                .replacingOccurrences(of: "\r", with: "\\n")
+        }
+        return "$ " + ([tool] + flat).joined(separator: " ")
+    }
+
     /// Wires `process` to a single pipe for combined stdout+stderr and returns an
     /// `AsyncStream` yielding decoded output chunks. The caller is responsible for
     /// tracking the process (e.g. for cancellation).

@@ -538,16 +538,16 @@ class AppSettings {
     var settingsSaveFailure = SaveFailure()
     var profileSaveFailure = SaveFailure()
 
-    /// The alert for a failed save, the profile's first. Setting nil dismisses
-    /// both. Shown by ``SettingsView``, and by the main window while Settings is closed.
+    /// The alert for a failed save, the profile's first. Shown by
+    /// ``SettingsView``, and by the main window while Settings is closed;
+    /// ``dismissSaveAlerts(like:)`` dismisses it.
     var saveAlert: AppAlert? {
-        get { profileSaveFailure.alert ?? settingsSaveFailure.alert }
-        set {
-            if newValue == nil {
-                profileSaveFailure.alert = nil
-                settingsSaveFailure.alert = nil
-            }
-        }
+        profileSaveFailure.alert ?? settingsSaveFailure.alert
+    }
+
+    /// Whether either save is failing.
+    var isSaveFailing: Bool {
+        profileSaveFailure.isFailing || settingsSaveFailure.isFailing
     }
 
     /// Whether the Settings window is on screen. Not saved. The main window holds
@@ -846,6 +846,19 @@ class AppSettings {
         outputDir = path
     }
 
+    /// Dismisses `shown` and the other save alert if it has the same cause
+    /// (``AppAlert/covers(_:)``); one with another cause shows next.
+    func dismissSaveAlerts(like shown: AppAlert) {
+        profileSaveFailure.dismiss(shown)
+        settingsSaveFailure.dismiss(shown)
+    }
+
+    /// Shows every failing save's latest alert again.
+    func reopenSaveAlerts() {
+        profileSaveFailure.reopen()
+        settingsSaveFailure.reopen()
+    }
+
     /// Debounced save of the per-profile fields to the active profile's file.
     func saveProfile() {
         guard !isApplyingProfile, !persistenceSuspended, profileFileURL != nil else { return }
@@ -864,7 +877,8 @@ class AppSettings {
             profileSaveFailure.succeeded()
         } catch {
             profileSaveFailure.failed(.saveFailed(
-                String(localized: "Couldn't Save the Profile", comment: "Alert title"), error: error
+                String(localized: "Couldn't Save the Profile", comment: "Alert title"),
+                error: error, kept: AppAlert.keptUntilSwitch
             ))
         }
     }

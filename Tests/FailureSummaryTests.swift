@@ -129,8 +129,20 @@ struct FailureSummaryTests {
     @Test func aComfyUIRunIsExplainedAsTheServers() {
         let log = FailureSummary.comfyRunMarker + "http://host:8188\nsafetensors_rust.SafetensorError: Error while deserializing header\n"
         #expect(FailureSummary.cause(message: "ComfyUI execution failed", log: log) == nil)
-        let unreachable = "Couldn't reach the ComfyUI server (timed out). Is it running?"
-        #expect(FailureSummary.cause(message: unreachable, log: log) == .serverUnreachable)
+        // The cause comes from the fixed log line, not the (translated) message.
+        let unreachable = log + FailureSummary.comfyUnreachableMarker + "\n"
+        #expect(FailureSummary.cause(message: "Impossible de joindre le serveur", log: unreachable) == .serverUnreachable)
+    }
+
+    @Test func aFileThatWontOpenIsNotDamaged() {
+        let log = "RuntimeError: [load_safetensors] Failed to open file /models/x.safetensors\n"
+        #expect(FailureSummary.cause(message: "x", log: log) == nil)
+    }
+
+    @Test func thePromptOnTheCommandLineIsNotACause() {
+        let log = "$ mflux-generate --prompt \"a sign reading No space left on device\"\n\nValueError: bad size\n"
+        #expect(FailureSummary.cause(message: "x", log: log) == nil)
+        #expect(FailureSummary.cause(message: "x", log: log + "OSError: [Errno 28] No space left on device\n") == .diskFull)
     }
 
     @Test func aMissingRepoIsNotGated() {

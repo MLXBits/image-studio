@@ -24,6 +24,9 @@ nonisolated enum FailureSummary {
     /// The first line of a run on a ComfyUI server's log. Its failures are the
     /// server's, so they get server wording, never advice about this Mac.
     static let comfyRunMarker = "▸ Running on the ComfyUI server at "
+    /// The log line a ComfyUI run writes when the server didn't answer: a fixed
+    /// line, so the cause is read in any language the error is shown in.
+    static let comfyUnreachableMarker = "▸ The ComfyUI server didn't answer."
 
     private static let diskFullMarkers = ["No space left on device", "[Errno 28]", "ENOSPC"]
     /// huggingface_hub's cache miss with no download allowed: `HF_HUB_OFFLINE=1`, or
@@ -41,14 +44,12 @@ nonisolated enum FailureSummary {
     ]
     private static let repoNotFoundMarkers = ["RepositoryNotFoundError", "Repository Not Found"]
     /// The safetensors library's errors, and MLX's own loader's (`mx.load`), which
-    /// mflux uses: `[load_safetensors] Invalid json header length`, `… Failed to open`.
+    /// mflux uses: `[load_safetensors] Invalid json header length`. Not its `Failed to
+    /// open`: a missing or unreadable file isn't a damaged one.
     private static let damagedWeightsMarkers = [
         "SafetensorError", "Error while deserializing header", "HeaderTooLarge", "MetadataIncompleteBuffer",
-        "[load_safetensors]",
+        "[load_safetensors] Invalid json",
     ]
-    /// ``ComfyUIError/unreachable(_:)``'s description.
-    private static let serverUnreachableMarker = "reach the ComfyUI server"
-
     private static let gatedMarkers = [
         "private or gated repo", "GatedRepoError", "is restricted", "403 Client Error", "401 Client Error",
     ]
@@ -86,6 +87,14 @@ nonisolated enum FailureSummary {
         return logLines(log).last ?? "Unknown error"
     }
 
+    /// The message and the log's diagnostics: the log without the command line,
+    /// which carries the prompt and file names, so a prompt that reads "No space
+    /// left on device" isn't taken for a full disk. The runner writes the command
+    /// on one line (``RunnerSupport/commandLine(tool:args:)``).
+    private static func diagnostics(message: String, log: String) -> String {
+        ([message] + logLines(log).filter { !$0.hasPrefix("$ ") }).joined(separator: "\n")
+    }
+
     private static func logLines(_ log: String) -> [String] {
         log.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -103,10 +112,11 @@ nonisolated enum FailureSummary {
     /// cache miss with downloads off is not the network. A ComfyUI run knows only
     /// an unreachable server: the rest happened on the server, not this Mac.
     static func cause(message: String, log: String) -> Cause? {
-        let combined = message + "\n" + log
+        let combined = diagnostics(message: message, log: log)
         let has = { (markers: [String]) in markers.contains { combined.contains($0) } }
-        if log.contains(comfyRunMarker) {
-            return message.contains(serverUnreachableMarker) ? .serverUnreachable : nil
+        let lines = logLines(log)
+        if lines.contains(where: { $0.hasPrefix(comfyRunMarker) }) {
+            return lines.contains(comfyUnreachableMarker) ? .serverUnreachable : nil
         }
         if isOutOfMemory(message: message, log: log) {
             return .outOfMemory
@@ -238,7 +248,7 @@ nonisolated enum FailureSummary {
     /// Whether the failure was a gated or private Hugging Face repo, which needs
     /// the user to accept its terms and add a token.
     static func isGatedRepo(message: String, log: String) -> Bool {
-        let combined = message + "\n" + log
+        let combined = diagnostics(message: message, log: log)
         return gatedMarkers.contains { combined.contains($0) }
     }
 
@@ -246,7 +256,7 @@ nonisolated enum FailureSummary {
     /// URL huggingface_hub prints (`…/org/name/resolve/main/…` or
     /// `…/api/models/org/name/…`); nil when the log names none.
     static func repoPageURL(message: String, log: String) -> URL? {
-        let combined = message + "\n" + log
+        let combined = diagnostics(message: message, log: log)
         guard let match = combined.firstMatch(of: #/https://huggingface\.co/(?:api/models/)?([\w.\-]+)/([\w.\-]+)/#),
               match.output.1 != "api" else { return nil }
         return URL(string: "https://huggingface.co/\(match.output.1)/\(match.output.2)")
@@ -255,7 +265,7 @@ nonisolated enum FailureSummary {
     /// Whether the job ran out of this Mac's memory, as a large model on a small Mac
     /// can while it loads.
     static func isOutOfMemory(message: String, log: String) -> Bool {
-        let combined = message + "\n" + log
+        let combined = diagnostics(message: message, log: log)
         return outOfMemoryMarkers.contains { combined.contains($0) }
     }
 

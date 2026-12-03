@@ -5,6 +5,18 @@ import Testing
 struct RunnerSupportTests {
     private static let stepDir = "/Caches/stepwise/job"
 
+    // MARK: - commandLine
+
+    @Test func aMultiLinePromptKeepsTheCommandOnOneLine() {
+        let line = RunnerSupport.commandLine(
+            tool: "mflux-generate",
+            args: ["--prompt", "a sign\nreading No space left on device\r\nat night"]
+        )
+        #expect(line.split(whereSeparator: \.isNewline).count == 1)
+        #expect(line == #"$ mflux-generate --prompt a sign\nreading No space left on device\nat night"#)
+        #expect(FailureSummary.cause(message: "x", log: line + "\n\nValueError: bad size\n") == nil)
+    }
+
     // MARK: - appendLog (carriage-return handling)
 
     @Test func appendLogPlainText() {

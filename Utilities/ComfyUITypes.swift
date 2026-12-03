@@ -19,7 +19,10 @@ enum ComfyUIError: LocalizedError, Equatable {
         case let .invalidURL(base):
             return "Invalid ComfyUI endpoint URL: \(base). Expected something like http://192.168.x.x:8188"
         case let .unreachable(detail):
-            return "Couldn't reach the ComfyUI server (\(detail)). Is it running?"
+            return String(
+                localized: "Couldn't reach the ComfyUI server (\(detail)). Is it running?",
+                comment: "ComfyUI failure. The argument is the system's reason, such as a timeout."
+            )
         case let .httpStatus(code, body):
             var msg = "ComfyUI returned status \(code):\n…\(body.suffix(600))"
             if code >= 500 && !body.contains("\"error\"") && !body.hasPrefix("{") {
