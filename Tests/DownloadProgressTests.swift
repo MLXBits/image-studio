@@ -107,11 +107,14 @@ struct WeightFetchTests {
         #expect(RunnerSupport.modelArgument(["--model"]) == nil)
     }
 
-    /// A partial left behind by an earlier crash doesn't grow, so it doesn't count.
-    @Test func weightsLandOnlyWhileAFileIsWrittenAndTheFolderGrows() {
-        #expect(RunnerSupport.weightsLanding(fetching: true, bytes: 2, baseline: 1))
-        #expect(!RunnerSupport.weightsLanding(fetching: true, bytes: 1, baseline: 1))
-        #expect(!RunnerSupport.weightsLanding(fetching: false, bytes: 2, baseline: 1))
+    /// A partial left behind by an earlier crash doesn't grow, so it doesn't
+    /// count, even after the real download has grown the folder and stopped.
+    @Test func weightsLandOnlyWhileAFileIsWrittenAndTheFolderKeepsGrowing() {
+        #expect(RunnerSupport.weightsLanding(fetching: true, secondsSinceGrowth: 1))
+        #expect(RunnerSupport.weightsLanding(fetching: true, secondsSinceGrowth: RunnerSupport.weightsGrowthWindow))
+        #expect(!RunnerSupport.weightsLanding(fetching: true, secondsSinceGrowth: RunnerSupport.weightsGrowthWindow + 1))
+        #expect(!RunnerSupport.weightsLanding(fetching: true, secondsSinceGrowth: nil))
+        #expect(!RunnerSupport.weightsLanding(fetching: false, secondsSinceGrowth: 1))
     }
 }
 

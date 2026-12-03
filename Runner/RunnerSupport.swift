@@ -16,11 +16,17 @@ enum RunnerSupport {
         "INFO: Metadata embedded successfully at: ",
     ]
 
+    /// How long a download may go without growing before it no longer counts
+    /// as one: it rides out a brief stall between files.
+    static let weightsGrowthWindow: TimeInterval = 5
+
     /// Whether a run's model is coming down now: hf is writing a file into its
-    /// cache folder, and the folder has grown since the run began. A partial
-    /// left by an earlier crash doesn't grow, so it doesn't count.
-    static func weightsLanding(fetching: Bool, bytes: Int64, baseline: Int64) -> Bool {
-        fetching && bytes > baseline
+    /// cache folder, and the folder grew within the last few seconds. A partial
+    /// left by an earlier crash doesn't grow, so it doesn't count, before or
+    /// after the real download.
+    static func weightsLanding(fetching: Bool, secondsSinceGrowth: TimeInterval?) -> Bool {
+        guard fetching, let secondsSinceGrowth else { return false }
+        return secondsSinceGrowth <= weightsGrowthWindow
     }
 
     /// The `--model` value in a run's arguments: the repo or folder mflux loads.

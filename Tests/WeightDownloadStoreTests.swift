@@ -117,6 +117,28 @@ struct WeightDownloadStoreTests {
         #expect(asked == [spec])
     }
 
+    /// SeedVR2's sizes share a repo: a run counts only what the folder gains
+    /// after the abandoned partials are swept, so neither the other size's
+    /// files nor a swept partial count as this run's.
+    @Test func aRunOfSomeFilesCountsFromWhatTheFolderHeldBeforeIt() async throws {
+        let s = settings()
+        let spec = HFDownloadSpec(repo: "numz/SeedVR2_comfyUI", revision: nil, include: ["seedvr2_ema_3b*"])
+        let blobs = ModelDownloadStore.cacheFolder(repo: spec.repo, hubDir: s.hfHubDir).appendingPathComponent("blobs")
+        try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
+        try Data(count: 700).write(to: blobs.appendingPathComponent("seven-b"))
+        try Data(count: 200).write(to: blobs.appendingPathComponent("etag.x.incomplete"))
+
+        let store = WeightDownloadStore(makeProcess: FakeTool(Self.longRunning).make) { _, _ in nil }
+        store.start(.seedVR2(is7B: false), spec: spec, totalBytes: 6_800_000_000, settings: s)
+        let run = try #require(store.runs[.seedVR2(is7B: false)])
+        try await waitUntil { run.log.contains("started") }
+        #expect(run.baselineBytes == 700)
+        #expect(WeightDownloadStore.meter(for: run, hubDir: s.hfHubDir).bytes() == 0)
+
+        store.cancel(.seedVR2(is7B: false))
+        try await waitUntil { store.runs[.seedVR2(is7B: false)] == nil }
+    }
+
     // MARK: - Deleting
 
     /// A repo's blobs link into hub/blobs/, the cache-wide shared store, so

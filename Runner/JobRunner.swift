@@ -904,8 +904,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
     // MARK: - Weight downloads
 
     /// Polls `model`'s cache folder until denoising starts, publishing
-    /// ``weightFetch`` while hf writes into it and the folder grows. A partial
-    /// left behind by an earlier crash doesn't grow, so it doesn't show.
+    /// ``weightFetch`` while hf writes into it and the folder keeps growing.
     private func watchWeightFetch(model: String, job: Job, settings: AppSettings) {
         stopWeightWatch()
         guard ModelDownloadStore.needsFetch(model, offline: settings.hfOffline) else { return }
@@ -913,14 +912,21 @@ final class JobRunner<Spec: JobRunnerSpec> {
         let known = FluxModelVariant.publishedSizeBytes(repo: model)
         weightWatch = Task { [weak self] in
             let status = { await Task.detached(priority: .utility) { ModelDownloadStore.blobStatus(in: folder) }.value }
-            let baseline = await status().bytes
+            var lastBytes = await status().bytes
+            var lastGrowth: Date?
             var startedAt: Date?
             while !Task.isCancelled, !job.isDenoising {
                 try? await Task.sleep(for: .seconds(1))
                 let blobs = await status()
                 guard let self, !Task.isCancelled else { return }
-                guard RunnerSupport.weightsLanding(fetching: blobs.fetching, bytes: blobs.bytes, baseline: baseline),
-                      !job.isDenoising else {
+                let now = Date()
+                if blobs.bytes > lastBytes {
+                    lastGrowth = now
+                }
+                lastBytes = blobs.bytes
+                guard RunnerSupport.weightsLanding(
+                    fetching: blobs.fetching, secondsSinceGrowth: lastGrowth.map { now.timeIntervalSince($0) }
+                ), !job.isDenoising else {
                     // Written only on a change: the preview observes it.
                     if weightFetch != nil {
                         weightFetch = nil
@@ -937,10 +943,13 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 let looked = weightFetchTotal.flatMap { $0.repo == model ? $0.bytes : nil }
                 weightFetch = DownloadProgress(
                     bytes: blobs.bytes, totalBytes: known ?? looked,
-                    elapsed: .seconds(Int(Date().timeIntervalSince(since)))
+                    elapsed: .seconds(Int(now.timeIntervalSince(since)))
                 )
             }
-            self?.weightFetch = nil
+            // A cancelled watch was cleared by stopWeightWatch(), and a newer one may be publishing.
+            if !Task.isCancelled {
+                self?.weightFetch = nil
+            }
         }
     }
 

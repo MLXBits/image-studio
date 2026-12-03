@@ -56,8 +56,9 @@ final class WeightDownloadStore {
         var totalBytes: Int64?
         /// The folder's bytes when the run began, for a run of some of a repo's
         /// files: SeedVR2's 3B and 7B share one repo, so the other size's
-        /// files would count as this run's. Zero for a whole repo.
-        let baselineBytes: Int64
+        /// files would count as this run's. Zero for a whole repo. Measured
+        /// again once abandoned partials are swept, just before hf starts.
+        var baselineBytes: Int64
         /// The repo this run downloads.
         var repo: String {
             spec.repo
@@ -297,6 +298,9 @@ final class WeightDownloadStore {
         await Task.detached(priority: .utility) {
             ModelDownloadStore.removeAbandonedPartials(repo: repo, hubDir: hubDir)
         }.value
+        if !run.spec.include.isEmpty {
+            run.baselineBytes = ModelDownloadStore.blobBytes(in: ModelDownloadStore.cacheFolder(repo: repo, hubDir: hubDir))
+        }
         // Cancelled before there was a process for Cancel to stop.
         guard !run.cancelled, runs[run.target] === run else {
             remove(run)
