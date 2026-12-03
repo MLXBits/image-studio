@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A small ⓘ button that shows a popover with a title and description.
-/// Use this instead of legacy tooltips for richer, touch-friendly help text.
+/// A small ⓘ button that shows a popover with a title and description: inline
+/// help longer than a tooltip holds.
 struct InfoButton: View {
     let title: String
     let description: String
@@ -21,7 +21,7 @@ struct InfoButton: View {
         // panels, where a 28pt frame would stretch the label rows.
         .buttonStyle(.iconButtonCompact)
         .accessibilityLabel("About \(title)")
-        .accessibilityHint("Tap to learn more")
+        .accessibilityHint("Shows more information")
         .popover(isPresented: $showing, arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
@@ -42,7 +42,6 @@ struct InfoButton: View {
                             .font(.caption)
                     }
                     .buttonStyle(.plain)
-                    .focusable(false)
                     .foregroundStyle(Color.accentColor)
                 }
             }

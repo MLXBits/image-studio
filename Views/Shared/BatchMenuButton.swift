@@ -16,7 +16,7 @@ struct BatchMenuButton: NSViewRepresentable {
             let menu = NSMenu()
             for count in parent.counts {
                 let item = NSMenuItem(
-                    title: "\(parent.verb) \(count)",
+                    title: "\(parent.action.verb) \(count)",
                     action: #selector(selected(_:)),
                     keyEquivalent: count == parent.shortcutCount ? "\r" : ""
                 )
@@ -39,11 +39,32 @@ struct BatchMenuButton: NSViewRepresentable {
         }
     }
 
+    /// What a pick does: generate now, or queue (the Scenario Generator).
+    enum Action {
+        case generate, queue
+
+        /// Leading word of each menu item — "Generate 5", "Queue 5".
+        var verb: String {
+            switch self {
+            case .generate: "Generate"
+            case .queue: "Queue"
+            }
+        }
+
+        /// The button's tooltip and its name for VoiceOver.
+        var help: LocalizedStringResource {
+            switch self {
+            case .generate: LocalizedStringResource("Generate a Batch", comment: "Tooltip: the chevron beside Generate")
+            case .queue:
+                LocalizedStringResource("Queue a Batch", comment: "Tooltip: the chevron beside Queue in the Scenario Generator")
+            }
+        }
+    }
+
     let counts: [Int]
     let shortcutCount: Int
     let isDisabled: Bool
-    /// Leading word of each menu item — "Generate 5", "Queue 5".
-    var verb: String = "Generate"
+    var action: Action = .generate
     var onSelect: (Int) -> Void
 
     func makeNSView(context: Context) -> NSButton {
@@ -55,6 +76,8 @@ struct BatchMenuButton: NSViewRepresentable {
         button.contentTintColor = .white
         button.target = context.coordinator
         button.action = #selector(Coordinator.clicked(_:))
+        // It opens a menu, so VoiceOver should say so.
+        button.setAccessibilityRole(.menuButton)
         return button
     }
 
@@ -63,10 +86,13 @@ struct BatchMenuButton: NSViewRepresentable {
         context.coordinator.parent = self
 
         let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
+        let help = String(localized: action.help)
         button.image = NSImage(
             systemSymbolName: "chevron.down",
-            accessibilityDescription: "Batch generate"
+            accessibilityDescription: help
         )?.withSymbolConfiguration(config)
+        button.toolTip = help
+        button.setAccessibilityLabel(help)
     }
 
     func makeCoordinator() -> Coordinator {

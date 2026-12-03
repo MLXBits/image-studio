@@ -170,31 +170,39 @@ private struct SectionHeaderContent: View {
     var onDelete: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: isDropTarget ? "folder.fill" : "folder")
-                .font(.caption2)
-                .foregroundStyle(isDropTarget ? Color.accentColor : .secondary)
-            Text(name)
-                .font(.caption).fontWeight(.medium)
-                .foregroundStyle(isDropTarget ? Color.accentColor : .primary)
-            Spacer()
-            Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                .font(.caption2).foregroundStyle(.tertiary)
-            Text("\(count)")
-                .font(.caption2).foregroundStyle(.secondary)
-                .padding(.horizontal, 5).padding(.vertical, 2)
-                .background(.secondary.opacity(0.12), in: Capsule())
+        // A button, so VoiceOver can open and close the folder; also a heading,
+        // so the rotor steps from folder to folder.
+        Button(action: onToggle) {
+            HStack(spacing: 6) {
+                Image(systemName: isDropTarget ? "folder.fill" : "folder")
+                    .font(.caption2)
+                    .foregroundStyle(isDropTarget ? Color.accentColor : .secondary)
+                    .accessibilityHidden(true)
+                Text(name)
+                    .font(.caption).fontWeight(.medium)
+                    .foregroundStyle(isDropTarget ? Color.accentColor : .primary)
+                Spacer()
+                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                    .font(.caption2).foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+                Text("\(count)")
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .padding(.horizontal, 5).padding(.vertical, 2)
+                    .background(.secondary.opacity(0.12), in: Capsule())
+            }
+            .padding(.vertical, 5)
+            .padding(.leading, 8)
+            .padding(.trailing, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(isDropTarget ? Color.accentColor.opacity(0.12) : Color.clear)
+            )
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 5)
-        .padding(.leading, 8)
-        .padding(.trailing, 18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 4)
-                .fill(isDropTarget ? Color.accentColor.opacity(0.12) : Color.clear)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture { onToggle() }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits([.isHeader, .isButton])
+        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
         .contextMenu {
             if let fn = onRename {
                 Button("Rename Folder…") { fn() }

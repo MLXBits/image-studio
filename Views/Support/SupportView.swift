@@ -13,6 +13,7 @@ struct SupportView: View {
             Image(systemName: "heart.circle.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.pink)
+                .accessibilityHidden(true)
             Text("Support MLXBits Image Studio")
                 .font(.title3.bold())
             Text(Self.intro)

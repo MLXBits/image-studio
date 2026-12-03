@@ -234,8 +234,16 @@ are exactly **two** sizes and no third — do not invent one, and do not hand-ro
 ```swift
 Button { … } label: { Image(systemName: "dice").font(.caption) }
     .buttonStyle(.iconButton)         // 28pt — the default, use this
-    .buttonStyle(.iconButtonCompact)  // 22pt — dense rows only
+    .iconLabel("Random Seed", help: "Roll a new random seed")
+
+    .buttonStyle(.iconButtonCompact)  // or 22pt — dense rows only
 ```
+
+- **Name every icon-only control with `.iconLabel(_:help:)`**, not `.help` alone:
+  `.help` is only a tooltip, so VoiceOver reads the symbol's name and Voice
+  Control can't target it. The label is a short title ("Remove Box"); `help` is
+  the tooltip when it says more. An on/off control whose state shows only as a
+  colour or a filled glyph also takes `.accessibilitySelected(isOn)`.
 
 - **28pt (`IconButtonMetrics.size`)** is the default for anything icon-only.
 - **22pt (`IconButtonMetrics.compact`)** is only for a row already built around a

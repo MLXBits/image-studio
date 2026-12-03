@@ -22,6 +22,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                         Image(nsImage: img)
                             .resizable()
                             .scaledToFit()
+                            .accessibilityLabel("Image in progress")
                     } else {
                         generatingPlaceholder
                     }
@@ -131,7 +132,8 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
     let infoOf: (Job) -> ImageMetadataInfo
     var onReplay: ((AnySidecar, ReplayMode) -> Void)?
     var sourceImage: SourceImageAction?
-    var onShowFullSize: ((NSImage) -> Void)?
+    /// Opens the viewer on the image, with what VoiceOver says for it.
+    var onShowFullSize: ((NSImage, String) -> Void)?
     var onUpscale: ((String) -> Void)?
     var logTitle = "Generation Log"
 
@@ -146,6 +148,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 Color.black.opacity(0.05)
                 if let img = image {
                     Image(nsImage: img).resizable().scaledToFit()
+                        .accessibilityLabel(infoOf(job).imageDescription)
                 } else {
                     ProgressView()
                 }
@@ -155,7 +158,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
             .padding()
             .onTapGesture(count: 2) {
                 if let image {
-                    onShowFullSize?(image)
+                    onShowFullSize?(image, infoOf(job).imageDescription)
                 }
             }
             .contextMenu { contextMenu }
@@ -172,8 +175,8 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 onUpscale: withOutput(onUpscale)
             )
         }
-        .onAppear { load() }
-        .onChange(of: job.outputPath) { _, _ in load() }
+        // Restarts per output, so a slow earlier load can't land over a newer one.
+        .task(id: job.outputPath) { await load() }
         .sheet(isPresented: $showingLog) { logSheet }
     }
 
@@ -232,12 +235,13 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         return { action(path) }
     }
 
-    private func load() {
+    private func load() async {
         sidecar = sidecarOf(job)
+        // The old output's image would otherwise show under the new one's description.
+        image = nil
         guard let path = job.outputPath else { return }
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOfFile: path)
-            await MainActor.run { image = img }
-        }
+        let img = await Task.detached(priority: .userInitiated) { NSImage(contentsOfFile: path) }.value
+        guard !Task.isCancelled else { return }
+        image = img
     }
 }

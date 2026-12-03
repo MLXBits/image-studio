@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import UserNotifications
 
@@ -15,21 +16,21 @@ struct JobFinish: Equatable {
 
 /// Signals that reach the user while the app is in the background: a
 /// notification when a job finishes or fails, a dock bounce on a failure, and
-/// the images still to make on the dock icon.
+/// the images still to make on the dock icon. In front, a finish is spoken to
+/// VoiceOver instead.
 enum BackgroundSignals {
     /// The notification's title and body for a finished job.
     static func content(for finish: JobFinish) -> (title: String, body: String) {
         let family = finish.family.displayName
         switch finish.outcome {
         case let .completed(images):
-            let body = switch images {
-            case 0: "The job finished."
-            case 1: "1 image saved."
-            default: "\(images) images saved."
-            }
-            return ("\(family) finished", body)
+            let body = images == 0
+                ? String(localized: "The job finished.", comment: "Job-finish notification: no image count")
+                : String(localized: "\(images) images saved.", comment: "Job-finish notification: images saved")
+            return (String(localized: "\(family) finished", comment: "Job-finish notification title: a model family"), body)
         case let .failed(summary):
-            return ("\(family) failed", summary)
+            // The summary is the run's own error line: shown as it came.
+            return (String(localized: "\(family) failed", comment: "Job-failed notification title: a model family"), summary)
         }
     }
 
@@ -59,9 +60,16 @@ enum BackgroundSignals {
     }
 
     /// Posts a notification when the app is not frontmost, and bounces the dock
-    /// icon once when the job failed. In front, the window already shows it.
+    /// icon once when the job failed. In front, the window already shows it, and
+    /// VoiceOver says it.
     static func jobFinished(_ finish: JobFinish) {
-        guard !NSApp.isActive else { return }
+        guard !NSApp.isActive else {
+            let text = content(for: finish)
+            AccessibilityNotification.Announcement(
+                String(localized: "\(text.title). \(text.body)", comment: "VoiceOver: a job finished; its title, then its detail")
+            ).post()
+            return
+        }
         if case .failed = finish.outcome {
             NSApp.requestUserAttention(.informationalRequest)
         }

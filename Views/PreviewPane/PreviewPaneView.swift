@@ -37,7 +37,8 @@ struct PreviewPaneView: View {
     let onCancel: () -> Void
     let onClear: () -> Void
     var onEditBoxesOverImage: ((Ideogram4Metadata, NSImage) -> Void)?
-    var onShowFullSize: ((NSImage) -> Void)?
+    /// Opens the viewer on the image, with what VoiceOver says for it.
+    var onShowFullSize: ((NSImage, String) -> Void)?
     var onSetGalleryFlag: ((PickFlag?) -> Void)?
     var onSetGalleryRating: ((Int) -> Void)?
     var onUpscale: ((String) -> Void)?
@@ -250,6 +251,7 @@ struct PreviewPaneView: View {
             Image(systemName: "wand.and.sparkles")
                 .font(.system(size: 48))
                 .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
             Text("Ready to generate")
                 .font(.title3)
                 .foregroundStyle(.secondary)
@@ -264,6 +266,7 @@ struct PreviewPaneView: View {
             Image(systemName: "stop.circle")
                 .font(.system(size: 40))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             Text("Cancelled")
                 .font(.title3)
                 .foregroundStyle(.secondary)
@@ -281,6 +284,7 @@ struct PreviewPaneView: View {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 40))
                     .foregroundStyle(.red)
+                    .accessibilityHidden(true)
                 Text("Generation failed")
                     .font(.title3)
                 VStack(spacing: 10) {
@@ -334,6 +338,7 @@ struct PreviewPaneView: View {
             Image(systemName: "clock")
                 .font(.system(size: 40))
                 .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
             Text("Waiting in queue")
                 .font(.title3)
                 .foregroundStyle(.secondary)

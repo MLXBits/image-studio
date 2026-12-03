@@ -65,7 +65,6 @@ struct PromptHistoryPickerView: View {
                     .font(.caption2)
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .focusEffectDisabled()
                     .help("Remove all unpinned prompts")
                 }
             }
@@ -128,23 +127,49 @@ struct PromptHistoryPickerView: View {
     }
 
     private func entryRow(_ entry: PromptHistoryEntry) -> some View {
+        // The prompt is a button, so the keyboard reaches it and VoiceOver can press
+        // it; pin and remove sit beside it as controls of their own.
         HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(entry.prompt)
-                    .font(.callout)
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
-                HStack(spacing: 6) {
-                    Text(entry.lastUsedAt, format: .relative(presentation: .named))
-                    if entry.useCount > 1 {
-                        Text("· used \(entry.useCount)×")
+            Button {
+                onSelect(entry.prompt)
+                dismiss()
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.prompt)
+                        .font(.callout)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                    HStack(spacing: 6) {
+                        Text(entry.lastUsedAt, format: .relative(presentation: .named))
+                        if entry.useCount > 1 {
+                            Text("· used \(entry.useCount)×")
+                        }
                     }
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
                 }
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 12)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
 
+            rowActions(entry)
+                .padding(.top, 8)
+        }
+        .padding(.trailing, 12)
+        // A click anywhere else in the row picks it too, as before; pin and remove
+        // take their own clicks.
+        .contentShape(Rectangle())
+        .onTapGesture {
+            onSelect(entry.prompt)
+            dismiss()
+        }
+    }
+
+    private func rowActions(_ entry: PromptHistoryEntry) -> some View {
+        HStack(alignment: .top, spacing: 8) {
             Button {
                 togglePin(entry)
             } label: {
@@ -153,7 +178,8 @@ struct PromptHistoryPickerView: View {
             }
             .buttonStyle(.iconButtonCompact)
             .foregroundStyle(entry.pinned ? Color.accentColor : .secondary)
-            .help(entry.pinned ? "Unpin" : "Pin — pinned prompts are never evicted")
+            .iconLabel("Pin", help: entry.pinned ? "Unpin" : "Pin — pinned prompts are never evicted")
+            .accessibilitySelected(entry.pinned)
 
             Button {
                 removeEntries(named: String(localized: "Remove from History", comment: "Undo action name: one prompt")) {
@@ -165,14 +191,7 @@ struct PromptHistoryPickerView: View {
             }
             .buttonStyle(.iconButtonCompact)
             .foregroundStyle(.red.opacity(0.7))
-            .help("Remove from history")
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onSelect(entry.prompt)
-            dismiss()
+            .iconLabel("Remove from History")
         }
     }
 
@@ -219,7 +238,7 @@ struct PromptHistoryButton: View {
         // Compact: sits inline in the Prompt section header beside .caption2 labels.
         .buttonStyle(.iconButtonCompact)
         .foregroundStyle(.secondary)
-        .help("Prompt history")
+        .iconLabel("Prompt History")
         .popover(isPresented: $showingHistory) {
             PromptHistoryPickerView(onSelect: onSelect, undoManager: undoManager)
         }

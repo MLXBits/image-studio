@@ -87,4 +87,18 @@ extension View {
     func iconMenuLabel(_ side: CGFloat = IconButtonMetrics.size) -> some View {
         iconHitTarget(side)
     }
+
+    /// Names an icon-only control. `.help` alone is only a tooltip: VoiceOver reads
+    /// the symbol's name, or nothing, and Voice Control can't target it. The label
+    /// is also the tooltip, unless `help` gives a longer one.
+    func iconLabel(_ label: LocalizedStringKey, help: LocalizedStringKey? = nil) -> some View {
+        accessibilityLabel(Text(label)).help(Text(help ?? label))
+    }
+
+    /// Tells VoiceOver that a control or row is on or chosen, where that shows only
+    /// as a colour, a fill or a checkmark. Beside `iconLabel`, its usual partner,
+    /// though rows and cards use it too.
+    func accessibilitySelected(_ isOn: Bool) -> some View {
+        accessibilityAddTraits(isOn ? .isSelected : [])
+    }
 }

@@ -8,7 +8,8 @@ struct GalleryItemDetailView: View {
     /// The active family's source-image item, or nil when it has no source input.
     let sourceImage: SourceImageAction?
     var onEditBoxesOverImage: ((Ideogram4Metadata, NSImage) -> Void)?
-    var onShowFullSize: ((NSImage) -> Void)?
+    /// Opens the viewer on the image, with what VoiceOver says for it.
+    var onShowFullSize: ((NSImage, String) -> Void)?
     var onSetFlag: ((PickFlag?) -> Void)?
     var onSetRating: ((Int) -> Void)?
     var onUpscale: ((String) -> Void)?
@@ -34,6 +35,7 @@ struct GalleryItemDetailView: View {
                     Image(nsImage: img)
                         .resizable()
                         .scaledToFit()
+                        .accessibilityLabel(info.imageDescription)
                 } else {
                     ProgressView()
                 }
@@ -43,7 +45,7 @@ struct GalleryItemDetailView: View {
             .padding()
             .onTapGesture(count: 2) {
                 if let img = image {
-                    onShowFullSize?(img)
+                    onShowFullSize?(img, info.imageDescription)
                 }
             }
             .contextMenu {
@@ -94,8 +96,8 @@ struct GalleryItemDetailView: View {
                 onUpscale: onUpscale.map { fn in { fn(item.path) } }
             )
         }
-        .onAppear { loadImage() }
-        .onChange(of: item.id) { _, _ in loadImage() }
+        // Restarts per item, so a slow earlier load can't land over a newer one.
+        .task(id: item.id) { await loadImage() }
         .sheet(isPresented: $showingLog) { logSheet(log: info.log ?? "") }
     }
 
@@ -110,13 +112,16 @@ struct GalleryItemDetailView: View {
             }
             .buttonStyle(.iconButton).help("Pick (P)")
             .accessibilityLabel("Pick")
+            .accessibilitySelected(item.flag == .pick)
 
             Button { onSetFlag?(item.flag == .reject ? nil : .reject) } label: {
-                Image(systemName: "xmark")
+                // Filled when rejected: the red alone doesn't say it.
+                Image(systemName: item.flag == .reject ? "xmark.circle.fill" : "xmark")
                     .foregroundStyle(item.flag == .reject ? .red : .secondary)
             }
             .buttonStyle(.iconButton).help("Reject (X)")
             .accessibilityLabel("Reject")
+            .accessibilitySelected(item.flag == .reject)
 
             Divider().frame(height: 14)
 
@@ -130,8 +135,12 @@ struct GalleryItemDetailView: View {
                     }
                     .buttonStyle(.iconButtonCompact).help("Rate \(star)")
                     .accessibilityLabel("Rate \(star)")
+                    .accessibilitySelected(star == item.rating)
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Rating")
+            .accessibilityValue(item.rating == 0 ? Text("Not rated") : Text("\(item.rating) of 5"))
             Spacer()
         }
         .font(.callout)
@@ -170,12 +179,13 @@ struct GalleryItemDetailView: View {
         .frame(width: 640, height: 480)
     }
 
-    private func loadImage() {
+    private func loadImage() async {
         image = nil
         let url = item.url
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOf: url)
-            await MainActor.run { image = img }
-        }
+        let img = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
+        // Another item took over while this one decoded: its image and description
+        // must stay together.
+        guard !Task.isCancelled else { return }
+        image = img
     }
 }

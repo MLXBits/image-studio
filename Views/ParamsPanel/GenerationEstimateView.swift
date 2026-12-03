@@ -58,6 +58,7 @@ struct GenerationEstimateView: View {
         HStack(spacing: 3) {
             TextField("", text: $megapixelInput)
                 .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("Megapixels")
                 .font(.system(.caption2, design: .monospaced))
                 .multilineTextAlignment(.trailing)
                 .frame(width: 44)

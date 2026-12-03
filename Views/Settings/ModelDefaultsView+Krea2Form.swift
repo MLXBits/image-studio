@@ -86,7 +86,7 @@ extension ModelDefaultsView {
                     Image(systemName: "arrow.clockwise")
                 }
                 .buttonStyle(.iconButtonCompact)
-                .help("Re-discover available model files on the server")
+                .iconLabel("Refresh Server Models", help: "Re-discover available model files on the server")
             }
             comfyStatus(models: models)
         }

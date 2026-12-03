@@ -48,14 +48,12 @@ struct PromptTemplatePickerView: View {
                     .font(.caption2)
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .focusEffectDisabled()
             }
             Button { showingAddSheet = true } label: {
                 Image(systemName: "plus")
             }
             .buttonStyle(.iconButton)
-            .focusEffectDisabled()
-            .help("Add custom template")
+            .iconLabel("Add Custom Template")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -118,42 +116,62 @@ struct PromptTemplatePickerView: View {
                 .padding(.bottom, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.regularMaterial)
+                .accessibilityAddTraits(.isHeader)
         }
     }
 
     @ViewBuilder
     private func templateRow(_ template: PromptTemplate, allowsEdit: Bool) -> some View {
         let isActive = settings.activeTemplateIDs.contains(template.id)
-        HStack(alignment: .top, spacing: 10) {
-            thumbnailView(for: template)
+        // A button, so the keyboard reaches it and VoiceOver can press it. The edit
+        // buttons sit beside it, not inside its label, so each stays its own control.
+        HStack(alignment: .top, spacing: 4) {
+            Button {
+                settings.toggleTemplate(template.id)
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    thumbnailView(for: template)
+                        .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 4) {
-                    Text(template.name)
-                        .font(.callout)
-                        .fontWeight(.medium)
-                    Spacer()
-                    if allowsEdit {
-                        editButtons(for: template)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(template.name)
+                            .font(.callout)
+                            .fontWeight(.medium)
+                        if !template.useCases.isEmpty {
+                            Text(template.useCases)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 16))
-                        .foregroundStyle(isActive ? Color.accentColor : Color.secondary.opacity(0.4))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if !template.useCases.isEmpty {
-                    Text(template.useCases)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+                .padding(.leading, 12)
+                .padding(.vertical, 8)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilitySelected(isActive)
+
+            // The checkmark ends every row, after any edit buttons, so the column
+            // lines up across sections. Centred on the name line.
+            HStack(spacing: 4) {
+                if allowsEdit {
+                    editButtons(for: template)
+                }
+                Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 16))
+                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary.opacity(0.4))
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: IconButtonMetrics.compact)
+            .padding(.top, 5)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.trailing, 12)
         .background(isActive ? Color.accentColor.opacity(0.08) : Color.clear)
+        // A click anywhere else in the row toggles it too, as before; the edit
+        // buttons take their own clicks.
         .contentShape(Rectangle())
-        .onTapGesture {
-            settings.toggleTemplate(template.id)
-        }
+        .onTapGesture { settings.toggleTemplate(template.id) }
     }
 
     private func thumbnailView(for template: PromptTemplate) -> some View {
@@ -200,7 +218,7 @@ struct PromptTemplatePickerView: View {
             }
             .buttonStyle(.iconButtonCompact)
             .foregroundStyle(.secondary)
-            .help("Edit template")
+            .iconLabel("Edit \(template.name)", help: "Edit template")
 
             Button {
                 deleteCustomTemplate(id: template.id)
@@ -210,7 +228,7 @@ struct PromptTemplatePickerView: View {
             }
             .buttonStyle(.iconButtonCompact)
             .foregroundStyle(.red.opacity(0.7))
-            .help("Delete template")
+            .iconLabel("Delete \(template.name)", help: "Delete template")
         }
     }
 
@@ -326,7 +344,7 @@ struct TemplateEditSheet: View {
                 Text("Positive Template")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text("— use {prompt} as placeholder for the user's text")
+                Text("— use {prompt} as placeholder for your text")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -407,7 +425,7 @@ struct TemplateEditSheet: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.iconButton)
-                    .help("Remove example image")
+                    .iconLabel("Remove Example Image")
                 }
                 Button("Choose Image…") { browseExampleImage() }
                     .controlSize(.small)

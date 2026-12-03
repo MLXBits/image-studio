@@ -14,6 +14,7 @@ struct SectionContainerView<Content: View, Accessory: View>: View {
                         .font(.caption)
                         .fontWeight(.medium)
                         .foregroundStyle(.secondary)
+                        .accessibilityAddTraits(.isHeader)
                     if let info {
                         InfoButton(title: title, description: info)
                     }

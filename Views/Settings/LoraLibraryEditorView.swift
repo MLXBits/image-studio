@@ -138,8 +138,10 @@ struct LoraLibraryEditorView: View {
             let removable = !entry.isServerLoRA || libraryStore.isGoneFromServer(entry, configuredURL: settings.comfyURL)
             Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
                 .buttonStyle(.iconButtonCompact)
+                .iconLabel("Remove \(entry.displayName)")
                 .opacity(removable ? 1 : 0)
                 .disabled(!removable)
+                .accessibilityHidden(!removable)
         }
         .padding(8)
         .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
@@ -196,7 +198,9 @@ private struct LibraryLoraEditSheet: View {
             field("Default strength") {
                 HStack(spacing: 6) {
                     Slider(value: $draft.defaultStrength, in: -1 ... 2)
-                    TextField("", value: $draft.defaultStrength, format: .number.precision(.fractionLength(2)))
+                        .accessibilityLabel("Default strength")
+                    TextField("Default strength", value: $draft.defaultStrength, format: .number.precision(.fractionLength(2)))
+                        .labelsHidden()
                         .multilineTextAlignment(.trailing)
                         .frame(width: 52)
                         .textFieldStyle(.roundedBorder)
@@ -214,7 +218,7 @@ private struct LibraryLoraEditSheet: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Rating").font(.caption).foregroundStyle(.secondary)
-                    Picker("", selection: $draft.rating) {
+                    Picker("Rating", selection: $draft.rating) {
                         ForEach(LoraRating.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                     .labelsHidden()
@@ -376,6 +380,7 @@ struct LoraStacksEditorView: View {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
             }
             .buttonStyle(.iconButtonCompact)
+            .iconLabel("Remove \(stack.displayName)")
         }
         .padding(8)
         .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
@@ -402,7 +407,7 @@ private struct LoraStackEditSheet: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Rating").font(.caption).foregroundStyle(.secondary)
-                    Picker("", selection: $draft.rating) {
+                    Picker("Rating", selection: $draft.rating) {
                         ForEach(LoraRating.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                     .labelsHidden()

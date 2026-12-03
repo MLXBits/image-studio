@@ -83,7 +83,7 @@ struct SeedVR2UpscaleSheet: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Picker("", selection: $scale) {
+            Picker("Scale", selection: $scale) {
                 Text("2×").tag(2)
                 Text("3×").tag(3)
                 Text("4×").tag(4)
@@ -102,6 +102,7 @@ struct SeedVR2UpscaleSheet: View {
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             Slider(value: $softness, in: 0 ... 1, step: 0.05)
+                .accessibilityLabel("Softness")
             Text("0 keeps maximum detail; higher values smooth noise and artifacts.")
                 .font(.caption2).foregroundStyle(.tertiary)
         }
@@ -110,7 +111,7 @@ struct SeedVR2UpscaleSheet: View {
     private var modelRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Model").font(.subheadline).fontWeight(.medium)
-            Picker("", selection: $is7B) {
+            Picker("Model", selection: $is7B) {
                 Text("3B — fast").tag(false)
                 Text("7B — quality").tag(true)
             }
@@ -122,7 +123,7 @@ struct SeedVR2UpscaleSheet: View {
     private var quantizeRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Quantize").font(.subheadline).fontWeight(.medium)
-            Picker("", selection: $quantize) {
+            Picker("Quantize", selection: $quantize) {
                 Text("None").tag(0)
                 Text("8-bit").tag(8)
                 Text("4-bit").tag(4)

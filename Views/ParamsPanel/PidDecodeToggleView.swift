@@ -141,6 +141,7 @@ struct PidDecodeToggleView: View {
             Stepper(value: snappedSigma, in: PidDecode.degradeSigmaRange, step: PidDecode.degradeSigmaStep) {
                 TextField("", text: $sigmaText)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel("Degrade sigma")
                     .font(.system(size: 11, design: .monospaced))
                     .multilineTextAlignment(.trailing)
                     .frame(width: 48)

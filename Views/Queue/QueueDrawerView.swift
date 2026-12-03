@@ -12,6 +12,9 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
 
     let queue: FamilyQueue<Spec>
     @Binding var selectedJob: Spec.Job?
+    /// The sheet opens with focus on the job list, so with keyboard navigation on
+    /// Space never lands on Stop or the trash button first.
+    @FocusState private var listFocused: Bool
     /// The row menu's Duplicate. Nil for SeedVR2, whose upscales cannot be copied.
     private let duplicate: (@MainActor (Spec.Store, Spec.Job) -> Void)?
 
@@ -31,6 +34,10 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                 emptyState
             } else {
                 jobList
+                    .focused($listFocused)
+                    // Set once the sheet is up: `.defaultFocus` lost to the sheet's
+                    // first key view (the trash button) when tested.
+                    .task { listFocused = true }
             }
         }
     }
@@ -39,6 +46,7 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
         HStack {
             Text("Queue")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             if store.jobs.contains(where: \.status.isTerminal) {
                 PurgeFinishedButton { store.purgeTerminal() }
@@ -48,7 +56,6 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                     .buttonStyle(.borderless)
                     .controlSize(.small)
                     .foregroundStyle(.red)
-                    .focusable(false)
                     .help(runner.isStopping
                         ? "Stop immediately without waiting for the current step; a warm model is unloaded"
                         : "Stop the current job; remaining pending jobs continue")
@@ -60,7 +67,6 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .tint(.red)
-                .focusable(false)
                 .help(runner.isStopping
                     ? "Stop immediately without waiting for the current step, and cancel all pending jobs"
                     : "Stop the current job and cancel all pending jobs")
@@ -174,7 +180,6 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
                 }
                 // Compact: queue rows are dense and cancel/restart sit side by side.
                 .buttonStyle(.iconButtonCompact)
-                .focusable(false)
                 .help("Cancel this job")
                 .accessibilityLabel("Cancel job")
             }
@@ -185,7 +190,6 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButtonCompact)
-                .focusable(false)
                 .help("Re-queue this job")
                 .accessibilityLabel("Re-queue job")
             }
@@ -211,7 +215,6 @@ private struct PurgeFinishedButton: View {
         }
         .buttonStyle(.iconButton)
         .foregroundStyle(.secondary)
-        .focusable(false)
         .help("Remove all completed, failed, and cancelled jobs")
         .accessibilityLabel("Remove finished jobs")
         .confirmationDialog("Remove finished jobs?", isPresented: $confirming, titleVisibility: .visible) {

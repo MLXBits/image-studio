@@ -232,50 +232,10 @@ struct ParamsPanelView: View {
 
     private var styleRow: some View {
         HStack(alignment: .center, spacing: 6) {
-            // styleChips is a single stable view at this position so the popover
+            // StyleChips is a single stable view at this position so the popover
             // anchor survives the empty → active transition without dismissing.
-            styleChips
+            StyleChips(showingPicker: $showingTemplatePicker)
                 .popover(isPresented: $showingTemplatePicker) { templatePickerPopover }
-        }
-    }
-
-    @ViewBuilder
-    private var styleChips: some View {
-        let active = settings.activeTemplates
-        if active.isEmpty {
-            // Entire trailing area is the tap target; + is the visual affordance.
-            Button { showingTemplatePicker = true } label: {
-                HStack(spacing: 0) {
-                    Spacer(minLength: 4)
-                    Image(systemName: "plus")
-                        .font(.system(size: 9))
-                        .iconHitTarget(IconButtonMetrics.compact)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        } else {
-            HStack(spacing: 4) {
-                Spacer(minLength: 4)
-                // Show up to 2 chip names, then +N overflow
-                let shown = Array(active.prefix(2))
-                let overflow = active.count - shown.count
-                ForEach(shown) { template in
-                    styleChip(name: template.name, templateID: template.id)
-                }
-                if overflow > 0 {
-                    styleChip(name: "+\(overflow)", templateID: nil)
-                }
-                Button { showingTemplatePicker = true } label: {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 9))
-                }
-                .buttonStyle(.iconButtonCompact)
-                .foregroundStyle(.secondary)
-                .help("Edit style selection")
-            }
         }
     }
 
@@ -366,7 +326,7 @@ struct ParamsPanelView: View {
             + " (img2img).\n\nEdit: compose multiple images with instructions — e.g. two"
             + " images plus \"make her wear the glasses\". Works with a single image too."
         return SectionContainerView(title: "Generation Mode", info: info) {
-            Picker("", selection: $params.isEditMode) {
+            Picker("Generation Mode", selection: $params.isEditMode) {
                 Text("Generate").tag(false)
                 Text("Edit").tag(true)
             }
@@ -387,30 +347,6 @@ struct ParamsPanelView: View {
         self.forms = forms
         self.onQueueScenarioBatch = onQueueScenarioBatch
         params = forms.flux
-    }
-
-    private func styleChip(name: String, templateID: UUID?) -> some View {
-        HStack(spacing: 3) {
-            Text(name)
-                .font(.system(size: 10))
-                .lineLimit(1)
-            if let id = templateID {
-                Button {
-                    settings.activeTemplateIDs.removeAll { $0 == id }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .semibold))
-                }
-                // Compact so the target stays inside the chip instead of overflowing
-                // into its neighbours.
-                .buttonStyle(.iconButtonCompact)
-                .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
-        .background(Color.accentColor.opacity(0.12), in: Capsule())
-        .foregroundStyle(Color.accentColor)
     }
 
     private func promptField(

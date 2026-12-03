@@ -17,6 +17,7 @@ struct SectionCard<Content: View, Trailing: View>: View {
                     .font(.caption)
                     .fontWeight(.medium)
                     .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
                 if let info {
                     InfoButton(title: title, description: info)
                 }
@@ -60,6 +61,7 @@ struct CollapsibleSectionCard<Content: View, Trailing: View>: View {
     @Binding var isExpanded: Bool
     var trailing: Trailing
     var content: Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -67,12 +69,13 @@ struct CollapsibleSectionCard<Content: View, Trailing: View>: View {
                 // Only the chevron + title toggle; InfoButton/trailing are siblings
                 // so their own taps (e.g. the info popover) don't flip the section.
                 Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { isExpanded.toggle() }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { isExpanded.toggle() }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                             .font(.caption2)
                             .frame(width: 10)
+                            .accessibilityHidden(true)
                         Text(title)
                             .font(.caption)
                             .fontWeight(.medium)
@@ -81,6 +84,9 @@ struct CollapsibleSectionCard<Content: View, Trailing: View>: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // Both traits: the header alone could take the button role away.
+                .accessibilityAddTraits([.isHeader, .isButton])
+                .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
 
                 if let info {
                     InfoButton(title: title, description: info)

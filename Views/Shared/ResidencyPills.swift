@@ -49,7 +49,10 @@ private struct ComfyResidencyPill: View {
                         // Don't let a user free ComfyUI's VRAM while our own local run is holding the GPU —
                         // the delta would be misattributed, and freeing mid-run could OOM the active job.
                         .disabled(backendModels.localRunInFlight)
-                        .help(backendModels.localRunInFlight ? "Local run in progress" : "Unload all ComfyUI models")
+                        .iconLabel(
+                            "Unload ComfyUI Models",
+                            help: backendModels.localRunInFlight ? "Local run in progress" : "Unload all ComfyUI models"
+                        )
                 }
             }
         }
@@ -84,7 +87,7 @@ private struct LMStudioResidencyPill: View {
                     }
                 }
                 EjectButton { backendModels.ejectAllLM() }
-                    .help("Unload all models")
+                    .iconLabel("Unload LLM Models", help: "Unload all models")
             }
         } else if settings.llmBackend == .remote && backendModels.lm.reachable && backendModels.isEjectingAll {
             // Models are mid-unload — show a "Freeing…" placeholder rather than the pill vanishing for one poll.
@@ -107,6 +110,7 @@ private struct ResidencyPill<Content: View>: View {
             Image(systemName: systemImage)
                 .font(.caption)
                 .foregroundStyle(Color.accentColor)
+                .accessibilityHidden(true)
             content
         }
         .padding(.horizontal, 8)
@@ -130,7 +134,8 @@ private struct PillDetail: View {
     }
 }
 
-/// A pill's eject button. Compact, so the target stays inside the pill.
+/// A pill's eject button. Compact, so the target stays inside the pill. Its
+/// caller names it with `iconLabel`: "eject" alone doesn't say what it unloads.
 private struct EjectButton: View {
     let action: () -> Void
 

@@ -18,6 +18,9 @@ struct CompareView: View {
 
     let selectItem: GalleryItem
     let candidateItem: GalleryItem
+    /// What VoiceOver says for each image. Worked out by the caller: the panes
+    /// redraw on every zoom and pan step, and reading a sidecar can touch the file.
+    let descriptions: (select: String, candidate: String)
     /// 1-based position of the candidate among its siblings, and the sibling count,
     /// for the "3 / 12" readout. `count <= 1` hides the cycle affordance.
     var candidatePosition: Int = 1
@@ -47,19 +50,9 @@ struct CompareView: View {
             VStack(spacing: 8) {
                 topBar
                 HStack(spacing: 2) {
+                    pane(item: selectItem, image: selectImage, description: descriptions.select, isCandidate: false)
                     pane(
-                        title: "Select",
-                        item: selectItem,
-                        image: selectImage,
-                        tint: .accentColor,
-                        isCandidate: false
-                    )
-                    pane(
-                        title: "Candidate",
-                        item: candidateItem,
-                        image: candidateImage,
-                        tint: .orange,
-                        isCandidate: true
+                        item: candidateItem, image: candidateImage, description: descriptions.candidate, isCandidate: true
                     )
                 }
                 hintBar
@@ -74,14 +67,25 @@ struct CompareView: View {
                     .onChange(of: geo.frame(in: .global)) { _, new in viewFrame = new }
             }
         }
-        .onAppear {
-            loadSelect()
-            loadCandidate()
-            installMonitors()
-        }
+        .onAppear { installMonitors() }
         .onDisappear { monitors.removeAll() }
-        .onChange(of: selectItem.id) { _, _ in loadSelect(); zoom.reset() }
-        .onChange(of: candidateItem.id) { _, _ in loadCandidate(); zoom.reset() }
+        // Each restarts per item, so a slow earlier load can't land over a newer one.
+        .task(id: selectItem.id) {
+            selectImage = nil
+            let img = await decode(selectItem)
+            if !Task.isCancelled {
+                selectImage = img
+            }
+        }
+        .task(id: candidateItem.id) {
+            candidateImage = nil
+            let img = await decode(candidateItem)
+            if !Task.isCancelled {
+                candidateImage = img
+            }
+        }
+        .onChange(of: selectItem.id) { _, _ in zoom.reset() }
+        .onChange(of: candidateItem.id) { _, _ in zoom.reset() }
     }
 
     // MARK: - Chrome
@@ -162,20 +166,18 @@ struct CompareView: View {
 
     // MARK: - Pane
 
-    private func pane(
-        title: String,
-        item: GalleryItem,
-        image: NSImage?,
-        tint: Color,
-        isCandidate: Bool
-    ) -> some View {
-        ZStack {
+    /// One side: the Select image (accent) or the Candidate (orange).
+    private func pane(item: GalleryItem, image: NSImage?, description: String, isCandidate: Bool) -> some View {
+        let title = isCandidate ? "Candidate" : "Select"
+        let tint: Color = isCandidate ? .orange : .accentColor
+        return ZStack {
             Color.white.opacity(0.03)
             GeometryReader { geo in
                 Group {
                     if let image {
                         Image(nsImage: image)
                             .resizable().scaledToFit()
+                            .accessibilityLabel(description)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .padding(Self.imagePadding)
                             .scaleEffect(zoom.scale, anchor: .center)
@@ -252,22 +254,11 @@ struct CompareView: View {
 
     // MARK: - Image loading
 
-    private func loadSelect() {
-        selectImage = nil
-        let url = selectItem.url
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOf: url)
-            await MainActor.run { selectImage = img }
-        }
-    }
-
-    private func loadCandidate() {
-        candidateImage = nil
-        let url = candidateItem.url
-        Task.detached(priority: .userInitiated) {
-            let img = NSImage(contentsOf: url)
-            await MainActor.run { candidateImage = img }
-        }
+    /// Decodes `item` off the main actor. The caller drops the result when its task
+    /// was cancelled: another item took the pane while this one decoded.
+    private func decode(_ item: GalleryItem) async -> NSImage? {
+        let url = item.url
+        return await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
     }
 
     // MARK: - Event monitors

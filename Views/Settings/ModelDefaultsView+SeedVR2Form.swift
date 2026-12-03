@@ -75,6 +75,7 @@ extension ModelDefaultsView {
                             .foregroundStyle(.secondary).monospacedDigit()
                     }
                     Slider(value: $settings.seedVR2Softness, in: 0 ... 1, step: 0.05)
+                        .accessibilityLabel("Softness")
                 }
             }
 

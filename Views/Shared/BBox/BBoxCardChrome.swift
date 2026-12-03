@@ -8,6 +8,7 @@ import SwiftUI
 private struct BBoxCardChrome: ViewModifier {
     let tint: Color
     let isSelected: Bool
+    let name: Text
     let onSelect: (() -> Void)?
 
     func body(content: Content) -> some View {
@@ -24,13 +25,17 @@ private struct BBoxCardChrome: ViewModifier {
                         lineWidth: isSelected ? 2 : 1
                     )
             )
-            .modifier(SelectOnTap(action: onSelect))
+            .modifier(SelectOnTap(name: name, isSelected: isSelected, action: onSelect))
     }
 }
 
 /// Applies a tap-to-select gesture only when an action is provided, using a
-/// simultaneous gesture so the embedded text editors still receive clicks.
+/// simultaneous gesture so the embedded text editors still receive clicks. The
+/// card can't be a button around its own fields, so VoiceOver gets the select as
+/// an action on it.
 private struct SelectOnTap: ViewModifier {
+    let name: Text
+    let isSelected: Bool
     let action: (() -> Void)?
 
     func body(content: Content) -> some View {
@@ -38,6 +43,10 @@ private struct SelectOnTap: ViewModifier {
             content
                 .contentShape(Rectangle())
                 .simultaneousGesture(TapGesture().onEnded(action))
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(name)
+                .accessibilitySelected(isSelected)
+                .accessibilityAction(named: Text("Select Box"), action)
         } else {
             content
         }
@@ -45,9 +54,10 @@ private struct SelectOnTap: ViewModifier {
 }
 
 extension View {
-    /// Frames an element card: see `BBoxCardChrome`.
-    func bboxCardChrome(tint: Color, isSelected: Bool, onSelect: (() -> Void)?) -> some View {
-        modifier(BBoxCardChrome(tint: tint, isSelected: isSelected, onSelect: onSelect))
+    /// Frames an element card: see `BBoxCardChrome`. `name` is what VoiceOver
+    /// calls the card.
+    func bboxCardChrome(tint: Color, isSelected: Bool, name: Text, onSelect: (() -> Void)?) -> some View {
+        modifier(BBoxCardChrome(tint: tint, isSelected: isSelected, name: name, onSelect: onSelect))
     }
 }
 
@@ -75,6 +85,6 @@ struct BBoxZOrderMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Reorder this element")
+        .iconLabel("Reorder", help: "Reorder this element")
     }
 }

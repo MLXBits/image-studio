@@ -13,6 +13,7 @@ struct MissingLibraryBanner: View {
                 Image(systemName: "externaldrive.badge.exclamationmark")
                     .foregroundStyle(.orange)
                     .font(.caption)
+                    .accessibilityHidden(true)
                 Text(error ?? message)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -33,6 +34,9 @@ struct MissingLibraryBanner: View {
             .frame(maxWidth: .infinity)
             .background(.bar)
             .overlay(alignment: .bottom) { Divider() }
+            // Generations fail until it's fixed, so VoiceOver says so as it appears.
+            .onAppear { AccessibilityNotification.Announcement(error ?? message).post() }
+            .onChange(of: error ?? message) { _, text in AccessibilityNotification.Announcement(text).post() }
         }
     }
 
