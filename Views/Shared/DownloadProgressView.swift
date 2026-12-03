@@ -127,7 +127,7 @@ struct DownloadCancelButton: View {
         }
         // A panel can show another Cancel beside it (the Scenario Generator's run).
         .accessibilityLabel("Cancel Download")
-        .confirmationDialog("Cancel Download?", isPresented: $confirming, titleVisibility: .visible) {
+        .confirmationDialog("Cancel the download?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Cancel Download", role: .destructive, action: cancel)
             Button("Continue Downloading", role: .cancel) {}
         } message: {

@@ -18,9 +18,9 @@ struct ModelsFolderStepView: View {
                 .foregroundStyle(Color.accentColor)
 
             VStack(spacing: 6) {
-                Text(existingCache == nil
-                    ? "Where should models be stored?"
-                    : "We found your Hugging Face model cache — use it?")
+                (existingCache == nil
+                    ? Text("Where should models be stored?")
+                    : Text("Found a Hugging Face model cache. Use it?"))
                     .font(.headline)
                     .multilineTextAlignment(.center)
                 Text(explanation)

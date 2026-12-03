@@ -1,14 +1,14 @@
 import SwiftUI
 
 /// The trailing half of a Models window download row: progress and Cancel while running,
-/// Failed and Retry after an error, else Remove or a Download button. A cached row says so
+/// Failed and Retry after an error, else Delete… or a Download button. A cached row says so
 /// with ``View/cachedRowHighlight(_:)``, not a label.
 struct DownloadStateView: View {
     let phase: WeightDownloadStore.Phase?
     let cached: Bool
     let start: () -> Void
     let cancel: () -> Void
-    /// nil leaves a cached row without a Remove button.
+    /// nil leaves a cached row without a Delete… button.
     let remove: (() -> Void)?
     /// What a running download shows; nil for a row that shows it elsewhere.
     let meter: DownloadMeter?
@@ -33,7 +33,8 @@ struct DownloadStateView: View {
         case nil, .done:
             if cached {
                 if let remove {
-                    Button("Remove", role: .destructive, action: remove)
+                    // Asks first, so it ends in an ellipsis; "Delete" as in the dialog (HIG-W4-17).
+                    Button("Delete…", role: .destructive, action: remove)
                         .modelManagerButton()
                 }
             } else {

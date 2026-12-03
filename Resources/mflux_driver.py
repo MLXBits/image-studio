@@ -98,6 +98,17 @@ _FLUX_FAMILIES = {
 }
 
 
+def _describe(err):
+    """The exception as a traceback's last line names it: `pkg.mod.SomeError: text`.
+    The app reads the class name to tell a gated repo or a full disk from the rest."""
+    cls = type(err)
+    name = cls.__qualname__
+    if cls.__module__ not in ("builtins", "__main__"):
+        name = f"{cls.__module__}.{name}"
+    text = str(err)
+    return f"{name}: {text}" if text else name
+
+
 def emit(obj):
     with _emit_lock:
         try:
@@ -664,7 +675,7 @@ def _handle_generate(req):
         # A warm instance can be stale (e.g. text-encoder component reload
         # failed). Retry exactly once from a cold start before reporting.
         if _warm is None:
-            emit({"event": "error", "id": req.get("id"), "message": str(first_error)})
+            emit({"event": "error", "id": req.get("id"), "message": _describe(first_error)})
             return
         print(f"warm generate failed ({first_error}); retrying cold", file=sys.stderr)
         _unload("refingerprint")
@@ -673,7 +684,7 @@ def _handle_generate(req):
         except StopImageGenerationException:
             _emit_cancelled(req)
         except Exception as retry_error:  # noqa: BLE001
-            emit({"event": "error", "id": req.get("id"), "message": str(retry_error)})
+            emit({"event": "error", "id": req.get("id"), "message": _describe(retry_error)})
     finally:
         with _state_lock:
             _current_id = None

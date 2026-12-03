@@ -3,7 +3,7 @@ import Foundation
 /// One family's queue history on disk: `<directory>/<fileName>`, written as
 /// ISO-8601 JSON. The directory is the active profile's data folder and moves
 /// with it (see ``ProfileScopedJobStore/activate(profileDirectory:)``).
-/// Observable for ``saveError`` alone, which the main window shows.
+/// Observable for ``saveFailure`` alone, which the main window shows.
 @MainActor
 @Observable
 final class JobHistoryFile {
@@ -12,9 +12,10 @@ final class JobHistoryFile {
 
     let fileName: String
     @ObservationIgnored private(set) var directory: URL?
-    /// Why the last write didn't land, or nil once one has. The write is atomic, so a
-    /// failed one leaves the previous file and loses only the changes since it.
-    var saveError: String?
+    /// Whether the last write landed, and the alert for the first one that didn't.
+    /// The write is atomic, so a failed one leaves the previous file and loses only
+    /// the changes since it.
+    var saveFailure = SaveFailure()
     @ObservationIgnored private let debouncer = Debouncer()
 
     private var url: URL? {
@@ -38,6 +39,7 @@ final class JobHistoryFile {
     /// profile it was made in.
     func retarget(to dir: URL?) {
         debouncer.flush()
+        saveFailure.retargeted()
         directory = dir
     }
 
@@ -49,11 +51,21 @@ final class JobHistoryFile {
             let data = try encoder.encode(value)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
-            if saveError != nil {
-                saveError = nil
+            if saveFailure.isFailing {
+                saveFailure.succeeded()
             }
         } catch {
-            saveError = "\(url.path): \(error.localizedDescription)"
+            saveFailure.failed(AppAlert(
+                title: String(localized: "Couldn't Save the Queue", comment: "Alert title"),
+                message: AppAlert.sentences(
+                    AppAlert.reason(error),
+                    String(
+                        localized: "The queue works until you quit, but changes since the last save won't be there next time.",
+                        comment: "Alert message after a failed queue save"
+                    )
+                ),
+                files: [directory]
+            ))
         }
     }
 

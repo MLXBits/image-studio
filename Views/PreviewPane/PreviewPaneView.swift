@@ -27,8 +27,6 @@ enum PreviewState {
 }
 
 struct PreviewPaneView: View {
-    @Environment(\.openSettings) private var openSettings
-
     let state: PreviewState
     /// Remix or Apply Settings, for an image of any family.
     let onReplay: (AnySidecar, ReplayMode) -> Void
@@ -86,7 +84,11 @@ struct PreviewPaneView: View {
                             infoOf: { ImageMetadataInfo(job: $0) }
                         )
                     } failed: { message in
-                        failedView(message: message, job: job)
+                        FailedJobView(
+                            message: message, log: job.log,
+                            repoURL: job.model != .custom ? job.model.hfRepoURL(quantize: job.quantize) : nil,
+                            onRetry: onRetry
+                        ) { onReplay(.flux(GenerationMetadata.from(job: job)), .applySettings) }
                     }
 
                 case let .activeIdeogram4Job(job):
@@ -112,9 +114,11 @@ struct PreviewPaneView: View {
                             infoOf: { ImageMetadataInfo(krea2Job: $0) }
                         )
                     } failed: { message in
-                        FailedJobView(message: message, log: job.log, onRetry: onRetry) {
-                            onReplay(.krea2(Krea2Metadata.from(job: job)), .applySettings)
-                        }
+                        FailedJobView(
+                            message: message, log: job.log,
+                            repoURL: repoPage(custom: job.customModelRepo, stock: .krea2, quantize: job.quantize),
+                            onRetry: onRetry
+                        ) { onReplay(.krea2(Krea2Metadata.from(job: job)), .applySettings) }
                     }
 
                 case let .activeQwen21Job(job):
@@ -125,9 +129,11 @@ struct PreviewPaneView: View {
                             infoOf: { ImageMetadataInfo(qwen21Job: $0) }
                         )
                     } failed: { message in
-                        FailedJobView(message: message, log: job.log, onRetry: onRetry) {
-                            onReplay(.qwen21(Qwen21Metadata.from(job: job)), .applySettings)
-                        }
+                        FailedJobView(
+                            message: message, log: job.log,
+                            repoURL: repoPage(custom: job.customModelRepo, stock: .qwen21Turbo, quantize: job.quantize),
+                            onRetry: onRetry
+                        ) { onReplay(.qwen21(Qwen21Metadata.from(job: job)), .applySettings) }
                     }
 
                 case let .activeZImageJob(job):
@@ -279,64 +285,12 @@ struct PreviewPaneView: View {
         }
     }
 
-    private func failedView(message: String, job: FluxJob) -> some View {
-        let isGatedRepo = FailureSummary.isGatedRepo(message: message, log: job.log)
-        let repoURL: URL? = job.model != .custom
-            ? job.model.hfRepoURL(quantize: job.quantize)
-            : nil
-
-        if isGatedRepo {
-            return AnyView(VStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 40))
-                    .foregroundStyle(.red)
-                    .accessibilityHidden(true)
-                Text("Generation failed")
-                    .font(.title3)
-                VStack(spacing: 10) {
-                    Text("This model is gated on HuggingFace.\nAccept the terms and add an access token to continue.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
-
-                    if let url = repoURL {
-                        Link(destination: url) {
-                            Label("Accept Terms on HuggingFace", systemImage: "arrow.up.right.square")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .padding(.horizontal)
-                    }
-
-                    if let onRetry {
-                        Button(action: onRetry) {
-                            Label("Retry", systemImage: "arrow.clockwise")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .padding(.horizontal)
-                    }
-
-                    Button {
-                        openSettings()
-                        DispatchQueue.main.async {
-                            NotificationCenter.default.post(name: .openSettingsAdvancedTab, object: nil)
-                        }
-                    } label: {
-                        Label("Add HF Token in Settings", systemImage: "key")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .padding(.horizontal)
-                }
-                .padding(.top, 4)
-            }
-            .padding())
-        }
-        return AnyView(FailedJobView(message: message, log: job.log, onRetry: onRetry) {
-            onReplay(.flux(GenerationMetadata.from(job: job)), .applySettings)
-        })
+    /// The model page a failed run links to when its log names no repo: the
+    /// custom repo when it is a Hugging Face ID, else the stock repo's.
+    private func repoPage(custom: String, stock: FluxModelVariant, quantize: Int) -> URL? {
+        let custom = custom.trimmingCharacters(in: .whitespaces)
+        guard !custom.isEmpty else { return stock.hfRepoURL(quantize: quantize) }
+        return FileAccessPath.isLocal(custom) ? nil : URL(string: "https://huggingface.co/\(custom)")
     }
 
     private func queuedView(displayName: String) -> some View {

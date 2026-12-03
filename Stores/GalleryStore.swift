@@ -86,27 +86,21 @@ final class GalleryStore {
     private var scanGeneration = 0
     /// The pending ``scheduleScan(outputDir:delay:)``.
     @ObservationIgnored private var scheduledScan: Task<Void, Never>?
-    /// Set when a deletion fails; cleared by the next successful delete operation.
-    /// Observed by ``GenerationGalleryView`` to display an alert.
-    var deleteError: String?
-    /// Set when a metadata strip fails. Observed by ``GenerationGalleryView``.
-    var stripError: String?
-    /// Set when undoing a strip can't put an original back.
-    var unstripError: String?
-    /// Set when moving an image to another board fails, or is refused because the
-    /// board already holds a file with the same name. Observed by ``GenerationGalleryView``.
-    var moveError: String?
+    /// The gallery's one failure alert: a move to the Trash, a move between folders,
+    /// a rename, a metadata strip or an undo of one that didn't work (HIG-W4-15).
+    /// Observed by ``GenerationGalleryView``; dismissing the alert clears it.
+    var alert: AppAlert?
     /// Absolute paths currently attached to an img2img / edit drop area. Any
     /// operation that would move, rename away, or delete one of these would
     /// rug-pull a queued or future generation, so they are protected — such
-    /// operations are refused and surface ``lockError``. Kept in sync by
+    /// operations are refused and say so in ``refusal``. Kept in sync by
     /// ``ContentView`` from the live params-panel state.
     var lockedPaths: Set<String> = []
-    /// Set when an operation is refused because it targets a protected image —
-    /// one attached to an img2img / edit drop area (see ``lockedPaths``), or one
-    /// flagged as a pick (deletion only). Distinct from ``deleteError``: this is an
-    /// intentional block, not a failure. Observed by ``GenerationGalleryView``.
-    var lockError: String?
+    /// Why an operation left images alone on purpose: they are attached to a drop
+    /// area (see ``lockedPaths``), or flagged as a pick (deletion only). Not a
+    /// failure, so ``GenerationGalleryView`` shows it in the status toast, not an
+    /// alert (HIG-W4-14), and clears it once shown.
+    var refusal: String?
     /// The active profile's thumbnail cache folder. Copied into each background
     /// task when it starts, so work for a previous profile stays in its folder.
     private(set) var thumbnailDirectory: URL = ThumbnailCache.rootDirectory
@@ -135,10 +129,8 @@ final class GalleryStore {
             lockedPaths = []
         }
         isScanning = false
-        deleteError = nil
-        stripError = nil
-        unstripError = nil
-        lockError = nil
+        alert = nil
+        refusal = nil
     }
 
     /// Scans after `delay`, unless another call reschedules first: the scan then

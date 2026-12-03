@@ -139,12 +139,12 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
             isPresented: $showTemplateConfirm,
             titleVisibility: .visible
         ) {
-            Button("Replace existing boxes", role: .destructive) {
+            Button("Replace Existing Boxes", role: .destructive) {
                 if let t = pendingTemplate {
                     applyTemplate(t, replace: true)
                 }
             }
-            Button("Add to existing") {
+            Button("Add to Existing") {
                 if let t = pendingTemplate {
                     applyTemplate(t, replace: false)
                 }

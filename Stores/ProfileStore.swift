@@ -41,7 +41,7 @@ final class ProfileStore {
     /// ``ContentView`` and the Settings library section.
     private(set) var libraryStatus: LibraryStatus = .unset
     /// Set when saving the profile list fails; shown as an alert.
-    var lastError: String?
+    var lastError: AppAlert?
 
     @ObservationIgnored private let paths: ProfilePaths
     @ObservationIgnored private let settings: AppSettings
@@ -216,7 +216,7 @@ final class ProfileStore {
         )
         var next = registry
         next.profiles.append(profile)
-        guard save(next) else { return .failure(ProfileError(lastError ?? "Couldn't save the profile list.")) }
+        guard save(next) else { return .failure(ProfileError(lastError?.message ?? "Couldn't save the profile list.")) }
         registry = next
         return .success(profile.id)
     }
@@ -228,7 +228,7 @@ final class ProfileStore {
         guard let idx = registry.profiles.firstIndex(where: { $0.id == id }) else { return nil }
         var next = registry
         next.profiles[idx].name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard save(next) else { return ProfileError(lastError ?? "Couldn't save the profile list.") }
+        guard save(next) else { return ProfileError(lastError?.message ?? "Couldn't save the profile list.") }
         registry = next
         return nil
     }
@@ -268,7 +268,7 @@ final class ProfileStore {
         }
         var next = registry
         next.profiles[idx].libraryPath = resolved
-        guard save(next) else { return ProfileError(lastError ?? "Couldn't save the profile list.") }
+        guard save(next) else { return ProfileError(lastError?.message ?? "Couldn't save the profile list.") }
         registry = next
         settings.applyLibraryPath(resolved)
         // A gallery undo from the old library would restore into it and rescan
@@ -348,7 +348,13 @@ final class ProfileStore {
             try ProfileBootstrap.write(next, to: paths.registry)
             return true
         } catch {
-            lastError = "Couldn't save the profile list: \(error.localizedDescription)"
+            lastError = AppAlert(
+                title: String(localized: "Couldn't Save the Profile List", comment: "Alert title"),
+                message: AppAlert.sentences(
+                    AppAlert.reason(error),
+                    String(localized: "Your profiles are as they were before the change.", comment: "Profile list save failed")
+                )
+            )
             return false
         }
     }

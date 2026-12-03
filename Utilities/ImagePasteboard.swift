@@ -10,6 +10,20 @@ import UniformTypeIdentifiers
 /// the pasteboard whatever is on it; the pixels let them take the first instead
 /// of nothing.
 enum ImagePasteboard {
+    /// The alert for a pasted image that couldn't be saved to a file.
+    static func pasteFailed(_ error: Error) -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Paste the Image", comment: "Alert title"),
+            message: AppAlert.sentences(
+                AppAlert.reason(error),
+                String(
+                    localized: "Save the image to a file, then drag it here or click Choose.",
+                    comment: "Paste failed: the next step"
+                )
+            )
+        )
+    }
+
     /// Replaces the pasteboard's contents with the images at `paths`, in order.
     /// Paths that cannot be read as images are skipped; when none can be, the
     /// pasteboard is left as it was. Returns the number of images written, or 0

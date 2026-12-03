@@ -108,9 +108,8 @@ final class LoraLibraryStore {
     /// Not persisted: it only decides which server entries may be removed (see ``isGoneFromServer(_:configuredURL:)``).
     private(set) var serverLoraInventory: ServerLoraInventory?
 
-    /// Set to a human-readable message when ``save()`` fails; cleared on the next
-    /// successful save.
-    var saveError: String?
+    /// Whether the last ``save()`` worked, and the alert for the first that didn't.
+    var saveFailure = SaveFailure()
 
     /// Default-flagged entries across all families; observed by ContentView to
     /// react when the default set (or a default's notes/strength) changes.
@@ -300,9 +299,11 @@ final class LoraLibraryStore {
             enc.outputFormatting = .prettyPrinted
             let data = try enc.encode(stored)
             try data.write(to: Self.fileURL, options: .atomic)
-            saveError = nil
+            saveFailure.succeeded()
         } catch {
-            saveError = error.localizedDescription
+            saveFailure.failed(.saveFailed(
+                String(localized: "Couldn't Save the LoRA Library", comment: "Alert title"), error: error
+            ))
         }
     }
 }

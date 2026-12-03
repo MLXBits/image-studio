@@ -888,7 +888,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             onImagesLanded?(images)
             onJobFinished?(JobFinish(family: Spec.family, outcome: .completed(images: images)))
         case let .failed(message):
-            let summary = FailureSummary.line(message: message, log: job.log)
+            let summary = FailureSummary.notificationBody(message: message, log: job.log)
             onJobFinished?(JobFinish(family: Spec.family, outcome: .failed(summary: summary)))
         default:
             break
@@ -977,7 +977,17 @@ final class JobRunner<Spec: JobRunnerSpec> {
         // Expose the client while the spec prepares (e.g. uploads a source image) so Stop already routes into this run.
         comfyClient = client
         defer { comfyClient = nil }
-        guard let graph = try await Spec.comfyGraph(job: job, settings: settings, client: client) else { return nil }
+        // Marks the log as a server run, so its failure is explained as the server's (FailureSummary).
+        let marker = FailureSummary.comfyRunMarker + url + "\n"
+        let graph: ComfyGraph?
+        do {
+            graph = try await Spec.comfyGraph(job: job, settings: settings, client: client)
+        } catch {
+            job.log += marker
+            throw error
+        }
+        guard let graph else { return nil }
+        job.log += marker
         return ComfyTarget(client: client, graph: graph)
     }
 

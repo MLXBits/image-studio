@@ -8,17 +8,6 @@ import Foundation
 extension GalleryStore {
     // MARK: - deletion guards (img2img lock + approved picks)
 
-    /// Standard "this image is attached to a drop area" message for a single file.
-    private func lockMessage(_ name: String) -> String {
-        "\(name) is in use as an img2img source. Clear it from the drop area first."
-    }
-
-    /// Standard message when a batch operation skips some attached sources.
-    private func lockMessage(skipped: [String]) -> String {
-        "Skipped \(skipped.count) image\(skipped.count == 1 ? "" : "s") in use "
-            + "as an img2img source: \(skipped.joined(separator: ", "))"
-    }
-
     /// Filename of an attached img2img source living under `dir`, if any. Used to
     /// block folder-wide operations (delete/rename) that would take the source with them.
     private func lockedName(under dir: URL) -> String? {
@@ -33,30 +22,16 @@ extension GalleryStore {
         item.flag == .pick || GalleryCulling.readFlag(path: item.path) == .pick
     }
 
-    /// Standard "this image is approved" message for a single file.
-    private func pickMessage(_ name: String) -> String {
-        String(
-            localized: "\(name) is flagged as a pick. Clear the flag (press P again) before moving it to the Trash.",
-            comment: "Refusal. The argument is an image file name."
-        )
-    }
-
-    /// Standard message when a batch deletion skips some approved images.
-    private func pickMessage(skipped: [String]) -> String {
-        "Skipped \(skipped.count) image\(skipped.count == 1 ? "" : "s") flagged "
-            + "as a pick: \(skipped.joined(separator: ", "))"
-    }
-
     /// Moves an image and its sidecar to the Trash. Returns what moved, for undo.
     @discardableResult
     func delete(_ item: GalleryItem, outputDir: String) -> [TrashedItem] {
         if lockedPaths.contains(item.path) {
-            lockError = lockMessage(item.filename)
+            refusal = GalleryMessages.inDropArea(item.filename)
             return []
         }
         // A pick is a keep decision: deleting it takes an explicit un-flag first.
         if isPick(item) {
-            lockError = pickMessage(item.filename)
+            refusal = GalleryMessages.isPick(item.filename)
             return []
         }
         var trashed: [TrashedItem] = []
@@ -64,7 +39,7 @@ extension GalleryStore {
             try trashed.append(GalleryTrash.trashImage(URL(fileURLWithPath: item.path)))
             ThumbnailCache.purge(path: item.path, in: thumbnailDirectory)
         } catch {
-            deleteError = "Could not move \(item.filename) to the Trash: \(error.localizedDescription)"
+            alert = GalleryMessages.trashFailed([item.url], error: error)
         }
         scan(outputDir: outputDir)
         return trashed
@@ -76,8 +51,7 @@ extension GalleryStore {
     func restore(_ trashed: [TrashedItem], outputDir: String) -> [TrashedItem] {
         let result = GalleryTrash.restore(trashed)
         if !result.failures.isEmpty {
-            moveError = "Could not put back from the Trash: \(result.failures.joined(separator: ", ")). "
-                + "A file has taken its name (or its settings file's name) since, or it is no longer in the Trash."
+            alert = GalleryMessages.putBackFailed(result.failures)
         }
         scan(outputDir: outputDir)
         return result.restored
@@ -109,21 +83,14 @@ extension GalleryStore {
         // Deleting the folder wholesale would take any attached img2img source
         // inside it down too, so block the whole delete if one lives here.
         if let name = lockedName(under: dir) {
-            lockError = "\"\(board)\" contains \(name), which is in use as an "
-                + "img2img source. Clear it from the drop area first."
+            refusal = GalleryMessages.folder(board, holdsSource: name)
             return []
         }
         // Same for an approved pick inside it: the folder delete would take it
         // along, so block until the flag is cleared. Read the flags on disk rather
         // than trusting `items`, which misses images added since the last scan.
         if let pick = Self.pickName(under: dir) {
-            lockError = String(
-                localized: """
-                “\(board)” contains \(pick), which is flagged as a pick. \
-                Clear the flag (press P again) before moving the folder to the Trash.
-                """,
-                comment: "Refusal. The arguments are a folder name and an image file name."
-            )
+            refusal = GalleryMessages.folder(board, holdsPick: pick)
             return []
         }
         // Purge cache entries for every image we know lives under this board
@@ -134,23 +101,23 @@ extension GalleryStore {
         do {
             try trashed.append(GalleryTrash.trashFolder(dir))
         } catch {
-            deleteError = "Could not move folder \(board) to the Trash: \(error.localizedDescription)"
+            alert = GalleryMessages.trashFailed([dir], error: error)
         }
         scan(outputDir: outputDir)
         return trashed
     }
 
-    /// Whether the folder was renamed; a failure sets ``moveError``.
+    /// Whether the folder was renamed; a failure sets ``alert``.
     @discardableResult
     func renameBoard(_ oldName: String, to newName: String, outputDir: String) -> Bool {
         guard oldName != "Default", !newName.trimmingCharacters(in: .whitespaces).isEmpty,
               newName != oldName else { return false }
         if let problem = BoardName.problem(newName) {
-            moveError = "Could not rename \(oldName): \(problem)"
+            alert = GalleryMessages.renameFailed(problem)
             return false
         }
         if newName == "Default" {
-            moveError = "Could not rename \(oldName): “Default” is the library's own folder."
+            alert = GalleryMessages.renameFailed(GalleryMessages.renameToDefault)
             return false
         }
         let outputURL = URL(fileURLWithPath: outputDir)
@@ -159,15 +126,17 @@ extension GalleryStore {
         // Renaming moves every file under the board to a new path, which would
         // rug-pull an attached img2img source living here.
         if let name = lockedName(under: oldDir) {
-            lockError = "\"\(oldName)\" contains \(name), which is in use as an "
-                + "img2img source. Clear it from the drop area first."
+            refusal = GalleryMessages.folder(oldName, holdsSource: name)
             return false
         }
         defer { scan(outputDir: outputDir) }
         do {
             try FileManager.default.moveItem(at: oldDir, to: newDir)
         } catch {
-            moveError = "Could not rename \(oldName): \(error.localizedDescription)"
+            alert = GalleryMessages.renameFailed(
+                AppAlert.reason(error) ?? String(localized: "The folder kept its name.", comment: "Rename failed"),
+                folder: oldDir
+            )
             return false
         }
         // Every image under the board changes path, so its cache key changes too.
@@ -195,7 +164,7 @@ extension GalleryStore {
     func perform(_ moves: [GalleryMove], outputDir: String) -> [GalleryMove] {
         var done: [GalleryMove] = []
         var locked: [String] = []
-        var failures: [(name: String, error: Error)] = []
+        var failures: [(file: URL, error: Error)] = []
         for move in moves {
             if lockedPaths.contains(move.from.path) {
                 locked.append(move.from.lastPathComponent)
@@ -205,22 +174,19 @@ extension GalleryStore {
                 try Self.moveImageWithSidecar(move.from, to: move.to.deletingLastPathComponent())
                 done.append(move)
             } catch {
-                failures.append((move.from.lastPathComponent, error))
+                failures.append((move.from, error))
             }
         }
         // Cache is keyed by absolute path; the moved files regenerate under their new keys.
         ThumbnailCache.purge(paths: done.map(\.from.path), in: thumbnailDirectory)
-        // One image gets the specific message, with what to do about it.
-        if moves.count == 1, let failure = failures.first {
-            moveError = "Could not move \(failure.name): \(failure.error.localizedDescription)"
-        } else if !failures.isEmpty {
-            moveError = "Could not move:\n" + failures.map { "\($0.name): \($0.error.localizedDescription)" }
-                .joined(separator: "\n")
+        if !failures.isEmpty {
+            alert = GalleryMessages.moveFailed(failures)
         }
+        // One image gets the specific message, with what to do about it.
         if moves.count == 1, let name = locked.first {
-            lockError = lockMessage(name)
+            refusal = GalleryMessages.inDropArea(name)
         } else if !locked.isEmpty {
-            lockError = lockMessage(skipped: locked)
+            refusal = GalleryMessages.kept(inDropArea: locked.count, picks: 0)
         }
         scan(outputDir: outputDir)
         return done
@@ -238,35 +204,36 @@ extension GalleryStore {
     /// approved keeps. Takes paths, not items, so Redo works before the rescan
     /// that follows an undo has listed the restored images.
     private func trashImages(atPaths paths: [String], outputDir: String) -> [TrashedItem] {
-        let name = { (path: String) in (path as NSString).lastPathComponent }
         let pickPaths = Set(items.filter { $0.flag == .pick }.map(\.path))
         let locked = paths.filter { lockedPaths.contains($0) }
         let picked = paths.filter {
             !lockedPaths.contains($0) && (pickPaths.contains($0) || GalleryCulling.readFlag(path: $0) == .pick)
         }
         let skipped = Set(locked + picked)
-        var failures: [String] = []
+        var failures: [URL] = []
+        var firstError: Error?
         var trashed: [TrashedItem] = []
         for path in paths where !skipped.contains(path) {
+            let url = URL(fileURLWithPath: path)
             do {
-                try trashed.append(GalleryTrash.trashImage(URL(fileURLWithPath: path)))
+                try trashed.append(GalleryTrash.trashImage(url))
             } catch {
-                failures.append(name(path))
+                failures.append(url)
+                firstError = firstError ?? error
             }
         }
         ThumbnailCache.purge(paths: trashed.map(\.original.path), in: thumbnailDirectory)
         if !failures.isEmpty {
-            deleteError = "Could not move to the Trash: \(failures.joined(separator: ", "))"
+            alert = GalleryMessages.trashFailed(failures, error: firstError)
         }
-        var blocked: [String] = []
-        if !locked.isEmpty {
-            blocked.append(lockMessage(skipped: locked.map(name)))
-        }
-        if !picked.isEmpty {
-            blocked.append(pickMessage(skipped: picked.map(name)))
-        }
-        if !blocked.isEmpty {
-            lockError = blocked.joined(separator: "\n\n")
+        // One image gets the specific message, with what to do about it.
+        let name = { (path: String) in (path as NSString).lastPathComponent }
+        if paths.count == 1, let path = locked.first {
+            refusal = GalleryMessages.inDropArea(name(path))
+        } else if paths.count == 1, let path = picked.first {
+            refusal = GalleryMessages.isPick(name(path))
+        } else if let kept = GalleryMessages.kept(inDropArea: locked.count, picks: picked.count) {
+            refusal = kept
         }
         scan(outputDir: outputDir)
         return trashed
@@ -280,11 +247,10 @@ extension GalleryStore {
     /// With `keepingOriginals`, a copy of each original goes to the Trash first,
     /// and an image whose copy can't go there (a volume without a Trash) is left
     /// as it is and listed in `unkept`, for the caller to offer a strip without
-    /// undo. Returns the images stripped, for undo. Failures populate
-    /// ``stripError`` for the caller to surface.
+    /// undo. Returns the images stripped, for undo. Failures set ``alert``.
     @discardableResult
     func stripMetadata(from items: [GalleryItem], keepingOriginals: Bool = true) -> GalleryStripResult {
-        var failures: [String] = []
+        var failures: [URL] = []
         var result = GalleryStripResult()
         for item in items {
             var original: URL?
@@ -296,7 +262,7 @@ extension GalleryStore {
                 original = copy
             }
             guard stripImageMetadata(atPath: item.path) else {
-                failures.append(item.filename)
+                failures.append(item.url)
                 // Nothing was stripped, so the copy in the Trash is just clutter.
                 if let original {
                     try? FileManager.default.removeItem(at: original)
@@ -308,9 +274,9 @@ extension GalleryStore {
                 result.stripped.append(StrippedImage(path: item.path, original: original, fileNumber: number))
             }
         }
-        stripError = failures.isEmpty
-            ? nil
-            : "Could not strip metadata from: \(failures.joined(separator: ", "))"
+        if !failures.isEmpty {
+            alert = GalleryMessages.stripFailed(failures)
+        }
         return result
     }
 
@@ -320,11 +286,7 @@ extension GalleryStore {
     func unstrip(_ images: [StrippedImage], outputDir: String) -> [StrippedImage] {
         let result = GalleryTrash.unstrip(images)
         if !result.failures.isEmpty {
-            let names = result.failures.formatted(.list(type: .and))
-            unstripError = String(
-                localized: "\(names) stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since.",
-                comment: "Undo Strip Metadata failed. The argument is a list of image file names."
-            )
+            alert = GalleryMessages.unstripFailed(result.failures)
         }
         // The originals replace the files under the same paths, so their thumbnails stay valid.
         scan(outputDir: outputDir)
@@ -416,9 +378,15 @@ nonisolated enum GalleryMoveError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case let .nameTaken(name):
-            "the folder already contains \(name)"
+            String(
+                localized: "The folder already has a file named \(name).",
+                comment: "Move refused. The argument is a file name."
+            )
         case let .sidecarLeftBehind(name):
-            "\(name) moved, but its settings file stayed in the old folder"
+            String(
+                localized: "\(name) moved, but its settings file stayed in the old folder.",
+                comment: "Move half done. The argument is a file name."
+            )
         }
     }
 }

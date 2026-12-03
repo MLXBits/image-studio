@@ -533,9 +533,22 @@ class AppSettings {
         didSet { saveProfile() }
     }
 
-    /// Set to a human-readable message when ``save()`` fails; cleared on the next
-    /// successful save. Observed by ``SettingsView`` to display an alert.
-    var saveError: String?
+    /// Whether the last save of settings.json, and of the profile's own file,
+    /// worked: two, so a success of one can't clear the other's failure.
+    var settingsSaveFailure = SaveFailure()
+    var profileSaveFailure = SaveFailure()
+
+    /// The alert for a failed save, the profile's first. Setting nil dismisses
+    /// both. Shown by ``SettingsView``, and by the main window while Settings is closed.
+    var saveAlert: AppAlert? {
+        get { profileSaveFailure.alert ?? settingsSaveFailure.alert }
+        set {
+            if newValue == nil {
+                profileSaveFailure.alert = nil
+                settingsSaveFailure.alert = nil
+            }
+        }
+    }
 
     /// Whether the Settings window is on screen. Not saved. The main window holds
     /// back its copy of the save alert meanwhile, since Settings shows its own.
@@ -820,6 +833,7 @@ class AppSettings {
     /// fields load without triggering saves.
     func activateProfile(contentURL: URL?, libraryPath: String) {
         profileSaveDebouncer.flush()
+        profileSaveFailure.retargeted()
         profileFileURL = contentURL
         isApplyingProfile = true
         defer { isApplyingProfile = false }
@@ -847,9 +861,11 @@ class AppSettings {
             let enc = JSONEncoder()
             enc.outputFormatting = .prettyPrinted
             try enc.encode(ProfileStored(snapshotOf: self)).write(to: url, options: .atomic)
-            saveError = nil
+            profileSaveFailure.succeeded()
         } catch {
-            saveError = "The profile wasn't saved. \(error.localizedDescription)"
+            profileSaveFailure.failed(.saveFailed(
+                String(localized: "Couldn't Save the Profile", comment: "Alert title"), error: error
+            ))
         }
     }
 
@@ -915,9 +931,11 @@ class AppSettings {
             enc.outputFormatting = .prettyPrinted
             let data = try enc.encode(s)
             try data.write(to: Self.settingsURL, options: .atomic)
-            saveError = nil
+            settingsSaveFailure.succeeded()
         } catch {
-            saveError = error.localizedDescription
+            settingsSaveFailure.failed(.saveFailed(
+                String(localized: "Couldn't Save Settings", comment: "Alert title"), error: error
+            ))
         }
     }
 

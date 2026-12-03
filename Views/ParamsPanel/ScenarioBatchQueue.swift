@@ -106,7 +106,7 @@ extension ScenarioGeneratorView {
         session.batchPrompts = []
         session.rollTarget = count
         session.task = Task {
-            var failure: String?
+            var failure: ErrorReport?
             for _ in 0 ..< count {
                 if Task.isCancelled {
                     break
@@ -118,7 +118,7 @@ extension ScenarioGeneratorView {
                     break
                 } catch {
                     // Keep whatever already landed — one bad roll shouldn't cost the batch.
-                    failure = error.localizedDescription
+                    failure = ErrorReport(error)
                     break
                 }
             }

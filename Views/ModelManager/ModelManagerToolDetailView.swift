@@ -18,7 +18,7 @@ struct SeedVR2DetailView: View {
     let specs: [String: HFDownloadSpec]?
     /// True while the probe is still asking mflux, as opposed to having failed.
     let loading: Bool
-    /// The size whose Remove asks for confirmation now.
+    /// The size whose Delete asks for confirmation now.
     @State private var removing: Size?
 
     var body: some View {
@@ -39,19 +39,20 @@ struct SeedVR2DetailView: View {
                 BackgroundDownloadCaption()
             }
         }
-        .alert(
-            "Delete SeedVR2 \(removing?.label ?? "") weights?",
+        .confirmationDialog(
+            "Delete the SeedVR2 \(removing?.label ?? "") weights?",
             isPresented: Binding { removing != nil } set: { isShown in
                 if !isShown {
                     removing = nil
                 }
             },
+            titleVisibility: .visible,
             presenting: removing
         ) { size in
             Button("Delete", role: .destructive) { remove(size) }
             Button("Cancel", role: .cancel) {}
-        } message: { size in
-            Text("This deletes the SeedVR2 \(size.label) weights from disk. You can re-download them later.")
+        } message: { _ in
+            Text("They're deleted from disk, not moved to the Trash. You can download them again later.")
         }
     }
 
@@ -150,7 +151,7 @@ struct GemmaDetailView: View {
                 }
             }
         }
-        .alert("Delete Gemma weights?", isPresented: $confirmingRemove) {
+        .confirmationDialog("Delete the Gemma weights?", isPresented: $confirmingRemove, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 let repo = repo
                 guard modelDownloads.active[repo] == nil else { return }
@@ -161,7 +162,7 @@ struct GemmaDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This deletes the Gemma weights from disk. They download again the next time they are needed.")
+            Text("They're deleted from disk, not moved to the Trash. They download again the next time they're needed.")
         }
     }
 

@@ -75,9 +75,13 @@ extension ModelDefaultsView {
                 title: "Strict caption validation",
                 isOn: settingsBinding(\.ideogram4StrictValidation),
                 infoTitle: "Strict caption validation",
-                infoDescription: "Passes --strict-caption-validation to mflux, rejecting captions"
-                    + " that don't match the Ideogram schema instead of silently coercing them."
-                    + " Useful when hand-editing or pasting caption JSON."
+                infoDescription: String(
+                    localized: """
+                    Stops a run whose caption doesn't follow Ideogram's caption format, instead of \
+                    quietly fixing it. Useful when you hand-edit or paste caption JSON.
+                    """,
+                    comment: "Info text for the Strict caption validation setting"
+                )
             )
 
             InfoSliderRow(
@@ -86,12 +90,16 @@ extension ModelDefaultsView {
                 range: 0.3 ... 1.0,
                 step: 0.05,
                 format: { $0 >= 1.0 ? "Off" : "\(Int($0 * 100))%" },
-                infoTitle: "CFG truncation (cfg_end)",
-                infoDescription: "Runs classifier-free guidance only for this leading fraction of"
-                    + " steps, then switches to faster cond-only generation for the rest."
-                    + " Guidance mostly shapes the early steps, so e.g. 60% is typically"
-                    + " indistinguishable from full while skipping ~40% of the unconditional"
-                    + " forward passes. Off = full CFG on every step."
+                infoTitle: String(localized: "CFG truncation", comment: "Info title for the CFG truncation setting"),
+                infoDescription: String(
+                    localized: """
+                    Applies guidance (CFG) only for this share of the steps, then finishes the rest \
+                    faster without it. Guidance shapes mostly the early steps, so 60% usually looks \
+                    the same as full guidance and saves about 40% of the extra work. Off applies \
+                    guidance on every step.
+                    """,
+                    comment: "Info text for the CFG truncation setting"
+                )
             )
         }
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum IdeogramCaptionGeneratorError: LocalizedError {
+enum IdeogramCaptionGeneratorError: DetailedError {
     case promptFileNotFound
     case subprocessFailed(Int32, String)
     /// No { } block was found in the model output at all.
@@ -11,15 +11,37 @@ enum IdeogramCaptionGeneratorError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .promptFileNotFound:
-            "ideogram_caption_prompt.md not found in app bundle"
+            String(
+                localized: "The caption generator's instructions are missing from the app. Reinstall the app.",
+                comment: "Caption generation failed"
+            )
+        case .subprocessFailed:
+            String(
+                localized: "The language model stopped with an error. Try again; if it keeps failing, the details say why.",
+                comment: "Scenario or caption generation failed"
+            )
+        case .noJSONFound:
+            String(localized: "The language model didn't write a caption. Try again.", comment: "Caption generation failed")
+        case .decodeFailed:
+            String(
+                localized: "The language model's caption didn't follow Ideogram's format. Try again.",
+                comment: "Caption generation failed"
+            )
+        }
+    }
+
+    var detail: String? {
+        switch self {
+        case .promptFileNotFound:
+            "ideogram_caption_prompt.md not found in the app bundle"
         case let .subprocessFailed(code, output):
             // The tail, not the head — Python tracebacks put the actual
             // exception on the last lines.
-            "mlx_lm.generate failed (exit \(code)):\n…\(output.suffix(600))"
+            "mlx_lm.generate exited with status \(code):\n…\(output.suffix(600))"
         case let .noJSONFound(raw):
-            "Model output contained no JSON object.\n\nRaw output:\n\(raw.prefix(2000))"
+            "Raw output:\n\(raw.prefix(2000))"
         case let .decodeFailed(json, reason):
-            "JSON decode failed: \(reason)\n\nExtracted JSON:\n\(json.prefix(2000))"
+            "\(reason)\n\nExtracted JSON:\n\(json.prefix(2000))"
         }
     }
 }

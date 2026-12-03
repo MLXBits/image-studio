@@ -49,28 +49,6 @@ nonisolated enum ScenarioCategory: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-enum ScenarioGeneratorError: LocalizedError {
-    case promptFileNotFound
-    case subprocessFailed(Int32, String)
-    case emptyReply(String)
-    case driverExited
-
-    var errorDescription: String? {
-        switch self {
-        case .promptFileNotFound:
-            "scenario_prompt.md not found in app bundle"
-        case let .subprocessFailed(code, output):
-            // The tail, not the head — Python tracebacks put the actual
-            // exception on the last lines.
-            "mlx_lm.generate failed (exit \(code)):\n…\(output.suffix(600))"
-        case let .emptyReply(raw):
-            "Model produced no prompt text.\n\nRaw output:\n\(raw.prefix(2000))"
-        case .driverExited:
-            "The warm LLM driver stopped unexpectedly. Try again to restart it."
-        }
-    }
-}
-
 // MARK: - Prompt config
 
 /// The editable system-prompt file for the scenario generator. What the model

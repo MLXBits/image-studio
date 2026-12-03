@@ -1,0 +1,70 @@
+import Foundation
+@testable import MLXBits_Image_Studio
+import Testing
+
+/// What the gallery says when it leaves images alone (a toast) or fails (an
+/// alert that doesn't repeat its title and keeps paths out of the text).
+@MainActor
+struct GalleryMessagesTests {
+    private let root: URL
+    private let fm = FileManager.default
+    private let gallery = GalleryStore()
+
+    init() throws {
+        root = fm.temporaryDirectory.appendingPathComponent("GalleryMessages-\(UUID().uuidString)")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        gallery.activate(thumbnailDirectory: root.appendingPathComponent(".thumbs"))
+    }
+
+    private func write(_ name: String) throws -> URL {
+        let url = root.appendingPathComponent(name)
+        try Data("x".utf8).write(to: url)
+        return url
+    }
+
+    @Test func aBatchThatKeepsNothingSaysNothing() {
+        #expect(GalleryMessages.kept(inDropArea: 0, picks: 0) == nil)
+    }
+
+    @Test func aBatchNamesBothKindsItKept() throws {
+        let kept = try #require(GalleryMessages.kept(inDropArea: 2, picks: 3))
+        #expect(kept.contains("2"))
+        #expect(kept.contains("3"))
+        #expect(kept.contains("first"))
+    }
+
+    @Test func aBatchDeleteThatSkipsSourcesAndPicksIsARefusalNotAnAlert() throws {
+        defer { try? fm.removeItem(at: root) }
+        let source = try write("a.png")
+        let pick = try write("b.png")
+        GalleryCulling.writeFlag(.pick, path: pick.path)
+        gallery.lockedPaths = [source.path]
+        let items = [source, pick].map {
+            GalleryItem(id: UUID(), path: $0.path, board: "Default", modifiedAt: Date(), searchHaystack: "")
+        }
+
+        #expect(gallery.deleteItems(items, outputDir: root.path).isEmpty)
+        #expect(gallery.alert == nil)
+        #expect(gallery.refusal == GalleryMessages.kept(inDropArea: 1, picks: 1))
+    }
+
+    @Test func aFailedMoveKeepsThePathOutOfTheMessage() throws {
+        defer { try? fm.removeItem(at: root) }
+        let image = try write("a.png")
+        let board = root.appendingPathComponent("Board")
+        try fm.createDirectory(at: board, withIntermediateDirectories: true)
+        try Data("y".utf8).write(to: board.appendingPathComponent("a.png"))
+        let item = GalleryItem(id: UUID(), path: image.path, board: "Default", modifiedAt: Date(), searchHaystack: "")
+
+        #expect(gallery.moveItems([item], toBoard: "Board", outputDir: root.path).isEmpty)
+        let alert = try #require(gallery.alert)
+        #expect(!alert.message.contains(root.path))
+        #expect(!alert.message.contains(alert.title))
+        #expect(alert.files == [image])
+    }
+
+    @Test func aRenameToDefaultSaysWhatToDo() {
+        #expect(!gallery.renameBoard("Board", to: "Default", outputDir: root.path))
+        #expect(gallery.alert?.message == GalleryMessages.renameToDefault)
+    }
+}

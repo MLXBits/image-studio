@@ -64,17 +64,18 @@ struct QuantRowView: View {
             }
         }
         .cachedRowHighlight(status.cached && !isRunning)
-        .alert("Delete cached weights?", isPresented: $confirmingRemove) {
+        .confirmationDialog(
+            "Delete the \(status.label) weights for \(model.displayName)?",
+            isPresented: $confirmingRemove,
+            titleVisibility: .visible
+        ) {
             Button("Delete", role: .destructive) {
                 guard run?.phase != .running else { return }
                 Task { await weightDownloads.delete(model: model, quantize: status.quantize, settings: settings) }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(
-                "This will permanently delete the \(status.label) weights for"
-                    + " \(model.displayName) from disk. You can re-download them later."
-            )
+            Text("They're deleted from disk, not moved to the Trash. You can download them again later.")
         }
     }
 
