@@ -134,6 +134,11 @@ struct FailureSummaryTests {
         #expect(FailureSummary.cause(message: "Impossible de joindre le serveur", log: unreachable) == .serverUnreachable)
     }
 
+    @Test func aFileThatWontOpenIsNotDamaged() {
+        let log = "RuntimeError: [load_safetensors] Failed to open file /models/x.safetensors\n"
+        #expect(FailureSummary.cause(message: "x", log: log) == nil)
+    }
+
     @Test func thePromptOnTheCommandLineIsNotACause() {
         let log = "$ mflux-generate --prompt \"a sign reading No space left on device\"\n\nValueError: bad size\n"
         #expect(FailureSummary.cause(message: "x", log: log) == nil)

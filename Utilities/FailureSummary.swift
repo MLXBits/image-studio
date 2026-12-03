@@ -44,10 +44,11 @@ nonisolated enum FailureSummary {
     ]
     private static let repoNotFoundMarkers = ["RepositoryNotFoundError", "Repository Not Found"]
     /// The safetensors library's errors, and MLX's own loader's (`mx.load`), which
-    /// mflux uses: `[load_safetensors] Invalid json header length`, `… Failed to open`.
+    /// mflux uses: `[load_safetensors] Invalid json header length`. Not its `Failed to
+    /// open`: a missing or unreadable file isn't a damaged one.
     private static let damagedWeightsMarkers = [
         "SafetensorError", "Error while deserializing header", "HeaderTooLarge", "MetadataIncompleteBuffer",
-        "[load_safetensors]",
+        "[load_safetensors] Invalid json",
     ]
     private static let gatedMarkers = [
         "private or gated repo", "GatedRepoError", "is restricted", "403 Client Error", "401 Client Error",
