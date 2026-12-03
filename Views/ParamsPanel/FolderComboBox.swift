@@ -59,7 +59,6 @@ struct FolderComboBox: View {
                                         .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                .focusEffectDisabled()
                                 .onHover { hoveredItem = $0 ? item : nil }
                             }
                         }
@@ -76,7 +75,7 @@ struct FolderComboBox: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButton)
-                .help("Clear group")
+                .iconLabel("Clear Group")
             }
 
             Button {
@@ -88,7 +87,7 @@ struct FolderComboBox: View {
             }
             .buttonStyle(.iconButton)
             .disabled(options.isEmpty)
-            .help("Show existing groups")
+            .iconLabel("Existing Groups", help: "Show existing groups")
         }
     }
 }

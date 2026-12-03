@@ -4,6 +4,7 @@ import SwiftUI
 struct ModelManagerListRow: View {
     let row: ModelRow
     let isDownloading: Bool
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     private var fitQuant: QuantStatus? {
         row.quants.first { $0.quantize == 8 }
@@ -14,11 +15,10 @@ struct ModelManagerListRow: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 if let fitQuant {
-                    Circle()
-                        .fill(fitQuant.fit.color)
+                    fitMark(fitQuant.fit)
                         .frame(width: 8, height: 8)
                         .help(fitQuant.fit.tooltip)
-                        .accessibilityHidden(true)
+                        .accessibilityLabel(fitQuant.fit.tooltip)
                 }
                 Text(row.model.displayName)
                     .lineLimit(1)
@@ -32,6 +32,20 @@ struct ModelManagerListRow: View {
                 note: row.toolMissing ? "Not in this mflux install" : nil
             )
             .padding(.leading, fitQuant == nil ? 0 : 14)
+        }
+    }
+}
+
+extension ModelManagerListRow {
+    /// A dot in the fit's colour, or its symbol when colour can't carry it.
+    @ViewBuilder
+    private func fitMark(_ fit: RAMFit) -> some View {
+        if differentiateWithoutColor {
+            Image(systemName: fit.systemImage)
+                .font(.system(size: 9))
+                .foregroundStyle(fit.color)
+        } else {
+            Circle().fill(fit.color)
         }
     }
 }

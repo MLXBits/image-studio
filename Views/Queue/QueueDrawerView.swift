@@ -39,6 +39,7 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
         HStack {
             Text("Queue")
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             if store.jobs.contains(where: \.status.isTerminal) {
                 PurgeFinishedButton { store.purgeTerminal() }
@@ -48,7 +49,6 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                     .buttonStyle(.borderless)
                     .controlSize(.small)
                     .foregroundStyle(.red)
-                    .focusable(false)
                     .help(runner.isStopping
                         ? "Stop immediately without waiting for the current step; a warm model is unloaded"
                         : "Stop the current job; remaining pending jobs continue")
@@ -60,7 +60,6 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .tint(.red)
-                .focusable(false)
                 .help(runner.isStopping
                     ? "Stop immediately without waiting for the current step, and cancel all pending jobs"
                     : "Stop the current job and cancel all pending jobs")
@@ -174,7 +173,6 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
                 }
                 // Compact: queue rows are dense and cancel/restart sit side by side.
                 .buttonStyle(.iconButtonCompact)
-                .focusable(false)
                 .help("Cancel this job")
                 .accessibilityLabel("Cancel job")
             }
@@ -185,7 +183,6 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButtonCompact)
-                .focusable(false)
                 .help("Re-queue this job")
                 .accessibilityLabel("Re-queue job")
             }
@@ -211,7 +208,6 @@ private struct PurgeFinishedButton: View {
         }
         .buttonStyle(.iconButton)
         .foregroundStyle(.secondary)
-        .focusable(false)
         .help("Remove all completed, failed, and cancelled jobs")
         .accessibilityLabel("Remove finished jobs")
         .confirmationDialog("Remove finished jobs?", isPresented: $confirming, titleVisibility: .visible) {

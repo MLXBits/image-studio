@@ -24,6 +24,7 @@ struct IdeogramElementCard: View {
     var onMoveBackward: (() -> Void)?
 
     @State private var showPalette = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Tints the type tag and selection chrome. Defaults to the type's family
     /// colour (blue text / green object); the bbox viewer overrides with the
@@ -89,7 +90,7 @@ struct IdeogramElementCard: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButton)
-                .help("Remove element")
+                .iconLabel("Remove Element")
 
                 if onMoveForward != nil || onMoveBackward != nil {
                     BBoxZOrderMenu(onMoveForward: onMoveForward, onMoveBackward: onMoveBackward)
@@ -127,7 +128,7 @@ struct IdeogramElementCard: View {
     private var paletteButton: some View {
         let hasColors = !paletteColors.isEmpty
         return Button {
-            withAnimation(.easeInOut(duration: 0.15)) { showPalette.toggle() }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { showPalette.toggle() }
         } label: {
             Image(systemName: "paintpalette.fill")
                 .symbolRenderingMode(hasColors ? .multicolor : .monochrome)
@@ -141,9 +142,11 @@ struct IdeogramElementCard: View {
                 )
         }
         .buttonStyle(.iconButton)
-        .help(hasColors
-            ? "Edit element colors (\(paletteColors.count))"
-            : "Add element colors")
+        .iconLabel(
+            "Element Colors",
+            help: hasColors ? "Edit element colors (\(paletteColors.count))" : "Add element colors"
+        )
+        .accessibilitySelected(showPalette)
     }
 
     private var elementPaletteSection: some View {

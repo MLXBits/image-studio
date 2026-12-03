@@ -79,7 +79,7 @@ struct Flux3LayoutElementCard: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButton)
-                .help("Remove box")
+                .iconLabel("Remove Box")
 
                 if context.onMoveForward != nil || context.onMoveBackward != nil {
                     BBoxZOrderMenu(onMoveForward: context.onMoveForward, onMoveBackward: context.onMoveBackward)
@@ -120,7 +120,10 @@ struct Flux3LayoutElementCard: View {
             }
             .buttonStyle(.iconButtonCompact)
             .disabled(isPendingTagCited)
-            .help(isPendingTagCited ? "Already in the prompt" : "Add <\(pendingTag)> to the prompt")
+            .iconLabel(
+                "Add Tag to Prompt",
+                help: isPendingTagCited ? "Already in the prompt" : "Add <\(pendingTag)> to the prompt"
+            )
 
             if isEdit {
                 Flux3ActionPicker(action: actionBinding)

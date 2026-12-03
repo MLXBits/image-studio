@@ -63,7 +63,7 @@ struct ColorPaletteEditor: View {
             // A bare Circle hit-tests only its filled path; the style's Rectangle
             // contentShape makes the whole slot clickable.
             .buttonStyle(.iconButtonCompact)
-            .help("Edit color")
+            .iconLabel("Edit Color \(hex.uppercased())", help: "Edit color")
             HexInputField(hex: hex) { newHex in
                 guard let idx = index(of: id) else { return }
                 colors[idx] = newHex
@@ -78,7 +78,7 @@ struct ColorPaletteEditor: View {
                     .foregroundStyle(.secondary)
             }
             .buttonStyle(.iconButtonCompact)
-            .help("Remove color")
+            .iconLabel("Remove Color \(hex.uppercased())", help: "Remove color")
         }
         .padding(.leading, 4)
         .padding(.trailing, 2)

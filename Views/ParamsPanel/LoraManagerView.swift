@@ -20,6 +20,7 @@ struct LoraManagerView: View {
     @State private var newPath: String = ""
     @State private var editingID: UUID?
     @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if alwaysExpanded {
@@ -35,7 +36,7 @@ struct LoraManagerView: View {
             } label: {
                 header
                     .contentShape(Rectangle())
-                    .onTapGesture { withAnimation { isExpanded.toggle() } }
+                    .onTapGesture { withAnimation(reduceMotion ? nil : .default) { isExpanded.toggle() } }
             }
             .sheet(isPresented: $showingAdd) { addLoraSheet }
             .sheet(isPresented: $showingPicker) { pickerSheet }
@@ -67,7 +68,7 @@ struct LoraManagerView: View {
                         .font(.caption)
                 }
                 .buttonStyle(.iconButton)
-                .help("Add from library or apply a stack")
+                .iconLabel("LoRA Library", help: "Add from library or apply a stack")
             }
             if showAdd {
                 Button {
@@ -79,6 +80,7 @@ struct LoraManagerView: View {
                         .font(.caption)
                 }
                 .buttonStyle(.iconButton)
+                .iconLabel("Add LoRA")
             }
         }
     }

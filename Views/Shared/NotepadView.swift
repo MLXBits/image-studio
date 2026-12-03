@@ -56,7 +56,7 @@ struct NotepadView: View {
 
             Spacer()
 
-            Picker("", selection: $mode) {
+            Picker("Notepad View", selection: $mode) {
                 ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
@@ -67,6 +67,8 @@ struct NotepadView: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(settings.notepadText, forType: .string)
                 copied = true
+                // "Copied" lasts a moment, so VoiceOver says it too.
+                AccessibilityNotification.Announcement(String(localized: "Note copied")).post()
                 Task {
                     try? await Task.sleep(for: .seconds(1.2))
                     copied = false

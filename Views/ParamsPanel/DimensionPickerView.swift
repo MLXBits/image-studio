@@ -96,6 +96,7 @@ struct DimensionPickerView: View {
     let estimate: TimingStore.Estimate?
 
     @Environment(AppSettings.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selectedAspect: AspectPreset
     @State private var aspectLocked: Bool
@@ -217,29 +218,35 @@ struct DimensionPickerView: View {
                         }
                         .buttonStyle(.iconButton)
                         .foregroundStyle(aspectLocked ? Color.orange : Color.secondary)
-                        .help(aspectLocked ? "Unlock aspect ratio" : "Lock aspect ratio")
+                        .iconLabel("Lock Aspect Ratio", help: aspectLocked ? "Unlock aspect ratio" : "Lock aspect ratio")
+                        .accessibilitySelected(aspectLocked)
 
                         Button(action: swapDimensions) {
                             Image(systemName: "arrow.up.arrow.down")
                                 .font(.caption)
                         }
                         .buttonStyle(.iconButton)
-                        .help("Swap width and height")
+                        .iconLabel("Swap Width and Height")
                     }
 
                     HStack(spacing: 0) {
+                        // Filled when on: the colour alone doesn't say it.
                         Button(action: toggleHalfRes) {
-                            Image(systemName: "bolt.fill")
+                            Image(systemName: halfRes ? "bolt.fill" : "bolt")
                                 .font(.caption)
                         }
                         .buttonStyle(.iconButton)
                         .foregroundStyle(halfRes ? Color.yellow : Color.secondary)
                         .disabled(!aspectLocked)
-                        .help(
-                            "Rapid iteration: generate at \(mpText(settings.rapidTargetMegapixels)) MP"
-                                + " instead of \(mpText(settings.targetMegapixels)) MP,"
-                                + " and upscale later with img-2-img mode."
+                        .iconLabel(
+                            "Rapid Iteration",
+                            help: """
+                            Rapid iteration: generate at \(mpText(settings.rapidTargetMegapixels)) MP \
+                            instead of \(mpText(settings.targetMegapixels)) MP, \
+                            and upscale later with img-2-img mode.
+                            """
                         )
+                        .accessibilitySelected(halfRes)
 
                         InfoButton(
                             title: "Dimensions",
@@ -272,7 +279,7 @@ struct DimensionPickerView: View {
         }
         .frame(width: boxW, height: boxH)
         .frame(width: maxSide, height: maxSide, alignment: .center)
-        .animation(.easeInOut(duration: 0.15), value: previewRatio)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: previewRatio)
         .accessibilityHidden(true)
     }
 
@@ -377,7 +384,7 @@ struct DimensionPickerView: View {
         .buttonStyle(.plain)
         .onHover { inside in hoveredPreset = inside ? preset : nil }
         .accessibilityLabel("\(preset.rawValue) aspect ratio")
-        .accessibilityHint(isActive ? "Currently selected" : "Set to \(preset.rawValue) aspect ratio")
+        .accessibilitySelected(isActive)
     }
 
     private func swapDimensions() {

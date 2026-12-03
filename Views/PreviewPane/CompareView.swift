@@ -176,6 +176,7 @@ struct CompareView: View {
                     if let image {
                         Image(nsImage: image)
                             .resizable().scaledToFit()
+                            .accessibilityLabel(ImageMetadataInfo(galleryItem: item).imageDescription)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .padding(Self.imagePadding)
                             .scaleEffect(zoom.scale, anchor: .center)

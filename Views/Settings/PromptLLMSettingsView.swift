@@ -260,7 +260,7 @@ struct PromptLLMSettingsView: View {
                         Image(systemName: "arrow.clockwise")
                     }
                     .buttonStyle(.borderless)
-                    .help("Reload the model list from the endpoint")
+                    .iconLabel("Reload Models", help: "Reload the model list from the endpoint")
                 }
             }
             if modelFetchFailed, !isFetchingModels {

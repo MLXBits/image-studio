@@ -201,7 +201,7 @@ struct IdeogramCaptionEditorView: View {
     private var styleFields: some View {
         let isPhoto = caption.styleDescription?.isPhotoMode ?? false
         return VStack(spacing: 6) {
-            Picker("", selection: Binding<Bool>(
+            Picker("Style Kind", selection: Binding<Bool>(
                 get: { caption.styleDescription?.isPhotoMode ?? false },
                 set: { $0 ? enterPhotoMode() : enterArtStyleMode() }
             )) {
@@ -322,7 +322,7 @@ struct IdeogramCaptionEditorView: View {
                         Image(systemName: "text.alignleft")
                     }
                     .buttonStyle(.bordered)
-                    .help("Show Gemma generation log")
+                    .iconLabel("Gemma Log", help: "Show Gemma generation log")
                 }
                 Spacer()
             }

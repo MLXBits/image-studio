@@ -521,10 +521,14 @@ struct ContentView: View {
                     SupportNudgeBanner()
                 }
             }
+            // While the viewer or Compare covers the window, VoiceOver stays in it,
+            // as it would in a sheet.
+            .accessibilityHidden(isOverlayShowing)
 
             if let img = fullSizeImage {
                 FullSizeImageView(
                     image: img,
+                    imageDescription: fullSizeCullItem.map { ImageMetadataInfo(galleryItem: $0).imageDescription },
                     onDismiss: {
                         fullSizeLoadTask?.cancel()
                         fullSizeLoadTask = nil
@@ -540,6 +544,7 @@ struct ContentView: View {
                     onRating: fullSizeCullItem == nil ? nil : { rating in cullFullSize(rating: rating) }
                 )
                 .transition(.opacity)
+                .accessibilityAddTraits(.isModal)
                 .zIndex(1)
             }
 
@@ -557,6 +562,7 @@ struct ContentView: View {
                     onRateCandidate: { rating in compareRateCandidate(rating) }
                 )
                 .transition(.opacity)
+                .accessibilityAddTraits(.isModal)
                 .zIndex(2)
             }
         }
@@ -567,6 +573,9 @@ struct ContentView: View {
         .background { WindowAccessor { viewerFullScreen.attach(to: $0) } }
         .onChange(of: fullSizeImage != nil) { _, showing in
             viewerFullScreen.setActive(showing)
+        }
+        .onChange(of: isOverlayShowing) {
+            AccessibilityNotification.LayoutChanged().post()
         }
         .sheet(isPresented: $showingQueue) {
             queueSheet
@@ -756,6 +765,9 @@ struct ContentView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!canGenerate)
+                    // The title carries the shortcut's glyphs, which VoiceOver would
+                    // read out one by one; the menu item already shows them.
+                    .accessibilityLabel("Generate")
                     // Batch button: auto-generates N random seeds into one warm job.
                     // Shown for whichever family has a random (-1) seed selected.
                     if forms.active?.seed == -1 {
@@ -774,7 +786,6 @@ struct ContentView: View {
                 .foregroundStyle(.white)
                 .background(RoundedRectangle(cornerRadius: 6).fill(Color.accentColor))
                 .opacity(canGenerate ? 1.0 : 0.5)
-                .focusEffectDisabled()
                 .help("Generate (\(KeyboardShortcutCatalog.generate.symbols))")
 
                 Button { showingQueue.toggle() } label: {
@@ -785,7 +796,6 @@ struct ContentView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .focusEffectDisabled()
                 .help(queues.isAnyRunning
                     ? "Generating — click to view queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))"
                     : "Show queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))")
@@ -807,6 +817,11 @@ struct ContentView: View {
         }
     }
 
+    /// The full-size viewer or Compare is up, covering the window.
+    private var isOverlayShowing: Bool {
+        fullSizeImage != nil || comparePair != nil
+    }
+
     /// Whether the active model family has a fixed (non-random) seed set.
     private var seedIsFixed: Bool {
         forms.active.map { $0.seed != -1 } ?? false
@@ -819,6 +834,7 @@ struct ContentView: View {
         if seedIsFixed {
             HStack(spacing: 4) {
                 Image(systemName: "lock.fill").font(.caption2)
+                    .accessibilityHidden(true)
                 Text("Fixed Seed").font(.caption)
                 Button {
                     forms.clearFixedSeeds()
@@ -827,8 +843,7 @@ struct ContentView: View {
                 }
                 // Compact so the target stays inside the pill.
                 .buttonStyle(.iconButtonCompact)
-                .focusEffectDisabled()
-                .help("Clear the fixed seed (return to random)")
+                .iconLabel("Clear Fixed Seed", help: "Clear the fixed seed (return to random)")
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)

@@ -1,3 +1,4 @@
+import Accessibility
 import AppKit
 import UserNotifications
 
@@ -59,9 +60,14 @@ enum BackgroundSignals {
     }
 
     /// Posts a notification when the app is not frontmost, and bounces the dock
-    /// icon once when the job failed. In front, the window already shows it.
+    /// icon once when the job failed. In front, the window already shows it, and
+    /// VoiceOver says it.
     static func jobFinished(_ finish: JobFinish) {
-        guard !NSApp.isActive else { return }
+        guard !NSApp.isActive else {
+            let text = content(for: finish)
+            AccessibilityNotification.Announcement("\(text.title). \(text.body)").post()
+            return
+        }
         if case .failed = finish.outcome {
             NSApp.requestUserAttention(.informationalRequest)
         }

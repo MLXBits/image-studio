@@ -23,6 +23,7 @@ struct ModelButton: View {
     @Environment(MfluxDriverController.self) private var driver
     @Environment(WeightDownloadStore.self) private var weightDownloads
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     private var isCustom: Bool {
         model == .custom
@@ -144,7 +145,7 @@ struct ModelButton: View {
                     Text("·")
                 }
                 HStack(spacing: 2) {
-                    if let image = segment.systemImage {
+                    if let image = symbol(for: segment) {
                         Image(systemName: image)
                     }
                     Text(segment.text).truncationMode(.middle)
@@ -165,7 +166,13 @@ struct ModelButton: View {
         case .loading: "loading"
         case .cold: "not loaded"
         }
-        let details = caption.map(\.text).joined(separator: ", ")
+        // A fit segment says its fit too: on screen only its colour does.
+        let details = caption.map { segment in
+            if case let .fit(fit) = segment.tone {
+                return "\(segment.text), \(fit.tooltip)"
+            }
+            return segment.text
+        }.joined(separator: ", ")
         // A ComfyUI run never loads locally, so the local state would only mislead.
         return routesToComfy ? "Model, \(name), \(details)" : "Model, \(name), \(details), \(state)"
     }
@@ -206,6 +213,14 @@ struct ModelButton: View {
         }
         Divider()
         Button("Models…", action: onOpen)
+    }
+
+    /// A fit segment's own symbol in place of its icon, when colour can't carry it.
+    private func symbol(for segment: ModelButtonCaption.Segment) -> String? {
+        if differentiateWithoutColor, case let .fit(fit) = segment.tone {
+            return fit.systemImage
+        }
+        return segment.systemImage
     }
 
     private func color(for tone: ModelButtonCaption.Tone) -> Color {

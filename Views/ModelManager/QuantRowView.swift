@@ -10,6 +10,7 @@ struct QuantRowView: View {
     @Environment(ModelManagerRouter.self) private var router
     @Environment(GenerationCoordinator.self) private var coordinator
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @State private var confirmingRemove = false
 
     private var run: WeightDownloadStore.Run? {
@@ -32,8 +33,13 @@ struct QuantRowView: View {
                     color: status.cached ? .green : .secondary
                 )
                 .frame(width: 140, alignment: .leading)
-                EstimatePill(text: "≈\(Int(status.ramGB.rounded())) GB RAM", systemImage: "memorychip", color: status.fit.color)
-                    .help(status.fit.tooltip)
+                EstimatePill(
+                    text: "≈\(Int(status.ramGB.rounded())) GB RAM",
+                    systemImage: differentiateWithoutColor ? status.fit.systemImage : "memorychip",
+                    color: status.fit.color
+                )
+                .help(status.fit.tooltip)
+                .accessibilityValue(status.fit.tooltip)
                 Spacer(minLength: 8)
                 if !isRunning {
                     DownloadStateView(

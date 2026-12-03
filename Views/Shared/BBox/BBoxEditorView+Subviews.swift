@@ -9,11 +9,11 @@ extension BBoxEditorView {
                 toolbarButton("cursorarrow", label: "Select", active: mode == .select) {
                     mode = .select
                 }
-                toolbarButton("rectangle.dashed", label: "Draw bbox (drag on canvas)", active: mode == .draw) {
+                toolbarButton("rectangle.dashed", label: "Draw Box", help: "Draw bbox (drag on canvas)", active: mode == .draw) {
                     mode = .draw
                     select(nil)
                 }
-                toolbarButton("plus", label: "Add element (centered default)", active: false) {
+                toolbarButton("plus", label: "Add Element", help: "Add element (centered default)", active: false) {
                     openCreateForm(for: Self.centeredBBox)
                 }
 
@@ -22,12 +22,13 @@ extension BBoxEditorView {
                 if !templates.isEmpty {
                     layoutsMenu
                 }
-                toolbarButton("grid", label: "Rule-of-thirds guides", active: showGuides) {
+                toolbarButton("grid", label: "Guides", help: "Rule-of-thirds guides", active: showGuides) {
                     showGuides.toggle()
                 }
                 toolbarButton(
                     "arrow.up.and.down.and.arrow.left.and.right",
-                    label: "Orientation anchor (select a box, drag the pins)",
+                    label: "Orientation Anchor",
+                    help: "Orientation anchor (select a box, drag the pins)",
                     active: orientationMode
                 ) {
                     orientationMode.toggle()
@@ -41,7 +42,7 @@ extension BBoxEditorView {
 
                 Spacer()
                 if !isExpanded {
-                    toolbarButton("arrow.up.left.and.arrow.down.right", label: "Expand editor", active: false) {
+                    toolbarButton("arrow.up.left.and.arrow.down.right", label: "Expand Editor", active: false) {
                         showExpandedSheet = true
                     }
                 }
@@ -71,7 +72,7 @@ extension BBoxEditorView {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Insert a composition layout")
+        .iconLabel("Layouts", help: "Insert a composition layout")
     }
 
     /// Camera menu — shot size, lens, depth of field. Writes style_description.photo
@@ -102,7 +103,7 @@ extension BBoxEditorView {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Shot size, lens & depth of field → writes the camera/lens field (not a bbox)")
+        .iconLabel("Camera", help: "Shot size, lens & depth of field → writes the camera/lens field (not a bbox)")
     }
 
     var shotSizeBinding: Binding<ShotSize?> {
@@ -270,8 +271,14 @@ extension BBoxEditorView {
         )
     }
 
+    /// `label` names the tool for VoiceOver and is its tooltip, unless `help` gives a
+    /// longer one; `active` shows, and tells VoiceOver, that a mode is on.
     func toolbarButton(
-        _ icon: String, label: String, active: Bool, action: @escaping () -> Void
+        _ icon: String,
+        label: LocalizedStringKey,
+        help: LocalizedStringKey? = nil,
+        active: Bool,
+        action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Image(systemName: icon)
@@ -282,7 +289,8 @@ extension BBoxEditorView {
                 .clipShape(RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
         }
         .buttonStyle(.iconButton)
-        .help(label)
+        .iconLabel(label, help: help)
+        .accessibilitySelected(active)
     }
 
     /// Styled label matching `toolbarButton` for Menu triggers.

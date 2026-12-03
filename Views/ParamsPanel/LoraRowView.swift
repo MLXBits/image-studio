@@ -19,7 +19,7 @@ struct LoraRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Toggle("", isOn: $lora.enabled)
+                Toggle("Use \(name)", isOn: $lora.enabled)
                     .toggleStyle(.switch)
                     .labelsHidden()
                     .scaleEffect(0.7)
@@ -38,19 +38,20 @@ struct LoraRowView: View {
                     .buttonStyle(.iconButtonCompact)
                     .foregroundStyle(.secondary)
                     .disabled(!canMoveUp)
-                    .help("Move up")
+                    .iconLabel("Move Up")
                     Button { onMoveDown() } label: {
                         Image(systemName: "chevron.down").font(.caption)
                     }
                     .buttonStyle(.iconButtonCompact)
                     .foregroundStyle(.secondary)
                     .disabled(!canMoveDown)
-                    .help("Move down")
+                    .iconLabel("Move Down")
                     Button { onDelete() } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.red)
                     }
                     .buttonStyle(.iconButtonCompact)
+                    .iconLabel("Remove \(name)")
                 }
             }
             if isLost {
@@ -71,7 +72,9 @@ struct LoraRowView: View {
             }
             HStack(spacing: 6) {
                 Slider(value: $lora.strength, in: -1 ... 1)
-                TextField("", value: $lora.strength, format: .number.precision(.fractionLength(2)))
+                    .accessibilityLabel("\(name) strength")
+                TextField("\(name) strength", value: $lora.strength, format: .number.precision(.fractionLength(2)))
+                    .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .frame(width: 48)
                     .textFieldStyle(.roundedBorder)

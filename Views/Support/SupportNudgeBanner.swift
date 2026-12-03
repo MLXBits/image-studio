@@ -12,6 +12,7 @@ struct SupportNudgeBanner: View {
                 Image(systemName: "heart.fill")
                     .foregroundStyle(.pink)
                     .font(.caption)
+                    .accessibilityHidden(true)
                 Text(SupportNudge.message)
                     .font(.caption)
                     .foregroundStyle(.secondary)

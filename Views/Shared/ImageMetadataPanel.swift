@@ -78,9 +78,12 @@ struct ImageMetadataPanel: View {
                         // Intercept taps when collapsed so clicking the text triggers Show More
                         // instead of the native textSelection focus expanding the view.
                         if !promptExpanded && isPromptTruncated {
+                            // A mouse shortcut only: the Show more button below
+                            // is the keyboard's and VoiceOver's way in.
                             Color.clear
                                 .contentShape(Rectangle())
                                 .onTapGesture { promptExpanded = true }
+                                .accessibilityHidden(true)
                         }
                     }
                 Spacer(minLength: 0)
@@ -149,6 +152,8 @@ struct ImageMetadataPanel: View {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(settingsSummary, forType: .string)
             settingsCopied = true
+            // The checkmark lasts a moment, so VoiceOver says it too.
+            AccessibilityNotification.Announcement(String(localized: "Settings copied")).post()
             Task {
                 try? await Task.sleep(for: .seconds(1.5))
                 settingsCopied = false

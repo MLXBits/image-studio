@@ -12,6 +12,7 @@ struct ToolchainBanner: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
                     .font(.caption)
+                    .accessibilityHidden(true)
                 Text(problem.localizedDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -34,6 +35,8 @@ struct ToolchainBanner: View {
             .frame(maxWidth: .infinity)
             .background(.bar)
             .overlay(alignment: .bottom) { Divider() }
+            // Generations fail until it's fixed, so VoiceOver says so as it appears.
+            .onAppear { AccessibilityNotification.Announcement(problem.localizedDescription).post() }
         }
     }
 

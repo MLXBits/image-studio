@@ -6,6 +6,7 @@ struct GenerationGalleryView: View {
     @Environment(GalleryStore.self) private var gallery
     @Environment(AppSettings.self) private var settings
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Binding var selectedItem: GalleryItem?
     /// Only images produced by this model family are shown.
@@ -364,6 +365,7 @@ struct GenerationGalleryView: View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.caption2).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             TextField("Prompt, LoRA, seed…", text: $searchText)
                 .textFieldStyle(.plain)
                 .font(.caption)
@@ -471,6 +473,7 @@ struct GenerationGalleryView: View {
             HStack(spacing: 6) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
+                    .accessibilityHidden(true)
                 Text(statusMessage)
                     .font(.caption)
             }
@@ -479,7 +482,7 @@ struct GenerationGalleryView: View {
             .background(.regularMaterial, in: Capsule())
             .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.2)))
             .padding(.bottom, 12)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -530,6 +533,7 @@ struct GenerationGalleryView: View {
                 Spacer()
                 Image(systemName: "photo.stack")
                     .font(.system(size: 36)).foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
                 Text("No images yet")
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
@@ -694,6 +698,8 @@ struct GenerationGalleryView: View {
     private func showStatus(_ message: String) {
         statusDismissTask?.cancel()
         withAnimation(.easeInOut(duration: 0.2)) { statusMessage = message }
+        // The toast goes away on a timer, so VoiceOver says it as it appears.
+        AccessibilityNotification.Announcement(message).post()
         statusDismissTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(2.5))
             guard !Task.isCancelled else { return }

@@ -32,6 +32,23 @@ struct ImageMetadataInfo {
         layoutBoxCount.map { $0 == 1 ? "1 box" : "\($0) boxes" }
     }
 
+    /// What VoiceOver says for the image: the start of its prompt, the model, and
+    /// the size. Spoken for every result, so the prompt is cut short.
+    var imageDescription: String {
+        var parts: [String] = []
+        let prompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !prompt.isEmpty {
+            parts.append(Self.shortened(prompt, to: Self.describedPromptLength))
+        }
+        if !modelName.isEmpty, modelName != "Unknown" {
+            parts.append(modelName)
+        }
+        if width > 0, height > 0 {
+            parts.append(String(localized: "\(width) by \(height) pixels", comment: "Image size, spoken by VoiceOver"))
+        }
+        return parts.isEmpty ? String(localized: "Image") : parts.joined(separator: ", ")
+    }
+
     /// Resolution string shown in the grid, with the optional source-size note.
     var resolutionText: String {
         // `init(path:)` has no metadata to read, so leave the 0×0 placeholder bare.
@@ -334,5 +351,22 @@ extension ImageMetadataInfo {
         guard let started, let ended else { return nil }
         let secs = Int(ended.timeIntervalSince(started))
         return "\(secs / 60)m \(secs % 60)s"
+    }
+}
+
+extension ImageMetadataInfo {
+    /// The most of a prompt ``imageDescription`` reads before it stops.
+    static let describedPromptLength = 120
+
+    /// `text` cut at the last word break within `limit` characters, with an
+    /// ellipsis; unchanged when it fits.
+    static func shortened(_ text: String, to limit: Int) -> String {
+        guard text.count > limit else { return text }
+        let head = text.prefix(limit)
+        var cut = head.lastIndex(where: \.isWhitespace).map { head[..<$0] } ?? head
+        while let last = cut.last, last.isWhitespace || ",;:.-—".contains(last) {
+            cut = cut.dropLast()
+        }
+        return cut + "…"
     }
 }

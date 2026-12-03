@@ -34,7 +34,7 @@ struct Qwen21ParamsPanelView: View {
                 + "images by instruction — \"make the jacket green\", or with two images, \"put the "
                 + "person from image 1 in the setting of image 2\". Works with one image too."
         ) {
-            Picker("", selection: $params.isEditMode) {
+            Picker("Generation Mode", selection: $params.isEditMode) {
                 Text("Generate").tag(false)
                 Text("Edit").tag(true)
             }

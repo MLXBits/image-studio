@@ -22,6 +22,9 @@
     "%@ stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since." : {
       "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
     },
+    "%@ strength" : {
+
+    },
     "%lld" : {
 
     },
@@ -37,6 +40,17 @@
     },
     "%lld boxes" : {
 
+    },
+    "%lld by %lld pixels" : {
+      "comment" : "Image size, spoken by VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld by %2$lld pixels"
+          }
+        }
+      }
     },
     "%lld elements" : {
 
@@ -56,6 +70,9 @@
           }
         }
       }
+    },
+    "%lld of 5" : {
+
     },
     "%lld pixels" : {
 
@@ -156,6 +173,9 @@
     "About MLXBits Image Studio" : {
 
     },
+    "About the Library Folder" : {
+
+    },
     "Absolute" : {
 
     },
@@ -177,6 +197,12 @@
     "Add <%@> to the prompt" : {
 
     },
+    "Add Custom Template" : {
+
+    },
+    "Add Element" : {
+
+    },
     "Add HF Token in Settings" : {
 
     },
@@ -189,13 +215,19 @@
     "Add LoRA" : {
 
     },
+    "Add Style Template" : {
+
+    },
+    "Add Tag to Prompt" : {
+
+    },
     "Add a color" : {
 
     },
     "Add color" : {
 
     },
-    "Add custom template" : {
+    "Add element (centered default)" : {
 
     },
     "Add element colors" : {
@@ -316,6 +348,9 @@
         }
       }
     },
+    "Camera" : {
+
+    },
     "Cancel" : {
 
     },
@@ -385,13 +420,16 @@
     "Clear Filters" : {
 
     },
+    "Clear Fixed Seed" : {
+
+    },
+    "Clear Group" : {
+
+    },
     "Clear History" : {
       "comment" : "Undo action name: prompt history"
     },
     "Clear filters" : {
-
-    },
-    "Clear group" : {
 
     },
     "Clear search" : {
@@ -419,6 +457,9 @@
 
     },
     "Close preview" : {
+
+    },
+    "Collapsed" : {
 
     },
     "Color Palette" : {
@@ -539,10 +580,10 @@
     "Create" : {
 
     },
-    "Currently selected" : {
+    "Custom" : {
 
     },
-    "Custom" : {
+    "Custom Batch Size" : {
 
     },
     "Custom Python" : {
@@ -606,10 +647,19 @@
     "Default steps for %@" : {
 
     },
+    "Default strength" : {
+
+    },
+    "Degrade sigma" : {
+
+    },
     "Degrade σ" : {
 
     },
     "Delete" : {
+
+    },
+    "Delete %@" : {
 
     },
     "Delete Gemma weights?" : {
@@ -679,7 +729,13 @@
     "Drag to resize. Snaps to nearest %lld pixels." : {
 
     },
+    "Draw Box" : {
+
+    },
     "Draw a box on the canvas" : {
+
+    },
+    "Draw bbox (drag on canvas)" : {
 
     },
     "Duplicate" : {
@@ -688,10 +744,19 @@
     "Edit" : {
 
     },
+    "Edit %@" : {
+
+    },
+    "Edit Color %@" : {
+
+    },
     "Edit Library LoRA" : {
 
     },
     "Edit Stack" : {
+
+    },
+    "Edit Styles" : {
 
     },
     "Edit System Prompt…" : {
@@ -765,6 +830,15 @@
 
     },
     "Example Image" : {
+
+    },
+    "Existing Groups" : {
+
+    },
+    "Expand Editor" : {
+
+    },
+    "Expanded" : {
 
     },
     "FLUX 3" : {
@@ -854,6 +928,9 @@
     "Generate Caption" : {
       "comment" : "Undo action name: Gemma filled the caption"
     },
+    "Generate a Batch" : {
+      "comment" : "Tooltip: the chevron beside Generate"
+    },
     "Generate a batch (size set in Settings ▸ Generation)" : {
 
     },
@@ -878,6 +955,9 @@
     "Generation Log" : {
 
     },
+    "Generation Mode" : {
+
+    },
     "Generation failed" : {
 
     },
@@ -888,6 +968,9 @@
 
     },
     "Guidance" : {
+
+    },
+    "Guides" : {
 
     },
     "HF repo ID or local path for the Gemma model." : {
@@ -927,6 +1010,9 @@
 
     },
     "Image action · 3B/7B · BF16/Q8/Q4" : {
+
+    },
+    "Image in progress" : {
 
     },
     "Image protected" : {
@@ -974,6 +1060,9 @@
     "Krea 2 Turbo" : {
 
     },
+    "Layouts" : {
+
+    },
     "Leave a Tip…" : {
 
     },
@@ -984,6 +1073,12 @@
 
     },
     "Library: %@" : {
+
+    },
+    "LoRA Library" : {
+
+    },
+    "LoRA Settings View" : {
 
     },
     "LoRAs" : {
@@ -1002,6 +1097,9 @@
 
     },
     "Locate…" : {
+
+    },
+    "Lock Aspect Ratio" : {
 
     },
     "Lock aspect ratio" : {
@@ -1134,6 +1232,9 @@
         }
       }
     },
+    "Move Down" : {
+
+    },
     "Move Folder to Trash" : {
       "comment" : "Edit ▸ Undo action name for a folder trashed"
     },
@@ -1143,13 +1244,13 @@
     "Move Rejected Images to Trash" : {
       "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
     },
+    "Move Up" : {
+
+    },
     "Move all rejected images to the Trash" : {
 
     },
     "Move between images (← and → stay within a board)" : {
-
-    },
-    "Move down" : {
 
     },
     "Move image %lld down" : {
@@ -1201,9 +1302,6 @@
     },
     "Move to Trash" : {
       "comment" : "Moves images to the Trash: menu item and undo action name"
-    },
-    "Move up" : {
-
     },
     "Move “%@” to the Trash?" : {
 
@@ -1316,7 +1414,13 @@
     "Not used by Queue — each image gets its own roll" : {
 
     },
+    "Note copied" : {
+
+    },
     "Notepad" : {
+
+    },
+    "Notepad View" : {
 
     },
     "Notes (trigger words, recommended strength…)" : {
@@ -1373,6 +1477,12 @@
     "Optional — defaults to file name" : {
 
     },
+    "Orientation Anchor" : {
+
+    },
+    "Orientation anchor (select a box, drag the pins)" : {
+
+    },
     "Outline" : {
 
     },
@@ -1421,6 +1531,9 @@
     "Pick random seed" : {
 
     },
+    "Pin" : {
+
+    },
     "Pin — pinned prompts are never evicted" : {
 
     },
@@ -1428,6 +1541,9 @@
 
     },
     "Positive Template" : {
+
+    },
+    "Preset" : {
 
     },
     "Preset-based · BF16/Q8/Q4" : {
@@ -1463,9 +1579,6 @@
     "Prompt LLM" : {
 
     },
-    "Prompt history" : {
-
-    },
     "Prompt upsampler" : {
 
     },
@@ -1499,6 +1612,9 @@
     "Queue %lld" : {
 
     },
+    "Queue a Batch" : {
+      "comment" : "Tooltip: the chevron beside Queue in the Scenario Generator"
+    },
     "Queue the %lld prompt%@ already rolled" : {
       "localizations" : {
         "en" : {
@@ -1521,8 +1637,21 @@
     "RRGGBB" : {
 
     },
+    "Rapid Iteration" : {
+
+    },
     "Rapid iteration" : {
 
+    },
+    "Rapid iteration: generate at %@ MP instead of %@ MP, and upscale later with img-2-img mode." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rapid iteration: generate at %1$@ MP instead of %2$@ MP, and upscale later with img-2-img mode."
+          }
+        }
+      }
     },
     "Rate %lld" : {
 
@@ -1563,6 +1692,12 @@
     "Redo" : {
 
     },
+    "Refresh Server LoRAs" : {
+
+    },
+    "Refresh Server Models" : {
+
+    },
     "Reject" : {
       "comment" : "Flags images as rejects: a command, also its Edit ▸ Undo action name"
     },
@@ -1581,6 +1716,9 @@
     "Relative" : {
 
     },
+    "Reload Models" : {
+
+    },
     "Reload the model list from the endpoint" : {
 
     },
@@ -1596,7 +1734,22 @@
     "Remove" : {
 
     },
+    "Remove %@" : {
+
+    },
     "Remove All" : {
+
+    },
+    "Remove Box" : {
+
+    },
+    "Remove Color %@" : {
+
+    },
+    "Remove Element" : {
+
+    },
+    "Remove Example Image" : {
 
     },
     "Remove Flag" : {
@@ -1623,16 +1776,7 @@
     "Remove all unpinned prompts" : {
 
     },
-    "Remove box" : {
-
-    },
     "Remove color" : {
-
-    },
-    "Remove element" : {
-
-    },
-    "Remove example image" : {
 
     },
     "Remove finished jobs" : {
@@ -1643,9 +1787,6 @@
     },
     "Remove from History" : {
       "comment" : "Undo action name: one prompt"
-    },
-    "Remove from history" : {
-
     },
     "Remove image" : {
 
@@ -1687,6 +1828,9 @@
 
     },
     "Rename “%@”…" : {
+
+    },
+    "Reorder" : {
 
     },
     "Reorder this element" : {
@@ -1749,6 +1893,9 @@
     "Rough estimate — extrapolated from a different image size." : {
 
     },
+    "Rule-of-thirds guides" : {
+
+    },
     "Run Next" : {
 
     },
@@ -1767,7 +1914,7 @@
     "Scale" : {
 
     },
-    "Scenario generator" : {
+    "Scenario Generator" : {
 
     },
     "Search name, trigger, or tag" : {
@@ -1783,6 +1930,12 @@
 
     },
     "SeedVR2" : {
+
+    },
+    "Select" : {
+
+    },
+    "Select Box" : {
 
     },
     "Selects the pipeline, params panel and mflux CLI used to run it" : {
@@ -1806,10 +1959,10 @@
     "Set the star rating" : {
 
     },
-    "Set to %@ aspect ratio" : {
+    "Settings" : {
 
     },
-    "Settings" : {
+    "Settings copied" : {
 
     },
     "Shot size" : {
@@ -1858,6 +2011,9 @@
 
     },
     "Show the previous or next candidate" : {
+
+    },
+    "Shows more information" : {
 
     },
     "Skip folder selection" : {
@@ -1973,6 +2129,9 @@
         }
       }
     },
+    "Style Kind" : {
+
+    },
     "Style Templates" : {
 
     },
@@ -1988,7 +2147,7 @@
     "Support MLXBits Image Studio…" : {
 
     },
-    "Swap width and height" : {
+    "Swap Width and Height" : {
 
     },
     "Switch profile — each has its own library, notepad, prompt history and queue" : {
@@ -2004,9 +2163,6 @@
 
     },
     "Tags (comma-separated)" : {
-
-    },
-    "Tap to learn more" : {
 
     },
     "Temperature" : {
@@ -2170,6 +2326,12 @@
     "Unflagged" : {
 
     },
+    "Unload ComfyUI Models" : {
+
+    },
+    "Unload LLM Models" : {
+
+    },
     "Unload all ComfyUI models" : {
 
     },
@@ -2207,6 +2369,9 @@
 
     },
     "Use" : {
+
+    },
+    "Use %@" : {
 
     },
     "Use %@ at %@ in the main window" : {
@@ -2400,7 +2565,7 @@
     "— optional, only used by models that support negative prompts" : {
 
     },
-    "— use {prompt} as placeholder for the user's text" : {
+    "— use {prompt} as placeholder for your text" : {
 
     },
     "“%@” contains %@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash." : {

@@ -114,10 +114,10 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("Default quality") {
-                        megapixelField(value: $s.targetMegapixels)
+                        MegapixelField(title: "Default quality", value: $s.targetMegapixels)
                     }
                     LabeledContent("Rapid iteration") {
-                        megapixelField(value: $s.rapidTargetMegapixels)
+                        MegapixelField(title: "Rapid iteration", value: $s.rapidTargetMegapixels)
                     }
                     Text(presetSizeExample(for: s))
                         .font(.caption).foregroundStyle(.secondary)
@@ -136,16 +136,18 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("Batch Size Shortcut") {
                         HStack(spacing: 8) {
-                            Picker("", selection: $s.batchShortcutPreset) {
+                            Picker("Batch Size Shortcut", selection: $s.batchShortcutPreset) {
                                 Text("3").tag(3)
                                 Text("5").tag(5)
                                 Text("10").tag(10)
                                 Text("Custom").tag(0)
                             }
                             .pickerStyle(.segmented)
+                            .labelsHidden()
                             .fixedSize()
                             if s.batchShortcutPreset == 0 {
-                                TextField("", value: $s.batchShortcutCustomCount, format: .number)
+                                TextField("Custom Batch Size", value: $s.batchShortcutCustomCount, format: .number)
+                                    .labelsHidden()
                                     .textFieldStyle(.roundedBorder)
                                     .frame(width: 56)
                                     .onChange(of: s.batchShortcutCustomCount) { _, v in
@@ -182,7 +184,10 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.iconButtonCompact)
-                        .help("Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded")
+                        .iconLabel(
+                            "About the Library Folder",
+                            help: "Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded"
+                        )
                     }
                     if let reason = profiles.switchBlockReason {
                         Text(reason).font(.caption).foregroundStyle(.secondary)
@@ -232,7 +237,7 @@ struct SettingsView: View {
             // The family is a menu, not a segmented control: five equal-width segments sized to
             // "Qwen Image 2.1" overflow the 560pt window, which centres the column and clips both edges.
             HStack {
-                Picker("", selection: $loraTabMode) {
+                Picker("LoRA Settings View", selection: $loraTabMode) {
                     ForEach(LoraTabMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -249,7 +254,10 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.iconButton)
                     .disabled(comfyModels.status == .loading)
-                    .help("Re-read the server's LoRA list: adds new files, and marks removed ones so you can remove them here")
+                    .iconLabel(
+                        "Refresh Server LoRAs",
+                        help: "Re-read the server's LoRA list: adds new files, and marks removed ones so you can remove them here"
+                    )
                 }
 
                 Picker("Model family", selection: $loraFamily) {
@@ -406,6 +414,7 @@ struct SettingsView: View {
                 HStack {
                     Text("Log font size")
                     Slider(value: $s.logFontSize, in: 10 ... 18)
+                        .accessibilityLabel("Log font size")
                         .onChange(of: s.logFontSize) { _, v in s.logFontSize = round(v) }
                     Text("\(Int(s.logFontSize))pt").monospacedDigit().frame(width: 35)
                 }
@@ -443,26 +452,6 @@ struct SettingsView: View {
     private func commitHFToken() {
         guard hfTokenDraft != settings.hfToken else { return }
         settings.hfToken = hfTokenDraft
-    }
-
-    private func megapixelField(value: Binding<Double>) -> some View {
-        HStack(spacing: 4) {
-            // The title of a `value:format:` field is a *label*, not placeholder text —
-            // left visible it renders beside the box and wraps ("0.2 5").
-            TextField("", value: value, format: .number.precision(.fractionLength(0 ... 2)))
-                .labelsHidden()
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 60)
-                .multilineTextAlignment(.trailing)
-                .onChange(of: value.wrappedValue) { _, v in
-                    let clamped = DimensionConstraints.clampMegapixels(v)
-                    if clamped != v {
-                        value.wrappedValue = clamped
-                    }
-                }
-            Text("MP")
-                .foregroundStyle(.secondary)
-        }
     }
 
     /// Grounds the two targets in real numbers, using the default model's constraints —

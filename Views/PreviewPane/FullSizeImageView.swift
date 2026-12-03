@@ -11,6 +11,8 @@ struct FullSizeImageView: View {
     private static let navButtonSize: CGFloat = 44
 
     let image: NSImage
+    /// What VoiceOver says for the image (``ImageMetadataInfo/imageDescription``).
+    var imageDescription: String?
     let onDismiss: () -> Void
     var hasPrev: Bool = false
     var hasNext: Bool = false
@@ -38,6 +40,7 @@ struct FullSizeImageView: View {
                 Image(nsImage: image)
                     .resizable()
                     .scaledToFit()
+                    .accessibilityLabel(imageDescription ?? String(localized: "Image"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(Self.imagePadding)
                     .scaleEffect(zoom.scale, anchor: .center)

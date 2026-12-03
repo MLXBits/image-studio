@@ -22,6 +22,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                         Image(nsImage: img)
                             .resizable()
                             .scaledToFit()
+                            .accessibilityLabel("Image in progress")
                     } else {
                         generatingPlaceholder
                     }
@@ -146,6 +147,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 Color.black.opacity(0.05)
                 if let img = image {
                     Image(nsImage: img).resizable().scaledToFit()
+                        .accessibilityLabel(infoOf(job).imageDescription)
                 } else {
                     ProgressView()
                 }

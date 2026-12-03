@@ -34,6 +34,7 @@ struct GalleryItemDetailView: View {
                     Image(nsImage: img)
                         .resizable()
                         .scaledToFit()
+                        .accessibilityLabel(info.imageDescription)
                 } else {
                     ProgressView()
                 }
@@ -110,13 +111,16 @@ struct GalleryItemDetailView: View {
             }
             .buttonStyle(.iconButton).help("Pick (P)")
             .accessibilityLabel("Pick")
+            .accessibilitySelected(item.flag == .pick)
 
             Button { onSetFlag?(item.flag == .reject ? nil : .reject) } label: {
-                Image(systemName: "xmark")
+                // Filled when rejected: the red alone doesn't say it.
+                Image(systemName: item.flag == .reject ? "xmark.circle.fill" : "xmark")
                     .foregroundStyle(item.flag == .reject ? .red : .secondary)
             }
             .buttonStyle(.iconButton).help("Reject (X)")
             .accessibilityLabel("Reject")
+            .accessibilitySelected(item.flag == .reject)
 
             Divider().frame(height: 14)
 
@@ -130,8 +134,12 @@ struct GalleryItemDetailView: View {
                     }
                     .buttonStyle(.iconButtonCompact).help("Rate \(star)")
                     .accessibilityLabel("Rate \(star)")
+                    .accessibilitySelected(star == item.rating)
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Rating")
+            .accessibilityValue("\(item.rating) of 5")
             Spacer()
         }
         .font(.callout)

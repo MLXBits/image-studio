@@ -80,7 +80,6 @@ extension ScenarioGeneratorView {
         // Never narrower than "Queue N" on one line: a tight footer HStack squeezes
         // this plain label first and wraps it, even when its ideal width fits.
         .fixedSize()
-        .focusEffectDisabled()
         .help(held > 0
             ? "Queue the \(held) prompt\(held == 1 ? "" : "s") already rolled"
             : "Roll one prompt per image, then queue them")

@@ -117,9 +117,8 @@ struct ScenarioGeneratorView: View {
                 Image(systemName: "text.alignleft")
             }
             .buttonStyle(.iconButton)
-            .focusEffectDisabled()
             .foregroundStyle(.secondary)
-            .help("Show Gemma generation log")
+            .iconLabel("Gemma Log", help: "Show Gemma generation log")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -148,7 +147,6 @@ struct ScenarioGeneratorView: View {
         }
         .buttonStyle(.plain)
         .fixedSize()
-        .focusEffectDisabled()
         .font(.caption)
         .foregroundStyle(.secondary)
         .help("The editable prompt file governs what the model will write")
@@ -385,7 +383,7 @@ struct ScenarioGeneratorButton: View {
         // Compact: sits inline in the Prompt section header beside .caption2 labels.
         .buttonStyle(.iconButtonCompact)
         .foregroundStyle(.secondary)
-        .help("Scenario generator")
+        .iconLabel("Scenario Generator")
         // A family switch tears this button down but not the panel (a child of the
         // main window), which would keep Gemma resident and "Use" a dead closure.
         .onDisappear { controller.close() }

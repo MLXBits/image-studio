@@ -29,6 +29,7 @@ struct ModelDefaultsView: View {
 
     /// Discovered ComfyUI model lists, bound to the remote-capable forms. Owned by ``SettingsView``, which shares it with the LoRAs tab.
     @Environment(ComfyModelStore.self) private var comfyModels
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
         HStack(spacing: 0) {
@@ -181,7 +182,8 @@ struct ModelDefaultsView: View {
         }
         let vramGB = selectedModel.approximateRAMGB(quantize: quantize, settings: settings)
         let quantLabel = quantize == 0 ? selectedModel.baseWeightLabel : "Q\(quantize)"
-        let vramColor = RAMFit.of(ramGB: vramGB, physicalGB: RAMFit.physicalGB).color
+        let fit = RAMFit.of(ramGB: vramGB, physicalGB: RAMFit.physicalGB)
+        let vramColor = fit.color
 
         return VStack(alignment: .leading, spacing: 6) {
             Text(selectedModel.displayName)
@@ -198,13 +200,15 @@ struct ModelDefaultsView: View {
                 if vramGB > 0 {
                     Label(
                         "≈\(String(format: "%.0f", vramGB)) GB with \(quantLabel)",
-                        systemImage: "memorychip"
+                        systemImage: differentiateWithoutColor ? fit.systemImage : "memorychip"
                     )
                     .font(.caption)
                     .foregroundStyle(vramColor)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(vramColor.opacity(0.1), in: Capsule())
+                    .help(fit.tooltip)
+                    .accessibilityValue(fit.tooltip)
                 }
             }
 

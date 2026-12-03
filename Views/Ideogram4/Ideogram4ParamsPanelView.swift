@@ -8,6 +8,7 @@ struct Ideogram4ParamsPanelView: View {
     @Environment(GalleryStore.self) private var gallery
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var batchSeedText: String = ""
     @State private var showBatchSeeds: Bool = false
@@ -112,12 +113,13 @@ struct Ideogram4ParamsPanelView: View {
     private var captionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
-                withAnimation(.easeInOut(duration: 0.15)) { captionExpanded.toggle() }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { captionExpanded.toggle() }
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: captionExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption2)
                         .frame(width: 10)
+                        .accessibilityHidden(true)
                     Text("Caption")
                         .font(.caption)
                         .fontWeight(.medium)
@@ -127,6 +129,8 @@ struct Ideogram4ParamsPanelView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(captionExpanded ? Text("Expanded") : Text("Collapsed"))
 
             if captionExpanded {
                 IdeogramCaptionEditorView(
@@ -145,7 +149,7 @@ struct Ideogram4ParamsPanelView: View {
         VStack(alignment: .center, spacing: 6) {
             HStack {
                 Spacer()
-                Picker("", selection: $params.preset) {
+                Picker("Preset", selection: $params.preset) {
                     ForEach(Ideogram4Preset.allCases, id: \.self) { preset in
                         Text(preset.labelWithSteps).tag(preset)
                     }

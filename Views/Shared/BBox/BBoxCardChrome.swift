@@ -25,11 +25,14 @@ private struct BBoxCardChrome: ViewModifier {
                     )
             )
             .modifier(SelectOnTap(action: onSelect))
+            .accessibilitySelected(isSelected)
     }
 }
 
 /// Applies a tap-to-select gesture only when an action is provided, using a
-/// simultaneous gesture so the embedded text editors still receive clicks.
+/// simultaneous gesture so the embedded text editors still receive clicks. The
+/// card can't be a button around its own fields, so VoiceOver gets the select as
+/// an action on it.
 private struct SelectOnTap: ViewModifier {
     let action: (() -> Void)?
 
@@ -38,6 +41,8 @@ private struct SelectOnTap: ViewModifier {
             content
                 .contentShape(Rectangle())
                 .simultaneousGesture(TapGesture().onEnded(action))
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(named: Text("Select Box"), action)
         } else {
             content
         }
@@ -75,6 +80,6 @@ struct BBoxZOrderMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Reorder this element")
+        .iconLabel("Reorder", help: "Reorder this element")
     }
 }
