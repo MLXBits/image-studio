@@ -786,14 +786,7 @@ struct ContentView: View {
     /// missing (as the banners say), or a folder name the folder field
     /// refuses (HIG-W6-24). A ComfyUI run needs no local Python.
     private var generateBlock: GenerateBlock? {
-        guard let form = forms.active else { return nil }
-        return .resolve(
-            libraryMissing: profiles.isLibraryMissing,
-            pythonMissing: settings.toolchain.problem != nil,
-            runsOnComfy: settings.runsOnComfy(currentSelection.variant),
-            form: form.generateBlock,
-            folderNameIsValid: BoardName.problem(form.board) == nil
-        )
+        generateBlock(formContentGiven: false)
     }
 
     private var topControlBar: some View {
@@ -1350,11 +1343,24 @@ struct ContentView: View {
         }
     }
 
+    /// ``generateBlock``, without the form's content when the press brings
+    /// its own: a scenario batch's prompts, or Remix's job.
+    private func generateBlock(formContentGiven: Bool) -> GenerateBlock? {
+        guard let form = forms.active else { return nil }
+        return .resolve(
+            libraryMissing: profiles.isLibraryMissing,
+            pythonMissing: settings.toolchain.problem != nil,
+            runsOnComfy: settings.runsOnComfy(currentSelection.variant),
+            form: formContentGiven ? nil : form.generateBlock,
+            folderNameIsValid: BoardName.problem(form.board) == nil
+        )
+    }
+
     /// One Generate press. The preview follows the first new job when nothing else was running.
     private func generate(count: Int = 1, scenarioPrompts: [String]? = nil) {
         // A scenario batch or Remix comes here without the button: it waits too
-        // while every job would fail. Its own prompts stand in for the form's.
-        if let block = generateBlock, !block.isFormContent {
+        // while every job would fail, or the folder name is refused.
+        if generateBlock(formContentGiven: true) != nil {
             NSSound.beep()
             return
         }

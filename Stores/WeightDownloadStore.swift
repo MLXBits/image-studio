@@ -59,9 +59,17 @@ final class WeightDownloadStore {
         /// files would count as this run's. Zero for a whole repo. Measured
         /// again once abandoned partials are swept, just before hf starts.
         var baselineBytes: Int64
+        /// The hub cache the run downloads into, as it was at the start: the
+        /// models folder can change while it runs.
+        let hubDir: URL
         /// The repo this run downloads.
         var repo: String {
             spec.repo
+        }
+
+        /// The hub folder the download lands in.
+        var folder: URL {
+            ModelDownloadStore.cacheFolder(repo: repo, hubDir: hubDir)
         }
 
         let startedAt = Date()
@@ -70,10 +78,11 @@ final class WeightDownloadStore {
         @ObservationIgnored fileprivate var process: Process?
         @ObservationIgnored fileprivate var cancelled = false
 
-        init(target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, baselineBytes: Int64 = 0) {
+        init(target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, hubDir: URL, baselineBytes: Int64 = 0) {
             self.target = target
             self.spec = spec
             self.totalBytes = totalBytes
+            self.hubDir = hubDir
             self.baselineBytes = baselineBytes
         }
     }
@@ -103,14 +112,9 @@ final class WeightDownloadStore {
 
     // MARK: - Progress
 
-    /// The hub folder a run's download lands in.
-    static func folder(of run: Run, hubDir: URL) -> URL {
-        ModelDownloadStore.cacheFolder(repo: run.repo, hubDir: hubDir)
-    }
-
     /// What `run`'s row shows while it downloads: what its folder gained, of its size.
-    static func meter(for run: Run, hubDir: URL) -> DownloadMeter {
-        let folder = folder(of: run, hubDir: hubDir)
+    static func meter(for run: Run) -> DownloadMeter {
+        let folder = run.folder
         let baseline = run.baselineBytes
         return DownloadMeter(
             startedAt: run.startedAt,
@@ -200,9 +204,10 @@ final class WeightDownloadStore {
     /// Hub is asked for the size while the download runs.
     func start(_ target: DownloadTarget, spec: HFDownloadSpec, totalBytes: Int64?, settings: AppSettings) {
         guard runs[target]?.phase != .running else { return }
+        let hubDir = settings.hfHubDir
         let baseline = spec.include.isEmpty
-            ? 0 : ModelDownloadStore.blobBytes(in: ModelDownloadStore.cacheFolder(repo: spec.repo, hubDir: settings.hfHubDir))
-        let run = Run(target: target, spec: spec, totalBytes: totalBytes, baselineBytes: baseline)
+            ? 0 : ModelDownloadStore.blobBytes(in: ModelDownloadStore.cacheFolder(repo: spec.repo, hubDir: hubDir))
+        let run = Run(target: target, spec: spec, totalBytes: totalBytes, hubDir: hubDir, baselineBytes: baseline)
         runs[target] = run
         if totalBytes == nil {
             Task { run.totalBytes = await sizeLookup(spec, settings) }
@@ -294,12 +299,12 @@ final class WeightDownloadStore {
     private func execute(_ run: Run, settings: AppSettings) async {
         let repo = run.repo
         run.log = "▸ Downloading \(repo) into the Hugging Face cache…\n"
-        let hubDir = settings.hfHubDir
+        let hubDir = run.hubDir
         await Task.detached(priority: .utility) {
             ModelDownloadStore.removeAbandonedPartials(repo: repo, hubDir: hubDir)
         }.value
         if !run.spec.include.isEmpty {
-            run.baselineBytes = ModelDownloadStore.blobBytes(in: ModelDownloadStore.cacheFolder(repo: repo, hubDir: hubDir))
+            run.baselineBytes = ModelDownloadStore.blobBytes(in: run.folder)
         }
         // Cancelled before there was a process for Cancel to stop.
         guard !run.cancelled, runs[run.target] === run else {

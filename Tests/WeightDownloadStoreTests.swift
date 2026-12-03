@@ -87,9 +87,10 @@ struct WeightDownloadStoreTests {
         let run = WeightDownloadStore.Run(
             target: .weights(.krea2, quantize: 4),
             spec: HFDownloadSpec(repo: "mflux-community/krea-2-turbo-mflux-q4", revision: nil, include: []),
-            totalBytes: 15_800_000_000
+            totalBytes: 15_800_000_000,
+            hubDir: hub
         )
-        #expect(WeightDownloadStore.folder(of: run, hubDir: hub).lastPathComponent
+        #expect(run.folder.lastPathComponent
             == "models--mflux-community--krea-2-turbo-mflux-q4")
     }
 
@@ -133,7 +134,7 @@ struct WeightDownloadStoreTests {
         let run = try #require(store.runs[.seedVR2(is7B: false)])
         try await waitUntil { run.log.contains("started") }
         #expect(run.baselineBytes == 700)
-        #expect(WeightDownloadStore.meter(for: run, hubDir: s.hfHubDir).bytes() == 0)
+        #expect(WeightDownloadStore.meter(for: run).bytes() == 0)
 
         store.cancel(.seedVR2(is7B: false))
         try await waitUntil { store.runs[.seedVR2(is7B: false)] == nil }

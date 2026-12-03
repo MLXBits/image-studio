@@ -115,7 +115,8 @@ enum GenerateBlock: Equatable {
 
     /// What blocks Generate, most pressing first: the library and Python
     /// (every job would fail), then the form, then its folder name. A model
-    /// that runs on ComfyUI needs no local Python.
+    /// that runs on ComfyUI needs no local Python. `form` is nil for a press
+    /// that brings its own prompts; the folder name still counts.
     static func resolve(
         libraryMissing: Bool, pythonMissing: Bool, runsOnComfy: Bool, form: Self?, folderNameIsValid: Bool
     ) -> Self? {
@@ -134,11 +135,6 @@ enum GenerateBlock: Equatable {
             return .noPrompt
         }
         return needsReference ? .noReference : nil
-    }
-
-    /// What the form lacks, which a scenario batch's own prompts make up for.
-    var isFormContent: Bool {
-        self == .noPrompt || self == .noDescription || self == .noReference
     }
 
     var message: LocalizedStringResource {

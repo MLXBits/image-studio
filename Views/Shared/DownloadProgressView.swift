@@ -18,13 +18,13 @@ nonisolated struct DownloadProgress: Equatable {
         return min(Double(bytes) / Double(totalBytes), 0.99)
     }
 
-    /// "4.4 GB of 27 GB · 1:05", without "of …" when the size isn't known,
-    /// and only the time before any bytes land.
+    /// "4.4 GB of 27 GB · 1:05", without "of …" when the size isn't known or
+    /// the download has overrun it, and only the time before any bytes land.
     func detail(locale: Locale = .current) -> String {
         let time = elapsed.formatted(.time(pattern: .minuteSecond).locale(locale))
         guard bytes > 0 else { return time }
         let done = bytes.formatted(.byteCount(style: .file).locale(locale))
-        guard let totalBytes, totalBytes > 0 else {
+        guard let totalBytes, totalBytes > 0, bytes <= totalBytes else {
             return String(
                 localized: "\(done) · \(time)", locale: locale, comment: "Download progress: bytes landed, then the time taken"
             )

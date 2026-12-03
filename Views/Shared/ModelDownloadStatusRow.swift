@@ -9,7 +9,7 @@ struct ModelDownloadStatusRow: View {
     let model: String
 
     var body: some View {
-        if let meter = downloads.meter(for: model, hubDir: settings.hfHubDir) {
+        if let meter = downloads.meter(for: model) {
             VStack(alignment: .leading, spacing: 2) {
                 // Stacked: the caption editor sits in the 350pt parameters pane.
                 DownloadProgressView(meter: meter, stacked: true) {

@@ -53,7 +53,7 @@ struct QuantRowView: View {
                 // Its own line, set off from the pills above and centred in the pane.
                 HStack(spacing: 12) {
                     DownloadRunningView(
-                        meter: WeightDownloadStore.meter(for: run, hubDir: settings.hfHubDir), cancel: cancel
+                        meter: WeightDownloadStore.meter(for: run), cancel: cancel
                     )
                 }
                 .frame(maxWidth: .infinity)

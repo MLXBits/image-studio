@@ -71,7 +71,7 @@ struct SeedVR2DetailView: View {
                         start: { weightDownloads.start(target, spec: spec, totalBytes: nil, settings: settings) },
                         cancel: { weightDownloads.cancel(target) },
                         remove: nil,
-                        meter: run.map { WeightDownloadStore.meter(for: $0, hubDir: settings.hfHubDir) }
+                        meter: run.map { WeightDownloadStore.meter(for: $0) }
                     )
                 } else if loading {
                     ProgressView().controlSize(.small)
@@ -158,7 +158,7 @@ struct GemmaDetailView: View {
                     phase: phase, cached: cached, start: start,
                     cancel: { modelDownloads.cancel(repo) },
                     remove: { confirmingRemove = true },
-                    meter: modelDownloads.meter(for: repo, hubDir: hubDir), canStart: !settings.hfOffline
+                    meter: modelDownloads.meter(for: repo), canStart: !settings.hfOffline
                 )
             }
             if settings.hfOffline, !cached, phase == nil {

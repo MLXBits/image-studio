@@ -20,6 +20,12 @@ struct DownloadProgressTests {
             == "2.25 GB · 1:05")
     }
 
+    /// A download past its estimate reads its bytes alone, not "28 GB of 27 GB".
+    @Test func anOverrunTotalIsLeftOut() {
+        #expect(DownloadProgress(bytes: 28_000_000_000, totalBytes: 27_000_000_000, elapsed: .seconds(65))
+            .detail(locale: english) == "28 GB · 1:05")
+    }
+
     @Test func beforeAnyBytesTheDetailIsTheTime() {
         #expect(DownloadProgress(bytes: 0, totalBytes: 27_000_000_000, elapsed: .seconds(7)).detail(locale: english) == "0:07")
     }
@@ -140,13 +146,11 @@ struct GenerateBlockTests {
         #expect(resolve(library: true, comfy: true) == .noLibrary)
     }
 
-    /// A scenario batch's own prompts make up for what the form lacks, not the rest.
-    @Test func scenarioPromptsStandInOnlyForTheFormsContent() {
-        #expect(GenerateBlock.noPrompt.isFormContent)
-        #expect(GenerateBlock.noDescription.isFormContent)
-        #expect(GenerateBlock.noReference.isFormContent)
-        #expect(!GenerateBlock.noLibrary.isFormContent)
-        #expect(!GenerateBlock.noPython.isFormContent)
-        #expect(!GenerateBlock.badFolderName.isFormContent)
+    /// A scenario batch's own prompts stand in for the form's content, so it
+    /// resolves without the form: a refused folder name still stops it.
+    @Test func aPressWithItsOwnPromptsStillNeedsTheFolderName() {
+        #expect(resolve(form: nil, folderOK: false) == .badFolderName)
+        #expect(resolve(library: true, form: nil) == .noLibrary)
+        #expect(resolve(python: true, form: nil) == .noPython)
     }
 }

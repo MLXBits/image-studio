@@ -231,8 +231,8 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 | B2 | Destructive actions, data-safety bugs & undo (**5 of 11 done in #151, 5 more and 1 partly in #152**) | 11 | 2 | 7 | 2 | 10/0/1 | 7.5 | — | HIG-W2-01, HIG-W6-01, HIG-W6-04, HIG-W4-11, HIG-W4-12, HIG-W2-09, HIG-W6-20, HIG-W9-06, HIG-W9-13, HIG-W6-24, HIG-W9-05 |
 | B3 | Accessibility semantics (shared helpers) (**done in #153**; the gallery cell's image label moves to B4, with HIG-W7-04) | 14 | 3 | 7 | 4 | 11/3/0 | 10 | — | HIG-W7-01, HIG-W7-02, HIG-W7-03, HIG-W7-05, HIG-W7-06, HIG-W7-07, HIG-W7-08, HIG-W7-13, HIG-W7-14, HIG-W7-17, HIG-W7-18, HIG-W7-19, HIG-W2-16, HIG-W4-10 |
 | B4 | Gallery: AppKit accessibility, keyboard & selection (also the gallery cell's image label from HIG-W7-03) (**done in #154**) | 9 | 1 | 6 | 2 | 5/4/0 | 8.5 | — | HIG-W7-04, HIG-W2-06, HIG-W6-02, HIG-W6-03, HIG-W6-12, HIG-W6-13, HIG-W6-18, HIG-W7-11, HIG-W7-12 |
-| B5 | Menu bar & commands (**done in #155**) | 10 | 1 | 6 | 3 | 7/3/0 | 8 | — | HIG-W2-03, HIG-W2-04, HIG-W2-05, HIG-W2-07, HIG-W2-08, HIG-W2-11, HIG-W2-14, HIG-W2-15, HIG-W3-03, HIG-W1-16 |
-| B6 | Progress & feedback (**done in #156**) | 13 | 0 | 8 | 5 | 10/3/0 | 9.5 | — | HIG-W5-01, HIG-W5-02, HIG-W5-03, HIG-W5-04, HIG-W3-11, HIG-W5-06, HIG-W5-07, HIG-W5-08, HIG-W5-12, HIG-W5-13, HIG-W5-19, HIG-W5-20, HIG-W9-14 |
+| B5 | Menu bar & commands (**done in #155**; HIG-W2-08 kept as Intentional) | 10 | 1 | 6 | 2 | 7/3/0 | 8 | — | HIG-W2-03, HIG-W2-04, HIG-W2-05, HIG-W2-07, HIG-W2-08, HIG-W2-11, HIG-W2-14, HIG-W2-15, HIG-W3-03, HIG-W1-16 |
+| B6 | Progress & feedback (**done in #156**; HIG-W5-13 kept as Intentional) | 13 | 0 | 7 | 5 | 10/3/0 | 9.5 | — | HIG-W5-01, HIG-W5-02, HIG-W5-03, HIG-W5-04, HIG-W3-11, HIG-W5-06, HIG-W5-07, HIG-W5-08, HIG-W5-12, HIG-W5-13, HIG-W5-19, HIG-W5-20, HIG-W9-14 |
 | B7 | Errors, alerts & copy (**HIG-W4-16 done in #151**) | 9 | 0 | 7 | 2 | 6/3/0 | 7.5 | — | HIG-W4-13, HIG-W4-14, HIG-W4-15, HIG-W4-16, HIG-W4-17, HIG-W5-09, HIG-W5-10, HIG-W8-15, HIG-W8-16 |
 | B8 | Notifications, Dock & quit | 4 | 0 | 4 | 0 | 3/1/0 | 3 | HIG-W5-16: what the Dock badge counts | HIG-W5-14, HIG-W5-15, HIG-W5-16, HIG-W1-08 |
 | B9 | Modality: sheets → windows/panels | 17 | 0 | 13 | 4 | 11/6/0 | 14.5 | — | HIG-W4-01, HIG-W4-02, HIG-W4-04, HIG-W4-05, HIG-W4-06, HIG-W4-07, HIG-W4-08, HIG-W4-09, HIG-W4-21, HIG-W4-22, HIG-W4-23, HIG-W4-24, HIG-W4-26, HIG-W1-11, HIG-W1-12, HIG-W1-13, HIG-W1-21 |
@@ -244,6 +244,8 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 | B15 | Settings, onboarding & gen-AI disclosure | 8 | 0 | 7 | 1 | 2/6/0 | 10 | HIG-W9-01 precedence rule; HIG-W9-12 sensitive-content notice (product call) | HIG-W9-01, HIG-W9-02, HIG-W9-03, HIG-W9-04, HIG-W9-09, HIG-W9-11, HIG-W9-12, HIG-W1-14 |
 | B16 | Bounding-box canvas | 2 | 0 | 2 | 0 | 0/0/2 | 8 | — | HIG-W4-03, HIG-W7-09 |
 | B17 | Localization | 1 | 0 | 1 | 0 | 0/0/1 | 4 | Whether to localize at all | HIG-W8-18 |
+
+V, D and P count each batch's findings by their class now: a finding kept as Intentional counts under Findings only. The summary and the workstream table keep the classes as audited.
 
 **Sum of estimates: 162.5 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5). About 156.5 remain after #151.
 

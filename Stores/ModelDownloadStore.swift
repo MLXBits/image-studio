@@ -24,6 +24,9 @@ final class ModelDownloadStore {
 
     struct Download: Equatable {
         let startedAt: Date
+        /// The repo's cache folder when the download started: the models
+        /// folder can change while it runs.
+        let folder: URL
         var bytesOnDisk: Int64 = 0
     }
 
@@ -232,9 +235,9 @@ final class ModelDownloadStore {
     }
 
     /// What `repo`'s download shows while it runs, or nil when none runs.
-    func meter(for repo: String, hubDir: URL) -> DownloadMeter? {
+    func meter(for repo: String) -> DownloadMeter? {
         guard let download = active[repo] else { return nil }
-        let folder = Self.cacheFolder(repo: repo, hubDir: hubDir)
+        let folder = download.folder
         return DownloadMeter(
             startedAt: download.startedAt,
             bytes: { [weak self] in self?.active[repo]?.bytesOnDisk ?? 0 },
@@ -277,11 +280,12 @@ final class ModelDownloadStore {
     private func start(_ key: Key, settings: AppSettings) {
         let (repo, hubDir) = (key.repo, key.hubDir)
         failures[key] = nil
-        active[repo] = Download(startedAt: Date())
+        let folder = Self.cacheFolder(repo: repo, hubDir: hubDir)
+        active[repo] = Download(startedAt: Date(), folder: folder)
         let poll = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                self?.active[repo]?.bytesOnDisk = Self.bytesOnDisk(repo: repo, hubDir: hubDir)
+                self?.active[repo]?.bytesOnDisk = Self.blobBytes(in: folder)
             }
         }
         tasks[key] = Task { [weak self] in
