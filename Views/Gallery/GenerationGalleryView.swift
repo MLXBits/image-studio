@@ -326,7 +326,7 @@ struct GenerationGalleryView: View {
             }
         }
         .confirmationDialog(
-            "Strip Metadata Without Keeping the Originals?",
+            "Strip metadata without keeping the originals?",
             isPresented: Binding(get: { !unkeptStrip.isEmpty }, set: {
                 if !$0 {
                     unkeptStrip = []

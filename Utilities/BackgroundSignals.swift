@@ -6,7 +6,7 @@ import UserNotifications
 struct JobFinish: Equatable {
     enum Outcome: Equatable {
         case completed(images: Int)
-        /// The one-line cause (``FailureSummary/line(message:log:)``).
+        /// The cause in a sentence (``FailureSummary/notificationBody(message:log:)``).
         case failed(summary: String)
     }
 
@@ -29,7 +29,7 @@ enum BackgroundSignals {
                 : String(localized: "\(images) images saved.", comment: "Job-finish notification: images saved")
             return (String(localized: "\(family) finished", comment: "Job-finish notification title: a model family"), body)
         case let .failed(summary):
-            // The summary is the run's own error line: shown as it came.
+            // A short cause and where to look, never a raw Python exception line (HIG-W5-09).
             return (String(localized: "\(family) failed", comment: "Job-failed notification title: a model family"), summary)
         }
     }

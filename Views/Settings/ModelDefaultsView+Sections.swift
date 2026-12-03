@@ -101,7 +101,7 @@ private struct ResetDefaultsSection: View {
             Button("Reset to Defaults…", role: .destructive) { confirming = true }
                 .foregroundStyle(.red)
                 .accessibilityLabel("Reset \(name) to built-in defaults")
-                .confirmationDialog("Reset \(name) to Its Defaults?", isPresented: $confirming, titleVisibility: .visible) {
+                .confirmationDialog("Reset \(name) to its defaults?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("Reset", role: .destructive, action: reset)
                     Button("Cancel", role: .cancel) {}
                 } message: {

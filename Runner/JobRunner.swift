@@ -888,7 +888,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             onImagesLanded?(images)
             onJobFinished?(JobFinish(family: Spec.family, outcome: .completed(images: images)))
         case let .failed(message):
-            let summary = FailureSummary.line(message: message, log: job.log)
+            let summary = FailureSummary.notificationBody(message: message, log: job.log)
             onJobFinished?(JobFinish(family: Spec.family, outcome: .failed(summary: summary)))
         default:
             break

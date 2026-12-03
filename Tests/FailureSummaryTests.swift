@@ -76,4 +76,53 @@ struct FailureSummaryTests {
         #expect(FailureSummary.isGatedRepo(message: "403 Client Error: Forbidden", log: ""))
         #expect(!FailureSummary.isGatedRepo(message: "exited with code 1", log: "ValueError: bad size"))
     }
+
+    // MARK: Causes in plain words (HIG-W5-09)
+
+    @Test(arguments: [
+        ("OSError: [Errno 28] No space left on device", FailureSummary.Cause.diskFull),
+        (
+            "huggingface_hub.errors.LocalEntryNotFoundError: Cannot find the requested files in the disk cache "
+                + "and outgoing traffic has been disabled.",
+            .offlineMode
+        ),
+        ("requests.exceptions.ConnectionError: HTTPSConnectionPool(host='huggingface.co')", .network),
+        ("huggingface_hub.errors.GatedRepoError: 401 Client Error. Cannot access gated repo", .gatedRepo),
+        ("huggingface_hub.errors.RepositoryNotFoundError: 401 Client Error. Repository Not Found for url", .repoNotFound),
+        ("safetensors_rust.SafetensorError: Error while deserializing header: HeaderTooLarge", .damagedWeights),
+        ("ValueError: LoRA weights don't match the transformer", .lora),
+    ])
+    func aKnownCauseIsNamed(line: String, cause: FailureSummary.Cause) {
+        let log = "step 1\n\(line)\n"
+        #expect(FailureSummary.cause(message: "exited with code 1", log: log) == cause)
+        #expect(FailureSummary.explanation(message: "exited with code 1", log: log) == FailureSummary.explanation(cause))
+        // The raw line stays available, under the explanation.
+        #expect(FailureSummary.line(message: "exited with code 1", log: log) == line)
+    }
+
+    @Test func anUnknownExceptionHasNoExplanation() {
+        let log = "ValueError: bad size\n"
+        #expect(FailureSummary.explanation(message: "x", log: log) == nil)
+    }
+
+    @Test func theNotificationNeverShowsAPythonException() {
+        let unknown = FailureSummary.notificationBody(message: "x", log: "ValueError: bad size\n")
+        #expect(!unknown.contains("ValueError"))
+        let known = FailureSummary.notificationBody(message: "x", log: "OSError: [Errno 28] No space left on device\n")
+        #expect(!known.contains("Errno"))
+    }
+
+    @Test func theAppsOwnMessageReachesTheNotificationAsItIs() {
+        let message = "Could not reach the ComfyUI server. Is it running?"
+        #expect(FailureSummary.notificationBody(message: message, log: "") == message)
+    }
+
+    @Test func theFailingRepoComesFromTheLog() {
+        let log = "Cannot access gated repo for url https://huggingface.co/black-forest-labs/FLUX.1-dev/resolve/main/model_index.json."
+        #expect(FailureSummary.repoPageURL(message: "", log: log)?.absoluteString
+            == "https://huggingface.co/black-forest-labs/FLUX.1-dev")
+        let api = "401 Client Error for url: https://huggingface.co/api/models/org/name/revision/main"
+        #expect(FailureSummary.repoPageURL(message: "", log: api)?.absoluteString == "https://huggingface.co/org/name")
+        #expect(FailureSummary.repoPageURL(message: "", log: "no url here") == nil)
+    }
 }
