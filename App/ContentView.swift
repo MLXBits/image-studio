@@ -90,10 +90,15 @@ struct ContentView: View {
     @State private var comparePair: ComparePair?
     @State private var boxOverlay: BoxOverlayContext?
 
-    /// The user's choice to show the parameters. They show while the row has room:
-    /// see ``paramsVisible``.
-    @State private var showingParams: Bool = true
+    /// The user's choice to show the parameters, kept with the window (HIG-W1-06).
+    /// They show while the row has room: see ``paramsVisible``.
+    @SceneStorage("showingParams") private var showingParams: Bool = true
     @State private var pendingSelectPath: String?
+    /// The profile this view was built for: a profile switch builds a new one. The
+    /// previewed image is kept under its key.
+    @State private var previewProfileID: UUID?
+    /// Waiting for the first scan to bring back the previewed image.
+    @State private var restoringPreview = false
 
     /// The gallery's width, as the user last set it by moving the divider.
     @AppStorage("galleryPanelWidth") private var savedGalleryWidth: Double = 260
@@ -499,6 +504,7 @@ struct ContentView: View {
                     applyUseAtLaunch(request, launchModel: launchModel)
                 }
                 if !settings.outputDir.isEmpty {
+                    startPreviewRestore()
                     gallery.scan(outputDir: settings.outputDir)
                 }
                 gallery.lockedPaths = forms.lockedSourcePaths
@@ -538,6 +544,14 @@ struct ContentView: View {
                       let item = newItems.first(where: { $0.path == path }) else { return }
                 selectedGalleryItem = item
                 pendingSelectPath = nil
+            }
+            .onChange(of: gallery.isScanning) { wasScanning, isScanning in
+                if wasScanning, !isScanning {
+                    finishPreviewRestore()
+                }
+            }
+            .onChange(of: selectedGalleryItem?.path) { _, path in
+                storePreviewedPath(path)
             }
             // Profile and LoRA-library saves also happen from this window, so a
             // failure must show here, not only in Settings (HIG-W4-16). One alert
@@ -1044,6 +1058,51 @@ struct ContentView: View {
     private var galleryNavInfo: (hasPrev: Bool, hasNext: Bool) {
         guard let item = selectedGalleryItem else { return (false, false) }
         return GalleryCull.edges(of: item, in: gallery.items, family: params.modelFamily)
+    }
+
+    private var previewKey: String? {
+        previewProfileID.map { PreviewRestore.key(profileID: $0) }
+    }
+
+    /// Asks the launch scan for the image this profile last previewed. A notification
+    /// click that lands first replaces the request.
+    private func startPreviewRestore() {
+        previewProfileID = profiles.activeProfileID
+        guard let previewKey, let stored = UserDefaults.standard.string(forKey: previewKey) else { return }
+        pendingSelectPath = stored
+        restoringPreview = true
+    }
+
+    /// The first scan is in: select the image, or forget it if it has gone. Selected
+    /// here as well as by the items' change, which doesn't fire when a profile switch
+    /// scans the same folder to the same list.
+    private func finishPreviewRestore() {
+        guard restoringPreview, let previewKey else { return }
+        restoringPreview = false
+        let stored = UserDefaults.standard.string(forKey: previewKey)
+        switch PreviewRestore.outcome(stored: stored, scannedPaths: Set(gallery.items.map(\.path))) {
+        case .none:
+            break
+        case let .select(path):
+            if pendingSelectPath == path, let item = gallery.items.first(where: { $0.path == path }) {
+                selectedGalleryItem = item
+                pendingSelectPath = nil
+            }
+        case .drop:
+            UserDefaults.standard.removeObject(forKey: previewKey)
+            if pendingSelectPath == stored {
+                pendingSelectPath = nil
+            }
+        }
+    }
+
+    private func storePreviewedPath(_ path: String?) {
+        guard let previewKey else { return }
+        if let path {
+            UserDefaults.standard.set(path, forKey: previewKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: previewKey)
+        }
     }
 
     /// Selects the image a notification click names, once the gallery lists it:

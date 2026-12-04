@@ -49,6 +49,9 @@ final class ModelManagerRouter {
         case switchModel
     }
 
+    /// Where the Models window's entry is kept between launches (HIG-W1-06).
+    static let selectionKey = "modelsWindowSelection"
+
     /// The Models window entry for `model`: a custom checkpoint has its own.
     static func item(for model: FluxModelVariant) -> Item {
         model == .custom ? .custom : .model(model)
@@ -63,13 +66,53 @@ final class ModelManagerRouter {
         return request.custom == nil ? .setQuantize : .setCustom
     }
 
-    var selection: Item? = .model(.flux3Klein)
+    /// The Models window's entry, kept between launches.
+    var selection: Item? {
+        didSet {
+            defaults.set(selection?.storageValue, forKey: Self.selectionKey)
+        }
+    }
+
     var pendingUse: UseRequest?
     /// The main window's custom checkpoint, which the Custom entry starts its draft from.
     var mainCustom = CustomCheckpoint(repo: "", loadsAs: .flux2Klein9B)
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        selection = defaults.string(forKey: Self.selectionKey).flatMap { Item(storageValue: $0) }
+            ?? .model(.flux3Klein)
+    }
 
     func show(_ item: Item, open: OpenWindowAction) {
         selection = item
         open(id: ModelManagerView.windowID)
+    }
+}
+
+extension ModelManagerRouter.Item {
+    /// The entry as stored: "model:<variant>", "custom", "seedVR2" or "gemma".
+    var storageValue: String {
+        switch self {
+        case let .model(variant): "model:\(variant.rawValue)"
+        case .custom: "custom"
+        case .seedVR2: "seedVR2"
+        case .gemma: "gemma"
+        }
+    }
+
+    /// Nil for an entry this build doesn't know, such as a retired model's.
+    init?(storageValue: String) {
+        switch storageValue {
+        case "custom": self = .custom
+        case "seedVR2": self = .seedVR2
+        case "gemma": self = .gemma
+        default:
+            let prefix = "model:"
+            guard storageValue.hasPrefix(prefix),
+                  let variant = FluxModelVariant(rawValue: String(storageValue.dropFirst(prefix.count)))
+            else { return nil }
+            self = ModelManagerRouter.item(for: variant)
+        }
     }
 }
