@@ -116,21 +116,31 @@ The section names keep the audit's A/B labels.
 - Preview: `minWidth: 320`. Gallery: `minWidth: 160, maxWidth: 500`.
 - Delete the `DragGesture` overlay, the `NSCursor` push/pop and
   `galleryDragBase`.
-- The split hook does three things:
-  - sets the holding priorities;
+- The split hook (`Views/Shared/SplitViewHook.swift`) does three things:
+  - gives the panes their limits and holding priorities on the split view
+    controller's items. SwiftUI hosts `HSplitView` under an
+    `NSSplitViewController`, which throws on `setHoldingPriority(_:forSubviewAt:)`,
+    and SwiftUI's own `maxWidth` isn't enforced on VoiceOver or programmatic
+    moves. The gallery holds its width (260 against the preview's 250), so a
+    window resize goes to the preview. AppKit keeps the chosen width through a
+    squeeze and gives it back when the room returns;
   - restores `savedGalleryWidth` once, after first layout. `setPosition` takes
     the divider's position, not the gallery's width: pass the split's width less
     the saved width and the divider's thickness;
-  - saves the gallery width **only when the user moves the divider**, by mouse
-    or by VoiceOver adjusting the splitter, from
-    `NSSplitView.didResizeSubviewsNotification`. Its `NSSplitViewDividerIndex`
-    alone can't tell: since macOS 12 the userInfo comes with resize and layout
-    passes too (`NSSplitView.h`), and AppKit has no user-resize key. So skip the
-    layout-driven changes instead: while the window is in live resize, while the
-    hook itself sets the position, and while the inspector or params column
-    toggles. A mouse-only check (`NSApp.currentEvent`) would miss VoiceOver. PR 2's
-    spike confirms the signals. Otherwise a width forced by the inspector or a
-    narrow window would overwrite the user's preference.
+  - saves the gallery width **only when the user moves the divider**. PR 2's
+    spike found that `NSSplitView.didResizeSubviewsNotification` can't tell on its
+    own: every window resize and params toggle posts a same-width notification as
+    the panes settle, the queue's animation moves the divider at a fixed width,
+    and a minimum change does too (decided in PR 2, replacing the "split width
+    unchanged" rule planned first). So:
+    - **mouse:** a local mouse-down monitor whose hit view is the split view
+      itself (the divider) starts a drag; the gallery's width is saved once the
+      button is up (the split's own tracking loop swallows the mouse-up);
+    - **VoiceOver or Switch Control:** while one runs, a notification that keeps
+      the split's width, outside live resize, the hook's own moves and a 0.5s
+      settle after any width or minimum change, is the user's move.
+    Otherwise a width forced by the inspector or a narrow window would overwrite
+    the user's preference.
 - If the hook can't find the split view, fall back silently to plain
   `HSplitView` behaviour.
 - `clampedGalleryWidth` and `galleryWidthStep` go away. If resizing gets slow
@@ -144,8 +154,15 @@ the toolbar's own item.*
   Keyboard Shortcuts window.
 
 **Adaptive width** (HIG-W1-05, the collapse part of HIG-W1-04).
-- The window minimum is the params-hidden row: about 320 + divider + 160 ≈ 490pt.
-  Today it is a constant 900pt (`MLXBitsImageStudioApp.swift`, the
+- The window minimum is **700pt** (user decision, 2026-12-04, replacing the
+  params-hidden row's ≈490pt). It fits a half-screen tile on every current
+  MacBook at default scaling (735pt on a 13" or 15" Air, 756pt on a 14" Pro) and
+  leaves the toolbar room for its controls. The app is meant for a full screen or
+  a second display, not a side view. Measured in PR 2's spike: at 700pt the idle
+  and running toolbars fit; a fixed seed or the residency pills need 740pt, all of
+  them with a running queue 960pt. Below that the system moves the trailing
+  items (queue, profile) into the toolbar's » menu. 700 stays, since 740 would
+  lose the 13" Air's half tile (735pt). Today it is a constant 900pt (`MLXBitsImageStudioApp.swift`, the
   `.frame(minWidth: 900, …)`).
 - Params is visible when **both** of these are true:
   - the user's `showingParams` preference is on;
@@ -155,29 +172,33 @@ the toolbar's own item.*
   back, unless the user hid them.
 - *Builder's call, flagged:* choosing Show Parameters when the window is too
   narrow widens the window by the shortfall, clamped to the screen's visible
-  frame. If the screen can't fit params, the command does nothing. The View
-  menu and toolbar titles follow what is actually visible.
+  frame. If the screen can't fit params, the command is disabled, in the menu
+  bar and on the toolbar (decided while planning PR 2). The View menu and
+  toolbar titles follow what is actually visible.
 - **The queue never hides params** (user decision). The fit test measures the
   window's width without the inspector. Opening the queue grows the window by
   the inspector's width, as today.
   - If the screen can't fit the wider window, the queue takes the squeeze
     first, down to its minimum column width. The builder may lower that from
-    300 if the drawer still reads well narrower.
+    300 if the drawer still reads well narrower. As built: AppKit sizes the
+    window for the queue's *ideal* width, so the ideal is the room left beside
+    the row, 300–360pt (`PaneLayout.inspectorIdealWidth`).
   - Params stays visible even then.
-  - Only the user narrowing the window auto-hides params.
-  - **Open, for PR 2's planning with the user:** a screen too narrow even for
-    params, preview and gallery at their minimums plus the queue at its minimum
-    (about 1,130pt; a 1024pt scaled display). Something must yield. The options
-    are: hide params while the queue is open there and bring them back when it
-    closes; or let the preview's 320pt minimum give way first.
+  - Only the user narrowing the window auto-hides params, with the queue closed:
+    with it open, params hold the window wide.
+  - **The preview yields on a tight screen** (user decision, 2026-12-04). On a
+    screen too narrow even for params, preview and gallery at their minimums plus
+    the queue at its minimum (about 1,130pt; a 1024pt scaled display), the
+    preview's 320pt minimum gives way while the queue is open, down to a 160pt
+    floor. Params stay. Rejected: hiding params while the queue is open there.
 
 **Restoration** (HIG-W1-06).
-- `showingParams`: `@SceneStorage`.
+- `showingParams`: `@AppStorage` (decided in PR 2 review: macOS discards `@SceneStorage` at a quit unless the user keeps windows, and the main scene is a single `Window`).
 - The Settings tab: `@AppStorage`.
 - `ModelManagerRouter.selection`: persisted. Encoding `Item` is the builder's
   call.
 - The previewed gallery item. *Builder's call, flagged:* persist its path
-  **per profile**, in `@AppStorage`, keyed by profile ID. Each profile has its
+  **per profile**, in `UserDefaults` under a key carrying the profile ID (`@AppStorage` can't take a key computed per instance; it is the same store). Each profile has its
   own library, and `ContentView` is rebuilt with `.id(profiles.activeProfileID)`
   on a switch.
   - Restore it at launch and after a profile switch, both from the rebuilt

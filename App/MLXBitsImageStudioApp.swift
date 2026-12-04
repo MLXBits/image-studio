@@ -45,6 +45,7 @@ struct MLXBitsImageStudioApp: App {
     @State private var router = ModelManagerRouter()
     /// The Dock menu's and the menu bar's requests to the main window.
     @State private var requests = MainWindowRequests()
+    @State private var openWindows = OpenWindows()
     @State private var support: SupportStore
     @State private var tipJar: TipJarStore
     /// DMG only: whether launch asks GitHub for a newer release (Settings ▸ Advanced).
@@ -71,7 +72,7 @@ struct MLXBitsImageStudioApp: App {
                 .environment(router)
                 .environment(support)
                 .environment(requests)
-                .frame(minWidth: 900, minHeight: 600)
+                .frame(minWidth: PaneLayout.windowMinWidth, minHeight: 600)
                 // Launch-time update check, unless turned off in Settings (HIG-W9-08);
                 // drives the toolbar badge when a newer GitHub release exists.
                 // Coalesced, so reopening the window checks once.
@@ -94,6 +95,9 @@ struct MLXBitsImageStudioApp: App {
                 ))
         }
         .windowResizability(.contentMinSize)
+        // A first launch, or one with no saved frame: room for every pane (HIG-W1-07).
+        .defaultSize(width: 1400, height: 900)
+        .defaultPosition(.center)
         .commands {
             FileCommands(context: menuBar)
             AboutCommands(updates: updateChecker)
@@ -138,6 +142,7 @@ struct MLXBitsImageStudioApp: App {
         Window("Notepad", id: NotepadView.windowID) {
             NotepadView()
                 .environment(settings)
+                .tracksOpenWindow(\.notepad, in: openWindows)
         }
         .defaultSize(width: 640, height: 560)
         .commandsRemoved()
@@ -145,6 +150,7 @@ struct MLXBitsImageStudioApp: App {
         Window("Models", id: ModelManagerView.windowID) {
             ModelManagerView()
                 .environment(settings)
+                .tracksOpenWindow(\.models, in: openWindows)
                 .environment(weightDownloads)
                 .environment(modelDownloads)
                 .environment(router)
@@ -178,7 +184,7 @@ struct MLXBitsImageStudioApp: App {
     private var menuBar: MenuBarContext {
         MenuBarContext(
             settings: settings, queues: queues, profiles: profiles, backendModels: backendModels,
-            driver: driverController, requests: requests
+            driver: driverController, requests: requests, openWindows: openWindows
         )
     }
 

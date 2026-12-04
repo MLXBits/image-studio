@@ -21,10 +21,6 @@ struct ContentView: View {
         let sources: [SeedVR2UpscaleSheet.Source]
     }
 
-    /// Floor for the gallery pane once the window is too narrow to honour the user's width.
-    private static let minGalleryWidth: CGFloat = 160
-    /// Granularity of that clamp — see ``clampedGalleryWidth``.
-    private static let galleryWidthStep: CGFloat = 16
     /// Below this window width the residency pills drop their text into their tooltips.
     /// The toolbar can't shrink an item, only move it into its overflow, and a custom
     /// view can't go there: the pill would vanish. Tuned by eye on a 14" display.
@@ -60,6 +56,8 @@ struct ContentView: View {
     @State private var queueFamily: ModelFamily?
     /// Whether any sheet is up on this window, a child view's included (HIG-W4-09).
     @State private var windowSheets = WindowSheetObserver()
+    /// The window's frame and its screen, for the pane row's widths (HIG-W1-05).
+    @State private var windowFrame = MainWindowFrame()
     /// Owned here, not by the Prompt section's button, so hiding the parameters
     /// leaves the panel up (HIG-W1-12).
     @State private var scenarioPanel = ScenarioPanelController()
@@ -92,14 +90,20 @@ struct ContentView: View {
     @State private var comparePair: ComparePair?
     @State private var boxOverlay: BoxOverlayContext?
 
-    @State private var showingParams: Bool = true
+    /// The user's choice to show the parameters, kept between launches (HIG-W1-06).
+    /// They show while the row has room: see ``paramsVisible``. Not `@SceneStorage`:
+    /// macOS discards scene state at a quit unless the user keeps windows.
+    @AppStorage("showingParams") private var showingParams: Bool = true
     @State private var pendingSelectPath: String?
+    /// The profile this view was built for: a profile switch builds a new one. The
+    /// previewed image is kept under its key.
+    @State private var previewProfileID: UUID?
+    /// Waiting for the first scan to bring back the previewed image.
+    @State private var restoringPreview = false
 
+    /// The gallery's width, as the user last set it by moving the divider.
     @AppStorage("galleryPanelWidth") private var savedGalleryWidth: Double = 260
-    @State private var galleryWidth: Double = 260
-    @State private var galleryDragBase: Double?
-    /// Live width of the three-pane row, used to keep the fixed-width params pane from
-    /// being clipped when the window (or a wide gallery) over-constrains the layout.
+    /// Live width of the pane row.
     @State private var contentWidth: CGFloat = 0
     /// The whole window's width, inspector included: the toolbar spans it.
     @State private var windowWidth: CGFloat = 0
@@ -165,8 +169,9 @@ struct ContentView: View {
             canGenerate: canGenerate,
             generate: { generate() },
             generateBatch: { generate(count: $0) },
-            showingParams: showingParams,
-            toggleParams: { showingParams.toggle() },
+            showingParams: paramsVisible,
+            canToggleParams: canToggleParams,
+            toggleParams: { toggleParams() },
             showingQueue: showingQueue,
             toggleQueue: { showingQueue.toggle() },
             showModels: { showModels() },
@@ -300,7 +305,43 @@ struct ContentView: View {
     }
 
     private var previewPane: some View {
-        previewPaneView.frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+        previewPaneView.frame(minWidth: previewMinWidth, maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The preview's minimum: it yields for the queue on a tight screen.
+    private var previewMinWidth: CGFloat {
+        PaneLayout.previewMinWidth(params: paramsVisible, queueOpen: showingQueue, screenWidth: screenWidth)
+    }
+
+    private var screenWidth: CGFloat? {
+        windowFrame.visibleFrame?.width
+    }
+
+    /// The parameters show when the user wants them and the row has room: a window
+    /// narrowed past them hides them, and widening it brings them back.
+    private var paramsVisible: Bool {
+        PaneLayout.paramsVisible(
+            preference: showingParams, rowWidth: contentWidth, queueOpen: showingQueue, screenWidth: screenWidth
+        )
+    }
+
+    /// The window frame that shows the parameters: this one or a wider one. Nil when
+    /// the screen can't fit them, or before the window is attached.
+    private var paramsFrame: CGRect? {
+        guard let frame = windowFrame.frame, let visibleFrame = windowFrame.visibleFrame else { return nil }
+        return PaneLayout.frameToShowParams(
+            windowFrame: frame, rowWidth: contentWidth, queueOpen: showingQueue, visibleFrame: visibleFrame
+        )
+    }
+
+    /// False only on a screen too narrow for the parameters, which Show Parameters
+    /// can't fix: the command is disabled there.
+    private var screenFitsParams: Bool {
+        windowFrame.frame == nil || windowFrame.visibleFrame == nil || paramsFrame != nil
+    }
+
+    private var canToggleParams: Bool {
+        paramsVisible || screenFitsParams
     }
 
     private var galleryPaneView: some View {
@@ -327,35 +368,8 @@ struct ContentView: View {
 
     private var galleryPane: some View {
         galleryPaneView
-            .frame(width: clampedGalleryWidth)
-            .frame(maxHeight: .infinity)
-    }
-
-    /// The gallery's on-screen width, capped so the fixed-width params pane (350) and the
-    /// preview's minimum (320) always stay visible. The user's preferred `galleryWidth` is
-    /// still honored whenever the window is wide enough — it only yields when space is tight,
-    /// so shrinking the window can never clip the params controls off the left edge.
-    private var clampedGalleryWidth: CGFloat {
-        let preferred = CGFloat(galleryWidth)
-        guard contentWidth > 0 else { return preferred }
-        let paramsSpace: CGFloat = showingParams ? 351 : 0 // params pane + its divider
-        let reserved = paramsSpace + 320 + 8 // + preview minimum + gallery divider
-        // Quantized while the clamp binds. Wide windows return `preferred`, a constant, so
-        // dragging doesn't touch the gallery's width at all. Once the window is narrow
-        // enough for this to bind, an unstepped value changes that width on every pixel of
-        // the drag — and each change costs a full SwiftUI re-layout plus an NSCollectionView
-        // grid reflow, which is what made the last stretch of a resize sluggish. Stepping
-        // cuts those relayouts by the step size; the preview pane is flexible and absorbs
-        // the remainder, so nothing is left blank.
-        let available = max(Self.minGalleryWidth, contentWidth - reserved)
-        let stepped = (available / Self.galleryWidthStep).rounded(.down) * Self.galleryWidthStep
-        return min(preferred, max(Self.minGalleryWidth, stepped))
-    }
-
-    /// What the pane row can't go below: the params pane and its divider, the
-    /// preview's minimum, the gallery divider and the gallery's floor.
-    private var paneRowMinWidth: CGFloat {
-        (showingParams ? 351 : 0) + 320 + 8 + Self.minGalleryWidth
+            .frame(minWidth: PaneLayout.galleryMin, maxWidth: PaneLayout.galleryMax, maxHeight: .infinity)
+            .background(SplitViewHook(savedGalleryWidth: $savedGalleryWidth, previewMinWidth: previewMinWidth))
     }
 
     /// App Store first run: the models-folder step is still to come (spec §4).
@@ -463,7 +477,6 @@ struct ContentView: View {
                 boxOverlaySheet(ctx)
             }
             .onAppear {
-                galleryWidth = savedGalleryWidth
                 // Arm the suppression only when the restore will actually change
                 // the model (and thus fire onChange). If lastModel already equals
                 // the initial default, onChange won't fire and the flag must stay
@@ -491,7 +504,9 @@ struct ContentView: View {
                     router.pendingUse = nil
                     applyUseAtLaunch(request, launchModel: launchModel)
                 }
+                previewProfileID = profiles.activeProfileID
                 if !settings.outputDir.isEmpty {
+                    startPreviewRestore()
                     gallery.scan(outputDir: settings.outputDir)
                 }
                 gallery.lockedPaths = forms.lockedSourcePaths
@@ -532,6 +547,14 @@ struct ContentView: View {
                 selectedGalleryItem = item
                 pendingSelectPath = nil
             }
+            .onChange(of: gallery.isScanning) { wasScanning, isScanning in
+                if wasScanning, !isScanning {
+                    finishPreviewRestore()
+                }
+            }
+            .onChange(of: selectedGalleryItem?.path) { _, path in
+                storePreviewedPath(path)
+            }
             // Profile and LoRA-library saves also happen from this window, so a
             // failure must show here, not only in Settings (HIG-W4-16). One alert
             // for every store, so a full disk doesn't stack them (HIG-W4-15).
@@ -542,75 +565,54 @@ struct ContentView: View {
         AppSaveFailures(settings: settings, loraLibrary: loraLibrary, histories: queues.histories)
     }
 
-    private var mainContent: some View {
-        ZStack {
-            HStack(spacing: 0) {
-                if showingParams {
-                    paramsPane
+    /// Params, a fixed column, then the preview and gallery in a system split view
+    /// (HIG-W1-01): its divider drags, resizes from VoiceOver, and keeps its width.
+    private var paneRow: some View {
+        HStack(spacing: 0) {
+            if paramsVisible {
+                paramsPane
 
-                    // Static separator — the params panel is a fixed width.
-                    Divider()
-                        .padding(.vertical, 3)
-                }
-
-                previewPane
-
+                // Static separator: the params panel is a fixed width.
                 Divider()
-                    .padding(.horizontal, 3)
-                    .overlay {
-                        // Transparent ~10pt grab zone centred on the 1pt divider.
-                        // An overlay widens the resize target without padding the
-                        // panes apart the way horizontal padding on the divider
-                        // itself would (overlays don't affect HStack layout).
-                        Color.clear
-                            .frame(width: 10)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                                    .onChanged { value in
-                                        let base: Double
-                                        if let b = galleryDragBase {
-                                            base = b
-                                        } else {
-                                            galleryDragBase = galleryWidth; base = galleryWidth
-                                        }
-                                        galleryWidth = max(160, min(500, base - value.translation.width))
-                                    }
-                                    .onEnded { _ in
-                                        galleryDragBase = nil
-                                        savedGalleryWidth = galleryWidth
-                                    }
-                            )
-                            .onHover { hovering in
-                                if hovering {
-                                    NSCursor.resizeLeftRight.push()
-                                } else {
-                                    NSCursor.pop()
-                                }
-                            }
-                    }
+                    .padding(.vertical, 3)
+            }
 
+            HSplitView {
+                previewPane
                 galleryPane
             }
-            // The panes' own floor: params, the preview's and the gallery's
-            // minimums. With the queue inspector up the window must widen past
-            // its 900pt minimum rather than squeeze the fixed params pane.
-            .frame(minWidth: paneRowMinWidth, maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    ToolchainBanner()
-                    MissingLibraryBanner()
-                    SaveFailureBanner(failures: saveFailures)
-                    SupportNudgeBanner()
-                }
+        }
+        // The panes' own floor. With the queue up, the window widens rather than
+        // hide the params; otherwise the window narrows past them.
+        .frame(
+            minWidth: PaneLayout.rowFrameMinWidth(
+                paramsVisible: paramsVisible, queueOpen: showingQueue, screenWidth: screenWidth
+            ),
+            maxWidth: .infinity,
+            maxHeight: .infinity
+        )
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+    }
+
+    private var mainContent: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                ToolchainBanner()
+                MissingLibraryBanner()
+                SaveFailureBanner(failures: saveFailures)
+                SupportNudgeBanner()
+                paneRow
             }
-            // After the banners, so the queue runs the window's full height beside
-            // them: attached before, a banner spans the window and covers the
-            // queue's header (its Stop All and Stop).
+            // On the stack the banners are in, so the queue runs the window's full
+            // height beside them. Banners above a stack that held the inspector would
+            // span the window and cover the queue's header (its Stop All and Stop).
             .inspector(isPresented: $showingQueue) {
                 queueInspector
-                    .inspectorColumnWidth(min: 300, ideal: 360, max: 520)
+                    .inspectorColumnWidth(
+                        min: PaneLayout.inspectorMin,
+                        ideal: PaneLayout.inspectorIdealWidth(params: paramsVisible, screenWidth: screenWidth),
+                        max: 520
+                    )
             }
             // While the viewer or Compare covers the window, VoiceOver stays in it,
             // as it would in a sheet.
@@ -667,6 +669,7 @@ struct ContentView: View {
             WindowAccessor { window in
                 viewerFullScreen.attach(to: window)
                 windowSheets.attach(to: window)
+                windowFrame.attach(to: window)
             }
         }
         .onChange(of: fullSizeImage != nil) { _, showing in
@@ -677,6 +680,10 @@ struct ContentView: View {
         }
         .onChange(of: showingQueue) { _, showing in
             queueFocusRequest = showing
+            if showing {
+                // The inspector grows the window rightward, past the screen's edge.
+                _ = Task { await windowFrame.keepOnScreenOnceSettled() }
+            }
             if !showing {
                 queueFamily = nil
             }
@@ -770,10 +777,11 @@ struct ContentView: View {
     private var leadingToolbarItems: some CustomizableToolbarContent {
         ToolbarItem(id: "params", placement: .navigation) {
             // The title says what a click does, as the View menu's does (HIG-W1-16).
-            Button { showingParams.toggle() } label: {
-                Label(showingParams ? "Hide Parameters" : "Show Parameters", systemImage: "slider.horizontal.3")
+            Button { toggleParams() } label: {
+                Label(paramsVisible ? "Hide Parameters" : "Show Parameters", systemImage: "slider.horizontal.3")
             }
-            .help(showingParams
+            .disabled(!canToggleParams)
+            .help(paramsVisible
                 ? "Hide the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))"
                 : "Show the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))")
             // Its own glass, apart from the model's controls: the toolbar draws neighbouring
@@ -803,16 +811,17 @@ struct ContentView: View {
                     isEnabled: canGenerate,
                     blockMessage: generateBlock?.message
                 ) { generate() }
-                // The batch sizes make random seeds: none to offer with a fixed one.
-                if forms.active?.seed == -1 {
-                    GenerateBatchMenu(
-                        counts: BatchSizes.counts(
-                            preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
-                        ),
-                        shortcutCount: settings.batchShortcutCount,
-                        isEnabled: canGenerate
-                    ) { generate(count: $0) }
-                }
+                // Always there, disabled while a seed is fixed: the batch sizes make random
+                // seeds. Showing and hiding it changed the item's width, and the toolbar
+                // could leave Generate squeezed to a truncated title when it came back.
+                GenerateBatchMenu(
+                    counts: BatchSizes.counts(
+                        preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
+                    ),
+                    shortcutCount: settings.batchShortcutCount,
+                    isEnabled: canGenerate,
+                    seedIsRandom: forms.active?.seed == -1
+                ) { generate(count: $0) }
             }
             .disabled(isOverlayShowing)
         }
@@ -1056,6 +1065,52 @@ struct ContentView: View {
     private var galleryNavInfo: (hasPrev: Bool, hasNext: Bool) {
         guard let item = selectedGalleryItem else { return (false, false) }
         return GalleryCull.edges(of: item, in: gallery.items, family: params.modelFamily)
+    }
+
+    private var previewKey: String? {
+        previewProfileID.map { PreviewRestore.key(profileID: $0) }
+    }
+
+    /// Asks the launch scan for the image this profile last previewed. A notification
+    /// click that lands first replaces the request.
+    private func startPreviewRestore() {
+        guard let previewKey, let stored = UserDefaults.standard.string(forKey: previewKey) else { return }
+        pendingSelectPath = stored
+        restoringPreview = true
+    }
+
+    /// The first scan is in: select the image, or forget it if it has gone. Selected
+    /// here as well as by the items' change, which doesn't fire when a profile switch
+    /// scans the same folder to the same list.
+    private func finishPreviewRestore() {
+        guard restoringPreview, let previewKey else { return }
+        restoringPreview = false
+        let stored = UserDefaults.standard.string(forKey: previewKey)
+        let scanned = Set(gallery.items.map(\.path))
+        let available = FileManager.default.fileExists(atPath: settings.outputDir)
+        switch PreviewRestore.outcome(stored: stored, scannedPaths: scanned, libraryAvailable: available) {
+        case .none, .keep:
+            break
+        case let .select(path):
+            if pendingSelectPath == path, let item = gallery.items.first(where: { $0.path == path }) {
+                selectedGalleryItem = item
+                pendingSelectPath = nil
+            }
+        case .drop:
+            UserDefaults.standard.removeObject(forKey: previewKey)
+            if pendingSelectPath == stored {
+                pendingSelectPath = nil
+            }
+        }
+    }
+
+    private func storePreviewedPath(_ path: String?) {
+        guard let previewKey else { return }
+        if let path {
+            UserDefaults.standard.set(path, forKey: previewKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: previewKey)
+        }
     }
 
     /// Selects the image a notification click names, once the gallery lists it:
@@ -1473,6 +1528,23 @@ struct ContentView: View {
 
     // MARK: - Generate
 
+    private func toggleParams() {
+        if paramsVisible {
+            showingParams = false
+        } else {
+            revealParams()
+        }
+    }
+
+    /// Shows the parameters, widening the window by what they lack.
+    private func revealParams() {
+        guard screenFitsParams else { return }
+        showingParams = true
+        if let paramsFrame {
+            windowFrame.setFrame(paramsFrame)
+        }
+    }
+
     /// Remix or Apply Settings. Remix also presses Generate, with the new seed.
     private func replay(_ sidecar: AnySidecar, _ mode: ReplayMode) {
         let action = replayAction
@@ -1484,9 +1556,9 @@ struct ContentView: View {
         }
         if mode == .remix {
             generate()
-        } else if !showingParams {
+        } else if !paramsVisible {
             // The form just changed: show it, rather than change one out of sight (HIG-W5-19).
-            showingParams = true
+            revealParams()
         }
     }
 

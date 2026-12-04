@@ -29,7 +29,8 @@ struct SettingsView: View {
     @Environment(MfluxDriverController.self) private var driverController
     @Environment(LoraLibraryStore.self) private var loraLibrary
     @Environment(\.openWindow) private var openWindow
-    @State private var selectedTab: SettingsTab = .generation
+    /// Kept between launches (HIG-W1-06).
+    @AppStorage("settingsTab") private var selectedTab: SettingsTab = .generation
     @State private var loraFamily: ModelFamily = .flux
     @State private var loraTabMode: LoraTabMode = .library
     @State private var hfTokenDraft: String = ""

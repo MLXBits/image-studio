@@ -546,6 +546,9 @@
     "Batch Size Shortcut" : {
 
     },
+    "Batches use random seeds: clear the fixed seed first" : {
+
+    },
     "Bounding Boxes" : {
 
     },
@@ -704,6 +707,12 @@
 
     },
     "Close Full Size" : {
+
+    },
+    "Close Models" : {
+
+    },
+    "Close Notepad" : {
 
     },
     "Close compare" : {
@@ -1916,14 +1925,14 @@
     "Open Settings" : {
 
     },
-    "Open the Models window" : {
+    "Open or close the Models window" : {
+
+    },
+    "Open or close the notepad" : {
 
     },
     "Open the app for details." : {
       "comment" : "Failure notification: the next step"
-    },
-    "Open the notepad" : {
-
     },
     "Open the notepad for reusable prompt notes (%@)" : {
 

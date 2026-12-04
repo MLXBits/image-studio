@@ -308,6 +308,13 @@ check `isFree`, which adds the viewer and Compare.
 
 ## Params panel width budget
 
+The pane row's widths live in `App/PaneLayout.swift`: params 350 + its divider,
+the preview from 320, the gallery 160–500 in an `HSplitView`, the queue inspector
+from 300. The params pane hides itself when the row (the window less the queue) is
+narrower than params, preview and gallery at their minimums (about 832pt), and comes
+back as it widens; it never clips at the window's edge. With the queue open, params
+hold the window wide instead.
+
 The params pane is a fixed 350pt (`ContentView.paramsPane`), and a row that needs
 more does **not** clip locally: the panel's content column reports the oversize
 width, the fixed frame centres it, and every label in the panel loses its leading
