@@ -29,23 +29,27 @@ private struct PopoverFocusRestorer: ViewModifier {
 @MainActor
 private final class SavedFocus {
     private static func refocus(_ window: NSWindow, to saved: NSResponder?) {
-        // A click that closed the popover by landing in a text field keeps it.
-        if let editing = window.firstResponder as? NSTextView, editing !== saved {
+        // A click that closed the popover by landing in another text field keeps it.
+        let current = typingView(of: window.firstResponder)
+        if current is NSText || current is NSTextField, current !== saved {
             return
         }
-        // A text field's editing goes through the shared field editor: refocus
-        // the field itself.
-        let target: NSResponder? = if let editor = saved as? NSTextView, editor.isFieldEditor {
-            editor.delegate as? NSResponder
-        } else {
-            saved
-        }
-        if let view = target as? NSView, view.window === window {
+        if let view = saved as? NSView, view.window === window {
             window.makeFirstResponder(view)
         } else {
             // Nothing had focus, or it has gone: the window itself, with no ring.
             window.makeFirstResponder(nil)
         }
+    }
+
+    /// The view that takes typing: a text field's editing goes through the shared
+    /// field editor, which stands in for the field only while it edits, so read
+    /// the field through it.
+    private static func typingView(of responder: NSResponder?) -> NSResponder? {
+        if let editor = responder as? NSTextView, editor.isFieldEditor {
+            return editor.delegate as? NSResponder
+        }
+        return responder
     }
 
     private weak var window: NSWindow?
@@ -56,7 +60,9 @@ private final class SavedFocus {
     func capture() {
         removeObserver()
         window = NSApp.keyWindow
-        responder = window?.firstResponder
+        // The field itself, not the field editor: the editor lets go of it
+        // when editing ends, which can happen before the popover closes.
+        responder = Self.typingView(of: window?.firstResponder)
     }
 
     /// Restores once the host window is key again: at once, or when a sheet
