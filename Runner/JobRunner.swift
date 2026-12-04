@@ -886,10 +886,11 @@ final class JobRunner<Spec: JobRunnerSpec> {
         case .completed:
             let images = RunnerSupport.imagesLanded(outputPath: job.outputPath, outputPaths: job.outputPaths)
             onImagesLanded?(images)
-            onJobFinished?(JobFinish(family: Spec.family, outcome: .completed(images: images)))
+            let newest = job.outputPaths.last ?? job.outputPath
+            onJobFinished?(JobFinish(family: Spec.family, outcome: .completed(images: images, newestImage: newest)))
         case let .failed(message):
             let summary = FailureSummary.notificationBody(message: message, log: job.log)
-            onJobFinished?(JobFinish(family: Spec.family, outcome: .failed(summary: summary)))
+            onJobFinished?(JobFinish(family: Spec.family, outcome: .failed(summary: summary, images: landedThisRun.count)))
         default:
             break
         }

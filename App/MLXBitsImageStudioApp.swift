@@ -31,7 +31,7 @@ struct MLXBitsImageStudioApp: App {
     @State private var driverController: MfluxDriverController
     @State private var families: FamilyRegistry
     /// Nil in a test run, which leaves the dock alone.
-    @State private var dockBadge: DockBadge?
+    @State private var dockProgress: DockProgressTile?
     @State private var coordinator: GenerationCoordinator
     @State private var timing: TimingStore
     /// Starts the next family's jobs when a queue drains, with or without a window.
@@ -81,7 +81,12 @@ struct MLXBitsImageStudioApp: App {
                     }
                 }
                 .onAppear {
-                    appDelegate.isGenerating = { [coordinator] in coordinator.activeFamily != nil }
+                    appDelegate.workInProgress = { [coordinator, weightDownloads, modelDownloads] in
+                        QuitPrompt.Work(
+                            generating: coordinator.activeFamily != nil,
+                            downloads: weightDownloads.runningCount + modelDownloads.active.count
+                        )
+                    }
                 }
                 .modifier(DockMenuInstaller(
                     delegate: appDelegate, queues: queues, imagesLeft: { [families] in families.imagesLeft },
@@ -225,10 +230,16 @@ struct MLXBitsImageStudioApp: App {
         let support = Self.makeSupport(testHost: testHost, runners: families.reporters)
         // A test run finishes jobs in the background; it must not post notifications.
         if !testHost {
+            // The runners hold the notifier.
+            let notifier = FinishNotifier { families.imagesQueued }
             for reporter in families.reporters {
-                reporter.onJobFinished = { BackgroundSignals.jobFinished($0) }
+                reporter.onJobFinished = { notifier.jobFinished($0) }
             }
-            _dockBadge = State(initialValue: DockBadge { families.imagesLeft })
+            _dockProgress = State(initialValue: DockProgressTile {
+                DockProgressTile.Reading(
+                    imagesLeft: families.imagesLeft, landed: families.imagesLanded, isRunning: families.isAnyRunning
+                )
+            })
         }
         _support = State(initialValue: support)
         _tipJar = State(initialValue: Self.makeTipJar(support: support, testHost: testHost))

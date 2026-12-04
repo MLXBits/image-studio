@@ -46,6 +46,9 @@ struct ContentView: View {
     @State private var previewState: PreviewState = .idle
     @State private var selectedGalleryItem: GalleryItem?
     @State private var showingQueue: Bool = false
+    /// The family a notification click asked the queue to show, over the form's
+    /// family, until the queue closes.
+    @State private var queueFamily: ModelFamily?
     @State private var showingNotepad: Bool = false
     /// New / Rename / Remove, as picked from the toolbar's profile menu.
     @State private var profileAction: ProfileAction?
@@ -582,9 +585,7 @@ struct ContentView: View {
         .onChange(of: isOverlayShowing) {
             AccessibilityNotification.LayoutChanged().post()
         }
-        .sheet(isPresented: $showingQueue) {
-            queueSheet
-        }
+        .sheet(isPresented: $showingQueue, onDismiss: { queueFamily = nil }, content: { queueSheet })
         .sheet(isPresented: $showingNotepad) {
             NotepadView()
                 .environment(settings)
@@ -595,16 +596,24 @@ struct ContentView: View {
         } message: {
             Text("Every model's completed, failed, and cancelled jobs leave the queue. Saved images stay in the gallery.")
         }
-        // The Dock menu, or the menu bar with this window closed, asked for the
-        // queue or the notepad; a sheet already up keeps the window.
+        // The Dock menu, the menu bar with this window closed, or a notification
+        // asked for the queue, the notepad or an image; a sheet already up keeps the window.
         .onChange(of: requests.pending, initial: true) { _, request in
             guard let request else { return }
             requests.pending = nil
+            if case let .image(path) = request {
+                showImage(at: path)
+                return
+            }
             guard !showingQueue, !showingNotepad, !showingOutputDirPrompt, boxOverlay == nil,
                   upscaleTarget == nil, profileAction == nil, !confirmingRemoveFinished else { return }
             switch request {
             case .queue: showingQueue = true
+            case let .familyQueue(family):
+                queueFamily = family
+                showingQueue = true
             case .notepad: showingNotepad = true
+            case .image: break
             }
         }
         .sheet(item: $upscaleTarget) { target in
@@ -728,7 +737,7 @@ struct ContentView: View {
             // separate stores; previously this always showed the Flux queue, so
             // Ideogram jobs (single-shot and batch) never appeared.
             Group {
-                if showSeedVR2Queue {
+                if queueFamily == .seedvr2 || (queueFamily == nil && showSeedVR2Queue) {
                     // SeedVR2 isn't a picker-selected family, so key off the running
                     // upscale / previewed upscale instead of `params.modelFamily`;
                     // otherwise upscale jobs never appear in the queue drawer.
@@ -736,7 +745,7 @@ struct ContentView: View {
                         families.seedVR2, selectedJobWithoutDuplicate: previewSelection(SeedVR2RunnerSpec.self)
                     )
                 } else {
-                    switch params.modelFamily {
+                    switch queueFamily ?? params.modelFamily {
                     case .ideogram4:
                         FamilyQueueDrawerView(families.ideogram4, selectedJob: previewSelection(Ideogram4RunnerSpec.self))
                     case .krea2:
@@ -891,14 +900,16 @@ struct ContentView: View {
             // button never shifts when text changes.
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
-                Text("99/99 images").monospacedDigit()
+                ZStack {
+                    Text("99/99 images")
+                    Text("\(99) images left")
+                }
+                .monospacedDigit()
             }
             .hidden()
 
-            // An upscale is single-output (no batch), so it shows the count of
-            // upscales still queued behind the running one.
             if let running = queues.runningQueue {
-                queueProgress(running.activeJob, pending: running.pendingCount)
+                queueProgress(running.activeJob, imagesLeft: families.imagesLeft)
             } else {
                 Label("Queue", systemImage: "list.bullet")
             }
@@ -932,9 +943,20 @@ struct ContentView: View {
         return GalleryCull.edges(of: item, in: gallery.items, family: params.modelFamily)
     }
 
-    /// "3/10 images" while a batch job runs, else how many jobs are left including the running one.
-    /// The circle fills with the batch's images, else the job's steps (HIG-W5-01).
-    private func queueProgress(_ job: (any GeneratedJob)?, pending: Int) -> some View {
+    /// Selects the image a notification click names, once the gallery lists it:
+    /// a window that just opened may not have scanned the library yet.
+    private func showImage(at path: String) {
+        if let item = gallery.items.first(where: { $0.path == path }) {
+            selectedGalleryItem = item
+        } else {
+            pendingSelectPath = path
+        }
+    }
+
+    /// "3/10 images" while a batch job runs, else the images every queue has still
+    /// to make, as the Dock menu counts them (HIG-W5-16). The circle fills with the
+    /// batch's images, else the job's steps (HIG-W5-01).
+    private func queueProgress(_ job: (any GeneratedJob)?, imagesLeft: Int) -> some View {
         HStack(spacing: 6) {
             Group {
                 if let job, job.seeds.count > 1 {
@@ -950,8 +972,11 @@ struct ContentView: View {
             Group {
                 if let job, job.seeds.count > 1 {
                     Text("\(job.completedSeedsInBatch)/\(job.seeds.count) images")
+                } else if imagesLeft > 0 {
+                    Text("\(imagesLeft) images left")
                 } else {
-                    Text("\(pending + 1) left")
+                    // The last image is in; the job is saving. The Dock menu says the same.
+                    Text("Generating")
                 }
             }
             .monospacedDigit()

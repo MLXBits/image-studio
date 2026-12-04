@@ -61,9 +61,11 @@ struct FamilyQueues {
 
     /// Adds `jobs` to a family's queue and starts it if the gate is free.
     /// Returns whether every queue was idle before, so the preview can follow
-    /// the first new job.
+    /// the first new job. The first press of a launch asks for notification
+    /// permission, in front, before any job can finish in the background (HIG-W5-14).
     @discardableResult
     func enqueue<Spec>(_ jobs: [Spec.Job], on queue: FamilyQueue<Spec>) -> Bool {
+        NotificationPermission.askAtGenerate()
         let wasIdle = !isAnyRunning
         queue.add(jobs)
         queue.runNext(settings: settings, coordinator: coordinator, timing: timing)

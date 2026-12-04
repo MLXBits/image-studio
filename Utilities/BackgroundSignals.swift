@@ -2,36 +2,108 @@ import Accessibility
 import AppKit
 import UserNotifications
 
-/// How a job ended, as a runner reports it to ``BackgroundSignals``.
+/// How a job ended, as a runner reports it to ``FinishNotifier``.
 struct JobFinish: Equatable {
     enum Outcome: Equatable {
-        case completed(images: Int)
-        /// The cause in a sentence (``FailureSummary/notificationBody(message:log:)``).
-        case failed(summary: String)
+        /// `newestImage` is the last image the job saved: a click on the
+        /// notification shows it.
+        case completed(images: Int, newestImage: String?)
+        /// The cause in a sentence (``FailureSummary/notificationBody(message:log:)``),
+        /// and the images a batch saved before it failed.
+        case failed(summary: String, images: Int)
     }
 
     let family: ModelFamily
     let outcome: Outcome
 }
 
-/// Signals that reach the user while the app is in the background: a
-/// notification when a job finishes or fails, a dock bounce on a failure, and
-/// the images still to make on the dock icon. In front, a finish is spoken to
-/// VoiceOver instead.
-enum BackgroundSignals {
-    /// The notification's title and body for a finished job.
-    static func content(for finish: JobFinish) -> (title: String, body: String) {
-        let family = finish.family.displayName
+/// What finished while the app was in the background, since it was last in
+/// front: the one notification sums it up (HIG-W5-15).
+struct FinishTally: Equatable {
+    private(set) var jobs = 0
+    private(set) var imagesSaved = 0
+    private(set) var jobsFailed = 0
+    /// The last image a job saved, for a click on the notification.
+    private(set) var newestImage: String?
+    /// The family of the last job that failed, whose queue a click opens.
+    private(set) var failedFamily: ModelFamily?
+
+    mutating func record(_ finish: JobFinish) {
+        jobs += 1
         switch finish.outcome {
-        case let .completed(images):
-            let body = images == 0
-                ? String(localized: "The job finished.", comment: "Job-finish notification: no image count")
-                : String(localized: "\(images) images saved.", comment: "Job-finish notification: images saved")
-            return (String(localized: "\(family) finished", comment: "Job-finish notification title: a model family"), body)
-        case let .failed(summary):
-            // A short cause and where to look, never a raw Python exception line (HIG-W5-09).
-            return (String(localized: "\(family) failed", comment: "Job-failed notification title: a model family"), summary)
+        case let .completed(images, newest):
+            imagesSaved += images
+            newestImage = newest ?? newestImage
+        case let .failed(_, images):
+            imagesSaved += images
+            jobsFailed += 1
+            failedFamily = finish.family
         }
+    }
+}
+
+/// The notification for the jobs that finished in the background. There is
+/// only ever one: each finish replaces it (HIG-W5-15).
+struct FinishNote: Equatable {
+    /// What a click on the notification opens.
+    enum Target: Equatable {
+        /// The main window, with this image selected.
+        case image(String)
+        /// The main window, with this family's queue, which holds a failed job.
+        case queue(ModelFamily)
+    }
+
+    let title: String
+    let body: String
+    /// A sound and a banner: the queue is empty, or the first job failed since
+    /// the app was in front. Otherwise the update is passive, and only replaces
+    /// the text in Notification Center: a run of failures sounds once.
+    let isAlerting: Bool
+    let target: Target?
+}
+
+/// Signals that reach the user while the app is in the background: the
+/// notification, and a dock bounce on a failure. In front, a finish is spoken
+/// to VoiceOver instead. The Dock icon's progress bar is ``DockProgressTile``.
+enum BackgroundSignals {
+    /// The notification after `finish`, which `tally` already counts.
+    /// `imagesQueued` is what every queue has still to make.
+    static func note(for finish: JobFinish, tally: FinishTally, imagesQueued: Int) -> FinishNote {
+        let family = finish.family.displayName
+        let target: FinishNote.Target? = tally.failedFamily.map { .queue($0) } ?? tally.newestImage.map { .image($0) }
+        let queueEmpty = imagesQueued == 0
+        if case let .failed(summary, _) = finish.outcome {
+            // A short cause and where to look, never a raw Python exception line (HIG-W5-09).
+            // The last job of several also sums up the queue.
+            let body = queueEmpty && tally.jobs > 1 ? summary + " " + results(tally) : summary
+            return FinishNote(
+                title: String(localized: "\(family) failed", comment: "Job-failed notification title: a model family"),
+                body: body, isAlerting: queueEmpty || tally.jobsFailed == 1, target: target
+            )
+        }
+        let title = queueEmpty && tally.jobs > 1
+            ? String(localized: "Queue finished", comment: "Notification title: every queued job has finished")
+            : String(localized: "\(family) finished", comment: "Job-finish notification title: a model family")
+        var body = results(tally)
+        if !queueEmpty {
+            body += " " + String(localized: "\(imagesQueued) images to go.", comment: "Job-finish notification: images still queued")
+        }
+        return FinishNote(title: title, body: body, isAlerting: queueEmpty, target: target)
+    }
+
+    /// The images saved and the jobs failed since the app was last in front.
+    static func results(_ tally: FinishTally) -> String {
+        var parts: [String] = []
+        if tally.imagesSaved > 0 {
+            parts.append(String(localized: "\(tally.imagesSaved) images saved.", comment: "Job-finish notification: images saved"))
+        }
+        if tally.jobsFailed > 0 {
+            parts.append(String(localized: "\(tally.jobsFailed) jobs failed.", comment: "Job-finish notification: jobs that failed"))
+        }
+        guard !parts.isEmpty else {
+            return String(localized: "The job finished.", comment: "Job-finish notification: no image count")
+        }
+        return parts.joined(separator: " ")
     }
 
     /// The images a job has still to make: one per batch seed (one for a
@@ -49,78 +121,72 @@ enum BackgroundSignals {
         guard let running else { return waiting }
         return waiting + imagesLeft(seedCount: running.seeds.count, landed: running.completedSeedsInBatch)
     }
+}
 
-    /// The dock badge for the images still to make across the queue: none when empty.
-    static func badgeLabel(imagesLeft: Int) -> String? {
-        imagesLeft > 0 ? String(imagesLeft) : nil
+/// Posts the notification when jobs finish in the background, and keeps its
+/// tally. Owned by the app, not a window: jobs keep running with the main
+/// window closed.
+final class FinishNotifier {
+    /// Every notification shares this identifier, so each one replaces the last.
+    nonisolated static let requestID = "MLXBitsImageStudio.jobsFinished"
+
+    private let imagesQueued: () -> Int
+    private var tally = FinishTally()
+    private var activation: NSObjectProtocol?
+    /// The latest post. Each waits for the one before, so a burst of finishes
+    /// can't land out of order and leave an older note showing.
+    private var posting: Task<Void, Never>?
+
+    /// `imagesQueued` counts the pending jobs' images: when a runner reports a
+    /// finish, its own job is no longer pending.
+    init(imagesQueued: @escaping () -> Int) {
+        self.imagesQueued = imagesQueued
+        // Back in front, the person has seen the window: the note goes, and the
+        // next one starts a new tally.
+        activation = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tally = FinishTally() }
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.requestID])
+        }
     }
 
-    static func showImagesLeft(_ count: Int) {
-        NSApp.dockTile.badgeLabel = badgeLabel(imagesLeft: count)
-    }
-
-    /// Posts a notification when the app is not frontmost, and bounces the dock
-    /// icon once when the job failed. In front, the window already shows it, and
-    /// VoiceOver says it.
-    static func jobFinished(_ finish: JobFinish) {
+    /// In front, VoiceOver says it: the window already shows it. In the
+    /// background, the notification is replaced, and an alerting failure
+    /// bounces the dock icon once.
+    func jobFinished(_ finish: JobFinish) {
         guard !NSApp.isActive else {
-            let text = content(for: finish)
+            var single = FinishTally()
+            single.record(finish)
+            let note = BackgroundSignals.note(for: finish, tally: single, imagesQueued: imagesQueued())
             AccessibilityNotification.Announcement(
-                String(localized: "\(text.title). \(text.body)", comment: "VoiceOver: a job finished; its title, then its detail")
+                String(localized: "\(note.title). \(note.body)", comment: "VoiceOver: a job finished; its title, then its detail")
             ).post()
             return
         }
-        if case .failed = finish.outcome {
+        tally.record(finish)
+        let note = BackgroundSignals.note(for: finish, tally: tally, imagesQueued: imagesQueued())
+        if case .failed = finish.outcome, note.isAlerting {
             NSApp.requestUserAttention(.informationalRequest)
         }
-        post(content(for: finish))
+        guard NotificationPermission.isEnabled else { return }
+        post(note)
     }
 
-    private static func post(_ text: (title: String, body: String)) {
+    private func post(_ note: FinishNote) {
         let content = UNMutableNotificationContent()
-        content.title = text.title
-        content.body = text.body
-        content.sound = .default
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-        let center = UNUserNotificationCenter.current()
-        Task {
-            // Every post waits for permission. Only the first ask prompts; after
-            // that the system returns the saved answer. A refusal drops the post.
-            // `.badge` too: once the app asks for notifications, macOS shows the
-            // dock badge (the queue count) only when badges are allowed.
-            guard await (try? center.requestAuthorization(options: [.alert, .sound, .badge])) == true
-            else { return }
-            try? await center.add(request)
+        content.title = note.title
+        content.body = note.body
+        content.sound = note.isAlerting ? .default : nil
+        content.interruptionLevel = note.isAlerting ? .active : .passive
+        content.userInfo = NotificationTarget.userInfo(for: note.target)
+        let request = UNNotificationRequest(identifier: Self.requestID, content: content, trigger: nil)
+        posting = Task { [previous = posting] in
+            await previous?.value
+            // Never asks from here: the system prompt belongs in front, at a
+            // Generate press or the Settings toggle (HIG-W5-14).
+            guard await NotificationPermission.isAllowed() else { return }
+            try? await UNUserNotificationCenter.current().add(request)
         }
-    }
-}
-
-/// Keeps the dock badge on the images still to make. Owned by the app, not a
-/// window: jobs keep running with the main window closed, and the badge keeps
-/// counting them down.
-final class DockBadge {
-    private let imagesLeft: () -> Int
-
-    /// `imagesLeft` reads observable queue state; the badge follows its changes.
-    /// Built in `App.init`, before `NSApp` exists, so the first update waits
-    /// for the app to run.
-    init(imagesLeft: @escaping () -> Int) {
-        self.imagesLeft = imagesLeft
-        Task { @MainActor [weak self] in self?.update() }
-    }
-
-    private func update() {
-        // Not up yet: the dock tile belongs to `NSApp`. Try again next turn.
-        guard NSApp != nil else {
-            Task { @MainActor [weak self] in self?.update() }
-            return
-        }
-        let count = withObservationTracking {
-            imagesLeft()
-        } onChange: { [weak self] in
-            // Fires once, before the change lands: read it on the next turn, then track again.
-            Task { @MainActor in self?.update() }
-        }
-        BackgroundSignals.showImagesLeft(count)
     }
 }

@@ -33,9 +33,25 @@ final class FamilyRegistry {
         members.map(\.reporter)
     }
 
-    /// The images every queue has still to make, for the dock badge.
+    /// The images every queue has still to make, for the Dock icon's bar and menu.
     var imagesLeft: Int {
         members.reduce(0) { $0 + $1.imagesLeft }
+    }
+
+    /// The images the pending jobs will make, leaving out the running job:
+    /// what is still to go when a runner reports a finish.
+    var imagesQueued: Int {
+        members.reduce(0) { $0 + $1.imagesQueued }
+    }
+
+    /// Some queue runs a job now.
+    var isAnyRunning: Bool {
+        members.contains { $0.isRunning }
+    }
+
+    /// Every image any runner has landed this launch. Only grows.
+    var imagesLanded: Int {
+        members.reduce(0) { $0 + ($1.landing?.seq ?? 0) }
     }
 
     private var members: [any RegisteredFamilyQueue] {
@@ -64,6 +80,8 @@ private protocol RegisteredFamilyQueue: AnyFamilyQueue {
     var reporter: any JobOutcomeReporting { get }
     /// Each pending job's batch, plus what the running job has yet to land.
     var imagesLeft: Int { get }
+    /// Each pending job's batch.
+    var imagesQueued: Int { get }
     func useDriver(_ driver: MfluxDriverController)
 }
 
@@ -78,6 +96,10 @@ extension FamilyQueue: RegisteredFamilyQueue {
 
     var imagesLeft: Int {
         BackgroundSignals.imagesLeft(pending: store.pendingJobs, running: runner.activeJob)
+    }
+
+    var imagesQueued: Int {
+        BackgroundSignals.imagesLeft(pending: store.pendingJobs, running: nil)
     }
 
     func useDriver(_ driver: MfluxDriverController) {

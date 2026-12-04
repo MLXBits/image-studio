@@ -176,7 +176,7 @@ Adding Z-Image touched 24 files. In dependency order:
 9. Wire the surfaces that switch on family: `App/FamilyRegistry.swift` (a
    `FamilyQueue` field, built in `init(driver:)`, and its entry in `members` in
    run order: the hand-off, Stop, retry, the gallery's landing handler, profile
-   switches, the dock badge and job-finish reporting all loop over that list, so
+   switches, the Dock progress bar and job-finish reporting all loop over that list, so
    `App/FamilyQueues.swift` and `App/MLXBitsImageStudioApp.swift` need no edit),
    `App/FamilyForms.swift` (the family's params state, its `case` in
    `form(for:)`, its entry in `all` and its `FamilyParamsForm` conformance: the

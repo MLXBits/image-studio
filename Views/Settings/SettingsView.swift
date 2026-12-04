@@ -154,6 +154,8 @@ struct SettingsView: View {
                     Text("Iteration")
                 }
 
+                NotificationSettingsSection()
+
                 Section {
                     HStack {
                         Text(s.outputDir.isEmpty ? "No folder chosen" : s.outputDir)
