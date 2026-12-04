@@ -46,7 +46,7 @@ struct GenerateCommands: Commands {
 
     @ViewBuilder private var generateItems: some View {
         let settings = context.settings
-        Button(context.queues.isAnyRunning ? "Add to Queue" : "Generate") { window?.generate() }
+        Button(GenerateTitle.current(isAnyRunning: context.queues.isAnyRunning).title) { window?.generate() }
             .keyboardShortcut(KeyboardShortcutCatalog.generate)
             .disabled(!canGenerate)
         // The batch button's sizes. ⌥⌘↵ makes the size set in Settings ▸ Generation.
@@ -107,5 +107,23 @@ nonisolated enum BatchSizes {
     static func counts(preset: Int, custom: Int) -> [Int] {
         let counts = [3, 5, 10]
         return preset == 0 && !counts.contains(custom) ? counts + [custom] : counts
+    }
+}
+
+/// Generate's title, in the Generate menu and on the toolbar: a press while a job
+/// runs queues the next one.
+nonisolated enum GenerateTitle: Equatable {
+    case generate
+    case addToQueue
+
+    static func current(isAnyRunning: Bool) -> Self {
+        isAnyRunning ? .addToQueue : .generate
+    }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .generate: "Generate"
+        case .addToQueue: "Add to Queue"
+        }
     }
 }

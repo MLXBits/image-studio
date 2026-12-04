@@ -60,10 +60,11 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                     // The queue drawer's Stop: the queue goes on (HIG-W3-11).
-                    Button(isStopping ? "Force Stop" : "Stop") { onStop() }
-                        .buttonStyle(.borderedProminent)
+                    // Bordered, its role giving the red: Generate is the window's one
+                    // prominent button (HIG-W3-10).
+                    Button(isStopping ? "Force Stop" : "Stop", role: .destructive) { onStop() }
+                        .buttonStyle(.bordered)
                         .controlSize(.small)
-                        .tint(.red)
                         .help(isStopping
                             ? "Stop immediately without waiting for the current step; a warm model is unloaded"
                             : "Stop the current job (\(KeyboardShortcutCatalog.stop.symbols)); pending jobs continue")

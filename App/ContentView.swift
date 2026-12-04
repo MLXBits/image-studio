@@ -25,6 +25,10 @@ struct ContentView: View {
     private static let minGalleryWidth: CGFloat = 160
     /// Granularity of that clamp — see ``clampedGalleryWidth``.
     private static let galleryWidthStep: CGFloat = 16
+    /// Below this window width the residency pills drop their text into their tooltips.
+    /// The toolbar can't shrink an item, only move it into its overflow, and a custom
+    /// view can't go there: the pill would vanish. Tuned by eye on a 14" display.
+    private static let pillLabelsMinWindowWidth: CGFloat = 1300
 
     @Environment(AppSettings.self) private var settings
     @Environment(ProfileStore.self) private var profiles
@@ -40,7 +44,6 @@ struct ContentView: View {
     @Environment(ModelManagerRouter.self) private var router
     @Environment(MainWindowRequests.self) private var requests
     @Environment(ModelDownloadStore.self) private var modelDownloads
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
 
@@ -98,6 +101,8 @@ struct ContentView: View {
     /// Live width of the three-pane row, used to keep the fixed-width params pane from
     /// being clipped when the window (or a wide gallery) over-constrains the layout.
     @State private var contentWidth: CGFloat = 0
+    /// The whole window's width, inspector included: the toolbar spans it.
+    @State private var windowWidth: CGFloat = 0
 
     private var params: ParamsPanelState {
         forms.flux
@@ -243,8 +248,9 @@ struct ContentView: View {
             .map { input in SourceImageAction(input: input) { path in useInImg2Img(path, as: input) } }
     }
 
-    /// The model button in the top header. Switching the model resets the
-    /// dependent Flux defaults (steps/guidance/dims) just as before.
+    /// The model button in the toolbar. Its observers live on the window
+    /// (``modelObservedContent``): the viewer hides the toolbar, and a model
+    /// change made there must still reset the form.
     private var headerModelButton: some View {
         ModelButton(
             model: params.model,
@@ -256,48 +262,6 @@ struct ContentView: View {
             onOpen: { showModels() },
             onUse: { applyUse($0) }
         )
-        // Pattern 5: a committed change of model, precision or custom checkpoint proactively
-        // evicts a warm model that no longer matches (debounced in the controller).
-        // A flag or rating set anywhere (grid, full-size, Compare, an undo) shows in the preview.
-        .onChange(of: gallery.cullRevision) { refreshPreviewItem() }
-        .onChange(of: currentSelection.key, initial: true) { _, key in
-            driverController.selectionChanged(to: key)
-        }
-        // The Models window's Custom entry starts its draft from the main window's checkpoint.
-        .onChange(of: params.customModelRepo, initial: true) { _, repo in
-            router.mainCustom.repo = repo
-        }
-        .onChange(of: params.customBaseModel, initial: true) { _, target in
-            router.mainCustom.loadsAs = target
-        }
-        .onChange(of: params.model) { _, m in
-            // "Use this model" picks a precision with the model. Apply it on the way out, after
-            // the reset below (or the family form's early return) has set that family's default.
-            defer {
-                if let quantize = pendingUseQuantize {
-                    unifiedQuantize.wrappedValue = quantize
-                    pendingUseQuantize = nil
-                }
-            }
-            // The launch-time restore and gallery replays write the form right
-            // after moving the picker. Skip the defaults reset for that change so it
-            // doesn't overwrite the restored or replayed LoRAs and settings.
-            if suppressedModelObservers.remove(.model) != nil {
-                return
-            }
-            resetForm(for: m)
-        }
-        // A custom checkpoint runs through whichever family it loads as, so
-        // changing that target has to realign the same per-family form state a
-        // direct model switch does.
-        .onChange(of: params.customBaseModel) { _, target in
-            guard params.model == .custom else { return }
-            if suppressedModelObservers.remove(.customBase) != nil {
-                return
-            }
-            _ = adoptFamilyForm(target)
-            params.dropUnusableImg2ImgSource()
-        }
     }
 
     private var previewPaneView: some View {
@@ -399,10 +363,69 @@ struct ContentView: View {
         BuildFlavor.isAppStore && !modelsFolderStepDone
     }
 
+    /// The window's content with the model-change observers. They live here, not on the
+    /// model button: a toolbar item is torn down while the viewer hides the toolbar, and a
+    /// model change made there (Apply Settings, "Use this model") must still reset the form.
+    /// Switching the model resets the dependent Flux defaults (steps/guidance/dims).
+    private var modelObservedContent: some View {
+        mainContent
+            // Pattern 5: a committed change of model, precision or custom checkpoint proactively
+            // evicts a warm model that no longer matches (debounced in the controller).
+            // A flag or rating set anywhere (grid, full-size, Compare, an undo) shows in the preview.
+            .onChange(of: gallery.cullRevision) { refreshPreviewItem() }
+            .onChange(of: currentSelection.key, initial: true) { _, key in
+                driverController.selectionChanged(to: key)
+            }
+            // The Models window's Custom entry starts its draft from the main window's checkpoint.
+            .onChange(of: params.customModelRepo, initial: true) { _, repo in
+                router.mainCustom.repo = repo
+            }
+            .onChange(of: params.customBaseModel, initial: true) { _, target in
+                router.mainCustom.loadsAs = target
+            }
+            .onChange(of: params.model) { _, m in
+                // "Use this model" picks a precision with the model. Apply it on the way out, after
+                // the reset below (or the family form's early return) has set that family's default.
+                defer {
+                    if let quantize = pendingUseQuantize {
+                        unifiedQuantize.wrappedValue = quantize
+                        pendingUseQuantize = nil
+                    }
+                }
+                // The launch-time restore and gallery replays write the form right
+                // after moving the picker. Skip the defaults reset for that change so it
+                // doesn't overwrite the restored or replayed LoRAs and settings.
+                if suppressedModelObservers.remove(.model) != nil {
+                    return
+                }
+                resetForm(for: m)
+            }
+            // A custom checkpoint runs through whichever family it loads as, so
+            // changing that target has to realign the same per-family form state a
+            // direct model switch does.
+            .onChange(of: params.customBaseModel) { _, target in
+                guard params.model == .custom else { return }
+                if suppressedModelObservers.remove(.customBase) != nil {
+                    return
+                }
+                _ = adoptFamilyForm(target)
+                params.dropUnusableImg2ImgSource()
+            }
+    }
+
+    /// Generate ▸ Model (HIG-W2-05): the model button's chevron menu, published by the window.
+    private var modelSwitchMenu: ModelSwitchMenuContent {
+        ModelSwitchMenuContent(
+            settings: settings, model: params.model, customRepo: params.customModelRepo,
+            customBase: params.customBaseModel, quantize: unifiedQuantize.wrappedValue,
+            busy: coordinator.activeFamily != nil, onOpen: { showModels() }, onUse: { applyUse($0) }
+        )
+    }
+
     /// Split into two chains: SwiftUI's type-checker times out on a single modifier
     /// chain this long, so the queue/runner observers live in a second property.
     private var bodyBase: some View {
-        mainContent
+        modelObservedContent
             // At most one family runs at a time (GenerationCoordinator), so one ID covers them all.
             .onChange(of: queues.activeJobID) { _, id in
                 guard id != nil else { return }
@@ -576,15 +599,14 @@ struct ContentView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    topControlBar
                     ToolchainBanner()
                     MissingLibraryBanner()
                     SaveFailureBanner(failures: saveFailures)
                     SupportNudgeBanner()
                 }
             }
-            // After the top bar, so the queue runs the window's full height beside
-            // it: attached before, the bar spans the window and covers the
+            // After the banners, so the queue runs the window's full height beside
+            // them: attached before, a banner spans the window and covers the
             // queue's header (its Stop All and Stop).
             .inspector(isPresented: $showingQueue) {
                 queueInspector
@@ -633,7 +655,11 @@ struct ContentView: View {
                 .zIndex(2)
             }
         }
-        .toolbar { mainToolbar }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
+        .toolbar(id: "main") { mainToolbar }
+        // The scene keeps its name for the Window menu and Mission Control; the
+        // toolbar needs the width (HIG-W1-17).
+        .toolbar(removing: .title)
         // The viewer is the whole screen while it's up: no toolbar to slide down
         // on a mouse-to-top, and no window chrome over the image.
         .toolbar(fullSizeImage == nil ? .automatic : .hidden, for: .windowToolbar)
@@ -717,6 +743,7 @@ struct ContentView: View {
             restoreActiveJobPreview()
         }
         .focusedSceneValue(\.mainWindow, mainWindowActions)
+        .focusedSceneValue(\.modelSwitch, modelSwitchMenu)
         .focusedSceneValue(\.scenarioGenerator, scenarioGenerator)
         .environment(\.scenarioGenerator, scenarioGenerator)
         // Its Use and Queue act on the family it opened for.
@@ -727,64 +754,161 @@ struct ContentView: View {
         .environment(\.queueFocusRequest, $queueFocusRequest)
     }
 
+    /// One Liquid Glass toolbar holds the window's controls (HIG-W3-01): the params toggle
+    /// and model leading, Generate and the pills centred, the queue last, beside the
+    /// inspector it opens. Every item has an id; the leading pair and Generate stay put,
+    /// the rest can be customized (HIG-W3-07).
+    /// Settings (⌘,) and Support (the app menu) have no toolbar item (HIG-W3-04, HIG-W3-05).
     @ToolbarContentBuilder
-    private var mainToolbar: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
+    private var mainToolbar: some CustomizableToolbarContent {
+        // Two groups: the builder takes at most ten items per block.
+        leadingToolbarItems
+        trailingToolbarItems
+    }
+
+    @ToolbarContentBuilder
+    private var leadingToolbarItems: some CustomizableToolbarContent {
+        ToolbarItem(id: "params", placement: .navigation) {
             // The title says what a click does, as the View menu's does (HIG-W1-16).
             Button { showingParams.toggle() } label: {
-                Label(showingParams ? "Hide Parameters" : "Show Parameters", systemImage: "sidebar.leading")
+                Label(showingParams ? "Hide Parameters" : "Show Parameters", systemImage: "slider.horizontal.3")
             }
             .help(showingParams
                 ? "Hide the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))"
                 : "Show the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))")
+            // Its own glass, apart from the model's controls: the toolbar draws neighbouring
+            // navigation items in one shared capsule, and a spacer doesn't split a custom view's.
+            .buttonStyle(.glass)
+            // Round, as the toolbar's other icon-only items are.
+            .buttonBorderShape(.circle)
+        }
+        .sharedBackgroundVisibility(.hidden)
+        .customizationBehavior(.disabled)
+
+        // The controls that sat in the old control bar wait while Compare covers the
+        // window, as Generate ▸ Generate does: the viewer hides the toolbar, Compare doesn't.
+        ToolbarItem(id: "model", placement: .navigation) {
+            headerModelButton
+                .disabled(isOverlayShowing)
+        }
+        .customizationBehavior(.disabled)
+
+        // Centred: the window's main action. Generate and its batch chevron are one item,
+        // so the centred group's spacing, which shifts with the pills beside it, never
+        // pulls them apart.
+        ToolbarItem(id: "generate", placement: .principal) {
+            HStack(spacing: 6) {
+                GenerateToolbarButton(
+                    title: GenerateTitle.current(isAnyRunning: queues.isAnyRunning),
+                    isEnabled: canGenerate,
+                    blockMessage: generateBlock?.message
+                ) { generate() }
+                // The batch sizes make random seeds: none to offer with a fixed one.
+                if forms.active?.seed == -1 {
+                    GenerateBatchMenu(
+                        counts: BatchSizes.counts(
+                            preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
+                        ),
+                        shortcutCount: settings.batchShortcutCount,
+                        isEnabled: canGenerate
+                    ) { generate(count: $0) }
+                }
+            }
+            .disabled(isOverlayShowing)
+        }
+        // Each control draws its own glass, not the toolbar's shared capsule. The toolbar
+        // draws a disabled Generate plain and merges it with its neighbour; enabling it then
+        // split the capsule in an animation drawn in the system's default tint, a blue flash.
+        .sharedBackgroundVisibility(.hidden)
+        .customizationBehavior(.disabled)
+
+        // The toolbar merges neighbouring items into one glass capsule. A spacer before
+        // each pill keeps it apart from the chevron and from the other pills.
+        // Added only while a seed is fixed, so it leaves no empty capsule.
+        if seedIsFixed {
+            ToolbarSpacer(.fixed, placement: .principal)
+            ToolbarItem(id: "seed", placement: .principal) {
+                fixedSeedPill
+                    .disabled(isOverlayShowing)
+            }
         }
 
+        if ComfyResidencyPill.isShowing(runsOnComfy: runsOnComfy, backendModels: backendModels) {
+            ToolbarSpacer(.fixed, placement: .principal)
+            ToolbarItem(id: "comfyResidency", placement: .principal) {
+                ComfyResidencyPill(runsOnComfy: runsOnComfy, compact: pillsAreCompact)
+                    .disabled(isOverlayShowing)
+            }
+        }
+
+        if LMStudioResidencyPill.isShowing(settings: settings, backendModels: backendModels) {
+            ToolbarSpacer(.fixed, placement: .principal)
+            ToolbarItem(id: "lmResidency", placement: .principal) {
+                LMStudioResidencyPill(compact: pillsAreCompact)
+                    .disabled(isOverlayShowing)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var trailingToolbarItems: some CustomizableToolbarContent {
         // Debug builds carry the in-repo MARKETING_VERSION, which trails the
         // latest tag, so the badge would always show. Release builds get the tag
         // version injected by CI, so this only nags when genuinely behind.
         #if !DEBUG
             if updates.isUpdateAvailable {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(id: "update", placement: .primaryAction) {
+                    // Monochrome, with a badge: the toolbar's one tint is Generate's (HIG-W3-05).
                     Button {
                         if let url = updates.releaseURL {
                             openURL(url)
                         }
                     } label: {
-                        Label("Update available", systemImage: "arrow.down.circle.fill")
-                            .foregroundStyle(Color.accentColor)
+                        Label("Update Available", systemImage: "arrow.down")
                     }
+                    .badge(1)
                     .help("A new release (\(updates.latestVersion ?? "")) is available — click to view it on GitHub")
                 }
             }
         #endif
 
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItem(id: "notepad", placement: .primaryAction) {
             Button { openWindow(id: NotepadView.windowID) } label: {
                 Label("Notepad", systemImage: "note.text")
             }
             .help("Open the notepad for reusable prompt notes (\(KeyboardShortcutCatalog.showNotepad.symbols))")
         }
 
-        ToolbarItem(placement: .primaryAction) {
-            Button { openWindow(id: SupportView.windowID) } label: {
-                Label("Support", systemImage: "heart")
-                    .foregroundStyle(Color.accentColor)
-            }
-            .help("Support MLXBits Image Studio")
-        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
 
-        ToolbarItem(placement: .primaryAction) {
-            Button { openSettings() } label: {
-                Label("Settings", systemImage: "gear")
-            }
-        }
-
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItem(id: "profile", placement: .primaryAction) {
             ProfileMenu(
                 onAction: { profileAction = $0 },
                 onShowQueue: { showingQueue = true }
             )
         }
+
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+
+        // Last, beside the inspector it opens.
+        ToolbarItem(id: "queue", placement: .primaryAction) {
+            Button { showingQueue.toggle() } label: {
+                queueStatusLabel
+            }
+            .help(queues.isAnyRunning
+                ? "Generating — click to view queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))"
+                : "Show queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))")
+            .disabled(isOverlayShowing)
+        }
+    }
+
+    private var pillsAreCompact: Bool {
+        windowWidth < Self.pillLabelsMinWindowWidth
+    }
+
+    /// The selected model runs on ComfyUI: its residency pill shows only then.
+    private var runsOnComfy: Bool {
+        settings.runsOnComfy(currentSelection.variant)
     }
 
     /// Whether the queue inspector should show the SeedVR2 upscale queue. True while an
@@ -835,7 +959,7 @@ struct ContentView: View {
         .environment(coordinator)
     }
 
-    // MARK: - Top control bar
+    // MARK: - Generate
 
     private var canGenerate: Bool {
         forms.active != nil && generateBlock == nil
@@ -849,76 +973,6 @@ struct ContentView: View {
         generateBlock(formContentGiven: false)
     }
 
-    private var topControlBar: some View {
-        // Generate group is window-centered; the model selector is pinned to the
-        // leading edge in the same ZStack so its width doesn't shift the center.
-        ZStack {
-            HStack(spacing: 12) {
-                HStack(spacing: 0) {
-                    Button { generate() } label: {
-                        Label("Generate  \(KeyboardShortcutCatalog.generate.symbols)", systemImage: "wand.and.stars")
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canGenerate)
-                    // The title carries the shortcut's glyphs, which VoiceOver would
-                    // read out one by one; the menu item already shows them.
-                    .accessibilityLabel("Generate")
-                    .accessibilityHint(generateBlock.map { Text($0.message) } ?? Text(""))
-                    // On the button, not the group, so the chevron keeps its own tooltip.
-                    .help(generateBlock.map { Text($0.message) }
-                        ?? Text("Generate (\(KeyboardShortcutCatalog.generate.symbols))"))
-                    // Batch button: auto-generates N random seeds into one warm job.
-                    // Shown for whichever family has a random (-1) seed selected.
-                    if forms.active?.seed == -1 {
-                        Rectangle()
-                            .fill(.white.opacity(0.35))
-                            .frame(width: 1, height: 16)
-                        BatchMenuButton(
-                            counts: BatchSizes.counts(
-                                preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
-                            ),
-                            shortcutCount: settings.batchShortcutCount,
-                            isDisabled: !canGenerate
-                        ) { count in generate(count: count) }
-                            .frame(width: 28, height: 28)
-                    }
-                }
-                .foregroundStyle(.white)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.accentColor))
-                .opacity(canGenerate ? 1.0 : 0.5)
-
-                Button { showingQueue.toggle() } label: {
-                    // Width is content-driven (icon, or a progress + count readout), so
-                    // only the height is pinned to the standard target.
-                    queueStatusLabel
-                        .frame(minWidth: IconButtonMetrics.size, minHeight: IconButtonMetrics.size)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(queues.isAnyRunning
-                    ? "Generating — click to view queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))"
-                    : "Show queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))")
-
-                fixedSeedPill
-            }
-
-            HStack(spacing: 6) {
-                headerModelButton
-                Spacer(minLength: 0)
-                ResidencyPills(runsOnComfy: settings.runsOnComfy(currentSelection.variant))
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(.bar)
-        .overlay(alignment: .bottom) {
-            Divider()
-        }
-    }
-
     /// The full-size viewer or Compare is up, covering the window. Compare counts
     /// only while both its images resolve, as that is when it draws.
     private var isOverlayShowing: Bool {
@@ -930,8 +984,8 @@ struct ContentView: View {
         forms.active.map { $0.seed != -1 } ?? false
     }
 
-    /// Pill shown next to the queue counter when a fixed seed is set; its ✕
-    /// sets every family's seed back to random.
+    /// The toolbar's pill while a fixed seed is set; its ✕ sets every family's seed
+    /// back to random. The toolbar item's glass is its capsule.
     @ViewBuilder
     private var fixedSeedPill: some View {
         if seedIsFixed {
@@ -948,33 +1002,32 @@ struct ContentView: View {
                 .buttonStyle(.iconButtonCompact)
                 .iconLabel("Clear Fixed Seed", help: "Clear the fixed seed (return to random)")
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 6)
             .foregroundStyle(.secondary)
-            .background(Capsule().fill(Color.secondary.opacity(0.15)))
             .help("A fixed seed is set — every generation reuses it.")
         }
     }
 
+    /// Idle, the queue's icon alone. Running, the progress readout, held at the widest
+    /// readout's width so the toolbar doesn't shift as the count changes.
+    @ViewBuilder
     private var queueStatusLabel: some View {
-        ZStack {
-            // Invisible anchor sized to the widest running state so the
-            // button never shifts when text changes.
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                ZStack {
-                    Text("99/99 images")
-                    Text("\(99) images left")
+        if let running = queues.runningQueue {
+            ZStack {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    ZStack {
+                        Text("99/99 images")
+                        Text("\(99) images left")
+                    }
+                    .monospacedDigit()
                 }
-                .monospacedDigit()
-            }
-            .hidden()
+                .hidden()
 
-            if let running = queues.runningQueue {
                 queueProgress(running.activeJob, imagesLeft: families.imagesLeft)
-            } else {
-                Label("Queue", systemImage: "list.bullet")
             }
+        } else {
+            Label("Queue", systemImage: "list.bullet")
         }
     }
 

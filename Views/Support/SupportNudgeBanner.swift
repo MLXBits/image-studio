@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The one-time support nudge under the top bar (spec §5). Either button
+/// The one-time support nudge above the panes (spec §5). Either button
 /// retires it for good.
 struct SupportNudgeBanner: View {
     @Environment(SupportStore.self) private var support
@@ -20,19 +20,16 @@ struct SupportNudgeBanner: View {
                 Spacer()
                 Button("No Thanks") { support.retireNudge() }
                     .buttonStyle(.bordered)
-                    .controlSize(.mini)
+                    .controlSize(.small)
                 Button("Leave a Tip…") {
                     support.retireNudge()
                     openWindow(id: SupportView.windowID)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.mini)
+                // Bordered: Generate is the window's one prominent button (HIG-W3-10).
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
+            .bannerRow()
         }
     }
 }

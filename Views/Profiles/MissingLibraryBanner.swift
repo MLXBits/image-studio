@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shown under the top bar while the active profile's library folder is
+/// Shown above the panes while the active profile's library folder is
 /// missing — usually an unplugged drive. Generations fail until it's back.
 struct MissingLibraryBanner: View {
     @Environment(ProfileStore.self) private var profiles
@@ -23,17 +23,13 @@ struct MissingLibraryBanner: View {
                 Spacer()
                 Button("Retry") { profiles.refreshLibraryAvailability() }
                     .buttonStyle(.bordered)
-                    .controlSize(.mini)
+                    .controlSize(.small)
                 Button("Change Folder…") { Task { await changeFolder() } }
                     .buttonStyle(.bordered)
-                    .controlSize(.mini)
+                    .controlSize(.small)
                     .disabled(profiles.switchBlockReason != nil)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
+            .bannerRow()
             // Generations fail until it's fixed, so VoiceOver says so as it appears.
             .onAppear { AccessibilityNotification.Announcement(error ?? message).post() }
             .onChange(of: error ?? message) { _, text in AccessibilityNotification.Announcement(text).post() }

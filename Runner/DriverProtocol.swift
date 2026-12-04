@@ -77,8 +77,8 @@ struct DriverGenerateRequest: Codable {
     var cacheLimitGb: Double
     /// `FluxModelVariant.rawValue`. The driver reads it for Z-Image (Turbo vs base).
     var modelVariantRaw: String
-    /// App-only: ``ModelSelection/key`` of the job's model, which the model button's
-    /// halo and switch eviction compare with the main window's selection.
+    /// App-only: ``ModelSelection/key`` of the job's model, which the model pill's
+    /// warm icon and switch eviction compare with the main window's selection.
     var selectionKey: String
 }
 

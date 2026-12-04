@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The header's model button: which model and precision the next job uses, whether it is
-/// warm, and the way into the Models window. A split button, built like Generate: the main
-/// segment opens the Models window, the chevron switches between downloaded models. The
-/// eject button beside it unloads the warm model.
+/// The toolbar's model pill: which model and precision the next job uses and whether it
+/// is warm. Built like the residency pills: the label opens the Models window, the eject
+/// button beside it unloads the warm model, and the chevron last switches between models.
 struct ModelButton: View {
     static let minWidth: CGFloat = 200
     static let maxWidth: CGFloat = 320
@@ -63,60 +62,51 @@ struct ModelButton: View {
     var body: some View {
         // Reading the revision re-checks the cached flags when a download or removal finishes.
         let _ = weightDownloads.revision // swiftlint:disable:this redundant_discardable_let
-        HStack(spacing: 6) {
-            splitButton
-            if driver.isLoaded {
-                Button { driver.eject() } label: {
-                    Image(systemName: "eject.fill").font(.caption)
-                }
-                .buttonStyle(.iconButton)
-                .disabled(driver.isGenerating)
-                .help(driver.isGenerating ? "Generating — can't unload" : "Unload the warm model")
-                .accessibilityLabel("Unload Warm Model")
-            }
-        }
-        // Generate ▸ Model (HIG-W2-05).
-        .focusedSceneValue(\.modelSwitch, switchMenu)
-    }
-
-    // MARK: - Split button
-
-    private var splitButton: some View {
-        HStack(spacing: 0) {
+        // Built like the toolbar's residency pills: an icon and a label, then icon buttons.
+        // The toolbar item's glass draws the capsule.
+        HStack(spacing: 4) {
             Button(action: onOpen) {
-                // Grows with the name between the two widths; past the maximum, the name truncates.
-                CappedWidth(maxWidth: Self.maxWidth - IconButtonMetrics.size - 1) {
-                    mainLabel
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .frame(minWidth: Self.minWidth - IconButtonMetrics.size - 1, alignment: .leading)
+                HStack(spacing: 6) {
+                    ModelStateIcon(halo: halo, routesToComfy: routesToComfy, reduceMotion: reduceMotion)
+                    // Grows with the name between the two widths; past the maximum, the name truncates.
+                    CappedWidth(maxWidth: Self.maxWidth - 2 * IconButtonMetrics.compact - 24) {
+                        mainLabel
+                            .frame(minWidth: Self.minWidth - 2 * IconButtonMetrics.compact - 24, alignment: .leading)
+                    }
                 }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .help("Models: learn about, download and pick models")
+            .buttonStyle(PillLabelButtonStyle())
             .accessibilityLabel(accessibilityText)
             .accessibilityHint("Opens the Models window")
 
-            Rectangle()
-                .fill(.separator)
-                .frame(width: 1, height: 22)
+            if driver.isLoaded {
+                PillEjectButton { driver.eject() }
+                    .disabled(driver.isGenerating)
+                    .iconLabel("Unload Warm Model")
+            }
 
+            // Rightmost, as a pop-up's arrow is.
             Menu {
                 switchMenu
             } label: {
                 Image(systemName: "chevron.down")
                     .font(.caption.weight(.semibold))
-                    .iconMenuLabel()
             }
-            .menuStyle(.borderlessButton)
+            // A button-styled menu takes the icon button's hover and pressed states.
+            .menuStyle(.button)
+            .buttonStyle(.iconButtonCompact)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Switch to a downloaded model")
-            .accessibilityLabel("Switch to a downloaded model")
+            .iconLabel("Switch Model")
         }
-        .background(RoundedRectangle(cornerRadius: 6).fill(.fill.quaternary))
-        .modifier(HaloModifier(halo: halo, reduceMotion: reduceMotion))
+        // No leading padding: the label's hover fill reaches the capsule's round end.
+        .padding(.trailing, 4)
+        // A toolbar item shows one tooltip, the first `.help` in it, so the pill gives it.
+        .help(driver.isLoaded
+            ? (driver.isGenerating
+                ? "The model the next job uses. Click for the Models window, or switch it with the chevron. Generating, so it can't unload."
+                : "The model the next job uses. Click for the Models window, switch it with the chevron, or unload the warm model.")
+            : "The model the next job uses. Click for the Models window, or switch it with the chevron.")
     }
 
     private var mainLabel: some View {
@@ -181,7 +171,7 @@ struct ModelButton: View {
 
     // MARK: - Chevron menu
 
-    /// The chevron's menu, which Generate ▸ Model shows too (HIG-W2-05).
+    /// The chevron's menu. Generate ▸ Model shows the same content, published by the main window.
     private var switchMenu: ModelSwitchMenuContent {
         ModelSwitchMenuContent(
             settings: settings, model: model, customRepo: customRepo, customBase: customBase, quantize: quantize,
@@ -289,30 +279,80 @@ private struct CappedWidth: Layout {
     }
 }
 
-/// The accent glow around the model button: steady while warm, pulsing while loading
-/// (a steady, dimmer glow under Reduce Motion), none while cold.
-private struct HaloModifier: ViewModifier {
+/// The pill's leading icon, the warm state: a memory chip in outline while the model isn't
+/// loaded, pulsing while it loads, filled in the accent once it's in memory. Fill and outline
+/// carry it without colour. A ComfyUI run has no local state: the ComfyUI pill's server.
+private struct ModelStateIcon: View {
     let halo: WarmHalo
+    let routesToComfy: Bool
     let reduceMotion: Bool
 
-    /// The glow's strengths to cycle through: two while pulsing, one when steady. One shape for
-    /// every state, so a change of state never rebuilds the button it wraps.
+    private var symbol: String {
+        if routesToComfy {
+            return "server.rack"
+        }
+        return halo == .cold ? "memorychip" : "memorychip.fill"
+    }
+
+    private var isLit: Bool {
+        !routesToComfy && halo != .cold
+    }
+
+    /// The opacities to cycle through: two while pulsing, one when steady. One shape for
+    /// every state, so a change of state never rebuilds the view.
     private var strengths: [Double] {
-        switch halo {
-        case .cold: [0]
-        case .warm: [1]
-        case .loading: reduceMotion ? [0.5] : [0.25, 1]
+        switch routesToComfy ? .cold : halo {
+        case .cold, .warm: [1]
+        case .loading: reduceMotion ? [0.6] : [0.3, 1]
         }
     }
 
-    func body(content: Content) -> some View {
-        content.phaseAnimator(strengths) { view, strength in
-            view
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor.opacity(0.7 * strength), lineWidth: 1))
-                .shadow(color: Color.accentColor.opacity(0.55 * strength), radius: 6)
-                .shadow(color: Color.accentColor.opacity(0.3 * strength), radius: 12)
-        } animation: { _ in
-            .easeInOut(duration: 0.9)
-        }
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.callout)
+            .foregroundStyle(isLit ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+            .phaseAnimator(strengths) { view, strength in
+                view.opacity(strength)
+            } animation: { _ in
+                .easeInOut(duration: 0.9)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The model pill's label: the residency pills' content, made a button. Hover and press
+/// show its target, as the icon buttons beside it do.
+private struct PillLabelButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PillLabelBody(configuration: configuration)
+    }
+}
+
+private struct PillLabelBody: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    var body: some View {
+        configuration.label
+            .padding(.leading, 8)
+            .padding(.trailing, 6)
+            .padding(.vertical, 2)
+            .background {
+                // The leading end follows the capsule's round end (SwiftUI caps the 100pt radius at
+                // half the height); the trailing corners match the icon buttons beside it.
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 100,
+                    bottomLeadingRadius: 100,
+                    bottomTrailingRadius: IconButtonMetrics.cornerRadius,
+                    topTrailingRadius: IconButtonMetrics.cornerRadius
+                )
+                .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
+            }
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.5 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.1), value: hovering)
     }
 }

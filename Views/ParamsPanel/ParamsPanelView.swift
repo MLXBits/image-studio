@@ -42,7 +42,7 @@ struct ParamsPanelView: View {
     }
 
     var body: some View {
-        // The model selector lives in the top header now (ContentView.topControlBar);
+        // The model selector lives in the toolbar (ContentView.mainToolbar);
         // this panel covers the family-specific params only.
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {

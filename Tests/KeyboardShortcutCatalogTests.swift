@@ -21,7 +21,7 @@ struct KeyboardShortcutCatalogTests {
             Catalog.showNotepad, Catalog.revealInFinder, Catalog.copyPrompt, Catalog.showHelp,
             Catalog.viewFullSize, Catalog.findInGallery, Catalog.zoomIn, Catalog.zoomOut, Catalog.actualSize,
             Catalog.zoomToFit, Catalog.showModels, Catalog.newGroup, Catalog.chooseInputImage,
-            Catalog.showScenarioGenerator,
+            Catalog.showScenarioGenerator, Catalog.toggleSidebar,
         ]
         for binding in bindings {
             #expect(listed.contains(binding.keycaps), "\(binding.symbols) is bound but not listed")
@@ -45,6 +45,16 @@ struct KeyboardShortcutCatalogTests {
         let menuSections = [Catalog.general, Catalog.generating, Catalog.windowLayout, Catalog.imageMenu]
         let keys = menuSections.flatMap(\.entries).flatMap(\.keys)
         #expect(Set(keys).count == keys.count)
+    }
+
+    /// ⌃⌘S is the system's Show Sidebar, and the parameters pane isn't a sidebar (HIG-W1-02).
+    @Test func parametersToggleIsNotTheSystemSidebarShortcut() {
+        #expect(Catalog.toggleParams.keycaps == ["⌥", "⌘", "P"])
+    }
+
+    /// The Models window has a real sidebar, so it keeps the system's key.
+    @Test func modelsSidebarKeepsTheSystemShortcut() {
+        #expect(Catalog.toggleSidebar.keycaps == ["⌃", "⌘", "S"])
     }
 
     @Test func anEmptySearchShowsEverything() {

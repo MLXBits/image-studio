@@ -51,7 +51,7 @@ struct AppSaveFailures {
     }
 }
 
-/// Shown under the top bar while a save keeps failing after its alert was
+/// Shown above the panes while a save keeps failing after its alert was
 /// dismissed, so a failure that loses changes at quit stays in view (HIG-W5-11).
 struct SaveFailureBanner: View {
     let failures: AppSaveFailures
@@ -74,11 +74,7 @@ struct SaveFailureBanner: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
+            .bannerRow()
             .onAppear {
                 AccessibilityNotification.Announcement(
                     String(localized: "Changes aren't being saved, so they'll be lost when you quit.")
