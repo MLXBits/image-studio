@@ -75,8 +75,6 @@ struct ModelButton: View {
                 .accessibilityLabel("Unload Warm Model")
             }
         }
-        // Generate ▸ Model (HIG-W2-05).
-        .focusedSceneValue(\.modelSwitch, switchMenu)
     }
 
     // MARK: - Split button
@@ -181,7 +179,7 @@ struct ModelButton: View {
 
     // MARK: - Chevron menu
 
-    /// The chevron's menu, which Generate ▸ Model shows too (HIG-W2-05).
+    /// The chevron's menu. Generate ▸ Model shows the same content, published by the main window.
     private var switchMenu: ModelSwitchMenuContent {
         ModelSwitchMenuContent(
             settings: settings, model: model, customRepo: customRepo, customBase: customBase, quantize: quantize,

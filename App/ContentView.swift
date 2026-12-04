@@ -243,8 +243,9 @@ struct ContentView: View {
             .map { input in SourceImageAction(input: input) { path in useInImg2Img(path, as: input) } }
     }
 
-    /// The model button in the top header. Switching the model resets the
-    /// dependent Flux defaults (steps/guidance/dims) just as before.
+    /// The model button in the toolbar. Its observers live on the window
+    /// (``modelObservedContent``): the viewer hides the toolbar, and a model
+    /// change made there must still reset the form.
     private var headerModelButton: some View {
         ModelButton(
             model: params.model,
@@ -256,48 +257,6 @@ struct ContentView: View {
             onOpen: { showModels() },
             onUse: { applyUse($0) }
         )
-        // Pattern 5: a committed change of model, precision or custom checkpoint proactively
-        // evicts a warm model that no longer matches (debounced in the controller).
-        // A flag or rating set anywhere (grid, full-size, Compare, an undo) shows in the preview.
-        .onChange(of: gallery.cullRevision) { refreshPreviewItem() }
-        .onChange(of: currentSelection.key, initial: true) { _, key in
-            driverController.selectionChanged(to: key)
-        }
-        // The Models window's Custom entry starts its draft from the main window's checkpoint.
-        .onChange(of: params.customModelRepo, initial: true) { _, repo in
-            router.mainCustom.repo = repo
-        }
-        .onChange(of: params.customBaseModel, initial: true) { _, target in
-            router.mainCustom.loadsAs = target
-        }
-        .onChange(of: params.model) { _, m in
-            // "Use this model" picks a precision with the model. Apply it on the way out, after
-            // the reset below (or the family form's early return) has set that family's default.
-            defer {
-                if let quantize = pendingUseQuantize {
-                    unifiedQuantize.wrappedValue = quantize
-                    pendingUseQuantize = nil
-                }
-            }
-            // The launch-time restore and gallery replays write the form right
-            // after moving the picker. Skip the defaults reset for that change so it
-            // doesn't overwrite the restored or replayed LoRAs and settings.
-            if suppressedModelObservers.remove(.model) != nil {
-                return
-            }
-            resetForm(for: m)
-        }
-        // A custom checkpoint runs through whichever family it loads as, so
-        // changing that target has to realign the same per-family form state a
-        // direct model switch does.
-        .onChange(of: params.customBaseModel) { _, target in
-            guard params.model == .custom else { return }
-            if suppressedModelObservers.remove(.customBase) != nil {
-                return
-            }
-            _ = adoptFamilyForm(target)
-            params.dropUnusableImg2ImgSource()
-        }
     }
 
     private var previewPaneView: some View {
@@ -399,10 +358,69 @@ struct ContentView: View {
         BuildFlavor.isAppStore && !modelsFolderStepDone
     }
 
+    /// The window's content with the model-change observers. They live here, not on the
+    /// model button: a toolbar item is torn down while the viewer hides the toolbar, and a
+    /// model change made there (Apply Settings, "Use this model") must still reset the form.
+    /// Switching the model resets the dependent Flux defaults (steps/guidance/dims).
+    private var modelObservedContent: some View {
+        mainContent
+            // Pattern 5: a committed change of model, precision or custom checkpoint proactively
+            // evicts a warm model that no longer matches (debounced in the controller).
+            // A flag or rating set anywhere (grid, full-size, Compare, an undo) shows in the preview.
+            .onChange(of: gallery.cullRevision) { refreshPreviewItem() }
+            .onChange(of: currentSelection.key, initial: true) { _, key in
+                driverController.selectionChanged(to: key)
+            }
+            // The Models window's Custom entry starts its draft from the main window's checkpoint.
+            .onChange(of: params.customModelRepo, initial: true) { _, repo in
+                router.mainCustom.repo = repo
+            }
+            .onChange(of: params.customBaseModel, initial: true) { _, target in
+                router.mainCustom.loadsAs = target
+            }
+            .onChange(of: params.model) { _, m in
+                // "Use this model" picks a precision with the model. Apply it on the way out, after
+                // the reset below (or the family form's early return) has set that family's default.
+                defer {
+                    if let quantize = pendingUseQuantize {
+                        unifiedQuantize.wrappedValue = quantize
+                        pendingUseQuantize = nil
+                    }
+                }
+                // The launch-time restore and gallery replays write the form right
+                // after moving the picker. Skip the defaults reset for that change so it
+                // doesn't overwrite the restored or replayed LoRAs and settings.
+                if suppressedModelObservers.remove(.model) != nil {
+                    return
+                }
+                resetForm(for: m)
+            }
+            // A custom checkpoint runs through whichever family it loads as, so
+            // changing that target has to realign the same per-family form state a
+            // direct model switch does.
+            .onChange(of: params.customBaseModel) { _, target in
+                guard params.model == .custom else { return }
+                if suppressedModelObservers.remove(.customBase) != nil {
+                    return
+                }
+                _ = adoptFamilyForm(target)
+                params.dropUnusableImg2ImgSource()
+            }
+    }
+
+    /// Generate ▸ Model (HIG-W2-05): the model button's chevron menu, published by the window.
+    private var modelSwitchMenu: ModelSwitchMenuContent {
+        ModelSwitchMenuContent(
+            settings: settings, model: params.model, customRepo: params.customModelRepo,
+            customBase: params.customBaseModel, quantize: unifiedQuantize.wrappedValue,
+            busy: coordinator.activeFamily != nil, onOpen: { showModels() }, onUse: { applyUse($0) }
+        )
+    }
+
     /// Split into two chains: SwiftUI's type-checker times out on a single modifier
     /// chain this long, so the queue/runner observers live in a second property.
     private var bodyBase: some View {
-        mainContent
+        modelObservedContent
             // At most one family runs at a time (GenerationCoordinator), so one ID covers them all.
             .onChange(of: queues.activeJobID) { _, id in
                 guard id != nil else { return }
@@ -717,6 +735,7 @@ struct ContentView: View {
             restoreActiveJobPreview()
         }
         .focusedSceneValue(\.mainWindow, mainWindowActions)
+        .focusedSceneValue(\.modelSwitch, modelSwitchMenu)
         .focusedSceneValue(\.scenarioGenerator, scenarioGenerator)
         .environment(\.scenarioGenerator, scenarioGenerator)
         // Its Use and Queue act on the family it opened for.
