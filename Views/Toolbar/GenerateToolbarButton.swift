@@ -28,13 +28,16 @@ struct GenerateToolbarButton: View {
     }
 }
 
-/// The chevron after Generate, in the same toolbar item, shown while the seed is random:
-/// each size queues a batch of that many random seeds, as Generate ▸ Generate Batch does.
+/// The chevron after Generate, in the same toolbar item: each size queues a batch of that
+/// many random seeds, as Generate ▸ Generate Batch does. Disabled, not hidden, while a
+/// seed is fixed, so the item keeps its width.
 struct GenerateBatchMenu: View {
     let counts: [Int]
     /// The batch size ⌥⌘↵ makes.
     let shortcutCount: Int
     let isEnabled: Bool
+    /// False while a seed is fixed: a batch needs random seeds.
+    let seedIsRandom: Bool
     let generateBatch: (Int) -> Void
 
     var body: some View {
@@ -59,7 +62,10 @@ struct GenerateBatchMenu: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .menuIndicator(.hidden)
-        .disabled(!isEnabled)
-        .iconLabel("Generate Batch", help: "Generate a Batch")
+        .disabled(!isEnabled || !seedIsRandom)
+        .iconLabel(
+            "Generate Batch",
+            help: seedIsRandom ? "Generate a Batch" : "Batches use random seeds: clear the fixed seed first"
+        )
     }
 }

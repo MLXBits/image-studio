@@ -811,16 +811,17 @@ struct ContentView: View {
                     isEnabled: canGenerate,
                     blockMessage: generateBlock?.message
                 ) { generate() }
-                // The batch sizes make random seeds: none to offer with a fixed one.
-                if forms.active?.seed == -1 {
-                    GenerateBatchMenu(
-                        counts: BatchSizes.counts(
-                            preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
-                        ),
-                        shortcutCount: settings.batchShortcutCount,
-                        isEnabled: canGenerate
-                    ) { generate(count: $0) }
-                }
+                // Always there, disabled while a seed is fixed: the batch sizes make random
+                // seeds. Showing and hiding it changed the item's width, and the toolbar
+                // could leave Generate squeezed to a truncated title when it came back.
+                GenerateBatchMenu(
+                    counts: BatchSizes.counts(
+                        preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
+                    ),
+                    shortcutCount: settings.batchShortcutCount,
+                    isEnabled: canGenerate,
+                    seedIsRandom: forms.active?.seed == -1
+                ) { generate(count: $0) }
             }
             .disabled(isOverlayShowing)
         }

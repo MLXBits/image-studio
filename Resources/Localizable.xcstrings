@@ -546,6 +546,9 @@
     "Batch Size Shortcut" : {
 
     },
+    "Batches use random seeds: clear the fixed seed first" : {
+
+    },
     "Bounding Boxes" : {
 
     },
