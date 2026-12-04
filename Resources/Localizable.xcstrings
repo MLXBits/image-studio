@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "%@ GB resident" : {
+
+    },
     "%@ LoRA Library" : {
 
     },
@@ -722,6 +725,15 @@
 
     },
     "ComfyUI server URL" : {
+
+    },
+    "ComfyUI: %@" : {
+
+    },
+    "ComfyUI: %@. Eject unloads all of it." : {
+
+    },
+    "ComfyUI: %@. It can't unload during a local run." : {
 
     },
     "Compare" : {
@@ -3241,12 +3253,6 @@
     "Waiting in queue" : {
 
     },
-    "What ComfyUI holds in memory. Eject unloads all of it." : {
-
-    },
-    "What ComfyUI holds in memory. It can't unload during a local run." : {
-
-    },
     "Where mflux stores converted weight files." : {
 
     },
@@ -3318,6 +3324,9 @@
     },
     "Zoom to fit" : {
 
+    },
+    "connected" : {
+      "comment" : "ComfyUI pill's tooltip: reachable, nothing measured yet"
     },
     "describe the element..." : {
 

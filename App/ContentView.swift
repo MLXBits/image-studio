@@ -25,6 +25,10 @@ struct ContentView: View {
     private static let minGalleryWidth: CGFloat = 160
     /// Granularity of that clamp — see ``clampedGalleryWidth``.
     private static let galleryWidthStep: CGFloat = 16
+    /// Below this window width the residency pills drop their text into their tooltips.
+    /// The toolbar can't shrink an item, only move it into its overflow, and a custom
+    /// view can't go there: the pill would vanish. Tuned by eye on a 14" display.
+    private static let pillLabelsMinWindowWidth: CGFloat = 1300
 
     @Environment(AppSettings.self) private var settings
     @Environment(ProfileStore.self) private var profiles
@@ -97,6 +101,8 @@ struct ContentView: View {
     /// Live width of the three-pane row, used to keep the fixed-width params pane from
     /// being clipped when the window (or a wide gallery) over-constrains the layout.
     @State private var contentWidth: CGFloat = 0
+    /// The whole window's width, inspector included: the toolbar spans it.
+    @State private var windowWidth: CGFloat = 0
 
     private var params: ParamsPanelState {
         forms.flux
@@ -649,6 +655,7 @@ struct ContentView: View {
                 .zIndex(2)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .toolbar(id: "main") { mainToolbar }
         // The scene keeps its name for the Window menu and Mission Control; the
         // toolbar needs the width (HIG-W1-17).
@@ -829,7 +836,7 @@ struct ContentView: View {
         if ComfyResidencyPill.isShowing(runsOnComfy: runsOnComfy, backendModels: backendModels) {
             ToolbarSpacer(.fixed, placement: .principal)
             ToolbarItem(id: "comfyResidency", placement: .principal) {
-                ComfyResidencyPill(runsOnComfy: runsOnComfy)
+                ComfyResidencyPill(runsOnComfy: runsOnComfy, compact: pillsAreCompact)
                     .disabled(isOverlayShowing)
             }
         }
@@ -837,7 +844,7 @@ struct ContentView: View {
         if LMStudioResidencyPill.isShowing(settings: settings, backendModels: backendModels) {
             ToolbarSpacer(.fixed, placement: .principal)
             ToolbarItem(id: "lmResidency", placement: .principal) {
-                LMStudioResidencyPill()
+                LMStudioResidencyPill(compact: pillsAreCompact)
                     .disabled(isOverlayShowing)
             }
         }
@@ -893,6 +900,10 @@ struct ContentView: View {
                 : "Show queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))")
             .disabled(isOverlayShowing)
         }
+    }
+
+    private var pillsAreCompact: Bool {
+        windowWidth < Self.pillLabelsMinWindowWidth
     }
 
     /// The selected model runs on ComfyUI: its residency pill shows only then.

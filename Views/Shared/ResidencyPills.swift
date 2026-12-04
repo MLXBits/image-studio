@@ -20,25 +20,39 @@ struct ComfyResidencyPill: View {
     @Environment(BackendModelStore.self) private var backendModels
 
     let runsOnComfy: Bool
+    /// Icon and eject only, the text in the tooltip: the window is too narrow for it.
+    let compact: Bool
+
+    /// "19.0 GB resident", "Freeing…", or nil while the baseline hasn't locked.
+    private var detail: String? {
+        if let gb = backendModels.comfyResidentGB {
+            return String(localized: "\(gb, format: .number.precision(.fractionLength(1))) GB resident")
+        }
+        return backendModels.isComfyEjecting
+            ? String(localized: "Freeing…", comment: "A residency pill while its server unloads")
+            : nil
+    }
+
+    private var help: Text {
+        let status = detail ?? String(localized: "connected", comment: "ComfyUI pill's tooltip: reachable, nothing measured yet")
+        guard backendModels.canEjectComfy else { return Text("ComfyUI: \(status)") }
+        return backendModels.localRunInFlight
+            ? Text("ComfyUI: \(status). It can't unload during a local run.")
+            : Text("ComfyUI: \(status). Eject unloads all of it.")
+    }
 
     var body: some View {
         if Self.isShowing(runsOnComfy: runsOnComfy, backendModels: backendModels) {
-            ResidencyPill(
-                systemImage: "server.rack",
-                help: backendModels.localRunInFlight
-                    ? "What ComfyUI holds in memory. It can't unload during a local run."
-                    : "What ComfyUI holds in memory. Eject unloads all of it."
-            ) {
+            ResidencyPill(systemImage: "server.rack", help: help, compact: compact) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("ComfyUI")
                         .font(.caption2)
                         .fontWeight(.medium)
-                    if let gb = backendModels.comfyResidentGB {
-                        PillDetail(String(format: "%.1f GB resident", gb))
-                    } else if backendModels.isComfyEjecting {
-                        PillDetail(String(localized: "Freeing…", comment: "A residency pill while its server unloads"))
+                    if let detail {
+                        PillDetail(detail)
                     }
                 }
+            } accessory: {
                 // Eject only when we actually know something is resident — not mid-warmup, not offline.
                 if backendModels.canEjectComfy {
                     PillEjectButton { backendModels.ejectComfy() }
@@ -64,6 +78,9 @@ struct LMStudioResidencyPill: View {
     @Environment(AppSettings.self) private var settings
     @Environment(BackendModelStore.self) private var backendModels
 
+    /// Icon and eject only, the text in the tooltip: the window is too narrow for it.
+    let compact: Bool
+
     var body: some View {
         if Self.isShowing(settings: settings, backendModels: backendModels) {
             let entries = backendModels.lmLoadedEntries
@@ -72,7 +89,8 @@ struct LMStudioResidencyPill: View {
                 // count of the rest. The tooltip names them all.
                 ResidencyPill(
                     systemImage: "brain.profile",
-                    help: "Loaded in LM Studio: \(entries.map(\.model.shortKey).joined(separator: ", ")). Eject unloads them."
+                    help: Text("Loaded in LM Studio: \(entries.map(\.model.shortKey).joined(separator: ", ")). Eject unloads them."),
+                    compact: compact
                 ) {
                     HStack(spacing: 3) {
                         Text(first.model.shortKey)
@@ -85,13 +103,16 @@ struct LMStudioResidencyPill: View {
                             PillDetail("+\(entries.count - 1)")
                         }
                     }
+                } accessory: {
                     PillEjectButton { backendModels.ejectAllLM() }
                         .iconLabel("Unload LLM Models", help: "Unload all models")
                 }
             } else {
                 // Models are mid-unload: a "Freeing…" placeholder rather than the pill vanishing for one poll.
-                ResidencyPill(systemImage: "brain.profile", help: "LM Studio is unloading its models.") {
+                ResidencyPill(systemImage: "brain.profile", help: Text("LM Studio is unloading its models."), compact: compact) {
                     PillDetail(String(localized: "Freeing…", comment: "A residency pill while its server unloads"))
+                } accessory: {
+                    EmptyView()
                 }
             }
         }
@@ -116,20 +137,29 @@ extension LMStudioResidencyPill {
 // MARK: - Pill pieces
 
 /// A pill's chrome: the accent icon, then its content. The toolbar item's glass is its capsule.
-private struct ResidencyPill<Content: View>: View {
+private struct ResidencyPill<Label: View, Accessory: View>: View {
     let systemImage: String
     /// The pill's tooltip. A toolbar item shows one, the first `.help` in it, so the
-    /// pill sets it rather than its eject button.
-    let help: LocalizedStringKey
-    @ViewBuilder let content: Content
+    /// pill sets it rather than its eject button. Compact, it carries the label too.
+    let help: Text
+    /// The label is dropped, leaving the icon and the accessory: the toolbar can't
+    /// shrink an item, only move it into its overflow, where a custom view can't go.
+    let compact: Bool
+    @ViewBuilder let label: Label
+    @ViewBuilder let accessory: Accessory
 
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: systemImage)
                 .font(.caption)
                 .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
-            content
+                // Compact, the icon stands for the label, so VoiceOver reads the tooltip's text.
+                .accessibilityLabel(help)
+                .accessibilityHidden(!compact)
+            if !compact {
+                label
+            }
+            accessory
         }
         .padding(.horizontal, 6)
         .help(help)
