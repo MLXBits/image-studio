@@ -1259,9 +1259,6 @@
     "Generating" : {
       "comment" : "Dock menu: a job is finishing"
     },
-    "Generating — can't unload" : {
-
-    },
     "Generating — click to view queue (%@)" : {
 
     },
@@ -1466,6 +1463,9 @@
     "Krea 2 Turbo" : {
 
     },
+    "LM Studio is unloading its models." : {
+
+    },
     "Layouts" : {
 
     },
@@ -1494,6 +1494,9 @@
 
     },
     "Load all generation settings (including seed) without changing the prompt" : {
+
+    },
+    "Loaded in LM Studio: %@. Eject unloads them." : {
 
     },
     "Loading model…" : {
@@ -1589,9 +1592,6 @@
           }
         }
       }
-    },
-    "Models: learn about, download and pick models" : {
-
     },
     "Move" : {
       "comment" : "Undo action name: moving images to another folder"
@@ -1920,9 +1920,6 @@
 
     },
     "Opens a folder picker. Generated images will be saved here." : {
-
-    },
-    "Opens the Models window" : {
 
     },
     "Optional — defaults to file name" : {
@@ -2825,10 +2822,10 @@
     "Swap Width and Height" : {
 
     },
-    "Switch profile — each has its own library, notepad, prompt history and queue" : {
+    "Switch Model" : {
 
     },
-    "Switch to a downloaded model" : {
+    "Switch profile — each has its own library, notepad, prompt history and queue" : {
 
     },
     "T" : {
@@ -2977,6 +2974,15 @@
     "The model needs access on Hugging Face." : {
       "comment" : "Failure notification: the cause"
     },
+    "The model the next job uses. Switch it with the chevron, or unload the warm model." : {
+
+    },
+    "The model the next job uses. Switch it with the chevron." : {
+
+    },
+    "The model the next job uses. Switch it with the chevron. Generating, so it can't unload." : {
+
+    },
     "The model wasn't found on Hugging Face." : {
       "comment" : "Failure notification: the cause"
     },
@@ -3119,9 +3125,6 @@
     "Unload all models" : {
 
     },
-    "Unload the warm model" : {
-
-    },
     "Unlock aspect ratio" : {
 
     },
@@ -3226,6 +3229,12 @@
 
     },
     "Waiting in queue" : {
+
+    },
+    "What ComfyUI holds in memory. Eject unloads all of it." : {
+
+    },
+    "What ComfyUI holds in memory. It can't unload during a local run." : {
 
     },
     "Where mflux stores converted weight files." : {

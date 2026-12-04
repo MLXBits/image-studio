@@ -1,7 +1,7 @@
 @testable import MLXBits_Image_Studio
 import Testing
 
-/// The model button's pure logic: the warm-driver identity, the halo, the second line and
+/// The model button's pure logic: the warm-driver identity, the warm dot, the second line and
 /// the chevron menu.
 struct ModelSelectionTests {
     /// The chevron menu's sections in the tests below.
@@ -42,9 +42,9 @@ struct ModelSelectionTests {
         #expect(ModelSelection.shortName(of: "tune") == "tune")
     }
 
-    // MARK: - Halo
+    // MARK: - Warm dot
 
-    @Test func theHaloGlowsOnlyForTheSelectedModel() {
+    @Test func theWarmDotLightsOnlyForTheSelectedModel() {
         #expect(WarmHalo.of(selection: "a", loaded: "a", loading: nil) == .warm)
         #expect(WarmHalo.of(selection: "a", loaded: "b", loading: nil) == .cold)
         #expect(WarmHalo.of(selection: "a", loaded: nil, loading: "a") == .loading)
@@ -52,7 +52,7 @@ struct ModelSelectionTests {
         #expect(WarmHalo.of(selection: "a", loaded: nil, loading: "b") == .cold)
     }
 
-    @Test func theHaloIsOffWhenTheFamilyRunsOnComfyUI() {
+    @Test func theWarmDotIsOffWhenTheFamilyRunsOnComfyUI() {
         #expect(WarmHalo.of(selection: nil, loaded: "a", loading: nil) == .cold)
     }
 

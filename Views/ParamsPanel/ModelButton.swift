@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The toolbar's model button: which model and precision the next job uses, whether it is
-/// warm, and the way into the Models window. A split button, built like Generate: the main
-/// segment opens the Models window, the chevron switches between downloaded models. The
-/// eject button beside it unloads the warm model.
+/// The toolbar's model pill: which model and precision the next job uses and whether it
+/// is warm. Built like the residency pills: the chevron switches between downloaded models
+/// and opens the Models window, the eject button unloads the warm model.
 struct ModelButton: View {
     static let minWidth: CGFloat = 200
     static let maxWidth: CGFloat = 320
@@ -63,57 +62,43 @@ struct ModelButton: View {
     var body: some View {
         // Reading the revision re-checks the cached flags when a download or removal finishes.
         let _ = weightDownloads.revision // swiftlint:disable:this redundant_discardable_let
-        HStack(spacing: 6) {
-            splitButton
-            if driver.isLoaded {
-                Button { driver.eject() } label: {
-                    Image(systemName: "eject.fill").font(.caption)
-                }
-                .buttonStyle(.iconButton)
-                .disabled(driver.isGenerating)
-                .help(driver.isGenerating ? "Generating — can't unload" : "Unload the warm model")
-                .accessibilityLabel("Unload Warm Model")
+        // Built like the toolbar's residency pills: a label, then icon buttons. The
+        // toolbar item's glass draws the capsule.
+        HStack(spacing: 4) {
+            // Grows with the name between the two widths; past the maximum, the name truncates.
+            CappedWidth(maxWidth: Self.maxWidth - 2 * IconButtonMetrics.compact) {
+                mainLabel
+                    .frame(minWidth: Self.minWidth - 2 * IconButtonMetrics.compact, alignment: .leading)
             }
-        }
-    }
-
-    // MARK: - Split button
-
-    private var splitButton: some View {
-        HStack(spacing: 0) {
-            Button(action: onOpen) {
-                // Grows with the name between the two widths; past the maximum, the name truncates.
-                CappedWidth(maxWidth: Self.maxWidth - IconButtonMetrics.size - 1) {
-                    mainLabel
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .frame(minWidth: Self.minWidth - IconButtonMetrics.size - 1, alignment: .leading)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Models: learn about, download and pick models")
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText)
-            .accessibilityHint("Opens the Models window")
-
-            Rectangle()
-                .fill(.separator)
-                .frame(width: 1, height: 22)
 
             Menu {
                 switchMenu
             } label: {
                 Image(systemName: "chevron.down")
                     .font(.caption.weight(.semibold))
-                    .iconMenuLabel()
             }
-            .menuStyle(.borderlessButton)
+            // A button-styled menu takes the icon button's hover and pressed states.
+            .menuStyle(.button)
+            .buttonStyle(.iconButtonCompact)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Switch to a downloaded model")
-            .accessibilityLabel("Switch to a downloaded model")
+            .accessibilityLabel("Switch Model")
+
+            if driver.isLoaded {
+                PillEjectButton { driver.eject() }
+                    .disabled(driver.isGenerating)
+                    .accessibilityLabel("Unload Warm Model")
+            }
         }
-        // No fill or outline of its own: the toolbar item's glass draws the capsule.
+        .padding(.horizontal, 6)
+        // A toolbar item shows one tooltip, the first `.help` in it, so the pill gives it.
+        .help(driver.isLoaded
+            ? (driver.isGenerating
+                ? "The model the next job uses. Switch it with the chevron. Generating, so it can't unload."
+                : "The model the next job uses. Switch it with the chevron, or unload the warm model.")
+            : "The model the next job uses. Switch it with the chevron.")
     }
 
     private var mainLabel: some View {

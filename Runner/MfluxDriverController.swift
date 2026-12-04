@@ -30,7 +30,7 @@ final class MfluxDriverController {
     private(set) var availability: Availability = .unknown
     /// Fingerprint of the resident model, or nil when nothing is loaded.
     private(set) var loadedFingerprint: String?
-    /// ``ModelSelection/key`` of the resident model, for the model button's halo and switch eviction.
+    /// ``ModelSelection/key`` of the resident model, for the model pill's warm dot and switch eviction.
     private(set) var loadedSelectionKey: String?
     /// ``ModelSelection/key`` of the model being loaded, or nil when no load is in progress.
     private(set) var loadingSelectionKey: String?

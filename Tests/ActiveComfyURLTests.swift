@@ -2,7 +2,7 @@ import Foundation
 @testable import MLXBits_Image_Studio
 import Testing
 
-/// The header's ComfyUI pill and its poll follow ``AppSettings/activeComfyURL``: a configured server
+/// The toolbar's ComfyUI pill and its poll follow ``AppSettings/activeComfyURL``: a configured server
 /// counts only while at least one family routes to it.
 struct ActiveComfyURLTests {
     private func settings(url: String, routed: [ModelFamily]) -> AppSettings {

@@ -778,14 +778,17 @@ struct ContentView: View {
         .sharedBackgroundVisibility(.hidden)
         .customizationBehavior(.disabled)
 
+        // The controls that sat in the old control bar wait while Compare covers the
+        // window, as Generate ▸ Generate does: the viewer hides the toolbar, Compare doesn't.
         ToolbarItem(id: "model", placement: .navigation) {
             headerModelButton
+                .disabled(isOverlayShowing)
         }
         .customizationBehavior(.disabled)
 
-        // Centred, as in the old control bar: the window's main action.
-        // Generate and its batch chevron are one item, so the centred group's spacing,
-        // which shifts with the pills beside it, never pulls them apart.
+        // Centred: the window's main action. Generate and its batch chevron are one item,
+        // so the centred group's spacing, which shifts with the pills beside it, never
+        // pulls them apart.
         ToolbarItem(id: "generate", placement: .principal) {
             HStack(spacing: 6) {
                 GenerateToolbarButton(
@@ -799,11 +802,11 @@ struct ContentView: View {
                         counts: BatchSizes.counts(
                             preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
                         ),
-                        shortcutCount: settings.batchShortcutCount,
                         isEnabled: canGenerate
                     ) { generate(count: $0) }
                 }
             }
+            .disabled(isOverlayShowing)
         }
         // Each control draws its own glass, not the toolbar's shared capsule. The toolbar
         // draws a disabled Generate plain and merges it with its neighbour; enabling it then
@@ -818,6 +821,7 @@ struct ContentView: View {
             ToolbarSpacer(.fixed, placement: .principal)
             ToolbarItem(id: "seed", placement: .principal) {
                 fixedSeedPill
+                    .disabled(isOverlayShowing)
             }
         }
 
@@ -825,6 +829,7 @@ struct ContentView: View {
             ToolbarSpacer(.fixed, placement: .principal)
             ToolbarItem(id: "comfyResidency", placement: .principal) {
                 ComfyResidencyPill(runsOnComfy: runsOnComfy)
+                    .disabled(isOverlayShowing)
             }
         }
 
@@ -832,6 +837,7 @@ struct ContentView: View {
             ToolbarSpacer(.fixed, placement: .principal)
             ToolbarItem(id: "lmResidency", placement: .principal) {
                 LMStudioResidencyPill()
+                    .disabled(isOverlayShowing)
             }
         }
     }
@@ -884,6 +890,7 @@ struct ContentView: View {
             .help(queues.isAnyRunning
                 ? "Generating — click to view queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))"
                 : "Show queue (\(KeyboardShortcutCatalog.toggleQueue.symbols))")
+            .disabled(isOverlayShowing)
         }
     }
 

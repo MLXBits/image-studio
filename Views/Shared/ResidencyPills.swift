@@ -13,8 +13,8 @@ import SwiftUI
 /// baseline, or just "ComfyUI" (no size) while the server is reachable but the
 /// baseline hasn't locked yet. Eject fires `POST /free` — ComfyUI's only eject is
 /// a global unload of everything resident. Shown only while the selected model
-/// runs on ComfyUI (``AppSettings/runsOnComfy(_:)``), so a local model's button has
-/// the header to itself; the check also hides a reachable report from a poll that
+/// runs on ComfyUI (``AppSettings/runsOnComfy(_:)``), so a local model's pill has
+/// the toolbar to itself; the check also hides a reachable report from a poll that
 /// was in flight when routing changed.
 struct ComfyResidencyPill: View {
     @Environment(BackendModelStore.self) private var backendModels
@@ -23,7 +23,12 @@ struct ComfyResidencyPill: View {
 
     var body: some View {
         if Self.isShowing(runsOnComfy: runsOnComfy, backendModels: backendModels) {
-            ResidencyPill(systemImage: "server.rack") {
+            ResidencyPill(
+                systemImage: "server.rack",
+                help: backendModels.localRunInFlight
+                    ? "What ComfyUI holds in memory. It can't unload during a local run."
+                    : "What ComfyUI holds in memory. Eject unloads all of it."
+            ) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("ComfyUI")
                         .font(.caption2)
@@ -36,7 +41,7 @@ struct ComfyResidencyPill: View {
                 }
                 // Eject only when we actually know something is resident — not mid-warmup, not offline.
                 if backendModels.canEjectComfy {
-                    EjectButton { backendModels.ejectComfy() }
+                    PillEjectButton { backendModels.ejectComfy() }
                         // Don't let a user free ComfyUI's VRAM while our own local run is holding the GPU —
                         // the delta would be misattributed, and freeing mid-run could OOM the active job.
                         .disabled(backendModels.localRunInFlight)
@@ -60,30 +65,34 @@ struct LMStudioResidencyPill: View {
     @Environment(BackendModelStore.self) private var backendModels
 
     var body: some View {
-        let entries = backendModels.lmLoadedEntries
-        if settings.llmBackend == .remote && backendModels.lm.reachable, !entries.isEmpty {
-            ResidencyPill(systemImage: "brain.profile") {
-                VStack(alignment: .leading, spacing: 0) {
-                    // One line per loaded model; a two-model box still fits the pill's width budget because we
-                    // use the short key (last path component) and the context length, not full `org/model-quant`.
-                    ForEach(Array(entries.enumerated()), id: \.element.model.key) { index, entry in
-                        HStack(spacing: 3) {
-                            Text(entry.model.shortKey)
-                                .font(.caption2)
-                                .fontWeight(index == 0 ? .medium : .regular)
-                            if let ctx = entry.firstContextLength {
-                                PillDetail("\(ctx / 1000)k")
-                            }
+        if Self.isShowing(settings: settings, backendModels: backendModels) {
+            let entries = backendModels.lmLoadedEntries
+            if let first = entries.first {
+                // One line, so the pill fits the toolbar's height: the first model, then a
+                // count of the rest. The tooltip names them all.
+                ResidencyPill(
+                    systemImage: "brain.profile",
+                    help: "Loaded in LM Studio: \(entries.map(\.model.shortKey).joined(separator: ", ")). Eject unloads them."
+                ) {
+                    HStack(spacing: 3) {
+                        Text(first.model.shortKey)
+                            .font(.caption2)
+                            .fontWeight(.medium)
+                        if let ctx = first.firstContextLength {
+                            PillDetail("\(ctx / 1000)k")
+                        }
+                        if entries.count > 1 {
+                            PillDetail("+\(entries.count - 1)")
                         }
                     }
+                    PillEjectButton { backendModels.ejectAllLM() }
+                        .iconLabel("Unload LLM Models", help: "Unload all models")
                 }
-                EjectButton { backendModels.ejectAllLM() }
-                    .iconLabel("Unload LLM Models", help: "Unload all models")
-            }
-        } else if settings.llmBackend == .remote && backendModels.lm.reachable && backendModels.isEjectingAll {
-            // Models are mid-unload — show a "Freeing…" placeholder rather than the pill vanishing for one poll.
-            ResidencyPill(systemImage: "brain.profile") {
-                PillDetail("Freeing…")
+            } else {
+                // Models are mid-unload: a "Freeing…" placeholder rather than the pill vanishing for one poll.
+                ResidencyPill(systemImage: "brain.profile", help: "LM Studio is unloading its models.") {
+                    PillDetail("Freeing…")
+                }
             }
         }
     }
@@ -109,6 +118,9 @@ extension LMStudioResidencyPill {
 /// A pill's chrome: the accent icon, then its content. The toolbar item's glass is its capsule.
 private struct ResidencyPill<Content: View>: View {
     let systemImage: String
+    /// The pill's tooltip. A toolbar item shows one, the first `.help` in it, so the
+    /// pill sets it rather than its eject button.
+    let help: LocalizedStringKey
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -120,6 +132,7 @@ private struct ResidencyPill<Content: View>: View {
             content
         }
         .padding(.horizontal, 6)
+        .help(help)
     }
 }
 
@@ -138,9 +151,9 @@ private struct PillDetail: View {
     }
 }
 
-/// A pill's eject button. Compact, so the target stays inside the pill. Its
-/// caller names it with `iconLabel`: "eject" alone doesn't say what it unloads.
-private struct EjectButton: View {
+/// A pill's eject button, here and on the model pill. Compact, so the target stays
+/// inside the pill. Its caller names it: "eject" alone doesn't say what it unloads.
+struct PillEjectButton: View {
     let action: () -> Void
 
     var body: some View {
