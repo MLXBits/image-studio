@@ -34,6 +34,8 @@ struct MenuBarContext {
     let backendModels: BackendModelStore
     let driver: MfluxDriverController
     let requests: MainWindowRequests
+    /// The Models window and the notepad are open: their keys close them.
+    let openWindows: OpenWindows
 }
 
 /// Hands ``AppDelegate`` the Dock menu's actions, and the way to open the main

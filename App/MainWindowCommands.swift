@@ -7,6 +7,7 @@ struct MainWindowCommands: Commands {
     let context: MenuBarContext
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
     @FocusedValue(\.mainWindow) private var window
     @FocusedValue(\.findInGallery) private var findInGallery
     @FocusedValue(\.inputImage) private var inputImage
@@ -38,15 +39,16 @@ struct MainWindowCommands: Commands {
         }
         // Windows belong in the Window menu (HIG-W2-11).
         CommandGroup(before: .windowList) {
-            // Other windows, so a sheet in the main one doesn't block them. Not
-            // over the viewer, which owns the screen: they would open on
-            // another Space.
-            Button("Models") { showModels() }
+            // Other windows, so a sheet in the main one doesn't block them. Each key
+            // opens its window, or closes it when open, as ⌥⌘G does the Scenario
+            // Generator. Not opened over the viewer, which owns the screen: they
+            // would open on another Space. Closing is fine.
+            Button(context.openWindows.models ? "Close Models" : "Models") { toggleModels() }
                 .keyboardShortcut(KeyboardShortcutCatalog.showModels)
-                .disabled(window?.overlayIsUp == true)
-            Button("Show Notepad") { openWindow(id: NotepadView.windowID) }
+                .disabled(window?.overlayIsUp == true && !context.openWindows.models)
+            Button(context.openWindows.notepad ? "Close Notepad" : "Show Notepad") { toggleNotepad() }
                 .keyboardShortcut(KeyboardShortcutCatalog.showNotepad)
-                .disabled(window?.overlayIsUp == true)
+                .disabled(window?.overlayIsUp == true && !context.openWindows.notepad)
             Divider()
         }
     }
@@ -89,8 +91,18 @@ struct MainWindowCommands: Commands {
         }
     }
 
-    private func showModels() {
-        if let window {
+    private func toggleNotepad() {
+        if context.openWindows.notepad {
+            dismissWindow(id: NotepadView.windowID)
+        } else {
+            openWindow(id: NotepadView.windowID)
+        }
+    }
+
+    private func toggleModels() {
+        if context.openWindows.models {
+            dismissWindow(id: ModelManagerView.windowID)
+        } else if let window {
             window.showModels()
         } else {
             openWindow(id: ModelManagerView.windowID)
@@ -142,8 +154,8 @@ extension KeyboardShortcutCatalog {
         Entry("Show or hide the parameters", toggleParams),
         Entry("Show or hide the Models window's sidebar", toggleSidebar),
         Entry("Show or hide the queue", toggleQueue),
-        Entry("Open the notepad", showNotepad),
-        Entry("Open the Models window", showModels),
+        Entry("Open or close the notepad", showNotepad),
+        Entry("Open or close the Models window", showModels),
     ])
 
     static let imageMenu = Section("Selected Image", [

@@ -382,6 +382,7 @@
 		C4868184D5FE8BBD4CA73D13 /* ImagePasteboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50DCB8CA23D73F1BD0AAF97C /* ImagePasteboard.swift */; };
 		C49C85AFEFD88DE0F0FC1FEB /* LibraryFolderPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89BEC8C22A135C0CC75CE08 /* LibraryFolderPanel.swift */; };
 		C4F70EBD570871B1CA6F97B2 /* FakeTipStorefront.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15505CDC7A94FEC92A6CE1F /* FakeTipStorefront.swift */; };
+		C69D2AE268AC7080DC5C9A3A /* OpenWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 446C4B3E02113FEE0152A311 /* OpenWindows.swift */; };
 		C77675F5FA15A6C797093FA7 /* ClosureMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC407B664BF11EE92334538D /* ClosureMenuItem.swift */; };
 		C7C9FF0C9CC78623814493A9 /* AppSettingsToolchainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17EF9055C72E420DB9FB6FF4 /* AppSettingsToolchainTests.swift */; };
 		C81A37AEF4BCF91EC3B77ACD /* PromptTokenEstimatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1214D5AA57C649C55EEDF350 /* PromptTokenEstimatorTests.swift */; };
@@ -636,6 +637,7 @@
 		444B5198F2FA32283F0BA8FC /* ImagePasteboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePasteboardTests.swift; sourceTree = "<group>"; };
 		444CC52F9371A805017902EA /* StoreKitStorefrontTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitStorefrontTests.swift; sourceTree = "<group>"; };
 		44521699A82618EAFDFD2F7D /* FamilyQueues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyQueues.swift; sourceTree = "<group>"; };
+		446C4B3E02113FEE0152A311 /* OpenWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenWindows.swift; sourceTree = "<group>"; };
 		449BEE4667B7336B3F3057F3 /* Flux3LayoutFormTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flux3LayoutFormTests.swift; sourceTree = "<group>"; };
 		45EB6A26F997E4EB0AF2B374 /* GemmaChatRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaChatRunner.swift; sourceTree = "<group>"; };
 		46B7CBD4EEFB60781826D6E3 /* LoraLibraryEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraLibraryEditorView.swift; sourceTree = "<group>"; };
@@ -1594,6 +1596,7 @@
 				A7361DC28D45EE4FE865C5AD /* MenuBarActions.swift */,
 				AAF31F61799658BA5ECA26FB /* MLXBitsImageStudioApp.swift */,
 				7599E6E55AF4226B1270C42D /* ModelChangeObserver.swift */,
+				446C4B3E02113FEE0152A311 /* OpenWindows.swift */,
 				8E6D7302AA8AB9D18EDACD05 /* PaneLayout.swift */,
 				4B50BB823D3936525B5C63F2 /* PreviewRestore.swift */,
 				6B443900FB3DE70465D23D78 /* QueueHandOff.swift */,
@@ -2069,6 +2072,7 @@
 				104BF49DAD65E32A7AE73049 /* NotificationSettingsSection.swift in Sources */,
 				499C6F5744EC44732A518B5D /* OpenAIChat.swift in Sources */,
 				EA83B400F4041AFE4F5297BA /* OpenAIChatClient.swift in Sources */,
+				C69D2AE268AC7080DC5C9A3A /* OpenWindows.swift in Sources */,
 				6B4A7C4FEE6A46B30749A080 /* OutputDirectoryPromptView.swift in Sources */,
 				F0B06FFE36A13179C4619E78 /* PaneLayout.swift in Sources */,
 				5713EDD4A6A0CAA32AA937DE /* PanelSections.swift in Sources */,
