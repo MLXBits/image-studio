@@ -128,7 +128,8 @@ The section names keep the audit's A/B labels.
 - `clampedGalleryWidth` and `galleryWidthStep` go away. If resizing gets slow
   again, measure first and fix it at the split.
 
-**Params affordances** (HIG-W1-02).
+**Params affordances** (HIG-W1-02). *Lands in B10b, the first PR, because it is
+the toolbar's own item.*
 - The toggle's glyph becomes `slider.horizontal.3`.
 - The shortcut moves from ⌃⌘S (the system's Show Sidebar) to **⌥⌘P**, which is
   free. Update `KeyboardShortcutCatalog.toggleParams`, its tests and the
@@ -172,13 +173,22 @@ The section names keep the audit's A/B labels.
     flow.
   - Drop the stored path only if that profile's own scan doesn't list it.
 
-**Size and title** (HIG-W1-07, HIG-W1-17).
+**Size and title** (HIG-W1-07, HIG-W1-17). *The title change lands in B10b,
+the first PR, with the toolbar.*
 - `.defaultSize(width: 1400, height: 900)` and `.defaultPosition(.center)` on the
   main `Window`.
 - `.toolbar(removing: .title)`. The scene keeps its name for the Window menu and
   Mission Control. The toolbar needs the width.
 
 ### B10b: toolbar (first PR)
+
+**First, the model-change observers move.** Today the `.onChange` chain on
+`params.model`, `customBaseModel`, `customModelRepo`, `currentSelection.key` and
+`gallery.cullRevision` is attached to `headerModelButton`. So is
+`.focusedSceneValue(\.modelSwitch)` inside `ModelButton`. All of these move onto
+the window body before the button moves. A toolbar item's view is torn down while
+the viewer hides the toolbar, and the observers must keep firing then (for
+example, Apply Settings from the viewer).
 
 The `topControlBar` strip is removed. It is replaced by `.toolbar(id: "main")`,
 matching the mockup the user approved:
