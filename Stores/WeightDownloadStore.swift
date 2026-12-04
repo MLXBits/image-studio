@@ -189,6 +189,11 @@ final class WeightDownloadStore {
 
     /// The current run for each target: running, or finished and not yet dismissed.
     private(set) var runs: [DownloadTarget: Run] = [:]
+    /// The runs still downloading, which ⌘Q asks about (HIG-W1-08).
+    var runningCount: Int {
+        runs.values.count { $0.phase == .running }
+    }
+
     /// Changes whenever a run puts new weights on disk, or a delete removes them.
     private(set) var revision = UUID()
 

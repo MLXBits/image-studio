@@ -280,6 +280,8 @@ struct WeightDownloadStoreTests {
         try await waitUntil { store.runs[.weights(.krea2, quantize: 8)]?.phase == .done }
         store.start(model: .krea2, quantize: 4, settings: s)
         try await waitUntil { store.runs[.weights(.krea2, quantize: 4)]?.log.contains("started") == true }
+        // ⌘Q asks about the running one only (HIG-W1-08).
+        #expect(store.runningCount == 1)
 
         store.dismissFinished()
         #expect(Set(store.runs.keys) == [.weights(.krea2, quantize: 4)])

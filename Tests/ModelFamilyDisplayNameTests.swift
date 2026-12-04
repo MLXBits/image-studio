@@ -17,7 +17,10 @@ struct ModelFamilyDisplayNameTests {
     }
 
     @Test func aFluxNotificationNamesFlux() {
-        let text = BackgroundSignals.content(for: JobFinish(family: .flux, outcome: .completed(images: 1)))
+        let finish = JobFinish(family: .flux, outcome: .completed(images: 1, newestImage: nil))
+        var tally = FinishTally()
+        tally.record(finish)
+        let text = BackgroundSignals.note(for: finish, tally: tally, imagesQueued: 0)
         #expect(text.title == "FLUX finished")
     }
 }

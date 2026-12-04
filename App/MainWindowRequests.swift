@@ -1,14 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// What the Dock menu, or the menu bar with no main window in front, asks the
-/// main window to show. The window opens if it was closed, and shows it once
-/// it appears (HIG-W2-03, HIG-W2-04).
+/// What the Dock menu, the menu bar with no main window in front, or a click
+/// on the job-finish notification asks the main window to show. The window
+/// opens if it was closed, and shows it once it appears (HIG-W2-03, HIG-W2-04,
+/// HIG-W5-15).
 @Observable
 final class MainWindowRequests {
-    enum Request: Equatable {
+    nonisolated enum Request: Equatable {
         case queue
         case notepad
+        /// Selects the image at this path in the gallery.
+        case image(String)
+        /// Shows this family's queue, which holds a failed job.
+        case familyQueue(ModelFamily)
     }
 
     /// Taken by the main window when it appears, or at once if it's open.
@@ -32,8 +37,8 @@ struct MenuBarContext {
     let requests: MainWindowRequests
 }
 
-/// Hands ``AppDelegate`` the Dock menu's actions once the main window appears,
-/// with the app's way to reopen that window.
+/// Hands ``AppDelegate`` the Dock menu's actions, and the way to open the main
+/// window on a notification click, once the main window appears.
 struct DockMenuInstaller: ViewModifier {
     let delegate: AppDelegate
     let queues: FamilyQueues
@@ -50,6 +55,7 @@ struct DockMenuInstaller: ViewModifier {
                 stop: { queues.stopAll() },
                 showQueue: { requests.open(.queue, with: openWindow) }
             )
+            delegate.openMainWindow = { requests.open($0, with: openWindow) }
         }
     }
 }

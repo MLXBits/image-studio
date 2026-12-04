@@ -143,6 +143,28 @@
     "%lld elements" : {
 
     },
+    "%lld images left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images left"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld images saved." : {
       "comment" : "Job-finish notification: images saved",
       "localizations" : {
@@ -166,8 +188,51 @@
         }
       }
     },
-    "%lld left" : {
-
+    "%lld images to go." : {
+      "comment" : "Job-finish notification: images still queued",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld image to go."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld images to go."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld jobs failed." : {
+      "comment" : "Job-finish notification: jobs that failed",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld job failed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld jobs failed."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld model files found." : {
 
@@ -516,7 +581,7 @@
 
     },
     "Cancel" : {
-
+      "comment" : "Quit alert: keeps the app open"
     },
     "Cancel Download" : {
 
@@ -1779,6 +1844,18 @@
     "Nothing here yet — switch to Edit and jot down some prompt notes." : {
 
     },
+    "Notification Settings…" : {
+
+    },
+    "Notifications" : {
+
+    },
+    "Notifications for this app are off in System Settings." : {
+
+    },
+    "Notify when jobs finish in the background" : {
+
+    },
     "Number of denoising iterations" : {
 
     },
@@ -1803,6 +1880,9 @@
     "Offline mode is on (Settings ▸ Advanced)" : {
 
     },
+    "One notification follows the queue while the app is in the background. It plays a sound when every job has finished, and at the first failure. The Dock icon shows the queue's progress either way." : {
+
+    },
     "Only models the installed mflux ships a CLI for are listed." : {
 
     },
@@ -1825,6 +1905,9 @@
 
     },
     "Open the notepad for reusable prompt notes (%@)" : {
+
+    },
+    "Open this app's page in System Settings ▸ Notifications" : {
 
     },
     "Opens a file picker to select an image for img2img generation" : {
@@ -2001,6 +2084,9 @@
     "Queue a Batch" : {
       "comment" : "Tooltip: the chevron beside Queue in the Scenario Generator"
     },
+    "Queue finished" : {
+      "comment" : "Notification title: every queued job has finished"
+    },
     "Queue the %lld prompt%@ already rolled" : {
       "localizations" : {
         "en" : {
@@ -2012,7 +2098,85 @@
       }
     },
     "Quit" : {
-
+      "comment" : "Quit alert: quits anyway"
+    },
+    "Quit while %lld downloads are running?" : {
+      "comment" : "Quit alert title: model downloads",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quit while a download is running?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quit while %lld downloads are running?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Quit while an image is generating?" : {
+      "comment" : "Quit alert title"
+    },
+    "Quit while work is in progress?" : {
+      "comment" : "Quit alert title: a generation and downloads"
+    },
+    "Quitting stops %lld downloads. The files they were writing start over the next time." : {
+      "comment" : "Quit alert text: model downloads",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitting stops the download. The file it was writing starts over the next time."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitting stops %lld downloads. The files they were writing start over the next time."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Quitting stops the current generation and %lld downloads. The files they were writing start over the next time." : {
+      "comment" : "Quit alert text: a generation and model downloads",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitting stops the current generation and %lld download. The file it was writing starts over the next time."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quitting stops the current generation and %lld downloads. The files they were writing start over the next time."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Quitting stops the current generation." : {
+      "comment" : "Quit alert text"
     },
     "Qwen" : {
 

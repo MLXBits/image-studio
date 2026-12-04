@@ -635,28 +635,24 @@ final class JobRunner<Spec: JobRunnerSpec> {
             finishJob(job, status: .completed, stepDir: stepDir)
         } else if stopped {
             // Stop, however it ended: killed by the signal, or mflux caught SIGTERM,
-            // cleaned up and exited 143. Seeds saved after the poller's last pass still
-            // need their sidecars and a landing.
+            // cleaned up and exited 143.
             if isMultiSeed {
-                let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
-                    Spec.writeMetadata(
-                        job: job, seed: seed,
-                        startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
-                    )
-                }
-                job.completedSeedsInBatch = verified.count
-                for item in verified {
-                    land(item.path)
-                }
+                landBatchRemainder(job, batchPaths: batchPaths)
             }
             finishJob(job, status: .cancelled, stepDir: stepDir)
         } else if process.terminationReason == .uncaughtSignal {
             let reason = RunnerSupport.crashReason("The generation process", signal: process.terminationStatus)
             job.log += "⚠️  \(reason)\n"
+            if isMultiSeed {
+                landBatchRemainder(job, batchPaths: batchPaths)
+            }
             finishJob(job, status: .failed(reason), stepDir: stepDir)
         } else {
             let lastLine = job.log.components(separatedBy: "\n")
                 .last { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? "Unknown error"
+            if isMultiSeed {
+                landBatchRemainder(job, batchPaths: batchPaths)
+            }
             finishJob(job, status: .failed(lastLine), stepDir: stepDir)
         }
     }
@@ -865,6 +861,22 @@ final class JobRunner<Spec: JobRunnerSpec> {
         }
     }
 
+    /// A batch that ended early, stopped or failed: the seeds saved after the
+    /// poller's last pass still need their sidecars and a landing, and the
+    /// finish counts them.
+    private func landBatchRemainder(_ job: Job, batchPaths: [(seed: Int, path: String)]) {
+        let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
+            Spec.writeMetadata(
+                job: job, seed: seed,
+                startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
+            )
+        }
+        job.completedSeedsInBatch = verified.count
+        for item in verified {
+            land(item.path)
+        }
+    }
+
     /// Publishes one image of the current run reaching disk. The first image a
     /// run lands stays its ``Landing/firstPath``.
     private func land(_ path: String) {
@@ -886,10 +898,11 @@ final class JobRunner<Spec: JobRunnerSpec> {
         case .completed:
             let images = RunnerSupport.imagesLanded(outputPath: job.outputPath, outputPaths: job.outputPaths)
             onImagesLanded?(images)
-            onJobFinished?(JobFinish(family: Spec.family, outcome: .completed(images: images)))
+            let newest = job.outputPaths.last ?? job.outputPath
+            onJobFinished?(JobFinish(family: Spec.family, outcome: .completed(images: images, newestImage: newest)))
         case let .failed(message):
             let summary = FailureSummary.notificationBody(message: message, log: job.log)
-            onJobFinished?(JobFinish(family: Spec.family, outcome: .failed(summary: summary)))
+            onJobFinished?(JobFinish(family: Spec.family, outcome: .failed(summary: summary, images: landedThisRun.count)))
         default:
             break
         }
