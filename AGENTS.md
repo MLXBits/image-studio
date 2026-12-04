@@ -184,7 +184,7 @@ Adding Z-Image touched 24 files. In dependency order:
    launch defaults loop over `all`, and LoRA-library edits reach every generative
    family through `form(for:)`; plus, by hand, its
    source images in `lockedSourcePaths` if it takes any), `App/ContentView.swift`
-   (a `case` in `queueSheet`, and an accessor over `forms` if ContentView reads
+   (a `case` in `queueInspector`, and an accessor over `forms` if ContentView reads
    the form), `App/GenerateAction.swift` (its Generate, queued
    on `families.<family>`; a prompt-field family fans out through
    `PromptFanOut`), `App/ReplayAction.swift` (its `case`: Remix and Apply
@@ -218,7 +218,7 @@ Don't write a per-family store, queue drawer, or preview views for a new family:
 CI fails a PR that raises jscpd's duplicated-token share by more than 0.1 points.
 Conform the job to `QueueListedJob` (`Stores/JobHistoryFile.swift`) and use the
 shared pieces, as every family does: the store extension's queue operations,
-`FamilyQueueDrawerView<Spec>` (one `case` in `ContentView.queueSheet`),
+`FamilyQueueDrawerView<Spec>` (one `case` in `ContentView.queueInspector`),
 `JobStepwisePreviewView` and `JobCompletedPreviewView`
 (`Views/Shared/JobPreviewViews.swift`, through `PreviewPaneView.jobPreview`),
 `StepsSeedRow` and `SeedField`, `EditImageListView` for a reference list,
@@ -271,6 +271,37 @@ Exempt: window `.toolbar` items (AppKit sizes those), non-interactive badges and
 status glyphs, whole-row `contentShape(Rectangle())` headers, and the full-size
 viewer's 44pt nav arrows (fullscreen media chrome; the standard is a floor, not a
 cap — see the comment in `FullSizeImageView.swift`).
+
+## Sheets, popovers and panels
+
+Pick the surface by what the user does while it is up (HIG audit B9):
+
+- **A window or inspector** for anything used *alongside* the main task: the
+  queue is the main window's trailing `.inspector`, the Notepad is a `Window`
+  scene. Neither blocks Generate.
+- **A popover** for picking: style templates, prompt history, the LoRA library,
+  `InfoButton` advice. It has no Done button and binds no key: a click outside
+  or Esc closes it. Never present a sheet from inside a popover. Close the
+  popover, then present from its host (`ParamsPanelView`'s template edit).
+- **A sheet** for a task with its own commit or a read-only detail. Its buttons
+  follow one rule:
+  - **Read-only or live-binding** (a log, the box editors, whose edits apply as
+    they're made): one **Close** button, `.keyboardShortcut(.cancelAction)`.
+    Logs use the shared `LogSheet`.
+  - **Commit** (Upscale, Add LoRA, Template edit, Profile editor): **Cancel**
+    (`.cancelAction`) plus a verb (`.defaultAction`).
+- **Size:** a sheet whose content can outgrow it (a log, long text) uses
+  `.resizableSheet(min:ideal:)` (`Views/Shared/ResizableSheet.swift`). A frame
+  range alone does nothing: a macOS sheet's window is not resizable, and it
+  opens at its content's minimum.
+- **Open panels** go through `GrantingPanel` or `NSSavePanel.presentForWindow()`,
+  which attach to the asking window as a sheet. Never call `runModal()` on one:
+  it freezes every window in the app.
+
+The menu bar's modality gate is `MainWindowActions.sheetIsUp`. It is read from
+the window (`WindowSheetObserver`), so a new sheet anywhere in the main window
+counts without being listed. Commands that open a sheet or act on the form also
+check `isFree`, which adds the viewer and Compare.
 
 ## Params panel width budget
 

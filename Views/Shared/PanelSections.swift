@@ -17,7 +17,6 @@ struct PromptSection: View {
     let tokenSoftCap: Int?
     let showsNegativePrompt: Bool
     let negativePromptHint: String
-    var onQueueScenarioBatch: ([String]) -> Void
 
     var body: some View {
         SectionContainerView(title: "Prompt", info: info + "\n\n" + Self.wildcardHelp) {
@@ -37,15 +36,15 @@ struct PromptSection: View {
                 )
             }
         } accessory: {
-            PromptAccessoryButtons(prompt: $prompt, onQueueScenarioBatch: onQueueScenarioBatch)
+            PromptAccessoryButtons(prompt: $prompt)
         }
     }
 }
 
 /// The scenario generator and prompt history buttons in a Prompt section's header.
+/// The generator's Use and Queue go to the main window, which owns its panel.
 struct PromptAccessoryButtons: View {
     @Binding var prompt: String
-    var onQueueScenarioBatch: ([String]) -> Void
 
     @Environment(\.undoManager) private var undoManager
 
@@ -53,28 +52,30 @@ struct PromptAccessoryButtons: View {
         // Explicit HStack: the accessory slot right-aligns its content as a
         // whole; a bare two-view tuple would spread across the row.
         HStack(spacing: 6) {
-            ScenarioGeneratorButton(
-                onSelect: { replacePrompt(with: $0, name: String(localized: "Use Scenario", comment: "Undo action name")) },
-                onQueue: onQueueScenarioBatch
-            )
+            ScenarioGeneratorButton()
             PromptHistoryButton {
-                replacePrompt(with: $0, name: String(localized: "Use Prompt from History", comment: "Undo action name"))
+                PromptReplacement.replace(
+                    $prompt, with: $0,
+                    name: String(localized: "Use Prompt from History", comment: "Undo action name"),
+                    undoManager: undoManager
+                )
             }
         }
     }
+}
 
-    /// Puts `text` in the prompt field as one step Edit ▸ Undo takes back. The
-    /// field's own text undo can't: the text view doesn't record a change made
-    /// through its binding.
-    private func replacePrompt(with text: String, name: String) {
-        let old = prompt
+/// Puts text in a prompt field as one step Edit ▸ Undo takes back. The field's
+/// own text undo can't: the text view doesn't record a change made through its
+/// binding.
+enum PromptReplacement {
+    static func replace(_ prompt: Binding<String>, with text: String, name: String, undoManager: UndoManager?) {
+        let old = prompt.wrappedValue
         guard text != old else { return }
-        let binding = $prompt
-        binding.wrappedValue = text
+        prompt.wrappedValue = text
         UndoRegistration.register(
             undoManager, name: name,
-            undo: { binding.wrappedValue = old },
-            redo: { binding.wrappedValue = text }
+            undo: { prompt.wrappedValue = old },
+            redo: { prompt.wrappedValue = text }
         )
     }
 }

@@ -106,7 +106,7 @@ extension ModelDefaultsView {
                             let trimmed = bound.wrappedValue.trimmingCharacters(in: .whitespaces)
                             bound.wrappedValue = trimmed
                         }
-                    Button("Browse…") { browseModelDir(binding: bound) }
+                    Button("Browse…") { Task { await browseModelDir(binding: bound) } }
                         .controlSize(.small)
                     InfoButton(
                         title: "Model source override",
@@ -208,8 +208,8 @@ extension ModelDefaultsView {
         .accessibilityLabel("Default \(label.lowercased()) for \(model.displayName)")
     }
 
-    func browseModelDir(binding: Binding<String>) {
-        if let path = GrantingPanel.chooseFolder(title: "Select Model Directory", access: settings.fileAccess) {
+    func browseModelDir(binding: Binding<String>) async {
+        if let path = await GrantingPanel.chooseFolder(title: "Select Model Directory", access: settings.fileAccess) {
             binding.wrappedValue = path
         }
     }

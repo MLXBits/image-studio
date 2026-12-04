@@ -75,9 +75,18 @@ extension BBoxEditorView {
         showCreatePopover = true
     }
 
-    /// Adds the element the create form hands back and selects it.
+    /// Adds the element the create form hands back and selects it. A form the
+    /// popover closed on keeps its element too (HIG-W4-22), but leaves the mode,
+    /// the selection and any newer box's popover to the click that closed it:
+    /// that click may be the start of the next box's drag.
     func commitCreate(_ el: Element) {
         elements.append(el)
+        guard showCreatePopover, el.bbox == pendingBBox else {
+            if el.bbox == pendingBBox {
+                pendingBBox = nil
+            }
+            return
+        }
         select(el.id)
         mode = .select
         pendingBBox = nil

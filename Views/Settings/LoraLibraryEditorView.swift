@@ -124,7 +124,7 @@ struct LoraLibraryEditorView: View {
                         Label("Access lost", systemImage: "exclamationmark.triangle.fill")
                             .font(.caption2)
                             .foregroundStyle(.orange)
-                        Button("Locate…") { locate(entry) }
+                        Button("Locate…") { Task { await locate(entry) } }
                             .buttonStyle(.link)
                             .font(.caption2)
                     }
@@ -153,9 +153,9 @@ struct LoraLibraryEditorView: View {
         !entry.isServerLoRA && FileAccessPath.isLocal(entry.path) && !settings.fileAccess.canReach(entry.path)
     }
 
-    private func locate(_ entry: LibraryLora) {
+    private func locate(_ entry: LibraryLora) async {
         let old = URL(fileURLWithPath: entry.path)
-        if let path = GrantingPanel.chooseFile(
+        if let path = await GrantingPanel.chooseFile(
             title: "Locate LoRA", message: "Choose \(old.lastPathComponent) again.",
             startingAt: old.deletingLastPathComponent(), access: settings.fileAccess
         ) {
@@ -186,7 +186,7 @@ private struct LibraryLoraEditSheet: View {
                 HStack {
                     TextField("org/repo or /path/to/lora.safetensors", text: $draft.path)
                         .textFieldStyle(.roundedBorder)
-                    Button("Browse…") { browse() }
+                    Button("Browse…") { Task { await browse() } }
                 }
             }
 
@@ -264,8 +264,8 @@ private struct LibraryLoraEditSheet: View {
         dismiss()
     }
 
-    private func browse() {
-        if let path = GrantingPanel.chooseFile(
+    private func browse() async {
+        if let path = await GrantingPanel.chooseFile(
             title: "Select LoRA", message: "Choose a .safetensors LoRA file", access: settings.fileAccess
         ) {
             draft.path = path

@@ -19,31 +19,34 @@ struct MainWindowCommands: Commands {
             // ⌘V in the prompt never sets an image (HIG-W2-07).
             Button(String(localized: inputImage?.pasteTitle ?? "Paste as Input Image")) { inputImage?.paste?() }
                 .keyboardShortcut(KeyboardShortcutCatalog.pasteImage)
-                .disabled(inputImage?.paste == nil || window?.sheetIsUp != false || window?.overlayIsUp != false)
+                .disabled(inputImage?.paste == nil || window?.isFree != true)
             Divider()
             Button("Find in Gallery") { findInGallery?.perform() }
                 .keyboardShortcut(KeyboardShortcutCatalog.findInGallery)
-                .disabled(findInGallery == nil || window?.sheetIsUp != false || window?.overlayIsUp != false)
+                .disabled(findInGallery == nil || window?.isFree != true)
         }
         CommandGroup(after: .toolbar) {
             Divider()
             sidebarItem
             Button(window?.showingQueue == true ? "Hide Queue" : "Show Queue") { toggleQueue() }
                 .keyboardShortcut(KeyboardShortcutCatalog.toggleQueue)
-                // The queue is itself a sheet: ⌘K closes it again.
-                .disabled(window?.sheetIsUp == true && window?.showingQueue != true)
+                // With no main window, it opens one on the queue.
+                .disabled(window?.isFree == false)
             Divider()
             zoomItems
             Divider()
         }
-        // Windows, and the notepad sheet, belong in the Window menu (HIG-W2-11).
+        // Windows belong in the Window menu (HIG-W2-11).
         CommandGroup(before: .windowList) {
-            // Another window, so a sheet in the main one doesn't block it.
+            // Other windows, so a sheet in the main one doesn't block them. Not
+            // over the viewer, which owns the screen: they would open on
+            // another Space.
             Button("Models") { showModels() }
                 .keyboardShortcut(KeyboardShortcutCatalog.showModels)
-            Button("Show Notepad") { showNotepad() }
+                .disabled(window?.overlayIsUp == true)
+            Button("Show Notepad") { openWindow(id: NotepadView.windowID) }
                 .keyboardShortcut(KeyboardShortcutCatalog.showNotepad)
-                .disabled(window?.sheetIsUp == true)
+                .disabled(window?.overlayIsUp == true)
             Divider()
         }
     }
@@ -57,7 +60,7 @@ struct MainWindowCommands: Commands {
         } else {
             Button(window?.showingParams == false ? "Show Parameters" : "Hide Parameters") { window?.toggleParams() }
                 .keyboardShortcut(KeyboardShortcutCatalog.toggleParams)
-                .disabled(window == nil || window?.sheetIsUp == true)
+                .disabled(window?.isFree != true)
         }
     }
 
@@ -83,14 +86,6 @@ struct MainWindowCommands: Commands {
             window.toggleQueue()
         } else {
             context.requests.open(.queue, with: openWindow)
-        }
-    }
-
-    private func showNotepad() {
-        if let window {
-            window.showNotepad()
-        } else {
-            context.requests.open(.notepad, with: openWindow)
         }
     }
 
@@ -129,6 +124,7 @@ extension KeyboardShortcutCatalog {
     static let newGroup = Binding(key: "n", modifiers: [.command, .shift])
     /// The standard Open key.
     static let chooseInputImage = Binding(key: "o", modifiers: .command)
+    static let showScenarioGenerator = Binding(key: "g", modifiers: [.command, .option])
 
     static let generating = Section("Generating", [
         Entry("Generate, or add to the queue while a job runs", generate),
@@ -136,6 +132,7 @@ extension KeyboardShortcutCatalog {
         Entry("Stop the running job", stop),
         Entry("Choose an input image", chooseInputImage),
         Entry("Paste an image from the clipboard as the input image", pasteImage),
+        Entry("Show or hide the Scenario Generator", showScenarioGenerator),
     ])
 
     static let windowLayout = Section("Window", [

@@ -24,7 +24,7 @@ struct MissingLibraryBanner: View {
                 Button("Retry") { profiles.refreshLibraryAvailability() }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
-                Button("Change Folder…") { changeFolder() }
+                Button("Change Folder…") { Task { await changeFolder() } }
                     .buttonStyle(.bordered)
                     .controlSize(.mini)
                     .disabled(profiles.switchBlockReason != nil)
@@ -46,13 +46,16 @@ struct MissingLibraryBanner: View {
             : "Library folder not found: \(settings.outputDir)"
     }
 
-    private func changeFolder() {
-        guard let path = LibraryFolderPanel.choose(
+    private func changeFolder() async {
+        // The picker leaves other windows usable, so a profile switch can land
+        // while it is up: the folder was chosen for this profile only.
+        let profileID = profiles.activeProfileID
+        guard let path = await LibraryFolderPanel.choose(
             title: "Choose Library Folder",
             message: "Images for “\(profiles.activeProfile?.name ?? "")” will be saved here.",
             near: settings.outputDir,
             access: profiles.fileAccess
-        ) else { return }
+        ), profiles.activeProfileID == profileID else { return }
         error = profiles.changeActiveLibrary(to: path)?.message
     }
 }

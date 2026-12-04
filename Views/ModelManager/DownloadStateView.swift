@@ -84,35 +84,20 @@ struct BackgroundDownloadCaption: View {
     }
 }
 
-/// A failed download's message, with its log in a disclosure when there is one.
+/// A failed download's message, with a button for its log when there is one.
+/// The log opens in a sheet, not a scroll box inside the detail's own scroll
+/// view (HIG-W4-24).
 struct DownloadFailureView: View {
-    private static let endMarker = "log-end"
-
     let message: String
     let log: String?
+    @State private var showingLog = false
 
     var body: some View {
         Text(message).font(.caption).foregroundStyle(.red)
         if let log {
-            DisclosureGroup("Log") {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            Text(log.isEmpty ? "No output." : log)
-                                .font(.system(size: 10, design: .monospaced))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(6)
-                                .textSelection(.enabled)
-                            Color.clear.frame(height: 1).id(Self.endMarker)
-                        }
-                    }
-                    .onAppear { proxy.scrollTo(Self.endMarker, anchor: .bottom) }
-                    .onChange(of: log) { proxy.scrollTo(Self.endMarker, anchor: .bottom) }
-                }
-                .frame(height: 120)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 6))
-            }
-            .font(.caption)
+            Button("Show Log…") { showingLog = true }
+                .font(.caption)
+                .sheet(isPresented: $showingLog) { LogSheet(title: "Download Log", text: log.isEmpty ? "No output." : log) }
         }
     }
 }

@@ -30,7 +30,6 @@ struct SettingsView: View {
     @Environment(LoraLibraryStore.self) private var loraLibrary
     @Environment(\.openWindow) private var openWindow
     @State private var selectedTab: SettingsTab = .generation
-    @State private var showingOutputDirPrompt: Bool = false
     @State private var loraFamily: ModelFamily = .flux
     @State private var loraTabMode: LoraTabMode = .library
     @State private var hfTokenDraft: String = ""
@@ -59,7 +58,10 @@ struct SettingsView: View {
                 .tabItem { Label("Advanced", systemImage: "gearshape") }
                 .tag(SettingsTab.advanced)
         }
-        .frame(width: 560, height: 460)
+        // Taller on demand: the grouped forms and the LoRA library scroll less
+        // (HIG-W1-21). The width stays, so rows keep their layout.
+        .frame(width: 560)
+        .frame(minHeight: 460, idealHeight: 560, maxHeight: .infinity)
         .environment(comfyModels)
         .onAppear {
             settings.isSettingsWindowOpen = true
@@ -73,11 +75,6 @@ struct SettingsView: View {
         .onDisappear { settings.isSettingsWindowOpen = false }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsAdvancedTab)) { _ in
             selectedTab = .advanced
-        }
-        .sheet(isPresented: $showingOutputDirPrompt) {
-            OutputDirectoryPromptView(isPresented: $showingOutputDirPrompt)
-                .environment(settings)
-                .environment(profiles)
         }
         .errorAlert(settings.saveAlert) { settings.dismissSaveAlerts(like: $0) }
     }
@@ -164,23 +161,23 @@ struct SettingsView: View {
                             .truncationMode(.middle)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Button("Change…") { changeLibraryFolder() }
+                        Button("Change…") { Task { await changeLibraryFolder() } }
                             .disabled(profiles.switchBlockReason != nil)
                         Button("Reveal") {
                             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: s.outputDir)])
                         }
                         .disabled(s.outputDir.isEmpty || profiles.isLibraryMissing)
-                        Button {
-                            showingOutputDirPrompt = true
-                        } label: {
-                            Image(systemName: "info.circle")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.iconButtonCompact)
-                        .iconLabel(
-                            "About the Library Folder",
-                            help: "Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded"
+                        // A popover of advice, not the first-run sheet (HIG-W4-06).
+                        InfoButton(
+                            title: String(localized: "Library Folder", comment: "Settings: the library folder's info popover"),
+                            description: String(
+                                localized: """
+                                Where this profile's generated images, their settings and the gallery's folders \
+                                are saved. Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you \
+                                don't want generated images uploaded.
+                                """,
+                                comment: "Settings: the library folder's info popover"
+                            )
                         )
                     }
                     if let reason = profiles.switchBlockReason {
@@ -471,13 +468,16 @@ struct SettingsView: View {
 
     /// Points the active profile at another folder, after the same checks as
     /// New Profile (not the same as, inside, or containing another library).
-    private func changeLibraryFolder() {
-        guard let path = LibraryFolderPanel.choose(
+    private func changeLibraryFolder() async {
+        // The picker leaves other windows usable, so a profile switch can land
+        // while it is up: the folder was chosen for this profile only.
+        let profileID = profiles.activeProfileID
+        guard let path = await LibraryFolderPanel.choose(
             title: "Choose Library Folder",
             message: "Images for “\(profiles.activeProfile?.name ?? "")” will be saved here.",
             near: settings.outputDir,
             access: profiles.fileAccess
-        ) else { return }
+        ), profiles.activeProfileID == profileID else { return }
         libraryError = profiles.changeActiveLibrary(to: path)?.message
     }
 

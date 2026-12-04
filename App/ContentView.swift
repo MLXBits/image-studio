@@ -39,17 +39,27 @@ struct ContentView: View {
     @Environment(BackendModelStore.self) private var backendModels
     @Environment(ModelManagerRouter.self) private var router
     @Environment(MainWindowRequests.self) private var requests
+    @Environment(ModelDownloadStore.self) private var modelDownloads
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
 
     @State private var previewState: PreviewState = .idle
     @State private var selectedGalleryItem: GalleryItem?
+    /// The queue inspector is up: beside the panes, not over them, so Generate
+    /// and the preview stay usable while it shows (HIG-W4-01).
     @State private var showingQueue: Bool = false
+    /// Set as the queue opens: the drawer then focuses its list, once. A drawer
+    /// that appears for another reason (a family switch) leaves focus alone.
+    @State private var queueFocusRequest = false
     /// The family a notification click asked the queue to show, over the form's
     /// family, until the queue closes.
     @State private var queueFamily: ModelFamily?
-    @State private var showingNotepad: Bool = false
+    /// Whether any sheet is up on this window, a child view's included (HIG-W4-09).
+    @State private var windowSheets = WindowSheetObserver()
+    /// Owned here, not by the Prompt section's button, so hiding the parameters
+    /// leaves the panel up (HIG-W1-12).
+    @State private var scenarioPanel = ScenarioPanelController()
     /// New / Rename / Remove, as picked from the toolbar's profile menu.
     @State private var profileAction: ProfileAction?
     /// Generate ▸ Remove Finished Jobs asks first: the jobs' logs go with them.
@@ -137,10 +147,16 @@ struct ContentView: View {
         return { openFullSize(item) }
     }
 
+    /// A sheet or dialog is up on this window. The flags cover the moment
+    /// between asking for one of this view's own and AppKit beginning it.
+    private var sheetIsUp: Bool {
+        windowSheets.hasSheet || showingOutputDirPrompt || boxOverlay != nil
+            || upscaleTarget != nil || profileAction != nil || confirmingRemoveFinished
+    }
+
     private var mainWindowActions: MainWindowActions {
         MainWindowActions(
-            sheetIsUp: showingQueue || showingNotepad || showingOutputDirPrompt || boxOverlay != nil
-                || upscaleTarget != nil || profileAction != nil || confirmingRemoveFinished,
+            sheetIsUp: sheetIsUp,
             canGenerate: canGenerate,
             generate: { generate() },
             generateBatch: { generate(count: $0) },
@@ -148,7 +164,6 @@ struct ContentView: View {
             toggleParams: { showingParams.toggle() },
             showingQueue: showingQueue,
             toggleQueue: { showingQueue.toggle() },
-            showNotepad: { showingNotepad = true },
             showModels: { showModels() },
             showingFullSize: fullSizeImage != nil,
             overlayIsUp: isOverlayShowing,
@@ -160,12 +175,41 @@ struct ContentView: View {
     }
 
     private var paramsPane: some View {
-        ParamsPanelView(forms: forms) { prompts in
-            // A scenario batch: one image job per rolled prompt, in the live family.
-            generate(count: prompts.count, scenarioPrompts: prompts)
+        ParamsPanelView(forms: forms)
+            .frame(width: 350)
+            .frame(maxHeight: .infinity)
+    }
+
+    /// The active family's prompt, which the Scenario Generator's Use fills.
+    /// Nil for Ideogram 4, whose caption editor has no generator.
+    private var scenarioPrompt: Binding<String>? {
+        switch params.modelFamily {
+        case .flux, .seedvr2: Binding { params.prompt } set: { params.prompt = $0 }
+        case .krea2: Binding { krea2Params.prompt } set: { krea2Params.prompt = $0 }
+        case .zimage: Binding { zimageParams.prompt } set: { zimageParams.prompt = $0 }
+        case .qwen21: Binding { qwen21Params.prompt } set: { qwen21Params.prompt = $0 }
+        case .ideogram4: nil
         }
-        .frame(width: 350)
-        .frame(maxHeight: .infinity)
+    }
+
+    /// Generate ▸ Show Scenario Generator and the Prompt section's button.
+    private var scenarioGenerator: PanelToggle? {
+        guard let prompt = scenarioPrompt else { return nil }
+        let undoManager = undoManager
+        return PanelToggle(isShowing: scenarioPanel.isShowing) {
+            scenarioPanel.toggle(
+                settings: settings, downloads: modelDownloads,
+                onSelect: { text in
+                    PromptReplacement.replace(
+                        prompt, with: text,
+                        name: String(localized: "Use Scenario", comment: "Undo action name"),
+                        undoManager: undoManager
+                    )
+                },
+                // A scenario batch: one image job per rolled prompt, in the live family.
+                onQueue: { prompts in generate(count: prompts.count, scenarioPrompts: prompts) }
+            )
+        }
     }
 
     /// Routes the precision picker to the active family's quantize, saving
@@ -288,8 +332,7 @@ struct ContentView: View {
     /// front of it. While a sheet, the box editor, or the full-size overlay is up, those
     /// own the escape key.
     private var previewEscapeEnabled: Bool {
-        fullSizeImage == nil && comparePair == nil && !showingQueue && !showingNotepad
-            && !showingOutputDirPrompt && boxOverlay == nil
+        fullSizeImage == nil && comparePair == nil && !showingOutputDirPrompt && boxOverlay == nil
     }
 
     private var previewPane: some View {
@@ -343,6 +386,12 @@ struct ContentView: View {
         let available = max(Self.minGalleryWidth, contentWidth - reserved)
         let stepped = (available / Self.galleryWidthStep).rounded(.down) * Self.galleryWidthStep
         return min(preferred, max(Self.minGalleryWidth, stepped))
+    }
+
+    /// What the pane row can't go below: the params pane and its divider, the
+    /// preview's minimum, the gallery divider and the gallery's floor.
+    private var paneRowMinWidth: CGFloat {
+        (showingParams ? 351 : 0) + 320 + 8 + Self.minGalleryWidth
     }
 
     /// App Store first run: the models-folder step is still to come (spec §4).
@@ -520,7 +569,10 @@ struct ContentView: View {
 
                 galleryPane
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The panes' own floor: params, the preview's and the gallery's
+            // minimums. With the queue inspector up the window must widen past
+            // its 900pt minimum rather than squeeze the fixed params pane.
+            .frame(minWidth: paneRowMinWidth, maxWidth: .infinity, maxHeight: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
@@ -530,6 +582,13 @@ struct ContentView: View {
                     SaveFailureBanner(failures: saveFailures)
                     SupportNudgeBanner()
                 }
+            }
+            // After the top bar, so the queue runs the window's full height beside
+            // it: attached before, the bar spans the window and covers the
+            // queue's header (its Stop All and Stop).
+            .inspector(isPresented: $showingQueue) {
+                queueInspector
+                    .inspectorColumnWidth(min: 300, ideal: 360, max: 520)
             }
             // While the viewer or Compare covers the window, VoiceOver stays in it,
             // as it would in a sheet.
@@ -578,17 +637,23 @@ struct ContentView: View {
         // The viewer is the whole screen while it's up: no toolbar to slide down
         // on a mouse-to-top, and no window chrome over the image.
         .toolbar(fullSizeImage == nil ? .automatic : .hidden, for: .windowToolbar)
-        .background { WindowAccessor { viewerFullScreen.attach(to: $0) } }
+        .background {
+            WindowAccessor { window in
+                viewerFullScreen.attach(to: window)
+                windowSheets.attach(to: window)
+            }
+        }
         .onChange(of: fullSizeImage != nil) { _, showing in
             viewerFullScreen.setActive(showing)
         }
         .onChange(of: isOverlayShowing) {
             AccessibilityNotification.LayoutChanged().post()
         }
-        .sheet(isPresented: $showingQueue, onDismiss: { queueFamily = nil }, content: { queueSheet })
-        .sheet(isPresented: $showingNotepad) {
-            NotepadView()
-                .environment(settings)
+        .onChange(of: showingQueue) { _, showing in
+            queueFocusRequest = showing
+            if !showing {
+                queueFamily = nil
+            }
         }
         .modifier(ProfileActionPresenter(action: $profileAction))
         .confirmationDialog("Remove finished jobs?", isPresented: $confirmingRemoveFinished, titleVisibility: .visible) {
@@ -597,28 +662,21 @@ struct ContentView: View {
             Text("Every model's completed, failed, and cancelled jobs leave the queue. Saved images stay in the gallery.")
         }
         // The Dock menu, the menu bar with this window closed, or a notification
-        // asked for the queue, the notepad or an image; a sheet already up keeps the window.
+        // asked for the queue or an image. The queue opens beside a sheet already
+        // up, which keeps the keyboard; the viewer and Compare close for it.
         .onChange(of: requests.pending, initial: true) { _, request in
             guard let request else { return }
             requests.pending = nil
-            if case let .image(path) = request {
-                showImage(at: path)
-                return
-            }
-            // The queue is already up: it switches to the failed job's family.
-            if case let .familyQueue(family) = request, showingQueue {
-                queueFamily = family
-                return
-            }
-            guard !showingQueue, !showingNotepad, !showingOutputDirPrompt, boxOverlay == nil,
-                  upscaleTarget == nil, profileAction == nil, !confirmingRemoveFinished else { return }
             switch request {
-            case .queue: showingQueue = true
+            case let .image(path):
+                showImage(at: path)
+            case .queue:
+                closeOverlays()
+                showingQueue = true
             case let .familyQueue(family):
+                closeOverlays()
                 queueFamily = family
                 showingQueue = true
-            case .notepad: showingNotepad = true
-            case .image: break
             }
         }
         .sheet(item: $upscaleTarget) { target in
@@ -659,6 +717,14 @@ struct ContentView: View {
             restoreActiveJobPreview()
         }
         .focusedSceneValue(\.mainWindow, mainWindowActions)
+        .focusedSceneValue(\.scenarioGenerator, scenarioGenerator)
+        .environment(\.scenarioGenerator, scenarioGenerator)
+        // Its Use and Queue act on the family it opened for.
+        .onChange(of: params.modelFamily) { scenarioPanel.close() }
+        // Closing the window (or a profile switch) takes its form away: the panel
+        // closes too, which frees Gemma.
+        .onDisappear { scenarioPanel.close() }
+        .environment(\.queueFocusRequest, $queueFocusRequest)
     }
 
     @ToolbarContentBuilder
@@ -693,7 +759,7 @@ struct ContentView: View {
         #endif
 
         ToolbarItem(placement: .primaryAction) {
-            Button { showingNotepad = true } label: {
+            Button { openWindow(id: NotepadView.windowID) } label: {
                 Label("Notepad", systemImage: "note.text")
             }
             .help("Open the notepad for reusable prompt notes (\(KeyboardShortcutCatalog.showNotepad.symbols))")
@@ -721,7 +787,7 @@ struct ContentView: View {
         }
     }
 
-    /// Whether the queue sheet should show the SeedVR2 upscale queue. True while an
+    /// Whether the queue inspector should show the SeedVR2 upscale queue. True while an
     /// upscale is running or when the preview is showing an upscale job — the two
     /// moments a user opens the queue expecting to find their upscale. Since SeedVR2
     /// is never the picker-selected `modelFamily`, this is the only way its jobs
@@ -736,46 +802,37 @@ struct ContentView: View {
         return false
     }
 
-    private var queueSheet: some View {
-        NavigationStack {
-            // Show the queue for the active model family. The two pipelines have
-            // separate stores; previously this always showed the Flux queue, so
-            // Ideogram jobs (single-shot and batch) never appeared.
-            Group {
-                if queueFamily == .seedvr2 || (queueFamily == nil && showSeedVR2Queue) {
-                    // SeedVR2 isn't a picker-selected family, so key off the running
-                    // upscale / previewed upscale instead of `params.modelFamily`;
-                    // otherwise upscale jobs never appear in the queue drawer.
-                    FamilyQueueDrawerView(
-                        families.seedVR2, selectedJobWithoutDuplicate: previewSelection(SeedVR2RunnerSpec.self)
-                    )
-                } else {
-                    switch queueFamily ?? params.modelFamily {
-                    case .ideogram4:
-                        FamilyQueueDrawerView(families.ideogram4, selectedJob: previewSelection(Ideogram4RunnerSpec.self))
-                    case .krea2:
-                        FamilyQueueDrawerView(families.krea2, selectedJob: previewSelection(Krea2RunnerSpec.self))
-                    case .qwen21:
-                        FamilyQueueDrawerView(families.qwen21, selectedJob: previewSelection(Qwen21RunnerSpec.self))
-                    case .zimage:
-                        FamilyQueueDrawerView(families.zimage, selectedJob: previewSelection(ZImageRunnerSpec.self))
-                    case .flux, .seedvr2:
-                        // SeedVR2 is never the picker family; it is handled above.
-                        FamilyQueueDrawerView(families.flux, selectedJob: previewSelection(FluxRunnerSpec.self))
-                    }
-                }
-            }
-            .environment(settings)
-            .environment(coordinator)
-            // No navigationTitle: the drawer's header names it.
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showingQueue = false }
-                        .keyboardShortcut(.cancelAction)
+    private var queueInspector: some View {
+        // Show the queue for the active model family. Each family has its own
+        // store, so the drawer follows the picker (or a notification's family).
+        Group {
+            if queueFamily == .seedvr2 || (queueFamily == nil && showSeedVR2Queue) {
+                // SeedVR2 isn't a picker-selected family, so key off the running
+                // upscale / previewed upscale instead of `params.modelFamily`;
+                // otherwise upscale jobs never appear in the queue drawer.
+                FamilyQueueDrawerView(
+                    families.seedVR2, selectedJobWithoutDuplicate: previewSelection(SeedVR2RunnerSpec.self)
+                )
+            } else {
+                switch queueFamily ?? params.modelFamily {
+                case .ideogram4:
+                    FamilyQueueDrawerView(families.ideogram4, selectedJob: previewSelection(Ideogram4RunnerSpec.self))
+                case .krea2:
+                    FamilyQueueDrawerView(families.krea2, selectedJob: previewSelection(Krea2RunnerSpec.self))
+                case .qwen21:
+                    FamilyQueueDrawerView(families.qwen21, selectedJob: previewSelection(Qwen21RunnerSpec.self))
+                case .zimage:
+                    FamilyQueueDrawerView(families.zimage, selectedJob: previewSelection(ZImageRunnerSpec.self))
+                case .flux, .seedvr2:
+                    // SeedVR2 is never the picker family; it is handled above.
+                    FamilyQueueDrawerView(families.flux, selectedJob: previewSelection(FluxRunnerSpec.self))
                 }
             }
         }
-        .frame(width: 360, height: 500)
+        // The panes' background, not the inspector's darker default.
+        .background(Color(nsColor: .windowBackgroundColor))
+        .environment(settings)
+        .environment(coordinator)
     }
 
     // MARK: - Top control bar
@@ -1195,7 +1252,8 @@ struct ContentView: View {
                 Text("Adjust Boxes")
                     .font(.headline)
                 Spacer()
-                Button("Done") { boxOverlay = nil }
+                // Edits apply as they're made, so the one button closes (HIG-W4-08).
+                Button("Close") { boxOverlay = nil }
                     .keyboardShortcut(.cancelAction)
             }
             .padding()
@@ -1289,6 +1347,14 @@ struct ContentView: View {
         fullSizeLoadTask?.cancel()
         fullSizeLoadTask = nil
         withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = nil }
+    }
+
+    /// Closes the viewer and Compare, which would cover the queue inspector.
+    private func closeOverlays() {
+        if fullSizeImage != nil || fullSizeLoadTask != nil {
+            closeFullSize()
+        }
+        comparePair = nil
     }
 
     private func navigateGallery(_ delta: Int) {

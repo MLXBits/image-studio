@@ -1,39 +1,36 @@
 import SwiftUI
 
+/// Picks style templates. A transient popover: a click outside or Esc closes it,
+/// and every pick applies at once.
 struct PromptTemplatePickerView: View {
     /// The main window's: this view shows in a popover, whose own undo manager
     /// goes away when it closes.
     let undoManager: UndoManager?
+    /// Asks for the New (nil) or Edit Template sheet. The host closes this
+    /// popover first, then presents it: a sheet never stands on a popover (HIG-W4-04).
+    let onEdit: (PromptTemplate?) -> Void
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
-
-    @State private var showingAddSheet: Bool = false
-    @State private var editingTemplate: PromptTemplate?
+    /// The popover opens with focus on itself, not on its first control: the +
+    /// button would take the focus ring, and Space would open a new template.
+    @FocusState private var pickerFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             pickerHeader
             Divider()
             templateList
-            Divider()
-            pickerFooter
         }
+        // Rings stay on the controls inside; only the popover's own focus has none.
+        .focusEffectDisabled(false)
         .frame(width: 360)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($pickerFocused)
+        .task { pickerFocused = true }
         .onExitCommand { dismiss() }
         .undoShortcuts(undoManager)
-        .sheet(isPresented: $showingAddSheet) {
-            TemplateEditSheet(template: nil, libraryPath: settings.outputDir) { newTemplate in
-                settings.customTemplates.append(newTemplate)
-            }
-        }
-        .sheet(item: $editingTemplate) { template in
-            TemplateEditSheet(template: template, libraryPath: settings.outputDir) { updated in
-                if let idx = settings.customTemplates.firstIndex(where: { $0.id == updated.id }) {
-                    settings.customTemplates[idx] = updated
-                }
-            }
-        }
     }
 
     // MARK: - Header
@@ -49,25 +46,11 @@ struct PromptTemplatePickerView: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
             }
-            Button { showingAddSheet = true } label: {
+            Button { onEdit(nil) } label: {
                 Image(systemName: "plus")
             }
             .buttonStyle(.iconButton)
             .iconLabel("Add Custom Template")
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-    }
-
-    // MARK: - Footer
-
-    private var pickerFooter: some View {
-        HStack {
-            Spacer()
-            Button("Done") { dismiss() }
-                .keyboardShortcut(.return, modifiers: [])
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -211,7 +194,7 @@ struct PromptTemplatePickerView: View {
     private func editButtons(for template: PromptTemplate) -> some View {
         HStack(spacing: 2) {
             Button {
-                editingTemplate = template
+                onEdit(template)
             } label: {
                 Image(systemName: "pencil")
                     .font(.caption)
@@ -270,6 +253,13 @@ struct PromptTemplatePickerView: View {
 }
 
 // MARK: - Add / Edit Sheet
+
+/// The New or Edit Template sheet's subject, from the picker's + or pencil.
+struct TemplateEditRequest: Identifiable {
+    let id = UUID()
+    /// Nil for a new template.
+    let template: PromptTemplate?
+}
 
 struct TemplateEditSheet: View {
     let template: PromptTemplate?
@@ -427,7 +417,7 @@ struct TemplateEditSheet: View {
                     .buttonStyle(.iconButton)
                     .iconLabel("Remove Example Image")
                 }
-                Button("Choose Image…") { browseExampleImage() }
+                Button("Choose Image…") { Task { await browseExampleImage() } }
                     .controlSize(.small)
             }
         }
@@ -461,14 +451,14 @@ struct TemplateEditSheet: View {
         dismiss()
     }
 
-    private func browseExampleImage() {
+    private func browseExampleImage() async {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = []
         panel.allowsOtherFileTypes = true
         panel.title = "Choose Example Image"
         panel.message = "Select an image that represents this style"
         panel.startInLibrary(libraryPath)
-        if panel.runModal() == .OK, let url = panel.url {
+        if await panel.presentForWindow(), let url = panel.url {
             let ext = url.pathExtension.lowercased()
             if ["png", "jpg", "jpeg", "webp"].contains(ext) {
                 exampleImagePath = settings.adoptSourceImage(url.path)

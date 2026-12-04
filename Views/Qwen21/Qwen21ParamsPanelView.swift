@@ -6,8 +6,6 @@ import SwiftUI
 /// negative prompt, and no img2img: an edit starts from noise.
 struct Qwen21ParamsPanelView: View {
     @Bindable var params: Qwen21ParamsPanelState
-    /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
-    var onQueueScenarioBatch: ([String]) -> Void = { _ in }
     /// Whether the clipboard holds an image, from the hosting panel's monitor.
     var clipboardHasImage = false
     @Environment(AppSettings.self) private var settings
@@ -74,7 +72,7 @@ struct Qwen21ParamsPanelView: View {
                 }
             }
         } accessory: {
-            PromptAccessoryButtons(prompt: $params.prompt, onQueueScenarioBatch: onQueueScenarioBatch)
+            PromptAccessoryButtons(prompt: $params.prompt)
         }
 
         if params.isEditMode {

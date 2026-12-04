@@ -29,7 +29,6 @@ struct LoraManagerView: View {
                 loraList
             }
             .sheet(isPresented: $showingAdd) { addLoraSheet }
-            .sheet(isPresented: $showingPicker) { pickerSheet }
         } else {
             DisclosureGroup(isExpanded: $isExpanded) {
                 loraList
@@ -39,7 +38,6 @@ struct LoraManagerView: View {
                     .onTapGesture { withAnimation(reduceMotion ? nil : .default) { isExpanded.toggle() } }
             }
             .sheet(isPresented: $showingAdd) { addLoraSheet }
-            .sheet(isPresented: $showingPicker) { pickerSheet }
         }
     }
 
@@ -69,6 +67,10 @@ struct LoraManagerView: View {
                 }
                 .buttonStyle(.iconButton)
                 .iconLabel("LoRA Library", help: "Add from library or apply a stack")
+                // A popover, not a sheet: the list stays in view while you add
+                // several, and Return in its search field doesn't close it (HIG-W4-05).
+                .popover(isPresented: $showingPicker) { libraryPicker }
+                .restoresFocus(afterPopover: showingPicker)
             }
             if showAdd {
                 Button {
@@ -109,7 +111,7 @@ struct LoraManagerView: View {
                     isLost: FileAccessPath.isLocal(lora.path) && !settings.fileAccess.canReach(lora.path),
                     isNotOnServer: settings.comfyBackendEnabled[modelFamily.id] == true
                         && library?.isMissingFromServer(lora, family: modelFamily) == true,
-                    onLocate: { locate(lora.id) },
+                    onLocate: { Task { await locate(lora.id) } },
                     onDelete: { remove(id: lora.id) }
                 )
             }
@@ -132,7 +134,7 @@ struct LoraManagerView: View {
                 HStack {
                     TextField("org/repo or /path/to/lora.safetensors", text: $newPath)
                         .textFieldStyle(.roundedBorder)
-                    Button("Browse…") { browseLocalFile() }
+                    Button("Browse…") { Task { await browseLocalFile() } }
                 }
             }
 
@@ -171,9 +173,9 @@ struct LoraManagerView: View {
     // MARK: - Library & stacks picker
 
     @ViewBuilder
-    private var pickerSheet: some View {
+    private var libraryPicker: some View {
         if let library {
-            LoraPickerSheet(
+            LoraLibraryPicker(
                 library: library,
                 family: modelFamily,
                 onAddLibrary: { addFromLibrary($0) },
@@ -228,8 +230,8 @@ struct LoraManagerView: View {
         }
     }
 
-    private func browseLocalFile() {
-        if let path = GrantingPanel.chooseFile(
+    private func browseLocalFile() async {
+        if let path = await GrantingPanel.chooseFile(
             title: "Select LoRA", message: "Choose a .safetensors LoRA file", access: settings.fileAccess
         ) {
             newPath = path
@@ -241,17 +243,20 @@ struct LoraManagerView: View {
     }
 
     /// Points this generation's LoRA at the file again, and its library entry with it.
-    private func locate(_ id: UUID) {
-        guard let index = loras.firstIndex(where: { $0.id == id }) else { return }
-        let old = URL(fileURLWithPath: loras[index].path)
-        guard let path = GrantingPanel.chooseFile(
+    private func locate(_ id: UUID) async {
+        guard let lora = loras.first(where: { $0.id == id }) else { return }
+        let old = URL(fileURLWithPath: lora.path)
+        guard let path = await GrantingPanel.chooseFile(
             title: "Locate LoRA", message: "Choose \(old.lastPathComponent) again.",
             startingAt: old.deletingLastPathComponent(), access: settings.fileAccess
         ) else { return }
         if let entry = library?.libraryEntry(path: old.path) {
             library?.relocate(entry.id, to: path)
         }
-        loras[index].path = path
+        // The list may have changed while the panel was up.
+        if let index = loras.firstIndex(where: { $0.id == id }) {
+            loras[index].path = path
+        }
     }
 
     private func move(from: Int, to: Int) {
@@ -260,9 +265,9 @@ struct LoraManagerView: View {
     }
 }
 
-// MARK: - Library & stacks picker sheet
+// MARK: - Library & stacks picker popover
 
-private struct LoraPickerSheet: View {
+private struct LoraLibraryPicker: View {
     let library: LoraLibraryStore
     let family: ModelFamily
     let onAddLibrary: (LibraryLora) -> Void
@@ -276,7 +281,6 @@ private struct LoraPickerSheet: View {
         settings.comfyBackendEnabled[family.id] == true
     }
 
-    @Environment(\.dismiss) private var dismiss
     @State private var search: String = ""
 
     private var entries: [LibraryLora] {
@@ -317,11 +321,7 @@ private struct LoraPickerSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("\(family.displayName) LoRA Library").font(.headline)
-                Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
+            Text("\(family.displayName) LoRA Library").font(.headline)
 
             TextField("Search name, trigger, or tag", text: $search)
                 .textFieldStyle(.roundedBorder)

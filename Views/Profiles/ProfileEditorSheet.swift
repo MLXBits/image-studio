@@ -68,7 +68,7 @@ struct ProfileEditorSheet: View {
                     PathField(
                         placeholder: BuildFlavor.isAppStore ? "No folder chosen" : "/path/to/folder",
                         path: $libraryPath
-                    ) { browse() }
+                    ) { Task { await browse() } }
                     problem(libraryPath.isEmpty ? nil : libraryProblem)
                 }
                 if let reason = profiles.switchBlockReason {
@@ -119,8 +119,8 @@ struct ProfileEditorSheet: View {
         }
     }
 
-    private func browse() {
-        if let path = LibraryFolderPanel.choose(
+    private func browse() async {
+        if let path = await LibraryFolderPanel.choose(
             title: "Choose Library Folder",
             message: "Images for this profile will be saved here. Pick or create an empty folder.",
             near: profiles.activeProfile?.libraryPath,

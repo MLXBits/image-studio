@@ -98,7 +98,7 @@ struct GalleryItemDetailView: View {
         }
         // Restarts per item, so a slow earlier load can't land over a newer one.
         .task(id: item.id) { await loadImage() }
-        .sheet(isPresented: $showingLog) { logSheet(log: info.log ?? "") }
+        .sheet(isPresented: $showingLog) { LogSheet(title: "Generation Log", text: info.log ?? "") }
         // Image ▸ Show Log and Adjust Boxes (HIG-W2-05).
         // Nil while the log is up: the sheet has the window.
         .focusedSceneValue(\.imageDetail, showingLog ? nil : ImageDetailActions(
@@ -131,25 +131,6 @@ struct GalleryItemDetailView: View {
     private func replay(_ mode: ReplayMode) -> (() -> Void)? {
         guard let sidecar = item.replaySidecar else { return nil }
         return { onReplay(sidecar, mode) }
-    }
-
-    private func logSheet(log: String) -> some View {
-        NavigationStack {
-            ScrollView {
-                Text(log)
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-            }
-            .navigationTitle("Generation Log")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showingLog = false }
-                }
-            }
-        }
-        .frame(width: 640, height: 480)
     }
 
     private func loadImage() async {

@@ -61,7 +61,7 @@ extension ModelDefaultsView {
                 infoTitle: "Model source override",
                 infoDescription: "HF repo ID or absolute local path to Ideogram 4 weights."
                     + " Leave empty to use the mflux-community repo for the precision."
-            ) { browseModelDir(binding: repoBinding) }
+            ) { Task { await browseModelDir(binding: repoBinding) } }
 
             InfoToggleRow(
                 title: "Low RAM mode",

@@ -377,13 +377,14 @@ struct PreviewPaneView: View {
 /// Who gets Escape while the preview shows an image.
 enum PreviewEscape {
     /// Whether Escape clears the preview, or belongs to what has the keyboard:
-    /// a panel (the color picker), a text edit, which cancels, or the layout
-    /// canvas, which deselects its box (HIG-W2-15).
+    /// a panel (the color picker), a text edit, which cancels, the layout
+    /// canvas, which deselects its box (HIG-W2-15), or a list such as the queue
+    /// inspector's, whose selection is the preview.
     static func clearsPreview(keyWindow: NSWindow?) -> Bool {
         if keyWindow is NSPanel {
             return false
         }
         let responder = keyWindow?.firstResponder
-        return !(responder is NSText || responder is KeyView)
+        return !(responder is NSText || responder is KeyView || responder is NSTableView)
     }
 }

@@ -40,7 +40,7 @@ struct ModelsFolderStepView: View {
             HStack(spacing: 12) {
                 Button(existingCache == nil ? "Continue" : "Keep Models in the App") { onDone() }
                     .buttonStyle(.bordered)
-                Button(existingCache == nil ? "Choose Folder…" : "Use It…") { choose() }
+                Button(existingCache == nil ? "Choose Folder…" : "Use It…") { Task { await choose() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
@@ -57,8 +57,8 @@ struct ModelsFolderStepView: View {
             + "Click Choose in the next window to give the app access."
     }
 
-    private func choose() {
-        guard let path = GrantingPanel.chooseFolder(
+    private func choose() async {
+        guard let path = await GrantingPanel.chooseFolder(
             title: existingCache == nil ? "Choose Models Folder" : "Use Hugging Face Cache",
             message: existingCache == nil ? "Models will be downloaded here." : "Click Choose to use this folder for models.",
             startingAt: existingCache,

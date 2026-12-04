@@ -64,7 +64,7 @@ struct PythonSettingsSection: View {
                         guard !focused else { return }
                         commitDraft()
                     }
-                Button("Browse…") { browse() }
+                Button("Browse…") { Task { await browse() } }
                 if !s.customPythonPath.isEmpty {
                     Button("Use Bundled") { s.customPythonPath = "" }
                 }
@@ -138,7 +138,7 @@ struct PythonSettingsSection: View {
         customStatus = version.map(CustomStatus.found) ?? .noMflux
     }
 
-    private func browse() {
+    private func browse() async {
         let panel = NSOpenPanel()
         panel.title = "Choose a Python Interpreter"
         panel.canChooseFiles = true
@@ -148,7 +148,7 @@ struct PythonSettingsSection: View {
         // A venv's bin/python is a symlink to its base interpreter; resolving
         // it would drop the venv, and the mflux installed in it.
         panel.resolvesAliases = false
-        if panel.runModal() == .OK, let url = panel.url {
+        if await panel.presentForWindow(), let url = panel.url {
             settings.customPythonPath = url.path
             recheck += 1
         }

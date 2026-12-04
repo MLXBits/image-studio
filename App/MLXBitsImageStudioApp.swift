@@ -130,6 +130,15 @@ struct MLXBitsImageStudioApp: App {
                 .environment(weightDownloads)
                 .environment(router)
         }
+        .windowResizability(.contentSize)
+
+        // Window ▸ Show Notepad is the menu bar's own item (HIG-W2-11).
+        Window("Notepad", id: NotepadView.windowID) {
+            NotepadView()
+                .environment(settings)
+        }
+        .defaultSize(width: 640, height: 560)
+        .commandsRemoved()
 
         Window("Models", id: ModelManagerView.windowID) {
             ModelManagerView()

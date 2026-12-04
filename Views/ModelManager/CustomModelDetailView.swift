@@ -38,7 +38,7 @@ struct CustomModelDetailView: View {
                     TextField("org/repo or /path/to/model", text: $repo)
                         .textFieldStyle(.roundedBorder)
                         .accessibilityLabel("Custom model repo or path")
-                    Button("Choose…") { chooseFolder() }
+                    Button("Choose…") { Task { await chooseFolder() } }
                         .modelManagerButton()
                         .help("Choose a local model folder")
                 }
@@ -73,8 +73,8 @@ struct CustomModelDetailView: View {
         .help(busy ? "Finish or stop the running job first" : "Use this checkpoint in the main window")
     }
 
-    private func chooseFolder() {
-        if let path = GrantingPanel.chooseFolder(title: "Choose Model Folder", access: settings.fileAccess) {
+    private func chooseFolder() async {
+        if let path = await GrantingPanel.chooseFolder(title: "Choose Model Folder", access: settings.fileAccess) {
             repo = path
         }
     }

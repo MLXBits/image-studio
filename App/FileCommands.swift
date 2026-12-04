@@ -32,7 +32,7 @@ struct FileCommands: Commands {
             Menu("Profile") {
                 ProfileMenuContent(
                     profiles: context.profiles,
-                    onAction: window?.sheetIsUp == false ? window?.profileAction : nil,
+                    onAction: window?.isFree == true ? window?.profileAction : nil,
                     onShowQueue: showQueueAction
                 )
             }
@@ -42,13 +42,12 @@ struct FileCommands: Commands {
 
     /// A main window is in front with nothing over its content.
     private var windowIsFree: Bool {
-        guard let window else { return false }
-        return !window.sheetIsUp && !window.overlayIsUp
+        window?.isFree == true
     }
 
-    /// Nil while another sheet is up: the queue is a sheet too.
+    /// Nil while a sheet, the viewer or Compare covers the main window.
     private var showQueueAction: (() -> Void)? {
-        if let window, window.sheetIsUp, !window.showingQueue {
+        if window?.isFree == false {
             return nil
         }
         return { showQueue() }

@@ -5,8 +5,9 @@ import SwiftUI
 /// it was chosen in. Commands that work with no main window (Stop, Retry All
 /// Failed Jobs, Show Queue, the unloads) read app-wide state instead (HIG-W2-03).
 struct MainWindowActions {
-    /// True while a sheet is up. Commands that change the form or start work
-    /// wait until it closes; the sheet owns the keyboard meanwhile.
+    /// True while a sheet is up, whoever presented it (HIG-W4-09). Commands
+    /// that change the form or start work wait until it closes; the sheet owns
+    /// the keyboard meanwhile.
     var sheetIsUp: Bool
     var canGenerate: Bool
     var generate: () -> Void
@@ -16,13 +17,12 @@ struct MainWindowActions {
     var toggleParams: () -> Void
     var showingQueue: Bool
     var toggleQueue: () -> Void
-    var showNotepad: () -> Void
     /// Opens the Models window at the main window's model.
     var showModels: () -> Void
     /// True while the full-size viewer is up.
     var showingFullSize: Bool
     /// True while the viewer or Compare covers the window: the gallery's
-    /// search and keys are out of sight behind it.
+    /// search and keys, the form and the queue are out of sight behind it.
     var overlayIsUp: Bool
     /// Opens the selected image in the viewer, or closes the viewer, whatever it
     /// shows (a running job's image too). Nil when neither can happen.
@@ -33,6 +33,14 @@ struct MainWindowActions {
     var removeFinishedJobs: () -> Void
     /// New, Rename or Remove Profile: the window presents the sheet or dialog.
     var profileAction: (ProfileAction) -> Void
+}
+
+extension MainWindowActions {
+    /// Nothing covers the window's content: no sheet, viewer or Compare. What
+    /// would open a sheet, or act on a form out of sight, waits for this.
+    var isFree: Bool {
+        !sheetIsUp && !overlayIsUp
+    }
 }
 
 /// One command a view offers the menu bar while it's on screen.

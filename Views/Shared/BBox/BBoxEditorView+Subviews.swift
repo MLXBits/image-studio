@@ -155,7 +155,8 @@ extension BBoxEditorView {
                 Text("Bounding Boxes")
                     .font(.headline)
                 Spacer()
-                Button("Done") { showExpandedSheet = false }
+                // Edits apply as they're made, so the one button closes (HIG-W4-08).
+                Button("Close") { showExpandedSheet = false }
                     .keyboardShortcut(.cancelAction)
             }
             .padding()
@@ -305,7 +306,9 @@ extension BBoxEditorView {
     }
 }
 
-/// A create form's footer: Cancel, and Add (⌘↵), which is off until the form can add.
+/// A create form's footer: Cancel, and Add (⌘↵), which is off until the form can
+/// add. Only Cancel (or Esc) discards what was typed: a form the popover closes
+/// on keeps its element (HIG-W4-22).
 struct BBoxCreateFormButtons: View {
     let canAdd: Bool
     let add: () -> Void
@@ -314,6 +317,7 @@ struct BBoxCreateFormButtons: View {
     var body: some View {
         HStack {
             Button("Cancel") { cancel() }
+                .keyboardShortcut(.cancelAction)
             Spacer()
             Button("Add") { add() }
                 .disabled(!canAdd)

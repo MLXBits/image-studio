@@ -11,7 +11,6 @@ struct ModelManagerView: View {
     @Environment(WeightDownloadStore.self) private var weightDownloads
     @Environment(ModelManagerRouter.self) private var router
     @Environment(ModelDownloadStore.self) private var modelDownloads
-    @Environment(\.dismissWindow) private var dismissWindow
 
     /// mflux's SeedVR2 download specs, probed once per window appearance.
     @State private var seedVR2Specs: [String: HFDownloadSpec]?
@@ -59,13 +58,8 @@ struct ModelManagerView: View {
         .focusedSceneValue(\.modelsSidebar, PanelToggle(isShowing: columnVisibility != .detailOnly) {
             columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
         })
-        // Escape closes the window, as in Keyboard Shortcuts.
-        .background {
-            Button("") { dismissWindow(id: Self.windowID) }
-                .keyboardShortcut(.cancelAction)
-                .hidden()
-                .accessibilityHidden(true)
-        }
+        // No Escape-to-close: ⌘W closes the window, and Escape stays with the
+        // field or list that has focus (HIG-W1-13).
         .task(id: "\(weightDownloads.revision) \(settings.hfHubDir.path)") {
             await HFCacheVerdictStore.shared.refresh(settings: settings)
         }
@@ -107,7 +101,7 @@ struct ModelManagerView: View {
         case .custom: CustomModelDetailView()
         case .seedVR2: SeedVR2DetailView(specs: seedVR2Specs, loading: seedVR2Probing)
         case .gemma: GemmaDetailView()
-        case nil: EmptyView()
+        case nil: ContentUnavailableView("Select a Model", systemImage: "square.stack.3d.down.right")
         }
     }
 

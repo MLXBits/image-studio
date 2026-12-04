@@ -2,16 +2,18 @@ import AppKit
 import SwiftUI
 
 /// Hosts the scenario generator in a floating utility panel rather than a popover, so
-/// it stays open beside the params while you tweak and re-roll. One controller per
-/// button; the panel is reused (never released) so a click toggles it, and closing it
-/// frees the warm Gemma model.
+/// it stays open beside the params while you tweak and re-roll. The main window owns
+/// one, so hiding the parameters leaves it up (HIG-W1-12); a family or profile switch
+/// closes it. The panel is reused (never released) so a click toggles it, and closing
+/// it frees the warm Gemma model.
 @MainActor
 @Observable
 final class ScenarioPanelController: NSObject, NSWindowDelegate {
     /// The panel is up: Generate ▸ Hide Scenario Generator.
     private(set) var isShowing = false
+    /// The outline, categories and last result, kept while the panel is closed.
+    @ObservationIgnored private let session = ScenarioSession()
     @ObservationIgnored private var panel: NSPanel?
-    @ObservationIgnored private weak var session: ScenarioSession?
     // The panel is built once and reused, so the hosted view can't capture the
     // callbacks directly — it would pin the very first SwiftUI closure forever.
     // They're stored here and refreshed on every toggle instead.
@@ -33,7 +35,6 @@ final class ScenarioPanelController: NSObject, NSWindowDelegate {
     }
 
     func toggle(
-        session: ScenarioSession,
         settings: AppSettings,
         downloads: ModelDownloadStore,
         onSelect: @escaping (String) -> Void,
@@ -45,11 +46,10 @@ final class ScenarioPanelController: NSObject, NSWindowDelegate {
             if panel.isVisible {
                 panel.close()
             } else {
-                attachAndShow(panel)
+                show(panel)
             }
             return
         }
-        self.session = session
         let root = ScenarioGeneratorView(
             session: session,
             onSelect: { [weak self] text in
@@ -76,11 +76,12 @@ final class ScenarioPanelController: NSObject, NSWindowDelegate {
             defer: false
         )
         panel.title = "Scenario Generator"
-        // Added as a child of the main app window (see attachAndShow): it stays above the
-        // app's own windows but, at normal level, recedes behind other apps when you switch
-        // away — unlike `.floating`, which keeps it above every app (e.g. over VS Code).
-        panel.isFloatingPanel = false
-        panel.hidesOnDeactivate = false
+        // A panel floats over the app's windows and hides while another app is in
+        // front, so it never sits over VS Code (HIG-W1-11). It moves on its own, and
+        // the Generate menu shows and hides it, not the Window menu's list.
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = true
+        panel.isExcludedFromWindowsMenu = true
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.fullScreenAuxiliary]
         panel.minSize = NSSize(width: 380, height: 420)
@@ -89,7 +90,7 @@ final class ScenarioPanelController: NSObject, NSWindowDelegate {
         panel.center()
         panel.setFrameAutosaveName("ScenarioGeneratorPanel")
         self.panel = panel
-        attachAndShow(panel)
+        show(panel)
     }
 
     /// Cancels a roll in flight and closes the panel, which frees the warm model.
@@ -97,15 +98,7 @@ final class ScenarioPanelController: NSObject, NSWindowDelegate {
         panel?.close()
     }
 
-    /// Attaches the panel as a child of the app's main window so it floats above the app
-    /// but not other applications, then brings it forward. Re-attaches on reopen because
-    /// closing a child window detaches it from its parent.
-    private func attachAndShow(_ panel: NSPanel) {
-        if panel.parent == nil,
-           let parent = NSApp.mainWindow ?? NSApp.keyWindow
-           ?? NSApp.windows.first(where: { $0.isVisible && $0 !== panel }) {
-            parent.addChildWindow(panel, ordered: .above)
-        }
+    private func show(_ panel: NSPanel) {
         panel.makeKeyAndOrderFront(nil)
         isShowing = true
     }
@@ -114,8 +107,8 @@ final class ScenarioPanelController: NSObject, NSWindowDelegate {
     /// LLM is always released (kept resident across re-rolls only while the panel is up).
     func windowWillClose(_: Notification) {
         isShowing = false
-        session?.task?.cancel()
-        session?.generator.shutdown()
+        session.task?.cancel()
+        session.generator.shutdown()
     }
 
     /// Block-based observers are never removed automatically.

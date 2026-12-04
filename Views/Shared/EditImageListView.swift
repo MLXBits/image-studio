@@ -85,7 +85,7 @@ struct EditImageListView: View {
         // File ▸ Add Reference Images… and Edit ▸ Paste as Reference Image (HIG-W2-07, HIG-W2-14).
         .focusedSceneValue(\.inputImage, isFull ? nil : InputImageActions(
             chooseTitle: "Add Reference Images…",
-            choose: { browse() },
+            choose: { Task { await browse() } },
             pasteTitle: "Paste as Reference Image",
             paste: clipboardHasImage ? { paste() } : nil
         ))
@@ -94,7 +94,7 @@ struct EditImageListView: View {
     private var addButtons: some View {
         HStack(spacing: 6) {
             Button {
-                browse()
+                Task { await browse() }
             } label: {
                 HStack {
                     Image(systemName: "photo.badge.plus")
@@ -133,7 +133,7 @@ struct EditImageListView: View {
                     .scaledToFill()
                     .frame(width: 36, height: 36)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
-                    .thumbnailHoverPreview(imagePath: path)
+                    .thumbnailPreview(imagePath: path)
             }
             Text(URL(fileURLWithPath: path).lastPathComponent)
                 .font(.caption).lineLimit(1).truncationMode(.middle)
@@ -179,14 +179,14 @@ struct EditImageListView: View {
         Self.appendAdopted(added, to: &paths, maxCount: maxCount, adopt: settings.adoptSourceImage)
     }
 
-    private func browse() {
+    private func browse() async {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = []
         panel.allowsOtherFileTypes = true
         panel.allowsMultipleSelection = true
         panel.title = "Select Images"
         panel.startInLibrary(settings.outputDir)
-        if panel.runModal() == .OK {
+        if await panel.presentForWindow() {
             append(panel.urls.filter { Self.imageExtensions.contains($0.pathExtension.lowercased()) }.map(\.path))
         }
     }
