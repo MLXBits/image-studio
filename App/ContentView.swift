@@ -772,6 +772,8 @@ struct ContentView: View {
             // Its own glass, apart from the model's controls: the toolbar draws neighbouring
             // navigation items in one shared capsule, and a spacer doesn't split a custom view's.
             .buttonStyle(.glass)
+            // Round, as the toolbar's other icon-only items are.
+            .buttonBorderShape(.circle)
         }
         .sharedBackgroundVisibility(.hidden)
         .customizationBehavior(.disabled)
