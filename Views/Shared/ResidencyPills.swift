@@ -89,7 +89,7 @@ struct LMStudioResidencyPill: View {
                 // count of the rest. The tooltip names them all.
                 ResidencyPill(
                     systemImage: "brain.profile",
-                    help: Text("Loaded in LM Studio: \(entries.map(\.model.shortKey).joined(separator: ", ")). Eject unloads them."),
+                    help: Text("Loaded in LM Studio: \(Self.tooltipList(entries)). Eject unloads them."),
                     compact: compact
                 ) {
                     HStack(spacing: 3) {
@@ -127,6 +127,15 @@ extension ComfyResidencyPill {
 }
 
 extension LMStudioResidencyPill {
+    /// Every loaded model with its context, "qwen3 (32k), gemma (8k)": the tooltip is
+    /// the whole label once the pill is compact.
+    private static func tooltipList(_ entries: [LMSessionStatus.Entry]) -> String {
+        entries.map { entry in
+            entry.firstContextLength.map { "\(entry.model.shortKey) (\($0 / 1000)k)" } ?? entry.model.shortKey
+        }
+        .joined(separator: ", ")
+    }
+
     /// The toolbar adds the pill's item only while it shows, so it leaves no empty capsule.
     static func isShowing(settings: AppSettings, backendModels: BackendModelStore) -> Bool {
         settings.llmBackend == .remote && backendModels.lm.reachable

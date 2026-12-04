@@ -97,6 +97,8 @@ struct MLXBitsImageStudioApp: App {
         .commands {
             FileCommands(context: menuBar)
             AboutCommands(updates: updateChecker)
+            // View ▸ Show/Hide Toolbar and Customize Toolbar… (HIG-W3-03, HIG-W3-07).
+            ToolbarCommands()
             MainWindowCommands(context: menuBar)
             GenerateCommands(context: menuBar)
             ImageCommands()
