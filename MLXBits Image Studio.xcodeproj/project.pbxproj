@@ -74,6 +74,7 @@
 		1F289D8B3A833EA1CC8BB557 /* PathCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80B2DBBD00C8B4C362252F40 /* PathCopyTests.swift */; };
 		1F93BC153012C85DB80B983C /* Ideogram4JobRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = E083E8B6FB269CF2517A093C /* Ideogram4JobRunner.swift */; };
 		1FC3BC94E2871CA8911EEFBE /* ToolchainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE254A77370537174B0B917E /* ToolchainTests.swift */; };
+		20AD2FF19BD8CB397D0B6926 /* BannerRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9CF666A27889655D9F86CE /* BannerRow.swift */; };
 		21006684B1897834F7D1993A /* ModelManagerFooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16CD95F8529EB62AAC691C2C /* ModelManagerFooter.swift */; };
 		221D1ACE5D292E25AAAFA214 /* Flux3CreateForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE71EE64D58C50C958CF524 /* Flux3CreateForm.swift */; };
 		2234E95356AF9A072B4D92E6 /* LoraRelocateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE90F70D40FB5B29102A2B3 /* LoraRelocateTests.swift */; };
@@ -820,6 +821,7 @@
 		ACD13236B5EAE62E8F45C42D /* Krea2Job.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Krea2Job.swift; sourceTree = "<group>"; };
 		AD4E37FDDA480AAEC0CEE623 /* BatchExpansionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchExpansionTests.swift; sourceTree = "<group>"; };
 		AD6F1C897BC0CF54D2040346 /* ReplayTargetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayTargetTests.swift; sourceTree = "<group>"; };
+		AD9CF666A27889655D9F86CE /* BannerRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BannerRow.swift; sourceTree = "<group>"; };
 		AE90281CCF63B2097D9F64FF /* GalleryScheduledScanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryScheduledScanTests.swift; sourceTree = "<group>"; };
 		AF0EF5F02189969D15A9D5EE /* ScenarioGeneratorError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenarioGeneratorError.swift; sourceTree = "<group>"; };
 		AFE90F70D40FB5B29102A2B3 /* LoraRelocateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraRelocateTests.swift; sourceTree = "<group>"; };
@@ -1123,6 +1125,7 @@
 			isa = PBXGroup;
 			children = (
 				C87C7C46A40C6F9B9CF0C21D /* AboutView.swift */,
+				AD9CF666A27889655D9F86CE /* BannerRow.swift */,
 				6CD54E0519CA91161F18FF31 /* BatchMenuButton.swift */,
 				8DB456E628824B578B6A4293 /* Binding+Element.swift */,
 				654AC3A3DC3E6FAE9A129B80 /* ColorPaletteEditor.swift */,
@@ -1861,6 +1864,7 @@
 				0079EDCF5427B2FA9C9A923E /* BBoxTemplates.swift in Sources */,
 				672F81EFC0F5D7D6548681FD /* BackendModelStore.swift in Sources */,
 				1C15DF401177B7FBE0D96AF1 /* BackgroundSignals.swift in Sources */,
+				20AD2FF19BD8CB397D0B6926 /* BannerRow.swift in Sources */,
 				0656414DEF830D93E90FBA77 /* BatchMenuButton.swift in Sources */,
 				9A183361CD03FF119C0A35C3 /* Binding+Element.swift in Sources */,
 				CBA3D6B663DD79DBE0CC3F22 /* BoardName.swift in Sources */,

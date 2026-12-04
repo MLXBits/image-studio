@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Shown under the top bar when Python can't run: a build without its runtime,
+/// Shown above the panes when Python can't run: a build without its runtime,
 /// or a Custom Python that no longer exists. Generation fails until it's fixed.
 struct ToolchainBanner: View {
     @Environment(AppSettings.self) private var settings
@@ -31,21 +31,17 @@ struct ToolchainBanner: View {
                         }
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.mini)
+                    .controlSize(.small)
                 case .runtimeMissing:
                     // Reinstalling is the fix, so offer where a fresh copy comes from.
                     Button(BuildFlavor.isAppStore ? "Open App Store" : "Download Latest Version") {
                         openURL(BuildFlavor.isAppStore ? AppLinks.appStore : AppLinks.latestRelease)
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.mini)
+                    .controlSize(.small)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
+            .bannerRow()
             // Generations fail until it's fixed, so VoiceOver says so as it appears.
             .onAppear { AccessibilityNotification.Announcement(problem.localizedDescription).post() }
             .onChange(of: problem.localizedDescription) { _, text in AccessibilityNotification.Announcement(text).post() }
