@@ -13,7 +13,10 @@ struct MainWindowActions {
     var generate: () -> Void
     /// Generates `count` images with random seeds, as the batch button does.
     var generateBatch: (_ count: Int) -> Void
+    /// The parameters are on screen (the user's choice, and room for them).
     var showingParams: Bool
+    /// False on a screen too narrow for the parameters: Show Parameters can't work.
+    var canToggleParams: Bool
     var toggleParams: () -> Void
     var showingQueue: Bool
     var toggleQueue: () -> Void

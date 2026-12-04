@@ -60,7 +60,7 @@ struct MainWindowCommands: Commands {
         } else {
             Button(window?.showingParams == false ? "Show Parameters" : "Hide Parameters") { window?.toggleParams() }
                 .keyboardShortcut(KeyboardShortcutCatalog.toggleParams)
-                .disabled(window?.isFree != true)
+                .disabled(window?.isFree != true || window?.canToggleParams != true)
         }
     }
 

@@ -71,7 +71,7 @@ struct MLXBitsImageStudioApp: App {
                 .environment(router)
                 .environment(support)
                 .environment(requests)
-                .frame(minWidth: 900, minHeight: 600)
+                .frame(minWidth: PaneLayout.windowMinWidth, minHeight: 600)
                 // Launch-time update check, unless turned off in Settings (HIG-W9-08);
                 // drives the toolbar badge when a newer GitHub release exists.
                 // Coalesced, so reopening the window checks once.
@@ -94,6 +94,9 @@ struct MLXBitsImageStudioApp: App {
                 ))
         }
         .windowResizability(.contentMinSize)
+        // A first launch, or one with no saved frame: room for every pane (HIG-W1-07).
+        .defaultSize(width: 1400, height: 900)
+        .defaultPosition(.center)
         .commands {
             FileCommands(context: menuBar)
             AboutCommands(updates: updateChecker)

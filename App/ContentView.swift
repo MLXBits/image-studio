@@ -56,6 +56,8 @@ struct ContentView: View {
     @State private var queueFamily: ModelFamily?
     /// Whether any sheet is up on this window, a child view's included (HIG-W4-09).
     @State private var windowSheets = WindowSheetObserver()
+    /// The window's frame and its screen, for the pane row's widths (HIG-W1-05).
+    @State private var windowFrame = MainWindowFrame()
     /// Owned here, not by the Prompt section's button, so hiding the parameters
     /// leaves the panel up (HIG-W1-12).
     @State private var scenarioPanel = ScenarioPanelController()
@@ -88,6 +90,8 @@ struct ContentView: View {
     @State private var comparePair: ComparePair?
     @State private var boxOverlay: BoxOverlayContext?
 
+    /// The user's choice to show the parameters. They show while the row has room:
+    /// see ``paramsVisible``.
     @State private var showingParams: Bool = true
     @State private var pendingSelectPath: String?
 
@@ -159,8 +163,9 @@ struct ContentView: View {
             canGenerate: canGenerate,
             generate: { generate() },
             generateBatch: { generate(count: $0) },
-            showingParams: showingParams,
-            toggleParams: { showingParams.toggle() },
+            showingParams: paramsVisible,
+            canToggleParams: canToggleParams,
+            toggleParams: { toggleParams() },
             showingQueue: showingQueue,
             toggleQueue: { showingQueue.toggle() },
             showModels: { showModels() },
@@ -299,7 +304,38 @@ struct ContentView: View {
 
     /// The preview's minimum: it yields for the queue on a tight screen.
     private var previewMinWidth: CGFloat {
-        PaneLayout.previewMinWidth(params: showingParams, queueOpen: showingQueue, screenWidth: nil)
+        PaneLayout.previewMinWidth(params: paramsVisible, queueOpen: showingQueue, screenWidth: screenWidth)
+    }
+
+    private var screenWidth: CGFloat? {
+        windowFrame.visibleFrame?.width
+    }
+
+    /// The parameters show when the user wants them and the row has room: a window
+    /// narrowed past them hides them, and widening it brings them back.
+    private var paramsVisible: Bool {
+        PaneLayout.paramsVisible(
+            preference: showingParams, rowWidth: contentWidth, queueOpen: showingQueue, screenWidth: screenWidth
+        )
+    }
+
+    /// The window frame that shows the parameters: this one or a wider one. Nil when
+    /// the screen can't fit them, or before the window is attached.
+    private var paramsFrame: CGRect? {
+        guard let frame = windowFrame.frame, let visibleFrame = windowFrame.visibleFrame else { return nil }
+        return PaneLayout.frameToShowParams(
+            windowFrame: frame, rowWidth: contentWidth, queueOpen: showingQueue, visibleFrame: visibleFrame
+        )
+    }
+
+    /// False only on a screen too narrow for the parameters, which Show Parameters
+    /// can't fix: the command is disabled there.
+    private var screenFitsParams: Bool {
+        windowFrame.frame == nil || windowFrame.visibleFrame == nil || paramsFrame != nil
+    }
+
+    private var canToggleParams: Bool {
+        paramsVisible || screenFitsParams
     }
 
     private var galleryPaneView: some View {
@@ -517,7 +553,7 @@ struct ContentView: View {
     /// (HIG-W1-01): its divider drags, resizes from VoiceOver, and keeps its width.
     private var paneRow: some View {
         HStack(spacing: 0) {
-            if showingParams {
+            if paramsVisible {
                 paramsPane
 
                 // Static separator: the params panel is a fixed width.
@@ -531,9 +567,11 @@ struct ContentView: View {
             }
         }
         // The panes' own floor. With the queue up, the window widens rather than
-        // squeeze the fixed params pane.
+        // hide the params; otherwise the window narrows past them.
         .frame(
-            minWidth: PaneLayout.minRowWidth(params: showingParams, queueOpen: showingQueue, screenWidth: nil),
+            minWidth: PaneLayout.rowFrameMinWidth(
+                paramsVisible: paramsVisible, queueOpen: showingQueue, screenWidth: screenWidth
+            ),
             maxWidth: .infinity,
             maxHeight: .infinity
         )
@@ -611,6 +649,7 @@ struct ContentView: View {
             WindowAccessor { window in
                 viewerFullScreen.attach(to: window)
                 windowSheets.attach(to: window)
+                windowFrame.attach(to: window)
             }
         }
         .onChange(of: fullSizeImage != nil) { _, showing in
@@ -621,6 +660,10 @@ struct ContentView: View {
         }
         .onChange(of: showingQueue) { _, showing in
             queueFocusRequest = showing
+            if showing {
+                // The inspector grows the window rightward, past the screen's edge.
+                _ = Task { await windowFrame.keepOnScreenOnceSettled() }
+            }
             if !showing {
                 queueFamily = nil
             }
@@ -714,10 +757,11 @@ struct ContentView: View {
     private var leadingToolbarItems: some CustomizableToolbarContent {
         ToolbarItem(id: "params", placement: .navigation) {
             // The title says what a click does, as the View menu's does (HIG-W1-16).
-            Button { showingParams.toggle() } label: {
-                Label(showingParams ? "Hide Parameters" : "Show Parameters", systemImage: "slider.horizontal.3")
+            Button { toggleParams() } label: {
+                Label(paramsVisible ? "Hide Parameters" : "Show Parameters", systemImage: "slider.horizontal.3")
             }
-            .help(showingParams
+            .disabled(!canToggleParams)
+            .help(paramsVisible
                 ? "Hide the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))"
                 : "Show the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))")
             // Its own glass, apart from the model's controls: the toolbar draws neighbouring
@@ -1417,6 +1461,23 @@ struct ContentView: View {
 
     // MARK: - Generate
 
+    private func toggleParams() {
+        if paramsVisible {
+            showingParams = false
+        } else {
+            revealParams()
+        }
+    }
+
+    /// Shows the parameters, widening the window by what they lack.
+    private func revealParams() {
+        guard screenFitsParams else { return }
+        showingParams = true
+        if let paramsFrame {
+            windowFrame.setFrame(paramsFrame)
+        }
+    }
+
     /// Remix or Apply Settings. Remix also presses Generate, with the new seed.
     private func replay(_ sidecar: AnySidecar, _ mode: ReplayMode) {
         let action = replayAction
@@ -1428,9 +1489,9 @@ struct ContentView: View {
         }
         if mode == .remix {
             generate()
-        } else if !showingParams {
+        } else if !paramsVisible {
             // The form just changed: show it, rather than change one out of sight (HIG-W5-19).
-            showingParams = true
+            revealParams()
         }
     }
 
