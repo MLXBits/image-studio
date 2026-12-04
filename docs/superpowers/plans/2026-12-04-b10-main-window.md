@@ -229,7 +229,7 @@ Branch: `hig-b10-structure`, from `main` once PR 1 has merged.
 2. **The split.**
    - The row becomes `paramsColumn` + `Divider` + `HSplitView { preview, gallery }`.
    - An `NSViewRepresentable` hook in `Views/Shared/SplitViewHook.swift` finds the enclosing `NSSplitView` and its `NSSplitViewController`. It sets the gallery's holding priority to 260 and the preview's to 250, and restores `savedGalleryWidth` once: `setPosition(bounds.width - savedGalleryWidth - dividerThickness, ofDividerAt: 0)`, since `setPosition` takes the divider's position.
-   - It saves the width only on `didResizeSubviewsNotification` during a mouse drag (`NSApp.currentEvent` a left-mouse drag or up). `NSSplitViewDividerIndex` alone isn't enough: since macOS 12 layout passes carry it too.
+   - It saves the width on `didResizeSubviewsNotification` only for a user move, by mouse or VoiceOver: it skips changes while the window is in live resize, while it sets the position itself, and while the inspector or params toggle. `NSSplitViewDividerIndex` alone isn't enough: since macOS 12 layout passes carry it too.
    - If it finds nothing, it does nothing.
    - Delete `DragGesture`, `NSCursor`, `galleryDragBase`, `clampedGalleryWidth` and `galleryWidthStep`.
    - Closes HIG-W1-01 and HIG-W7-10.

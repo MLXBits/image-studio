@@ -121,13 +121,16 @@ The section names keep the audit's A/B labels.
   - restores `savedGalleryWidth` once, after first layout. `setPosition` takes
     the divider's position, not the gallery's width: pass the split's width less
     the saved width and the divider's thickness;
-  - saves the gallery width **only when the user drags the divider**, from
+  - saves the gallery width **only when the user moves the divider**, by mouse
+    or by VoiceOver adjusting the splitter, from
     `NSSplitView.didResizeSubviewsNotification`. Its `NSSplitViewDividerIndex`
     alone can't tell: since macOS 12 the userInfo comes with resize and layout
-    passes too (`NSSplitView.h`), and AppKit has no user-resize key. Also require
-    a mouse drag in progress (`NSApp.currentEvent` is a left-mouse drag or up).
-    Otherwise a width forced by the inspector or a narrow window would overwrite
-    the user's preference.
+    passes too (`NSSplitView.h`), and AppKit has no user-resize key. So skip the
+    layout-driven changes instead: while the window is in live resize, while the
+    hook itself sets the position, and while the inspector or params column
+    toggles. A mouse-only check (`NSApp.currentEvent`) would miss VoiceOver. PR 2's
+    spike confirms the signals. Otherwise a width forced by the inspector or a
+    narrow window would overwrite the user's preference.
 - If the hook can't find the split view, fall back silently to plain
   `HSplitView` behaviour.
 - `clampedGalleryWidth` and `galleryWidthStep` go away. If resizing gets slow
