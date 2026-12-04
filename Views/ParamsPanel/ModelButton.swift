@@ -98,7 +98,8 @@ struct ModelButton: View {
                     .accessibilityLabel("Unload Warm Model")
             }
         }
-        .padding(.horizontal, 4)
+        // No leading padding: the label's hover fill reaches the capsule's round end.
+        .padding(.trailing, 4)
         // A toolbar item shows one tooltip, the first `.help` in it, so the pill gives it.
         .help(driver.isLoaded
             ? (driver.isGenerating
@@ -333,11 +334,19 @@ private struct PillLabelBody: View {
 
     var body: some View {
         configuration.label
-            .padding(.horizontal, 6)
+            .padding(.leading, 8)
+            .padding(.trailing, 6)
             .padding(.vertical, 2)
             .background {
-                RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius)
-                    .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
+                // The leading end follows the capsule's round end (SwiftUI caps the 100pt radius at
+                // half the height); the trailing corners match the icon buttons beside it.
+                UnevenRoundedRectangle(
+                    topLeadingRadius: 100,
+                    bottomLeadingRadius: 100,
+                    bottomTrailingRadius: IconButtonMetrics.cornerRadius,
+                    topTrailingRadius: IconButtonMetrics.cornerRadius
+                )
+                .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
             }
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.5 : 1)
