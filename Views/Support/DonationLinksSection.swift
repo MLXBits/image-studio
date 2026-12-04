@@ -12,8 +12,5 @@ struct DonationLinksSection: View {
                     .controlSize(.large)
             }
         }
-        // The window focuses the first link as it opens; its ring reads as a
-        // highlighted choice on a page with two equal ones.
-        .focusEffectDisabled()
     }
 }
