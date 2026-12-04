@@ -48,6 +48,13 @@
 
 Branch: `hig-b10-toolbar` (exists; the spec is committed on it).
 
+> **As built:** the user's hand checks changed Tasks 3 and 4. Generate is a plain
+> prominent `Button` plus a separate batch chevron `Menu`, together in one centred
+> (`.principal`) item, because a toolbar `Menu(primaryAction:)` draws as an untinted
+> segmented control. Queue is the last trailing (`.primaryAction`) item. The model
+> button is a pill like the residency pills. The spec's B10b section has the final
+> layout; the steps below are the plan as first written.
+
 ### Task 1: Move the model observers and the Model menu off the model button
 
 **Files:**
@@ -221,8 +228,8 @@ Branch: `hig-b10-structure`, from `main` once PR 1 has merged.
    - Tests pin each threshold.
 2. **The split.**
    - The row becomes `paramsColumn` + `Divider` + `HSplitView { preview, gallery }`.
-   - An `NSViewRepresentable` hook in `Views/Shared/SplitViewHook.swift` finds the enclosing `NSSplitView` and its `NSSplitViewController`. It sets the gallery's holding priority to 260 and the preview's to 250, and calls `setPosition` to `savedGalleryWidth` once.
-   - It saves the width only on `didResizeSubviewsNotification` with `NSSplitViewDividerIndex` in its userInfo.
+   - An `NSViewRepresentable` hook in `Views/Shared/SplitViewHook.swift` finds the enclosing `NSSplitView` and its `NSSplitViewController`. It sets the gallery's holding priority to 260 and the preview's to 250, and restores `savedGalleryWidth` once: `setPosition(bounds.width - savedGalleryWidth - dividerThickness, ofDividerAt: 0)`, since `setPosition` takes the divider's position.
+   - It saves the width only on `didResizeSubviewsNotification` during a mouse drag (`NSApp.currentEvent` a left-mouse drag or up). `NSSplitViewDividerIndex` alone isn't enough: since macOS 12 layout passes carry it too.
    - If it finds nothing, it does nothing.
    - Delete `DragGesture`, `NSCursor`, `galleryDragBase`, `clampedGalleryWidth` and `galleryWidthStep`.
    - Closes HIG-W1-01 and HIG-W7-10.

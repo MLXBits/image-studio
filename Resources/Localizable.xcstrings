@@ -1217,6 +1217,9 @@
     "Found a Hugging Face model cache. Use it?" : {
 
     },
+    "Freeing…" : {
+      "comment" : "A residency pill while its server unloads"
+    },
     "From current default LoRAs" : {
 
     },
@@ -3133,6 +3136,10 @@
     },
     "Unpin" : {
 
+    },
+    "Update Available" : {
+      "comment" : "Toolbar: the release-build update item. Release-only, so a Debug build doesn't extract it.",
+      "extractionState" : "manual"
     },
     "Updates" : {
 

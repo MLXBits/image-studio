@@ -82,7 +82,7 @@ struct ModelButton: View {
             if driver.isLoaded {
                 PillEjectButton { driver.eject() }
                     .disabled(driver.isGenerating)
-                    .accessibilityLabel("Unload Warm Model")
+                    .iconLabel("Unload Warm Model")
             }
 
             // Rightmost, as a pop-up's arrow is.
@@ -97,7 +97,7 @@ struct ModelButton: View {
             .buttonStyle(.iconButtonCompact)
             .menuIndicator(.hidden)
             .fixedSize()
-            .accessibilityLabel("Switch Model")
+            .iconLabel("Switch Model")
         }
         // No leading padding: the label's hover fill reaches the capsule's round end.
         .padding(.trailing, 4)

@@ -802,6 +802,7 @@ struct ContentView: View {
                         counts: BatchSizes.counts(
                             preset: settings.batchShortcutPreset, custom: settings.batchShortcutCustomCount
                         ),
+                        shortcutCount: settings.batchShortcutCount,
                         isEnabled: canGenerate
                     ) { generate(count: $0) }
                 }

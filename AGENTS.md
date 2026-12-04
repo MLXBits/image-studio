@@ -253,7 +253,10 @@ Button { … } label: { Image(systemName: "dice").font(.caption) }
   disabled states. It deliberately does **not** set a font — glyph size stays with
   the caller.
 - `Menu` ignores `ButtonStyle`. Use `.iconMenuLabel()` on the label content, with
-  `.menuStyle(.borderlessButton)`. For bare shapes and `.onTapGesture` targets use
+  `.menuStyle(.borderlessButton)`. The exception is `.menuStyle(.button)`: a menu
+  drawn as a button does take a `ButtonStyle`, so `.menuStyle(.button)` +
+  `.buttonStyle(.iconButtonCompact)` gives it the icon button's hover and pressed
+  states (the toolbar's model pill). For bare shapes and `.onTapGesture` targets use
   `.iconHitTarget()`; a `Circle()` alone hit-tests only its filled path.
 - For a label of content-driven width (icon + count, a progress readout), pin only
   the height: `.frame(minWidth:minHeight:) + .contentShape(Rectangle())`.

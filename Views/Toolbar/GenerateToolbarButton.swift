@@ -32,15 +32,23 @@ struct GenerateToolbarButton: View {
 /// each size queues a batch of that many random seeds, as Generate ▸ Generate Batch does.
 struct GenerateBatchMenu: View {
     let counts: [Int]
+    /// The batch size ⌥⌘↵ makes.
+    let shortcutCount: Int
     let isEnabled: Bool
     let generateBatch: (Int) -> Void
 
     var body: some View {
         Menu {
-            // No `.keyboardShortcut` here: ⌥⌘↵ is Generate ▸ Generate Batch's, which checks the
-            // window is free. Bound here too, the window could take the key first and skip that.
+            // The size Settings picks shows ⌥⌘↵, as in Generate ▸ Generate Batch. Bound here
+            // too, the window may take the key first: the menu is disabled whenever the
+            // menu bar's item would be (`canGenerate`, and Compare via the toolbar item).
             ForEach(counts, id: \.self) { count in
-                Button("Generate \(count)") { generateBatch(count) }
+                if count == shortcutCount {
+                    Button("Generate \(count)") { generateBatch(count) }
+                        .keyboardShortcut(KeyboardShortcutCatalog.generateBatch)
+                } else {
+                    Button("Generate \(count)") { generateBatch(count) }
+                }
             }
         } label: {
             Label("Generate Batch", systemImage: "chevron.down")
@@ -52,6 +60,6 @@ struct GenerateBatchMenu: View {
         .buttonBorderShape(.circle)
         .menuIndicator(.hidden)
         .disabled(!isEnabled)
-        .help("Generate a Batch")
+        .iconLabel("Generate Batch", help: "Generate a Batch")
     }
 }

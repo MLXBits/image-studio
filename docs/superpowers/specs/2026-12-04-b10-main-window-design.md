@@ -118,11 +118,16 @@ The section names keep the audit's A/B labels.
   `galleryDragBase`.
 - The split hook does three things:
   - sets the holding priorities;
-  - restores `savedGalleryWidth` once, after first layout;
-  - saves the gallery width **only when the user drags the divider**. Use
-    `NSSplitView.didResizeSubviewsNotification`, whose userInfo carries
-    `NSSplitViewDividerIndex` only for a divider drag. Otherwise a width forced
-    by the inspector or a narrow window would overwrite the user's preference.
+  - restores `savedGalleryWidth` once, after first layout. `setPosition` takes
+    the divider's position, not the gallery's width: pass the split's width less
+    the saved width and the divider's thickness;
+  - saves the gallery width **only when the user drags the divider**, from
+    `NSSplitView.didResizeSubviewsNotification`. Its `NSSplitViewDividerIndex`
+    alone can't tell: since macOS 12 the userInfo comes with resize and layout
+    passes too (`NSSplitView.h`), and AppKit has no user-resize key. Also require
+    a mouse drag in progress (`NSApp.currentEvent` is a left-mouse drag or up).
+    Otherwise a width forced by the inspector or a narrow window would overwrite
+    the user's preference.
 - If the hook can't find the split view, fall back silently to plain
   `HSplitView` behaviour.
 - `clampedGalleryWidth` and `galleryWidthStep` go away. If resizing gets slow
@@ -157,6 +162,11 @@ the toolbar's own item.*
     300 if the drawer still reads well narrower.
   - Params stays visible even then.
   - Only the user narrowing the window auto-hides params.
+  - **Open, for PR 2's planning with the user:** a screen too narrow even for
+    params, preview and gallery at their minimums plus the queue at its minimum
+    (about 1,130pt; a 1024pt scaled display). Something must yield. The options
+    are: hide params while the queue is open there and bring them back when it
+    closes; or let the preview's 320pt minimum give way first.
 
 **Restoration** (HIG-W1-06).
 - `showingParams`: `@SceneStorage`.

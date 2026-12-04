@@ -36,7 +36,7 @@ struct ComfyResidencyPill: View {
                     if let gb = backendModels.comfyResidentGB {
                         PillDetail(String(format: "%.1f GB resident", gb))
                     } else if backendModels.isComfyEjecting {
-                        PillDetail("Freeing…")
+                        PillDetail(String(localized: "Freeing…", comment: "A residency pill while its server unloads"))
                     }
                 }
                 // Eject only when we actually know something is resident — not mid-warmup, not offline.
@@ -91,7 +91,7 @@ struct LMStudioResidencyPill: View {
             } else {
                 // Models are mid-unload: a "Freeing…" placeholder rather than the pill vanishing for one poll.
                 ResidencyPill(systemImage: "brain.profile", help: "LM Studio is unloading its models.") {
-                    PillDetail("Freeing…")
+                    PillDetail(String(localized: "Freeing…", comment: "A residency pill while its server unloads"))
                 }
             }
         }
