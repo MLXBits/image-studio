@@ -605,6 +605,11 @@ struct ContentView: View {
                 showImage(at: path)
                 return
             }
+            // The queue is already up: it switches to the failed job's family.
+            if case let .familyQueue(family) = request, showingQueue {
+                queueFamily = family
+                return
+            }
             guard !showingQueue, !showingNotepad, !showingOutputDirPrompt, boxOverlay == nil,
                   upscaleTarget == nil, profileAction == nil, !confirmingRemoveFinished else { return }
             switch request {
@@ -946,14 +951,17 @@ struct ContentView: View {
     /// Selects the image a notification click names, once the gallery lists it:
     /// a window that just opened may not have scanned the library yet. The
     /// newest click wins over an earlier one still waiting. Compare closes, so
-    /// it doesn't cover the image, and the preview shows the image even when
-    /// it was already selected behind a job's preview.
+    /// it doesn't cover the image. The preview, and the viewer if it is up,
+    /// show the image even when it was already selected behind a job's image.
     private func showImage(at path: String) {
         pendingSelectPath = nil
         comparePair = nil
         if let item = gallery.items.first(where: { $0.path == path }) {
             selectedGalleryItem = item
             previewState = .galleryItem(item)
+            if fullSizeImage != nil || fullSizeLoadTask != nil {
+                openFullSize(item)
+            }
         } else {
             pendingSelectPath = path
         }

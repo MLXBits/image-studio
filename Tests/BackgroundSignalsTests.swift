@@ -45,6 +45,12 @@ struct BackgroundSignalsTests {
         #expect(last.body == "Out of memory. 3 jobs failed.")
     }
 
+    @Test func aLoneFailedBatchStillSaysWhatItSaved() {
+        let text = note(after: [failed(.krea2, "Disk full.", images: 3)])
+        #expect(text.body == "Disk full. 3 images saved. 1 job failed.")
+        #expect(note(after: [failed(.krea2, "Disk full.")]).body == "Disk full.")
+    }
+
     @Test func aFailedBatchCountsTheImagesItSaved() {
         let text = note(after: [completed(images: 2), failed(.krea2, "Disk full.", images: 3)])
         #expect(text.title == "Krea 2 failed")

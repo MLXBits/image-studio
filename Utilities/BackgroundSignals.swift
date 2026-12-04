@@ -74,8 +74,10 @@ enum BackgroundSignals {
         let queueEmpty = imagesQueued == 0
         if case let .failed(summary, _) = finish.outcome {
             // A short cause and where to look, never a raw Python exception line (HIG-W5-09).
-            // The last job of several also sums up the queue.
-            let body = queueEmpty && tally.jobs > 1 ? summary + " " + results(tally) : summary
+            // The last job sums up the queue, when there is more to say than the
+            // failure: other jobs, or images this batch saved first.
+            let sumsUp = queueEmpty && (tally.jobs > 1 || tally.imagesSaved > 0)
+            let body = sumsUp ? summary + " " + results(tally) : summary
             return FinishNote(
                 title: String(localized: "\(family) failed", comment: "Job-failed notification title: a model family"),
                 body: body, isAlerting: queueEmpty || tally.jobsFailed == 1, target: target

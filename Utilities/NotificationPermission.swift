@@ -31,10 +31,12 @@ enum NotificationPermission {
         Task { await askIfUndecided() }
     }
 
-    /// Shows the system prompt, unless the person has already answered it.
+    /// Shows the system prompt, unless the person has already answered it, or
+    /// the app left the front while the answer was being read.
     static func askIfUndecided() async {
         let center = UNUserNotificationCenter.current()
-        guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
+        guard await center.notificationSettings().authorizationStatus == .notDetermined,
+              NSApp?.isActive == true else { return }
         // No `.badge`: the Dock icon shows a progress bar, not a count (HIG-W5-16).
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
     }
