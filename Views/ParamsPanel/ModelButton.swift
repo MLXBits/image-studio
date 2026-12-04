@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The toolbar's model pill: which model and precision the next job uses and whether it
-/// is warm. Built like the residency pills: the chevron switches between downloaded models
-/// and opens the Models window, the eject button unloads the warm model.
+/// is warm. Built like the residency pills: the label opens the Models window, the eject
+/// button beside it unloads the warm model, and the chevron last switches between models.
 struct ModelButton: View {
     static let minWidth: CGFloat = 200
     static let maxWidth: CGFloat = 320
@@ -79,6 +79,13 @@ struct ModelButton: View {
             .accessibilityLabel(accessibilityText)
             .accessibilityHint("Opens the Models window")
 
+            if driver.isLoaded {
+                PillEjectButton { driver.eject() }
+                    .disabled(driver.isGenerating)
+                    .accessibilityLabel("Unload Warm Model")
+            }
+
+            // Rightmost, as a pop-up's arrow is.
             Menu {
                 switchMenu
             } label: {
@@ -91,12 +98,6 @@ struct ModelButton: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel("Switch Model")
-
-            if driver.isLoaded {
-                PillEjectButton { driver.eject() }
-                    .disabled(driver.isGenerating)
-                    .accessibilityLabel("Unload Warm Model")
-            }
         }
         // No leading padding: the label's hover fill reaches the capsule's round end.
         .padding(.trailing, 4)

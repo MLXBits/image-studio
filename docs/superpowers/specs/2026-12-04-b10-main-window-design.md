@@ -195,7 +195,7 @@ The layout below is the one the user settled on during the hand checks; it moved
 Generate back to the centre and the queue to the trailing end:
 
 ```
-[params] [▣ Model name   ⌄ ⏏]    [Generate][⌄] [Fixed Seed ✕] [ComfyUI ⏏] [LLM ⏏]    [⇩] [Notepad] | [Profile ▾] | [Queue]
+[params] [▣ Model name   ⏏ ⌄]    [Generate][⌄] [Fixed Seed ✕] [ComfyUI ⏏] [LLM ⏏]    [⇩] [Notepad] | [Profile ▾] | [Queue]
           Q8 · ~18 GB · warm          .principal (centre)                                .primaryAction (trailing)
  .navigation, not customizable
 ```
@@ -206,7 +206,7 @@ Generate back to the centre and the queue to the trailing end:
     when the neighbour is a custom view, as the model button is.
   - `ModelButton`, built like the residency pills: a leading icon and the
     two-line label (one button, opening the Models window, with a hover fill),
-    then the chevron menu and eject as compact icon buttons. Its fill, divider
+    then eject and the chevron menu, rightmost, as compact icon buttons. Its fill, divider
     and warm halo are gone: a rectangle inside the glass capsule looked wrong.
     The leading icon carries the warm state: `memorychip` in outline when cold,
     pulsing while loading, `memorychip.fill` in the accent when warm, and the
