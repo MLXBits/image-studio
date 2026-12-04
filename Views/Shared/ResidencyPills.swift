@@ -3,7 +3,7 @@ import SwiftUI
 // What each *external* inference host holds in memory: two toolbar items. ComfyUI and
 // LM Studio are the hosts this app can reach; each pill is hidden until its server is
 // configured and reachable, so an unconfigured box costs nothing visually. The local
-// mflux driver's warm model is the model button's warm dot and eject button instead. Both
+// mflux driver's warm model is the model button's warm icon and eject button instead. Both
 // pills share one shape: an icon, a label (model name / size), and — only when
 // something is resident — an eject button. The toolbar's glass draws their capsule.
 

@@ -62,16 +62,22 @@ struct ModelButton: View {
     var body: some View {
         // Reading the revision re-checks the cached flags when a download or removal finishes.
         let _ = weightDownloads.revision // swiftlint:disable:this redundant_discardable_let
-        // Built like the toolbar's residency pills: a label, then icon buttons. The
-        // toolbar item's glass draws the capsule.
+        // Built like the toolbar's residency pills: an icon and a label, then icon buttons.
+        // The toolbar item's glass draws the capsule.
         HStack(spacing: 4) {
-            // Grows with the name between the two widths; past the maximum, the name truncates.
-            CappedWidth(maxWidth: Self.maxWidth - 2 * IconButtonMetrics.compact) {
-                mainLabel
-                    .frame(minWidth: Self.minWidth - 2 * IconButtonMetrics.compact, alignment: .leading)
+            Button(action: onOpen) {
+                HStack(spacing: 6) {
+                    ModelStateIcon(halo: halo, routesToComfy: routesToComfy, reduceMotion: reduceMotion)
+                    // Grows with the name between the two widths; past the maximum, the name truncates.
+                    CappedWidth(maxWidth: Self.maxWidth - 2 * IconButtonMetrics.compact - 24) {
+                        mainLabel
+                            .frame(minWidth: Self.minWidth - 2 * IconButtonMetrics.compact - 24, alignment: .leading)
+                    }
+                }
             }
-            .accessibilityElement(children: .ignore)
+            .buttonStyle(PillLabelButtonStyle())
             .accessibilityLabel(accessibilityText)
+            .accessibilityHint("Opens the Models window")
 
             Menu {
                 switchMenu
@@ -92,13 +98,13 @@ struct ModelButton: View {
                     .accessibilityLabel("Unload Warm Model")
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 4)
         // A toolbar item shows one tooltip, the first `.help` in it, so the pill gives it.
         .help(driver.isLoaded
             ? (driver.isGenerating
-                ? "The model the next job uses. Switch it with the chevron. Generating, so it can't unload."
-                : "The model the next job uses. Switch it with the chevron, or unload the warm model.")
-            : "The model the next job uses. Switch it with the chevron.")
+                ? "The model the next job uses. Click for the Models window, or switch it with the chevron. Generating, so it can't unload."
+                : "The model the next job uses. Click for the Models window, switch it with the chevron, or unload the warm model.")
+            : "The model the next job uses. Click for the Models window, or switch it with the chevron.")
     }
 
     private var mainLabel: some View {
@@ -108,17 +114,7 @@ struct ModelButton: View {
         }
     }
 
-    private var title: some View {
-        HStack(spacing: 5) {
-            // The local warm driver plays no part in a ComfyUI run.
-            if !routesToComfy {
-                WarmDot(halo: halo, reduceMotion: reduceMotion)
-            }
-            name
-        }
-    }
-
-    @ViewBuilder private var name: some View {
+    @ViewBuilder private var title: some View {
         if isCustom {
             HStack(spacing: 0) {
                 Text("Custom · ").fixedSize()
@@ -281,35 +277,72 @@ private struct CappedWidth: Layout {
     }
 }
 
-/// The warm state before the model's name: hollow when nothing is loaded, pulsing while
-/// the model loads, solid when it's warm. Fill and outline carry it without colour.
-private struct WarmDot: View {
+/// The pill's leading icon, the warm state: a memory chip in outline while the model isn't
+/// loaded, pulsing while it loads, filled in the accent once it's in memory. Fill and outline
+/// carry it without colour. A ComfyUI run has no local state: the ComfyUI pill's server.
+private struct ModelStateIcon: View {
     let halo: WarmHalo
+    let routesToComfy: Bool
     let reduceMotion: Bool
 
-    /// The dot's opacities to cycle through: two while pulsing, one when steady. One shape for
+    private var symbol: String {
+        if routesToComfy {
+            return "server.rack"
+        }
+        return halo == .cold ? "memorychip" : "memorychip.fill"
+    }
+
+    private var isLit: Bool {
+        !routesToComfy && halo != .cold
+    }
+
+    /// The opacities to cycle through: two while pulsing, one when steady. One shape for
     /// every state, so a change of state never rebuilds the view.
     private var strengths: [Double] {
-        switch halo {
-        case .cold: [1]
-        case .warm: [1]
+        switch routesToComfy ? .cold : halo {
+        case .cold, .warm: [1]
         case .loading: reduceMotion ? [0.6] : [0.3, 1]
         }
     }
 
     var body: some View {
-        ZStack {
-            Circle().strokeBorder(.secondary, lineWidth: 1)
-                .opacity(halo == .cold ? 1 : 0)
-            Circle().fill(Color.accentColor)
-                .opacity(halo == .cold ? 0 : 1)
-        }
-        .frame(width: 7, height: 7)
-        .phaseAnimator(strengths) { view, strength in
-            view.opacity(strength)
-        } animation: { _ in
-            .easeInOut(duration: 0.9)
-        }
-        .accessibilityHidden(true)
+        Image(systemName: symbol)
+            .font(.callout)
+            .foregroundStyle(isLit ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+            .phaseAnimator(strengths) { view, strength in
+                view.opacity(strength)
+            } animation: { _ in
+                .easeInOut(duration: 0.9)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The model pill's label: the residency pills' content, made a button. Hover and press
+/// show its target, as the icon buttons beside it do.
+private struct PillLabelButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        PillLabelBody(configuration: configuration)
+    }
+}
+
+private struct PillLabelBody: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var hovering = false
+
+    var body: some View {
+        configuration.label
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background {
+                RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius)
+                    .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
+            }
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.5 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
+            .onHover { hovering = $0 }
+            .animation(.easeOut(duration: 0.1), value: hovering)
     }
 }

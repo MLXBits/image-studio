@@ -4,7 +4,7 @@ import SwiftUI
 /// Live residency status of the two *external* inference hosts this app can reach: a remote
 /// ComfyUI server (the alternate image backend) and an LM Studio instance (the prompt-LLM
 /// backend). Both sit on the same machine as local mflux runs, so their memory footprint is
-/// exactly what the toolbar needs to see — the counterpart of the model pill's warm dot,
+/// exactly what the toolbar needs to see — the counterpart of the model pill's warm icon,
 /// but for models this app never loads itself.
 ///
 /// The two signals are asymmetric by design:

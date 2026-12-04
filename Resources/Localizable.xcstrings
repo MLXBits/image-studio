@@ -1922,6 +1922,9 @@
     "Opens a folder picker. Generated images will be saved here." : {
 
     },
+    "Opens the Models window" : {
+
+    },
     "Optional — defaults to file name" : {
 
     },
@@ -2974,13 +2977,13 @@
     "The model needs access on Hugging Face." : {
       "comment" : "Failure notification: the cause"
     },
-    "The model the next job uses. Switch it with the chevron, or unload the warm model." : {
+    "The model the next job uses. Click for the Models window, or switch it with the chevron." : {
 
     },
-    "The model the next job uses. Switch it with the chevron." : {
+    "The model the next job uses. Click for the Models window, or switch it with the chevron. Generating, so it can't unload." : {
 
     },
-    "The model the next job uses. Switch it with the chevron. Generating, so it can't unload." : {
+    "The model the next job uses. Click for the Models window, switch it with the chevron, or unload the warm model." : {
 
     },
     "The model wasn't found on Hugging Face." : {

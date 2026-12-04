@@ -195,7 +195,7 @@ The layout below is the one the user settled on during the hand checks; it moved
 Generate back to the centre and the queue to the trailing end:
 
 ```
-[params] [● Model name      ▾][⏏]    [Generate][⌄] [Fixed Seed ✕] [ComfyUI ⏏] [LLM ⏏]    [⇩] [Notepad] | [Profile ▾] | [Queue]
+[params] [▣ Model name   ⌄ ⏏]    [Generate][⌄] [Fixed Seed ✕] [ComfyUI ⏏] [LLM ⏏]    [⇩] [Notepad] | [Profile ▾] | [Queue]
           Q8 · ~18 GB · warm          .principal (centre)                                .primaryAction (trailing)
  .navigation, not customizable
 ```
@@ -204,10 +204,14 @@ Generate back to the centre and the queue to the trailing end:
   - The params toggle, in its own glass (`.sharedBackgroundVisibility(.hidden)`,
     `.buttonStyle(.glass)`). A `ToolbarSpacer` doesn't split navigation items
     when the neighbour is a custom view, as the model button is.
-  - `ModelButton`, with its two-line label, chevron menu and eject. Its fill and
-    its warm halo are gone: a rectangle inside the glass capsule looked wrong. A
-    7pt dot before the name carries the warm state instead: hollow when cold,
-    pulsing while loading, solid accent when warm, and absent on ComfyUI routes.
+  - `ModelButton`, built like the residency pills: a leading icon and the
+    two-line label (one button, opening the Models window, with a hover fill),
+    then the chevron menu and eject as compact icon buttons. Its fill, divider
+    and warm halo are gone: a rectangle inside the glass capsule looked wrong.
+    The leading icon carries the warm state: `memorychip` in outline when cold,
+    pulsing while loading, `memorychip.fill` in the accent when warm, and the
+    ComfyUI pill's `server.rack` on ComfyUI routes. A toolbar item shows one
+    tooltip (the first `.help` in it), so each pill sets its own.
 - **Centre, `.principal`:**
   - Generate and its batch chevron, as **one** item, so the centred group's
     spacing never separates them. The item has no shared background: each

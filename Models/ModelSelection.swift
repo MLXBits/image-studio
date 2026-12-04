@@ -2,7 +2,7 @@ import Foundation
 
 /// The model the main window will generate with: a model at a precision, or a custom
 /// checkpoint and the model it loads as. The model button shows it, and the warm driver
-/// compares its ``key`` with the resident model's to light the warm dot and to evict on a switch.
+/// compares its ``key`` with the resident model's to light the warm icon and to evict on a switch.
 struct ModelSelection: Equatable {
     /// The selection behind a model picked as `model`: `.custom` means `customRepo`, loading as `customBase`.
     static func picked(
@@ -52,7 +52,7 @@ extension FluxJob {
 enum WarmHalo: Equatable {
     case cold, loading, warm
 
-    /// `selection` is nil when the warm dot does not apply (the family routes to ComfyUI).
+    /// `selection` is nil when the warm icon does not apply (the family routes to ComfyUI).
     static func of(selection: String?, loaded: String?, loading: String?) -> Self {
         guard let selection else { return .cold }
         if loading == selection {
