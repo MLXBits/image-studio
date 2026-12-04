@@ -190,24 +190,32 @@ the window body before the button moves. A toolbar item's view is torn down whil
 the viewer hides the toolbar, and the observers must keep firing then (for
 example, Apply Settings from the viewer).
 
-The `topControlBar` strip is removed. It is replaced by `.toolbar(id: "main")`,
-matching the mockup the user approved:
+The `topControlBar` strip is removed. It is replaced by `.toolbar(id: "main")`.
+The layout below is the one the user settled on during the hand checks; it moved
+Generate back to the centre and the queue to the trailing end:
 
 ```
-[params] [Model name      ▾][⏏]    [queue] [Fixed Seed ✕] [ComfyUI ⏏]    [⇩] [Notepad] | [Profile ▾] | [Generate ▾]
-          Q8 · ~18 GB · warm         .principal (centre)                  .primaryAction (trailing)
- .navigation, not customizable                                                                         not customizable
+[params] [● Model name      ▾][⏏]    [Generate][⌄] [Fixed Seed ✕] [ComfyUI ⏏] [LLM ⏏]    [⇩] [Notepad] | [Profile ▾] | [Queue]
+          Q8 · ~18 GB · warm          .principal (centre)                                .primaryAction (trailing)
+ .navigation, not customizable
 ```
 
 - **Leading, `.navigation`, `customizationBehavior(.disabled)`:**
-  - The params toggle.
-  - `ModelButton`, with its two-line label, halo, chevron menu and eject. Drop
-    its hand-drawn `RoundedRectangle` fill so the toolbar's glass draws the
-    capsule. Check the halo against the glass.
+  - The params toggle, in its own glass (`.sharedBackgroundVisibility(.hidden)`,
+    `.buttonStyle(.glass)`). A `ToolbarSpacer` doesn't split navigation items
+    when the neighbour is a custom view, as the model button is.
+  - `ModelButton`, with its two-line label, chevron menu and eject. Its fill and
+    its warm halo are gone: a rectangle inside the glass capsule looked wrong. A
+    7pt dot before the name carries the warm state instead: hollow when cold,
+    pulsing while loading, solid accent when warm, and absent on ComfyUI routes.
 - **Centre, `.principal`:**
-  - Queue status, using today's `queueStatusLabel` and its anchored width.
+  - Generate and its batch chevron, as **one** item, so the centred group's
+    spacing never separates them. The item has no shared background: each
+    control draws its own glass (see Generate below).
   - The fixed-seed pill, only while a seed is fixed.
-  - `ResidencyPills`.
+  - The ComfyUI and LM Studio residency pills, as separate items, each added only
+    while it shows, with a fixed spacer before each pill. The pills drop their own
+    capsule backgrounds; the glass draws one.
 - **Trailing, `.primaryAction`, in this order:**
   1. Update. DMG release builds only, and only when an update is available. A
      monochrome `arrow.down` with `.badge`, no tint (HIG-W3-05).
@@ -215,15 +223,24 @@ matching the mockup the user approved:
   3. `ToolbarSpacer(.fixed)`.
   4. Profile menu.
   5. `ToolbarSpacer(.fixed)`.
-  6. Generate (HIG-W3-06).
+  6. Queue status, beside the inspector it opens. Idle, the icon alone; running,
+     the progress readout at its anchored width.
 - **Removed:** the gear (HIG-W3-04; ⌘, stays) and the heart (HIG-W3-05; the app
   menu item and the one-time nudge stay).
-- **Generate** (HIG-W3-02, and HIG-W8-01's Generate site):
-  - With a random seed: `Menu(primaryAction: generate)` whose items are the batch
-    counts. With a fixed seed: a plain `Button`.
-  - Prominent glass style. It is the window's only prominent button.
+- **Generate** (HIG-W3-02, HIG-W3-06, and HIG-W8-01's Generate site):
+  - A plain `Button` with `.buttonStyle(.glassProminent)` and
+    `.tint(.accentColor)`, which follows the user's system accent. Only a plain
+    button takes the prominent style: a toolbar `Menu(primaryAction:)` is drawn
+    as an untinted segmented control.
+  - Beside it, a round glass chevron `Menu` with the batch counts, while the seed
+    is random. Each count queues a batch of random seeds, as Generate ▸ Generate
+    Batch does; the size Settings picks shows ⌥⌘↵.
+  - Why no shared capsule: the toolbar draws a disabled Generate plain and merges
+    it with its neighbour, and enabling it split the capsule in an animation
+    drawn in the system's default tint (a blue flash). A spacer stopped the
+    merge, but `.principal` spacers render far wider than `.fixed` suggests.
   - The label is "Generate", or "Add to Queue" while a job runs, matching the
-    Generate menu's title logic (`MainWindowCommands`).
+    Generate menu's title logic (`GenerateTitle`).
   - The shortcut goes in `.help` and the menu only, never in the label.
   - The disabled state and its reason come from today's `generateBlock`
     (`.help` and `.accessibilityHint`).

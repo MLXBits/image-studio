@@ -1,20 +1,11 @@
 import SwiftUI
 
-/// The header's trailing cluster: what each *external* inference host holds in memory.
-/// ComfyUI and LM Studio are the hosts this app can reach; each pill is hidden until its
-/// server is configured and reachable, so an unconfigured box costs nothing visually. The
-/// local mflux driver's warm model is the model button's halo and eject button instead.
-/// Both pills share one shape: an icon, a label (model name / size), and — only when
-/// something is resident — an eject button.
-struct ResidencyPills: View {
-    /// The main window's model runs on ComfyUI: the ComfyUI pill shows only then.
-    let runsOnComfy: Bool
-
-    var body: some View {
-        ComfyResidencyPill(runsOnComfy: runsOnComfy)
-        LMStudioResidencyPill()
-    }
-}
+// What each *external* inference host holds in memory: two toolbar items. ComfyUI and
+// LM Studio are the hosts this app can reach; each pill is hidden until its server is
+// configured and reachable, so an unconfigured box costs nothing visually. The local
+// mflux driver's warm model is the model button's warm dot and eject button instead. Both
+// pills share one shape: an icon, a label (model name / size), and — only when
+// something is resident — an eject button. The toolbar's glass draws their capsule.
 
 // MARK: - Pills
 
@@ -25,13 +16,13 @@ struct ResidencyPills: View {
 /// runs on ComfyUI (``AppSettings/runsOnComfy(_:)``), so a local model's button has
 /// the header to itself; the check also hides a reachable report from a poll that
 /// was in flight when routing changed.
-private struct ComfyResidencyPill: View {
+struct ComfyResidencyPill: View {
     @Environment(BackendModelStore.self) private var backendModels
 
     let runsOnComfy: Bool
 
     var body: some View {
-        if runsOnComfy, backendModels.comfy.reachable {
+        if Self.isShowing(runsOnComfy: runsOnComfy, backendModels: backendModels) {
             ResidencyPill(systemImage: "server.rack") {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("ComfyUI")
@@ -64,7 +55,7 @@ private struct ComfyResidencyPill: View {
 /// `/api/v1/models/unload` on LM Studio; `/models/unload` on llama.cpp). Hidden
 /// when no remote LLM backend is configured, or when the server is reachable but
 /// speaks no session API at all.
-private struct LMStudioResidencyPill: View {
+struct LMStudioResidencyPill: View {
     @Environment(AppSettings.self) private var settings
     @Environment(BackendModelStore.self) private var backendModels
 
@@ -98,9 +89,24 @@ private struct LMStudioResidencyPill: View {
     }
 }
 
+extension ComfyResidencyPill {
+    /// The toolbar adds the pill's item only while it shows, so it leaves no empty capsule.
+    static func isShowing(runsOnComfy: Bool, backendModels: BackendModelStore) -> Bool {
+        runsOnComfy && backendModels.comfy.reachable
+    }
+}
+
+extension LMStudioResidencyPill {
+    /// The toolbar adds the pill's item only while it shows, so it leaves no empty capsule.
+    static func isShowing(settings: AppSettings, backendModels: BackendModelStore) -> Bool {
+        settings.llmBackend == .remote && backendModels.lm.reachable
+            && (!backendModels.lmLoadedEntries.isEmpty || backendModels.isEjectingAll)
+    }
+}
+
 // MARK: - Pill pieces
 
-/// A pill's chrome: the accent icon, then its content, in a quaternary capsule.
+/// A pill's chrome: the accent icon, then its content. The toolbar item's glass is its capsule.
 private struct ResidencyPill<Content: View>: View {
     let systemImage: String
     @ViewBuilder let content: Content
@@ -113,9 +119,7 @@ private struct ResidencyPill<Content: View>: View {
                 .accessibilityHidden(true)
             content
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(.fill.quaternary, in: Capsule())
+        .padding(.horizontal, 6)
     }
 }
 

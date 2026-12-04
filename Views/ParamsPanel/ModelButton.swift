@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The header's model button: which model and precision the next job uses, whether it is
+/// The toolbar's model button: which model and precision the next job uses, whether it is
 /// warm, and the way into the Models window. A split button, built like Generate: the main
 /// segment opens the Models window, the chevron switches between downloaded models. The
 /// eject button beside it unloads the warm model.
@@ -113,8 +113,7 @@ struct ModelButton: View {
             .help("Switch to a downloaded model")
             .accessibilityLabel("Switch to a downloaded model")
         }
-        .background(RoundedRectangle(cornerRadius: 6).fill(.fill.quaternary))
-        .modifier(HaloModifier(halo: halo, reduceMotion: reduceMotion))
+        // No fill or outline of its own: the toolbar item's glass draws the capsule.
     }
 
     private var mainLabel: some View {
@@ -124,7 +123,17 @@ struct ModelButton: View {
         }
     }
 
-    @ViewBuilder private var title: some View {
+    private var title: some View {
+        HStack(spacing: 5) {
+            // The local warm driver plays no part in a ComfyUI run.
+            if !routesToComfy {
+                WarmDot(halo: halo, reduceMotion: reduceMotion)
+            }
+            name
+        }
+    }
+
+    @ViewBuilder private var name: some View {
         if isCustom {
             HStack(spacing: 0) {
                 Text("Custom · ").fixedSize()
@@ -287,30 +296,35 @@ private struct CappedWidth: Layout {
     }
 }
 
-/// The accent glow around the model button: steady while warm, pulsing while loading
-/// (a steady, dimmer glow under Reduce Motion), none while cold.
-private struct HaloModifier: ViewModifier {
+/// The warm state before the model's name: hollow when nothing is loaded, pulsing while
+/// the model loads, solid when it's warm. Fill and outline carry it without colour.
+private struct WarmDot: View {
     let halo: WarmHalo
     let reduceMotion: Bool
 
-    /// The glow's strengths to cycle through: two while pulsing, one when steady. One shape for
-    /// every state, so a change of state never rebuilds the button it wraps.
+    /// The dot's opacities to cycle through: two while pulsing, one when steady. One shape for
+    /// every state, so a change of state never rebuilds the view.
     private var strengths: [Double] {
         switch halo {
-        case .cold: [0]
+        case .cold: [1]
         case .warm: [1]
-        case .loading: reduceMotion ? [0.5] : [0.25, 1]
+        case .loading: reduceMotion ? [0.6] : [0.3, 1]
         }
     }
 
-    func body(content: Content) -> some View {
-        content.phaseAnimator(strengths) { view, strength in
-            view
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor.opacity(0.7 * strength), lineWidth: 1))
-                .shadow(color: Color.accentColor.opacity(0.55 * strength), radius: 6)
-                .shadow(color: Color.accentColor.opacity(0.3 * strength), radius: 12)
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(.secondary, lineWidth: 1)
+                .opacity(halo == .cold ? 1 : 0)
+            Circle().fill(Color.accentColor)
+                .opacity(halo == .cold ? 0 : 1)
+        }
+        .frame(width: 7, height: 7)
+        .phaseAnimator(strengths) { view, strength in
+            view.opacity(strength)
         } animation: { _ in
             .easeInOut(duration: 0.9)
         }
+        .accessibilityHidden(true)
     }
 }
