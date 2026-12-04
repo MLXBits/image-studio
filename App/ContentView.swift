@@ -751,7 +751,7 @@ struct ContentView: View {
         ToolbarItem(placement: .navigation) {
             // The title says what a click does, as the View menu's does (HIG-W1-16).
             Button { showingParams.toggle() } label: {
-                Label(showingParams ? "Hide Parameters" : "Show Parameters", systemImage: "sidebar.leading")
+                Label(showingParams ? "Hide Parameters" : "Show Parameters", systemImage: "slider.horizontal.3")
             }
             .help(showingParams
                 ? "Hide the parameters (\(KeyboardShortcutCatalog.toggleParams.symbols))"

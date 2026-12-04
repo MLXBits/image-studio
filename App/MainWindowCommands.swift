@@ -51,12 +51,12 @@ struct MainWindowCommands: Commands {
         }
     }
 
-    /// ⌃⌘S: the parameters pane in the main window, the sidebar in the Models
-    /// window, which has the system's split view (HIG-W1-16, HIG-W2-11).
+    /// ⌥⌘P: the parameters pane in the main window. ⌃⌘S: the sidebar in the Models
+    /// window, which has the system's split view (HIG-W1-02, HIG-W1-16, HIG-W2-11).
     @ViewBuilder private var sidebarItem: some View {
         if window == nil, let modelsSidebar {
             Button(modelsSidebar.isShowing ? "Hide Sidebar" : "Show Sidebar") { modelsSidebar.toggle() }
-                .keyboardShortcut(KeyboardShortcutCatalog.toggleParams)
+                .keyboardShortcut(KeyboardShortcutCatalog.toggleSidebar)
         } else {
             Button(window?.showingParams == false ? "Show Parameters" : "Hide Parameters") { window?.toggleParams() }
                 .keyboardShortcut(KeyboardShortcutCatalog.toggleParams)
@@ -104,8 +104,10 @@ extension KeyboardShortcutCatalog {
     static let generateBatch = Binding(key: .return, modifiers: [.command, .option])
     static let stop = Binding(key: ".", modifiers: .command)
     static let toggleQueue = Binding(key: "k", modifiers: .command)
-    /// The system's Show Sidebar key: the parameters pane is the main window's sidebar.
-    static let toggleParams = Binding(key: "s", modifiers: [.command, .control])
+    /// Not ⌃⌘S: the parameters pane is a fixed column, not a sidebar (HIG-W1-02).
+    static let toggleParams = Binding(key: "p", modifiers: [.command, .option])
+    /// The system's Show Sidebar key, for the Models window's sidebar.
+    static let toggleSidebar = Binding(key: "s", modifiers: [.command, .control])
     /// Kept though it adds ⌥ to ⌘N: the app has no New command (HIG-W2-08).
     static let showNotepad = Binding(key: "n", modifiers: [.command, .option])
     /// Kept though it adds ⇧ to ⌘M: both act on windows (HIG-W2-08).
@@ -138,6 +140,7 @@ extension KeyboardShortcutCatalog {
     static let windowLayout = Section("Window", [
         Entry("Search the gallery", findInGallery),
         Entry("Show or hide the parameters", toggleParams),
+        Entry("Show or hide the Models window's sidebar", toggleSidebar),
         Entry("Show or hide the queue", toggleQueue),
         Entry("Open the notepad", showNotepad),
         Entry("Open the Models window", showModels),
