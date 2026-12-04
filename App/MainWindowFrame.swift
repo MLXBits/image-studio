@@ -28,6 +28,12 @@ final class MainWindowFrame {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         })
+        // In case the window had no screen yet when it was attached.
+        observers.append(center.addObserver(
+            forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        })
         // A resolution change or a Dock that moves changes the visible frame too.
         observers.append(center.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -43,20 +49,22 @@ final class MainWindowFrame {
         window.setFrame(rect, display: true, animate: true)
     }
 
-    /// Once the window stops growing (the queue's inspector animates it wider), shifts it
-    /// back inside its screen: AppKit grows it rightward, past the screen's edge.
+    /// Once the window stops growing (the queue's inspector animates it wider), moves it
+    /// back by what went past the screen's edge: AppKit grows it rightward.
     func keepOnScreenOnceSettled() async {
-        var last = window?.frame
-        for _ in 0 ..< 15 {
+        guard let before = window?.frame else { return }
+        var last = before
+        // The growth can start a frame or two late: wait for a change, or 300ms.
+        for step in 1 ... 15 {
             try? await Task.sleep(for: .milliseconds(100))
-            let now = window?.frame
-            if now == last {
+            guard let now = window?.frame else { return }
+            if now == last, now != before || step >= 3 {
                 break
             }
             last = now
         }
         guard let frame = window?.frame, let visibleFrame else { return }
-        setFrame(PaneLayout.frameOnScreen(frame, visibleFrame: visibleFrame))
+        setFrame(PaneLayout.frameAfterGrowth(frame, from: before, visibleFrame: visibleFrame))
     }
 
     private func refresh() {

@@ -102,7 +102,7 @@ extension SplitViewHook {
         private var mouseMonitor: Any?
         private var previewMin: CGFloat = PaneLayout.previewMin
         private var restored = false
-        private var previousSplitWidth: CGFloat?
+        private var previousSplitSize: CGSize?
         /// Layout notifications arrive for a moment after a width or minimum change.
         private var settleUntil = Date.distantPast
         /// The hook is moving the divider itself.
@@ -181,28 +181,37 @@ extension SplitViewHook {
         private func subviewsResized() {
             guard let split else { return }
             restoreOnce()
-            let width = split.bounds.width
-            if let previousSplitWidth, abs(width - previousSplitWidth) >= 0.5 {
+            let size = split.bounds.size
+            // Any size change is layout: a height change too (a banner, the toolbar).
+            if let previousSplitSize,
+               abs(size.width - previousSplitSize.width) >= 0.5 || abs(size.height - previousSplitSize.height) >= 0.5 {
                 settle()
             }
+            let width = size.width
+            let windowResizing = split.window?.inLiveResize == true
             if dragging {
-                dragWidth = galleryWidth
+                // Only the divider's own drag: a window resize is layout.
+                if !windowResizing {
+                    dragWidth = galleryWidth
+                }
             } else if SplitWidth.isAssistiveMove(
                 assistiveTechRunning: NSWorkspace.shared.isVoiceOverEnabled
                     || NSWorkspace.shared.isSwitchControlEnabled,
-                previousSplitWidth: previousSplitWidth,
+                previousSplitWidth: previousSplitSize?.width,
                 splitWidth: width,
-                layoutUnderWay: adjusting || Date.now < settleUntil
-                    || split.inLiveResize || split.window?.inLiveResize == true
+                layoutUnderWay: adjusting || Date.now < settleUntil || split.inLiveResize || windowResizing
             ), let galleryWidth {
                 commit(galleryWidth)
             }
-            previousSplitWidth = width
+            previousSplitSize = size
         }
 
         /// A press on the divider itself starts a drag: the split view answers the
         /// hit test there, where each pane answers inside itself.
         private func mouseDown(_ event: NSEvent) {
+            // Any other press ends a drag the release check hasn't seen end yet.
+            dragging = false
+            dragWidth = nil
             guard let split, event.window === split.window,
                   let hit = split.window?.contentView?.hitTest(event.locationInWindow),
                   hit === split || (hit.superview === split && !split.arrangedSubviews.contains(hit))

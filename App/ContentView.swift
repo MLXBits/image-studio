@@ -90,9 +90,10 @@ struct ContentView: View {
     @State private var comparePair: ComparePair?
     @State private var boxOverlay: BoxOverlayContext?
 
-    /// The user's choice to show the parameters, kept with the window (HIG-W1-06).
-    /// They show while the row has room: see ``paramsVisible``.
-    @SceneStorage("showingParams") private var showingParams: Bool = true
+    /// The user's choice to show the parameters, kept between launches (HIG-W1-06).
+    /// They show while the row has room: see ``paramsVisible``. Not `@SceneStorage`:
+    /// macOS discards scene state at a quit unless the user keeps windows.
+    @AppStorage("showingParams") private var showingParams: Bool = true
     @State private var pendingSelectPath: String?
     /// The profile this view was built for: a profile switch builds a new one. The
     /// previewed image is kept under its key.
@@ -503,6 +504,7 @@ struct ContentView: View {
                     router.pendingUse = nil
                     applyUseAtLaunch(request, launchModel: launchModel)
                 }
+                previewProfileID = profiles.activeProfileID
                 if !settings.outputDir.isEmpty {
                     startPreviewRestore()
                     gallery.scan(outputDir: settings.outputDir)
@@ -606,7 +608,11 @@ struct ContentView: View {
             // span the window and cover the queue's header (its Stop All and Stop).
             .inspector(isPresented: $showingQueue) {
                 queueInspector
-                    .inspectorColumnWidth(min: PaneLayout.inspectorMin, ideal: 360, max: 520)
+                    .inspectorColumnWidth(
+                        min: PaneLayout.inspectorMin,
+                        ideal: PaneLayout.inspectorIdealWidth(params: paramsVisible, screenWidth: screenWidth),
+                        max: 520
+                    )
             }
             // While the viewer or Compare covers the window, VoiceOver stays in it,
             // as it would in a sheet.
@@ -1067,7 +1073,6 @@ struct ContentView: View {
     /// Asks the launch scan for the image this profile last previewed. A notification
     /// click that lands first replaces the request.
     private func startPreviewRestore() {
-        previewProfileID = profiles.activeProfileID
         guard let previewKey, let stored = UserDefaults.standard.string(forKey: previewKey) else { return }
         pendingSelectPath = stored
         restoringPreview = true
@@ -1080,8 +1085,10 @@ struct ContentView: View {
         guard restoringPreview, let previewKey else { return }
         restoringPreview = false
         let stored = UserDefaults.standard.string(forKey: previewKey)
-        switch PreviewRestore.outcome(stored: stored, scannedPaths: Set(gallery.items.map(\.path))) {
-        case .none:
+        let scanned = Set(gallery.items.map(\.path))
+        let available = FileManager.default.fileExists(atPath: settings.outputDir)
+        switch PreviewRestore.outcome(stored: stored, scannedPaths: scanned, libraryAvailable: available) {
+        case .none, .keep:
             break
         case let .select(path):
             if pendingSelectPath == path, let item = gallery.items.first(where: { $0.path == path }) {

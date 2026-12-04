@@ -180,9 +180,12 @@ the toolbar's own item.*
   the inspector's width, as today.
   - If the screen can't fit the wider window, the queue takes the squeeze
     first, down to its minimum column width. The builder may lower that from
-    300 if the drawer still reads well narrower.
+    300 if the drawer still reads well narrower. As built: AppKit sizes the
+    window for the queue's *ideal* width, so the ideal is the room left beside
+    the row, 300–360pt (`PaneLayout.inspectorIdealWidth`).
   - Params stays visible even then.
-  - Only the user narrowing the window auto-hides params.
+  - Only the user narrowing the window auto-hides params, with the queue closed:
+    with it open, params hold the window wide.
   - **The preview yields on a tight screen** (user decision, 2026-12-04). On a
     screen too narrow even for params, preview and gallery at their minimums plus
     the queue at its minimum (about 1,130pt; a 1024pt scaled display), the
@@ -190,7 +193,7 @@ the toolbar's own item.*
     floor. Params stay. Rejected: hiding params while the queue is open there.
 
 **Restoration** (HIG-W1-06).
-- `showingParams`: `@SceneStorage`.
+- `showingParams`: `@AppStorage` (decided in PR 2 review: macOS discards `@SceneStorage` at a quit unless the user keeps windows, and the main scene is a single `Window`).
 - The Settings tab: `@AppStorage`.
 - `ModelManagerRouter.selection`: persisted. Encoding `Item` is the builder's
   call.

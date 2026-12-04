@@ -83,8 +83,37 @@ struct PaneLayoutTests {
         )
     }
 
-    /// The queue opened beside a window at the screen's right edge: AppKit grows the
-    /// window rightward, off the screen, so it is shifted back in.
+    /// AppKit makes room for the queue at its ideal width, so on a tight screen the ideal
+    /// is what's left beside the row, down to the queue's minimum.
+    @Test func onATightScreenTheQueueOpensNoWiderThanTheRoomLeft() {
+        #expect(PaneLayout.inspectorIdealWidth(params: true, screenWidth: 1024) == 300)
+        #expect(PaneLayout.inspectorIdealWidth(params: true, screenWidth: 1180) == 348)
+        #expect(PaneLayout.inspectorIdealWidth(params: true, screenWidth: 1512) == 360)
+        #expect(PaneLayout.inspectorIdealWidth(params: false, screenWidth: 1024) == 360)
+        #expect(PaneLayout.inspectorIdealWidth(params: true, screenWidth: nil) == 360)
+    }
+
+    /// The queue grew the window rightward, past the screen's edge: it moves back by
+    /// what it grew, no more.
+    @Test func aWindowTheQueueGrewPastTheEdgeMovesBack() {
+        let visible = CGRect(x: 0, y: 74, width: 1352, height: 774)
+        let before = CGRect(x: 452, y: 311, width: 900, height: 300)
+        let grown = CGRect(x: 452, y: 311, width: 1260, height: 300)
+        #expect(
+            PaneLayout.frameAfterGrowth(grown, from: before, visibleFrame: visible)
+                == CGRect(x: 92, y: 311, width: 1260, height: 300)
+        )
+    }
+
+    /// A window the user left partly off screen stays as far off as it was.
+    @Test func aParkedWindowKeepsItsOverhang() {
+        let visible = CGRect(x: 0, y: 74, width: 1352, height: 774)
+        let before = CGRect(x: 600, y: 311, width: 900, height: 300)
+        let grown = CGRect(x: 600, y: 311, width: 1260, height: 300)
+        #expect(PaneLayout.frameAfterGrowth(grown, from: before, visibleFrame: visible).maxX == 1500)
+        #expect(PaneLayout.frameAfterGrowth(before, from: before, visibleFrame: visible) == before)
+    }
+
     @Test func aWindowPastTheRightEdgeIsShiftedBackOnScreen() {
         let visible = CGRect(x: 0, y: 74, width: 1352, height: 774)
         let frame = CGRect(x: 452, y: 311, width: 1260, height: 300)

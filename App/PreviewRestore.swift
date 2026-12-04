@@ -11,6 +11,8 @@ nonisolated enum PreviewRestore {
         case select(String)
         /// The scan doesn't list it (deleted or moved): forget it, once.
         case drop
+        /// The library isn't there (a drive not connected): keep it for a later launch.
+        case keep
     }
 
     static func key(profileID: UUID) -> String {
@@ -18,8 +20,11 @@ nonisolated enum PreviewRestore {
     }
 
     /// What to do with the stored path once the profile's gallery has scanned.
-    static func outcome(stored: String?, scannedPaths: Set<String>) -> Outcome {
+    static func outcome(stored: String?, scannedPaths: Set<String>, libraryAvailable: Bool) -> Outcome {
         guard let stored else { return .none }
-        return scannedPaths.contains(stored) ? .select(stored) : .drop
+        if scannedPaths.contains(stored) {
+            return .select(stored)
+        }
+        return libraryAvailable ? .drop : .keep
     }
 }

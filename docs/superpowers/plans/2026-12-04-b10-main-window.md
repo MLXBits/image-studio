@@ -544,8 +544,8 @@ Launch it with environment variables, not arguments (see the PR 1 probes).
     on `showingQueue`'s change with the same leftward shift, and ledger it.
 - [ ] **Step 4: Lint, build, full suite.** Expected: clean, all pass.
 - [ ] **Step 5: Hand checks for the user** (add to the PR body):
-  - drag the window narrower: params hide at the threshold and come back when it
-    widens, unless hidden by hand;
+  - with the queue closed, drag the window narrower: params hide at the threshold
+    and come back when it widens, unless hidden by hand;
   - Show Parameters on a narrow window at the right edge of the screen;
   - at the 700pt minimum, every toolbar control is still there and nothing overlaps;
   - on a 1024-wide scaled display with params showing, open the queue: params

@@ -10,14 +10,19 @@ struct PreviewRestoreTests {
     }
 
     @Test func aListedPathIsSelected() {
-        #expect(PreviewRestore.outcome(stored: "/a.png", scannedPaths: ["/a.png"]) == .select("/a.png"))
+        #expect(PreviewRestore.outcome(stored: "/a.png", scannedPaths: ["/a.png"], libraryAvailable: true) == .select("/a.png"))
     }
 
     @Test func anUnlistedPathIsDropped() {
-        #expect(PreviewRestore.outcome(stored: "/gone.png", scannedPaths: ["/a.png"]) == .drop)
+        #expect(PreviewRestore.outcome(stored: "/gone.png", scannedPaths: ["/a.png"], libraryAvailable: true) == .drop)
     }
 
     @Test func nothingStoredRestoresNothing() {
-        #expect(PreviewRestore.outcome(stored: nil, scannedPaths: ["/a.png"]) == .none)
+        #expect(PreviewRestore.outcome(stored: nil, scannedPaths: ["/a.png"], libraryAvailable: true) == .none)
+    }
+
+    /// A library on a drive that isn't connected scans as empty: the image waits for it.
+    @Test func anUnavailableLibraryKeepsThePath() {
+        #expect(PreviewRestore.outcome(stored: "/Volumes/Art/a.png", scannedPaths: [], libraryAvailable: false) == .keep)
     }
 }
