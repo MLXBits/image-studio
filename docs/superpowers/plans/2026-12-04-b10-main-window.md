@@ -229,18 +229,31 @@ window's entry and the previewed image.
 - **The tight-screen yield (user decision, 2026-12-04).** The queue never hides
   params. On a screen too narrow for params, preview, gallery and queue at their
   minimums, the preview's 320pt minimum gives way first, down to a floor of 160pt.
-- **One rule for saving the gallery width.** Save only when the split view's own
-  width is unchanged since the last resize and the hook isn't setting the
-  position itself. A divider move, by mouse or VoiceOver, keeps the split's width.
-  A window resize, a live resize, the params toggle and the queue toggle all
-  change it. This replaces the spec's list of layout-driven cases to skip, and
-  needs no event inspection.
+- **One rule for saving the gallery width** (superseded by the spike, see "As
+  built" below). Save only when the split view's own width is unchanged since the
+  last resize and the hook isn't setting the position itself.
 - **Show Parameters is disabled when the screen can't fit params**, in the menu
   bar and on the toolbar, rather than doing nothing (HIG: a command that can't
   work is disabled).
 - **The previewed path lives in `UserDefaults` directly**, under a key with the
   profile's ID in it. `@AppStorage` can't take a key that is computed per
   instance, and it is the same store.
+
+> **As built:** Task 1's spike changed Tasks 3 and 4.
+> - The save rule above fails: a window resize, a params toggle, the queue's
+>   animation and a minimum change all post same-width notifications. The hook
+>   saves on a mouse-down on the divider (committed once the button is up), and,
+>   while VoiceOver or Switch Control runs, on a notification outside any layout.
+>   `SplitWidth.isUserMove` became `isAssistiveMove(assistiveTechRunning:previousSplitWidth:splitWidth:layoutUnderWay:)`.
+> - Holding priorities and the pane limits go on the `NSSplitViewController`'s
+>   items: `setHoldingPriority(_:forSubviewAt:)` throws on a managed split view.
+> - Opening the queue at the screen's right edge grows the window off screen, so
+>   `MainWindowFrame.keepOnScreenOnceSettled()` shifts it back
+>   (`PaneLayout.frameOnScreen`).
+> - At 700pt the idle and running toolbars fit; a fixed seed or the residency
+>   pills overflow the trailing items into » below 740pt. The minimum stays 700.
+>
+> The ledger's PR 2 rulings have the details.
 
 ## PR 2 Global Constraints
 

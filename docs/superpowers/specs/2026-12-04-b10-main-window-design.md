@@ -116,23 +116,31 @@ The section names keep the audit's A/B labels.
 - Preview: `minWidth: 320`. Gallery: `minWidth: 160, maxWidth: 500`.
 - Delete the `DragGesture` overlay, the `NSCursor` push/pop and
   `galleryDragBase`.
-- The split hook does three things:
-  - sets the holding priorities;
+- The split hook (`Views/Shared/SplitViewHook.swift`) does three things:
+  - gives the panes their limits and holding priorities on the split view
+    controller's items. SwiftUI hosts `HSplitView` under an
+    `NSSplitViewController`, which throws on `setHoldingPriority(_:forSubviewAt:)`,
+    and SwiftUI's own `maxWidth` isn't enforced on VoiceOver or programmatic
+    moves. The gallery holds its width (260 against the preview's 250), so a
+    window resize goes to the preview. AppKit keeps the chosen width through a
+    squeeze and gives it back when the room returns;
   - restores `savedGalleryWidth` once, after first layout. `setPosition` takes
     the divider's position, not the gallery's width: pass the split's width less
     the saved width and the divider's thickness;
-  - saves the gallery width **only when the user moves the divider**, by mouse
-    or by VoiceOver adjusting the splitter, from
-    `NSSplitView.didResizeSubviewsNotification`. Its `NSSplitViewDividerIndex`
-    alone can't tell: since macOS 12 the userInfo comes with resize and layout
-    passes too (`NSSplitView.h`), and AppKit has no user-resize key. So the
-    hook saves only when the split view's own width is unchanged since the last
-    resize and the hook isn't setting the position itself (decided while
-    planning PR 2). A divider move, by mouse or VoiceOver, keeps the split's
-    width. A window resize, a live resize, the params toggle and the queue toggle
-    all change it. A mouse-only check (`NSApp.currentEvent`) would miss VoiceOver.
-    PR 2's spike confirms the signals. Otherwise a width forced by the inspector
-    or a narrow window would overwrite the user's preference.
+  - saves the gallery width **only when the user moves the divider**. PR 2's
+    spike found that `NSSplitView.didResizeSubviewsNotification` can't tell on its
+    own: every window resize and params toggle posts a same-width notification as
+    the panes settle, the queue's animation moves the divider at a fixed width,
+    and a minimum change does too (decided in PR 2, replacing the "split width
+    unchanged" rule planned first). So:
+    - **mouse:** a local mouse-down monitor whose hit view is the split view
+      itself (the divider) starts a drag; the gallery's width is saved once the
+      button is up (the split's own tracking loop swallows the mouse-up);
+    - **VoiceOver or Switch Control:** while one runs, a notification that keeps
+      the split's width, outside live resize, the hook's own moves and a 0.5s
+      settle after any width or minimum change, is the user's move.
+    Otherwise a width forced by the inspector or a narrow window would overwrite
+    the user's preference.
 - If the hook can't find the split view, fall back silently to plain
   `HSplitView` behaviour.
 - `clampedGalleryWidth` and `galleryWidthStep` go away. If resizing gets slow
@@ -150,7 +158,11 @@ the toolbar's own item.*
   params-hidden row's ≈490pt). It fits a half-screen tile on every current
   MacBook at default scaling (735pt on a 13" or 15" Air, 756pt on a 14" Pro) and
   leaves the toolbar room for its controls. The app is meant for a full screen or
-  a second display, not a side view. Today it is a constant 900pt (`MLXBitsImageStudioApp.swift`, the
+  a second display, not a side view. Measured in PR 2's spike: at 700pt the idle
+  and running toolbars fit; a fixed seed or the residency pills need 740pt, all of
+  them with a running queue 960pt. Below that the system moves the trailing
+  items (queue, profile) into the toolbar's » menu. 700 stays, since 740 would
+  lose the 13" Air's half tile (735pt). Today it is a constant 900pt (`MLXBitsImageStudioApp.swift`, the
   `.frame(minWidth: 900, …)`).
 - Params is visible when **both** of these are true:
   - the user's `showingParams` preference is on;
