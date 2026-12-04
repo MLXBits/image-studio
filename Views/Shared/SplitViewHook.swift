@@ -209,7 +209,10 @@ extension SplitViewHook {
         /// A press on the divider itself starts a drag: the split view answers the
         /// hit test there, where each pane answers inside itself.
         private func mouseDown(_ event: NSEvent) {
-            // Any other press ends a drag the release check hasn't seen end yet.
+            // A new press ends a drag the release check hasn't seen end yet: save it.
+            if dragging, let dragWidth {
+                commit(dragWidth)
+            }
             dragging = false
             dragWidth = nil
             guard let split, event.window === split.window,
