@@ -1,0 +1,281 @@
+# B10: main window structure and the Liquid Glass toolbar
+
+HIG audit batch B10 (`docs/audits/2026-12-hig-audit.md`), 17 findings. Decided
+2026-12-04.
+
+## Why
+
+The main window was built before macOS 26. The audit found two problems that most
+of its other window rows come from:
+
+- **The panes are hand-built.** An `HStack` holds a `DragGesture` divider and
+  `NSCursor` push/pop. It has no system split behaviour, and VoiceOver can't
+  find it or resize it.
+- **There are two bands of chrome.** An opaque `.bar` control strip sits under the
+  glass toolbar and takes about 44pt of height.
+
+B10 replaces both with system parts: a split view for the panes, and the toolbar
+for the controls. With those in place, the smaller rows (restoration, sizing,
+title, banners, prominent buttons) become one-line fixes.
+
+## Goals
+
+- Close the B10 rows in the audit: HIG-W1-01, -02, -04, -05, -06, -07, -17, -19;
+  HIG-W3-01, -02, -04, -05, -06, -07, -10, -12; HIG-W7-10.
+- Use one glass toolbar that carries everything the control bar holds today, and
+  give the vertical space back to the content.
+- Let the window tile to half a 13"/14" laptop screen.
+
+## Non-goals
+
+- **Hiding the gallery.** The gallery stays resizable but can't be hidden. This
+  is the user's decision. HIG-W1-04 is reclassed as Intentional, and its
+  "collapse when space is tight" part is met by auto-collapsing params.
+- **Moving params to the trailing side.** Since #161 the queue holds the
+  window's one `.inspector` slot.
+- **Changing the params pane's width.** It stays at 350pt fixed (HIG-W1-03,
+  Intentional), with the 305pt row budget.
+- **The viewer and Compare.** Those are B11.
+
+## Anti-goals
+
+These would count as failures even if the change otherwise works:
+
+- The model button losing its second line (precision, RAM fit, download size,
+  warm GB). The user relies on it.
+- The params pane's rows clipping. If any change touches the params column's
+  width or padding, measure it against the 305pt budget (AGENTS.md).
+- A regression in window-resize performance. `clampedGalleryWidth` stepped its
+  width because each gallery width change reflows the `NSCollectionView` grid.
+
+## Approaches considered
+
+**Params column placement.**
+- **Chosen:** keep it leading and stop borrowing sidebar idioms.
+- **Rejected:** a trailing `.inspector`. The queue already uses that slot.
+- **Rejected:** a `NavigationSplitView` sidebar. It would draw params as a
+  floating glass sidebar, which is the idiom we're dropping.
+
+**Split view for preview|gallery.** Only this divider resizes. Params stays a
+fixed column beside it, behind a static `Divider`.
+
+1. **Chosen: `HSplitView` plus a small AppKit hook.** A spike confirmed:
+   - SwiftUI backs `HSplitView` with an `NSSplitViewController`.
+   - The divider is an AXSplitter with an adjustable value, which closes
+     HIG-W7-10 for VoiceOver and Switch Control.
+   - The 160/500 frame limits hold.
+   - It works next to the queue inspector.
+
+   It has two gaps out of the box. It ignores `idealWidth`, so it opens 50/50.
+   And its panes share equal holding priority, so the gallery grows with the
+   window. The hook fixes both: it finds the enclosing `NSSplitView` and its
+   `NSSplitViewController` delegate once, sets the gallery item's
+   `holdingPriority` above the preview's (260 against 250), and calls
+   `setPosition` to restore the saved width. SwiftUI kept both settings through
+   params toggles, window resizes and opening the inspector.
+2. **Rejected: `NSSplitViewController` in a representable.** It has autosave
+   and collapse built in. But each pane becomes its own `NSHostingController`,
+   so ContentView would have to re-inject about 15 environment stores and push
+   new root views on every update.
+3. **Rejected: `NavigationSplitView`.** It has the sidebar problem above. Its
+   flexible column is also the trailing one, which would put the preview and
+   gallery in the wrong order.
+
+**Model button placement.**
+- **Chosen: the toolbar's leading group.** It stays visible when params is
+  hidden.
+- **Rejected:** the top of the params pane. It would be hidden whenever params
+  is, and its 320pt maximum is over the 305pt budget.
+
+**Model button control.**
+- **Chosen: keep the custom two-line label** (user decision): a main button that
+  opens the Models window, plus a chevron `Menu`, as today, restyled for the
+  toolbar.
+- **Rejected:** `Menu(primaryAction:)`, which the audit suggested. The mockup
+  showed that a toolbar `Menu` draws a single line of title and drops the
+  caption.
+
+## Design
+
+Two PRs. *Builder's call, flagged:* the toolbar PR (B10b) lands **first**.
+
+- Once the control bar is gone, the structure PR can drop the window minimum
+  without the old bar colliding at 490pt (it already collides at 900,
+  HIG-W1-19).
+- B10b keeps today's hand-built pane row and its `safeAreaInset` banners, which
+  draw correctly over an `HStack`.
+- B10a moves the banners into the `VStack` when it swaps in `HSplitView`.
+
+The section names keep the audit's A/B labels.
+
+### B10a: structure (second PR)
+
+**Panes** (HIG-W1-01, HIG-W7-10).
+- The `mainContent` row becomes: params (fixed 350) + `Divider` +
+  `HSplitView { preview, gallery }`.
+- Preview: `minWidth: 320`. Gallery: `minWidth: 160, maxWidth: 500`.
+- Delete the `DragGesture` overlay, the `NSCursor` push/pop and
+  `galleryDragBase`.
+- The split hook does three things:
+  - sets the holding priorities;
+  - restores `savedGalleryWidth` once, after first layout;
+  - saves the gallery width **only when the user drags the divider**. Use
+    `NSSplitView.didResizeSubviewsNotification`, whose userInfo carries
+    `NSSplitViewDividerIndex` only for a divider drag. Otherwise a width forced
+    by the inspector or a narrow window would overwrite the user's preference.
+- If the hook can't find the split view, fall back silently to plain
+  `HSplitView` behaviour.
+- `clampedGalleryWidth` and `galleryWidthStep` go away. If resizing gets slow
+  again, measure first and fix it at the split.
+
+**Params affordances** (HIG-W1-02).
+- The toggle's glyph becomes `slider.horizontal.3`.
+- The shortcut moves from ⌃⌘S (the system's Show Sidebar) to **⌥⌘P**, which is
+  free. Update `KeyboardShortcutCatalog.toggleParams`, its tests and the
+  Keyboard Shortcuts window.
+
+**Adaptive width** (HIG-W1-05, the collapse part of HIG-W1-04).
+- The window minimum is the params-hidden row: about 320 + divider + 160 ≈ 490pt.
+  Today it is a constant 900pt (`MLXBitsImageStudioApp.swift`, the
+  `.frame(minWidth: 900, …)`).
+- Params is visible when **both** of these are true:
+  - the user's `showingParams` preference is on;
+  - the content is wide enough for params, preview and gallery at their minimums
+    (about 832pt).
+- Narrowing the window hides params automatically. Widening it brings params
+  back, unless the user hid them.
+- *Builder's call, flagged:* choosing Show Parameters when the window is too
+  narrow widens the window by the shortfall, clamped to the screen's visible
+  frame. If the screen can't fit params, the command does nothing. The View
+  menu and toolbar titles follow what is actually visible.
+- **The queue never hides params** (user decision). The fit test measures the
+  window's width without the inspector. Opening the queue grows the window by
+  the inspector's width, as today.
+  - If the screen can't fit the wider window, the queue takes the squeeze
+    first, down to its minimum column width. The builder may lower that from
+    300 if the drawer still reads well narrower.
+  - Params stays visible even then.
+  - Only the user narrowing the window auto-hides params.
+
+**Restoration** (HIG-W1-06).
+- `showingParams`: `@SceneStorage`.
+- The Settings tab: `@AppStorage`.
+- `ModelManagerRouter.selection`: persisted. Encoding `Item` is the builder's
+  call.
+- The previewed gallery item. *Builder's call, flagged:* persist its path
+  **per profile**, in `@AppStorage`, keyed by profile ID. Each profile has its
+  own library, and `ContentView` is rebuilt with `.id(profiles.activeProfileID)`
+  on a switch.
+  - Restore it at launch and after a profile switch, both from the rebuilt
+    view's appear.
+  - Reselect it after the first scan through the existing `pendingSelectPath`
+    flow.
+  - Drop the stored path only if that profile's own scan doesn't list it.
+
+**Size and title** (HIG-W1-07, HIG-W1-17).
+- `.defaultSize(width: 1400, height: 900)` and `.defaultPosition(.center)` on the
+  main `Window`.
+- `.toolbar(removing: .title)`. The scene keeps its name for the Window menu and
+  Mission Control. The toolbar needs the width.
+
+### B10b: toolbar (first PR)
+
+The `topControlBar` strip is removed. It is replaced by `.toolbar(id: "main")`,
+matching the mockup the user approved:
+
+```
+[params] [Model name      ▾][⏏]    [queue] [Fixed Seed ✕] [ComfyUI ⏏]    [⇩] [Notepad] | [Profile ▾] | [Generate ▾]
+          Q8 · ~18 GB · warm         .principal (centre)                  .primaryAction (trailing)
+ .navigation, not customizable                                                                         not customizable
+```
+
+- **Leading, `.navigation`, `customizationBehavior(.disabled)`:**
+  - The params toggle.
+  - `ModelButton`, with its two-line label, halo, chevron menu and eject. Drop
+    its hand-drawn `RoundedRectangle` fill so the toolbar's glass draws the
+    capsule. Check the halo against the glass.
+- **Centre, `.principal`:**
+  - Queue status, using today's `queueStatusLabel` and its anchored width.
+  - The fixed-seed pill, only while a seed is fixed.
+  - `ResidencyPills`.
+- **Trailing, `.primaryAction`, in this order:**
+  1. Update. DMG release builds only, and only when an update is available. A
+     monochrome `arrow.down` with `.badge`, no tint (HIG-W3-05).
+  2. Notepad.
+  3. `ToolbarSpacer(.fixed)`.
+  4. Profile menu.
+  5. `ToolbarSpacer(.fixed)`.
+  6. Generate (HIG-W3-06).
+- **Removed:** the gear (HIG-W3-04; ⌘, stays) and the heart (HIG-W3-05; the app
+  menu item and the one-time nudge stay).
+- **Generate** (HIG-W3-02, and HIG-W8-01's Generate site):
+  - With a random seed: `Menu(primaryAction: generate)` whose items are the batch
+    counts. With a fixed seed: a plain `Button`.
+  - Prominent glass style. It is the window's only prominent button.
+  - The label is "Generate", or "Add to Queue" while a job runs, matching the
+    Generate menu's title logic (`MainWindowCommands`).
+  - The shortcut goes in `.help` and the menu only, never in the label.
+  - The disabled state and its reason come from today's `generateBlock`
+    (`.help` and `.accessibilityHint`).
+  - Generate stops using `BatchMenuButton` (the `NSButton`) and the
+    white-on-accent drawing. *Builder's call, flagged:* the type stays. Scenario's
+    "Queue N" (`ScenarioBatchQueue.swift`) still uses it, and that HIG-W8-01 site
+    belongs to B14.
+- **Customization** (HIG-W3-07): every item has an `id`. The leading items and
+  Generate can't be customized; the rest can.
+- **Narrow widths** (HIG-W1-19): the system » overflow. At about 760pt the
+  system overflows trailing items first, so Generate and Profile can land in ».
+  The user accepted this as an edge case; ⌘↩ and the Generate menu still work.
+  Don't build custom overflow handling.
+- **Banners** (HIG-W3-12):
+  - `ToolchainBanner`, `MissingLibraryBanner`, `SaveFailureBanner` and
+    `SupportNudgeBanner` move into a `VStack` **above** the pane row. Not a
+    `safeAreaInset`: the spike showed `HSplitView`'s panes ignore that inset, so
+    the banner drew over the gallery.
+  - Draw each banner as an inline tinted row (`.fill.quaternary`, rounded), not
+    `.bar`.
+  - Buttons go from `.controlSize(.mini)` to at least `.small`.
+  - Keep the queue inspector attached outside this stack, so it still runs the
+    window's full height.
+- **One prominent button** (HIG-W3-10): the preview's Cancel and the nudge's
+  Leave a Tip… become `.bordered`. Cancel keeps `role: .destructive` for its red
+  text.
+- **Viewer:** the toolbar still hides while the full-size viewer is up (checked
+  fine in the audit). Every control that moved into the toolbar must still be
+  reachable from the menu bar there (HIG-W3-03 is already fixed for profiles;
+  Generate and Stop are in the Generate menu).
+
+## Constraints
+
+- Swift 6, default `@MainActor`, zero warnings. The split hook touches AppKit on
+  the main actor only.
+- Every icon-only control uses `IconButtonStyle` and `.iconLabel`. Toolbar items
+  are exempt from the size rule (AGENTS.md), but still need labels.
+- New or reworded strings go in `Localizable.xcstrings`.
+- Tests are Swift Testing and cover pure logic only. Candidates:
+  - the params-fit and window-minimum arithmetic;
+  - the Generate/Add to Queue label rule;
+  - the shortcut catalog (⌥⌘P, no clash);
+  - the router selection's persisted encoding.
+- Lint gate before every commit (AGENTS.md).
+
+## Verification
+
+- The user checks widths by hand. These are the audit's runtime rows:
+  - W1-R3 (frame restore), W1-R4 (first-launch size), W1-R5 (half-screen tile
+    and Stage Manager), W1-R6 (narrow toolbar), W1-R7 (divider limits and
+    VoiceOver);
+  - W3 R1 (single glass layer), R2 (grouping), R4 (Customize Toolbar…),
+    R5 (Generate pressed, disabled and Increase Contrast states), R12 (banner
+    buttons).
+- Each PR marks its rows fixed in the audit. B10a also reclasses HIG-W1-04 as
+  Intentional.
+
+## Left to the builder
+
+- How the split hook finds its split view: a background `NSViewRepresentable`
+  that walks up the view tree, or something equivalent.
+- The exact params-fit threshold constant, and where the arithmetic lives.
+- How `ModelManagerRouter.Item` is encoded.
+- Whether queue status and the pills sit in one `.principal` group or in
+  separate items, as long as they stay centred.
