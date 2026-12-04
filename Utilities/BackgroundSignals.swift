@@ -136,6 +136,9 @@ final class FinishNotifier {
     /// The latest post. Each waits for the one before, so a burst of finishes
     /// can't land out of order and leave an older note showing.
     private var posting: Task<Void, Never>?
+    /// Counts the times the app came to the front. A post queued before the
+    /// latest one is stale, and is dropped, or removed if it already landed.
+    private var activations = 0
 
     /// `imagesQueued` counts the pending jobs' images: when a runner reports a
     /// finish, its own job is no longer pending.
@@ -146,7 +149,10 @@ final class FinishNotifier {
         activation = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tally = FinishTally() }
+            MainActor.assumeIsolated {
+                self?.tally = FinishTally()
+                self?.activations += 1
+            }
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [Self.requestID])
         }
     }
@@ -181,12 +187,18 @@ final class FinishNotifier {
         content.interruptionLevel = note.isAlerting ? .active : .passive
         content.userInfo = NotificationTarget.userInfo(for: note.target)
         let request = UNNotificationRequest(identifier: Self.requestID, content: content, trigger: nil)
-        posting = Task { [previous = posting] in
+        let generation = activations
+        posting = Task { [weak self, previous = posting] in
             await previous?.value
             // Never asks from here: the system prompt belongs in front, at a
             // Generate press or the Settings toggle (HIG-W5-14).
-            guard await NotificationPermission.isAllowed() else { return }
-            try? await UNUserNotificationCenter.current().add(request)
+            guard await NotificationPermission.isAllowed(), self?.activations == generation else { return }
+            let center = UNUserNotificationCenter.current()
+            try? await center.add(request)
+            // The app came to the front while the post was on its way.
+            if self?.activations != generation {
+                center.removeDeliveredNotifications(withIdentifiers: [Self.requestID])
+            }
         }
     }
 }

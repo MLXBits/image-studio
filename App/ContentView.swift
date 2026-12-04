@@ -944,10 +944,16 @@ struct ContentView: View {
     }
 
     /// Selects the image a notification click names, once the gallery lists it:
-    /// a window that just opened may not have scanned the library yet.
+    /// a window that just opened may not have scanned the library yet. The
+    /// newest click wins over an earlier one still waiting. Compare closes, so
+    /// it doesn't cover the image, and the preview shows the image even when
+    /// it was already selected behind a job's preview.
     private func showImage(at path: String) {
+        pendingSelectPath = nil
+        comparePair = nil
         if let item = gallery.items.first(where: { $0.path == path }) {
             selectedGalleryItem = item
+            previewState = .galleryItem(item)
         } else {
             pendingSelectPath = path
         }

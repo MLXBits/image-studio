@@ -635,28 +635,24 @@ final class JobRunner<Spec: JobRunnerSpec> {
             finishJob(job, status: .completed, stepDir: stepDir)
         } else if stopped {
             // Stop, however it ended: killed by the signal, or mflux caught SIGTERM,
-            // cleaned up and exited 143. Seeds saved after the poller's last pass still
-            // need their sidecars and a landing.
+            // cleaned up and exited 143.
             if isMultiSeed {
-                let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
-                    Spec.writeMetadata(
-                        job: job, seed: seed,
-                        startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
-                    )
-                }
-                job.completedSeedsInBatch = verified.count
-                for item in verified {
-                    land(item.path)
-                }
+                landBatchRemainder(job, batchPaths: batchPaths)
             }
             finishJob(job, status: .cancelled, stepDir: stepDir)
         } else if process.terminationReason == .uncaughtSignal {
             let reason = RunnerSupport.crashReason("The generation process", signal: process.terminationStatus)
             job.log += "⚠️  \(reason)\n"
+            if isMultiSeed {
+                landBatchRemainder(job, batchPaths: batchPaths)
+            }
             finishJob(job, status: .failed(reason), stepDir: stepDir)
         } else {
             let lastLine = job.log.components(separatedBy: "\n")
                 .last { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? "Unknown error"
+            if isMultiSeed {
+                landBatchRemainder(job, batchPaths: batchPaths)
+            }
             finishJob(job, status: .failed(lastLine), stepDir: stepDir)
         }
     }
@@ -862,6 +858,22 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 let fm = FileManager.default
                 return fm.fileExists(atPath: path) || fm.fileExists(atPath: MetadataSidecar.sidecarURL(for: path).path)
             }
+        }
+    }
+
+    /// A batch that ended early, stopped or failed: the seeds saved after the
+    /// poller's last pass still need their sidecars and a landing, and the
+    /// finish counts them.
+    private func landBatchRemainder(_ job: Job, batchPaths: [(seed: Int, path: String)]) {
+        let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
+            Spec.writeMetadata(
+                job: job, seed: seed,
+                startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
+            )
+        }
+        job.completedSeedsInBatch = verified.count
+        for item in verified {
+            land(item.path)
         }
     }
 
