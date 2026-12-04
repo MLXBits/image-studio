@@ -6,8 +6,6 @@ import SwiftUI
 /// there is no multi-image edit path.
 struct Krea2ParamsPanelView: View {
     @Bindable var params: Krea2ParamsPanelState
-    /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
-    var onQueueScenarioBatch: ([String]) -> Void = { _ in }
     /// Whether the clipboard holds an image, from the hosting panel's monitor.
     var clipboardHasImage = false
     @Environment(AppSettings.self) private var settings
@@ -37,8 +35,7 @@ struct Krea2ParamsPanelView: View {
                 + "raise Guidance above 1 to enable the negative prompt and stricter adherence.",
             tokenSoftCap: FluxModelVariant.krea2.promptTokenSoftCap,
             showsNegativePrompt: cfgOn,
-            negativePromptHint: "Describe elements to avoid (only used when Guidance > 1)",
-            onQueueScenarioBatch: onQueueScenarioBatch
+            negativePromptHint: "Describe elements to avoid (only used when Guidance > 1)"
         )
 
         Divider()

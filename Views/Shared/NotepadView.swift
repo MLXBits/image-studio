@@ -6,8 +6,12 @@ import SwiftUI
 /// A free-form markdown scratchpad for storing reusable prompt notes.
 ///
 /// Edits autosave through ``AppSettings/notepadText`` (the binding writes straight
-/// back to the persisted setting), so there's no explicit save step. The header
+/// back to the persisted setting), so there's no explicit save step. The toolbar
 /// toggles between editing the markdown source and a rendered preview.
+///
+/// Its own window, not a sheet, so notes can be copied into the prompt while it
+/// stays open (HIG-W4-02). The text is the active profile's: a profile switch
+/// shows the next profile's notes in the same window.
 struct NotepadView: View {
     private enum Mode: String, CaseIterable, Identifiable {
         case edit = "Edit"
@@ -18,8 +22,9 @@ struct NotepadView: View {
         }
     }
 
+    static let windowID = "notepad"
+
     @Environment(AppSettings.self) private var settings
-    @Environment(\.dismiss) private var dismiss
 
     @State private var mode: Mode = .edit
     @State private var copied = false
@@ -27,42 +32,37 @@ struct NotepadView: View {
     var body: some View {
         @Bindable var settings = settings
 
-        VStack(spacing: 0) {
-            header
-
-            Group {
-                switch mode {
-                case .edit:
-                    TextEditor(text: $settings.notepadText)
-                        .font(.system(.body, design: .monospaced))
-                        .scrollContentBackground(.hidden)
-                        .padding(8)
-                case .preview:
-                    MarkdownPreview(text: settings.notepadText)
-                }
+        Group {
+            switch mode {
+            case .edit:
+                TextEditor(text: $settings.notepadText)
+                    .font(.system(.body, design: .monospaced))
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+            case .preview:
+                MarkdownPreview(text: settings.notepadText)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color(nsColor: .textBackgroundColor))
         }
-        .frame(width: 640, height: 560)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(nsColor: .textBackgroundColor))
+        .frame(minWidth: 420, minHeight: 300)
+        .toolbar { toolbar }
     }
 
-    // MARK: - Header
+    // MARK: - Toolbar
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            Text("Notepad")
-                .font(.headline)
-
-            Spacer()
-
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
             Picker("Notepad View", selection: $mode) {
                 ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+        }
 
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(settings.notepadText, forType: .string)
@@ -78,14 +78,7 @@ struct NotepadView: View {
             }
             .disabled(settings.notepadText.isEmpty)
             .help("Copy the entire note to the clipboard")
-
-            Button("Done") { dismiss() }
-                .keyboardShortcut(.cancelAction)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.bar)
-        .overlay(alignment: .bottom) { Divider() }
     }
 }
 

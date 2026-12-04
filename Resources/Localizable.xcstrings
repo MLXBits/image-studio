@@ -381,9 +381,6 @@
     "About MLXBits Image Studio" : {
 
     },
-    "About the Library Folder" : {
-
-    },
     "Absolute" : {
 
     },
@@ -520,9 +517,6 @@
 
     },
     "Auto-apply to every new %@ generation" : {
-
-    },
-    "Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded" : {
 
     },
     "BF16" : {
@@ -695,6 +689,9 @@
 
     },
     "Click to copy seed" : {
+
+    },
+    "Click to see the image larger" : {
 
     },
     "Close" : {
@@ -1009,6 +1006,9 @@
     "Download Latest Version" : {
 
     },
+    "Download Log" : {
+
+    },
     "Download progress" : {
 
     },
@@ -1103,6 +1103,9 @@
 
     },
     "Enter a new name for \"%@\"." : {
+
+    },
+    "Error Details" : {
 
     },
     "Est. ~%@%@" : {
@@ -1333,6 +1336,9 @@
     "Hide Sidebar" : {
 
     },
+    "Hide the Scenario Generator (%@)" : {
+
+    },
     "Hide the parameters (%@)" : {
 
     },
@@ -1472,6 +1478,9 @@
     "Lens" : {
 
     },
+    "Library Folder" : {
+      "comment" : "Settings: the library folder's info popover"
+    },
     "Library: %@" : {
 
     },
@@ -1506,9 +1515,6 @@
 
     },
     "Lock aspect ratio" : {
-
-    },
-    "Log" : {
 
     },
     "Log copied" : {
@@ -2013,6 +2019,9 @@
 
     },
     "Preset-based · BF16/Q8/Q4" : {
+
+    },
+    "Preview %@" : {
 
     },
     "Previous candidate" : {
@@ -2532,6 +2541,9 @@
     "Select Box" : {
 
     },
+    "Select a Model" : {
+
+    },
     "Select every image shown" : {
 
     },
@@ -2571,6 +2583,9 @@
     "Shot size, lens & depth of field → writes the camera/lens field (not a bbox)" : {
 
     },
+    "Show Details…" : {
+
+    },
     "Show Gemma generation log" : {
 
     },
@@ -2578,6 +2593,9 @@
 
     },
     "Show Log" : {
+
+    },
+    "Show Log…" : {
 
     },
     "Show Notepad" : {
@@ -2610,6 +2628,9 @@
     "Show more" : {
 
     },
+    "Show or hide the Scenario Generator" : {
+
+    },
     "Show or hide the parameters" : {
 
     },
@@ -2622,6 +2643,9 @@
     "Show queue (%@)" : {
 
     },
+    "Show the Scenario Generator (%@)" : {
+
+    },
     "Show the parameters (%@)" : {
 
     },
@@ -2629,6 +2653,9 @@
 
     },
     "Shows more information" : {
+
+    },
+    "Shows the image larger" : {
 
     },
     "Skip folder selection" : {
@@ -2914,6 +2941,9 @@
     "The folder kept its name." : {
       "comment" : "Rename failed"
     },
+    "The image can't be opened." : {
+
+    },
     "The job finished." : {
       "comment" : "Job-finish notification: no image count"
     },
@@ -3101,6 +3131,9 @@
     "Upscale %lld" : {
 
     },
+    "Upscale Log" : {
+
+    },
     "Upscale all selected images with SeedVR2" : {
 
     },
@@ -3197,6 +3230,9 @@
     },
     "Where should models be stored?" : {
 
+    },
+    "Where this profile's generated images, their settings and the gallery's folders are saved. Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded." : {
+      "comment" : "Settings: the library folder's info popover"
     },
     "Write a description to generate." : {
 

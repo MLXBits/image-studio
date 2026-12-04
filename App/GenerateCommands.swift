@@ -28,15 +28,16 @@ struct GenerateCommands: Commands {
         }
     }
 
+    /// A main window is in front with no sheet up, and the viewer or Compare
+    /// isn't covering the form it would act on (HIG-W4-09).
     private var formIsFree: Bool {
-        guard let window else { return false }
-        return !window.sheetIsUp
+        window?.isFree == true
     }
 
-    /// As `formIsFree`, and the viewer or Compare isn't covering the
-    /// parameters, where the prompt tools' popovers open.
+    /// As `formIsFree`, and the parameters are showing: the prompt tools'
+    /// popovers open there.
     private var paneIsFree: Bool {
-        formIsFree && window?.overlayIsUp == false && window?.showingParams == true
+        formIsFree && window?.showingParams == true
     }
 
     private var canGenerate: Bool {
@@ -73,15 +74,17 @@ struct GenerateCommands: Commands {
         Menu("Model") {
             modelSwitch
         }
-        .disabled(modelSwitch == nil || !formIsFree || window?.overlayIsUp != false)
+        .disabled(modelSwitch == nil || !formIsFree)
         Button("Prompt History…") { promptHistory?.perform() }
             .disabled(promptHistory == nil || !paneIsFree)
         Button("Style Templates…") { promptTemplates?.perform() }
             .disabled(promptTemplates == nil || !paneIsFree)
+        // A panel of its own: the parameters needn't be showing (HIG-W1-12).
         Button(scenarioGenerator?.isShowing == true ? "Hide Scenario Generator" : "Show Scenario Generator") {
             scenarioGenerator?.toggle()
         }
-        .disabled(scenarioGenerator == nil || !paneIsFree)
+        .keyboardShortcut(KeyboardShortcutCatalog.showScenarioGenerator)
+        .disabled(scenarioGenerator == nil || !formIsFree)
         Button("Clear Fixed Seed") { window?.clearFixedSeed?() }
             .disabled(!formIsFree || window?.clearFixedSeed == nil)
     }

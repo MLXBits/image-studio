@@ -9,9 +9,9 @@ enum LibraryFolderPanel {
     /// is remembered through `access`.
     static func choose(
         title: String, message: String? = nil, near path: String? = nil, access: any FileAccess
-    ) -> String? {
+    ) async -> String? {
         let start = path.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0).deletingLastPathComponent() }
-        return GrantingPanel.chooseFolder(
+        return await GrantingPanel.chooseFolder(
             title: title,
             message: message,
             startingAt: start ?? URL(fileURLWithPath: FileAccessPath.realHome, isDirectory: true),

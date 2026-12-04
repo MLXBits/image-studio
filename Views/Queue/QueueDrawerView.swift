@@ -9,10 +9,11 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
     @Environment(AppSettings.self) private var settings
     @Environment(GenerationCoordinator.self) private var coordinator
     @Environment(TimingStore.self) private var timing
+    @Environment(\.queueFocusRequest) private var focusRequest
 
     let queue: FamilyQueue<Spec>
     @Binding var selectedJob: Spec.Job?
-    /// The sheet opens with focus on the job list, so with keyboard navigation on
+    /// The queue opens with focus on the job list, so with keyboard navigation on
     /// Space never lands on Stop or the trash button first.
     @FocusState private var listFocused: Bool
     /// The row menu's Duplicate. Nil for SeedVR2, whose upscales cannot be copied.
@@ -32,12 +33,21 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
             Divider()
             if store.jobs.isEmpty {
                 emptyState
+                    // No list to focus: the request lapses, so the first job
+                    // to land doesn't take focus from the prompt.
+                    .task { focusRequest?.wrappedValue = false }
             } else {
                 jobList
                     .focused($listFocused)
-                    // Set once the sheet is up: `.defaultFocus` lost to the sheet's
-                    // first key view (the trash button) when tested.
-                    .task { listFocused = true }
+                    // Only as the queue opens: a list that appears as the first job
+                    // lands, or after a family switch, leaves focus in the prompt.
+                    // `.defaultFocus` lost to the first key view (the trash button)
+                    // when tested.
+                    .task {
+                        guard focusRequest?.wrappedValue == true else { return }
+                        focusRequest?.wrappedValue = false
+                        listFocused = true
+                    }
             }
         }
     }
@@ -47,6 +57,19 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
             Text("Queue")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
+            // Stop All sits beside the title while this queue runs.
+            if store.isRunning {
+                Button(runner.isStopping ? "Force Stop All" : "Stop All") {
+                    runner.cancel()
+                    store.cancelAllPending()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(.red)
+                .help(runner.isStopping
+                    ? "Stop immediately without waiting for the current step, and cancel all pending jobs"
+                    : "Stop the current job and cancel all pending jobs")
+            }
             Spacer()
             if store.jobs.contains(where: \.status.isTerminal) {
                 PurgeFinishedButton { store.purgeTerminal() }
@@ -59,17 +82,6 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                     .help(runner.isStopping
                         ? "Stop immediately without waiting for the current step; a warm model is unloaded"
                         : "Stop the current job; remaining pending jobs continue")
-
-                Button(runner.isStopping ? "Force Stop All" : "Stop All") {
-                    runner.cancel()
-                    store.cancelAllPending()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .tint(.red)
-                .help(runner.isStopping
-                    ? "Stop immediately without waiting for the current step, and cancel all pending jobs"
-                    : "Stop the current job and cancel all pending jobs")
             }
         }
         .padding(.horizontal, 12)
@@ -93,6 +105,9 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
             .onMove { store.movePending(fromOffsets: $0, toOffset: $1) }
         }
         .listStyle(.sidebar)
+        // The queue column draws the window's background; the sidebar style's own
+        // is darker than the panes beside it.
+        .scrollContentBackground(.hidden)
     }
 
     private var emptyState: some View {
@@ -100,8 +115,8 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
             "No Jobs", systemImage: "list.bullet",
             description: Text("Jobs you generate wait here while another runs.")
         )
-        // Fills the sheet: ContentUnavailableView sizes to its content, and
-        // the sheet would then centre the header with it.
+        // Fills the drawer: ContentUnavailableView sizes to its content, and
+        // the drawer would then centre the header with it.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -274,4 +289,10 @@ private extension View {
             self
         }
     }
+}
+
+extension EnvironmentValues {
+    /// Set by the main window as the queue inspector opens; the drawer clears it
+    /// once it has focused its list.
+    @Entry var queueFocusRequest: Binding<Bool>?
 }

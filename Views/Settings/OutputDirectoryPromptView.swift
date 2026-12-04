@@ -70,7 +70,7 @@ struct OutputDirectoryPromptView: View {
                 }
 
                 Button("Choose Folder…") {
-                    pickFolder()
+                    Task { await pickFolder() }
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel("Choose output folder")
@@ -111,8 +111,8 @@ struct OutputDirectoryPromptView: View {
         _showingModelsStep = State(initialValue: includeModelsStep && startAtModelsStep)
     }
 
-    private func pickFolder() {
-        guard let path = LibraryFolderPanel.choose(
+    private func pickFolder() async {
+        guard let path = await LibraryFolderPanel.choose(
             title: "Choose Output Folder",
             message: "Generated images will be saved here. Avoid iCloud-synced folders unless you want cloud backup.",
             near: settings.outputDir,

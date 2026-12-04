@@ -318,24 +318,7 @@ struct IdeogramCaptionEditorView: View {
                 }
                 Spacer()
             }
-            .sheet(isPresented: $showGemmaLog) {
-                NavigationStack {
-                    ScrollView {
-                        Text(lastGemmaLog)
-                            .font(.system(.caption2, design: .monospaced))
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding()
-                    }
-                    .navigationTitle("Gemma Log")
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showGemmaLog = false }
-                        }
-                    }
-                }
-                .frame(width: 680, height: 500)
-            }
+            .sheet(isPresented: $showGemmaLog) { LogSheet(title: "Gemma Log", text: lastGemmaLog) }
 
             if let err = generateError {
                 ErrorBox(report: err)

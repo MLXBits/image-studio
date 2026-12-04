@@ -11,6 +11,8 @@ struct IdeogramCreateForm: View {
     @State private var type: IdeogramElementType = .obj
     @State private var text: String = ""
     @State private var desc: String = ""
+    /// Add or Cancel ran: the form has handed back what it holds.
+    @State private var isFinished = false
     @FocusState private var isTextFocused: Bool
 
     private var isDescEmpty: Bool {
@@ -42,14 +44,24 @@ struct IdeogramCreateForm: View {
                     .frame(minWidth: 200)
             }
 
-            BBoxCreateFormButtons(canAdd: !isDescEmpty, add: add, cancel: cancel)
+            BBoxCreateFormButtons(canAdd: !isDescEmpty, add: add) {
+                isFinished = true
+                cancel()
+            }
         }
         .padding()
         .frame(width: 280)
         .onAppear { isTextFocused = type == .text }
+        // A click outside closed the popover: keep what was typed (HIG-W4-22).
+        .onDisappear {
+            if !isFinished, !isDescEmpty {
+                add()
+            }
+        }
     }
 
     private func add() {
+        isFinished = true
         guard !isDescEmpty else {
             cancel()
             return

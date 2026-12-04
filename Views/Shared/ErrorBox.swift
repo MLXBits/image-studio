@@ -1,10 +1,15 @@
 import SwiftUI
 
 /// An inline failure: the plain sentence in red, and the raw output (a
-/// traceback, a model's reply) behind a Details disclosure (HIG-W8-15).
+/// traceback, a model's reply) behind a Details disclosure, or a Show Details
+/// sheet when it is long (HIG-W8-15).
 struct ErrorBox: View {
+    /// Details longer than this open in a sheet rather than inline.
+    private static let inlineDetailLines = 12
+    private static let inlineDetailCharacters = 1200
+
     let report: ErrorReport
-    var maxHeight: CGFloat = 120
+    @State private var showingDetails = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -13,18 +18,25 @@ struct ErrorBox: View {
                 .foregroundStyle(.red)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
+            // No scroll view inside the panel's own: short details grow in place,
+            // and a long trace opens in a sheet (HIG-W4-24).
             if let detail = report.detail, !detail.isEmpty {
-                DisclosureGroup("Details") {
-                    ScrollView {
+                if detail.count <= Self.inlineDetailCharacters,
+                   detail.split(separator: "\n", omittingEmptySubsequences: false).count <= Self.inlineDetailLines {
+                    DisclosureGroup("Details") {
                         Text(detail)
                             .font(.system(.caption2, design: .monospaced))
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxHeight: maxHeight)
+                    .font(.caption)
+                } else {
+                    Button("Show Details…") { showingDetails = true }
+                        .font(.caption)
+                        .sheet(isPresented: $showingDetails) { LogSheet(title: "Error Details", text: detail) }
                 }
-                .font(.caption)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

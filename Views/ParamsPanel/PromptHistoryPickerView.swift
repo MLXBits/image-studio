@@ -86,10 +86,8 @@ struct PromptHistoryPickerView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
             Spacer()
-            Button("Done") { dismiss() }
-                .keyboardShortcut(.return, modifiers: [])
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
+            // No Done: a click outside or Esc closes the popover, and Return in
+            // the search field mustn't (HIG-W4-08).
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

@@ -1273,7 +1273,8 @@ struct GalleryCollectionView: NSViewRepresentable {
         scrollView.documentView = cv
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
-        scrollView.scrollerStyle = .overlay
+        // The scroller style follows System Settings ▸ Appearance ▸ Show scroll
+        // bars, so "Always" gives the gallery a scroll bar (HIG-W4-26).
         scrollView.drawsBackground = false
         scrollView.automaticallyAdjustsContentInsets = false
         scrollView.contentInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 5)

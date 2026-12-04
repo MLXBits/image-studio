@@ -6,8 +6,6 @@ import SwiftUI
 /// base variant adds classifier-free guidance and a negative prompt.
 struct ZImageParamsPanelView: View {
     @Bindable var params: ZImageParamsPanelState
-    /// Forwarded from ContentView — turns scenario-generated prompts into one job each.
-    var onQueueScenarioBatch: ([String]) -> Void = { _ in }
     /// Whether the clipboard holds an image, from the hosting panel's monitor.
     var clipboardHasImage = false
     @Environment(AppSettings.self) private var settings
@@ -35,8 +33,7 @@ struct ZImageParamsPanelView: View {
                 + "guidance; add a negative prompt to steer away from elements.",
             tokenSoftCap: params.variant.promptTokenSoftCap,
             showsNegativePrompt: !params.isTurbo,
-            negativePromptHint: "Describe elements to avoid",
-            onQueueScenarioBatch: onQueueScenarioBatch
+            negativePromptHint: "Describe elements to avoid"
         )
 
         Divider()

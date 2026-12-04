@@ -59,7 +59,7 @@ struct Img2ImgInputView: View {
         // File ▸ Choose Input Image… and Edit ▸ Paste as Input Image (HIG-W2-07, HIG-W2-14).
         .focusedSceneValue(\.inputImage, InputImageActions(
             chooseTitle: "Choose Input Image…",
-            choose: { browseImage() },
+            choose: { Task { await browseImage() } },
             pasteTitle: "Paste as Input Image",
             paste: clipboardHasImage ? { pasteImage() } : nil
         ))
@@ -67,7 +67,7 @@ struct Img2ImgInputView: View {
 
     private var addButtons: some View {
         HStack(spacing: 6) {
-            Button { browseImage() } label: {
+            Button { Task { await browseImage() } } label: {
                 HStack {
                     Image(systemName: "photo.badge.plus")
                     Text("Choose Image…")
@@ -103,7 +103,7 @@ struct Img2ImgInputView: View {
                     .scaledToFill()
                     .frame(width: 48, height: 48)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .thumbnailHoverPreview(imagePath: imagePath)
+                    .thumbnailPreview(imagePath: imagePath)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(URL(fileURLWithPath: imagePath).lastPathComponent)
@@ -139,12 +139,12 @@ struct Img2ImgInputView: View {
         }
     }
 
-    private func browseImage() {
+    private func browseImage() async {
         let panel = NSOpenPanel()
         panel.allowsOtherFileTypes = true
         panel.title = "Select Reference Image"
         panel.startInLibrary(settings.outputDir)
-        if panel.runModal() == .OK, let url = panel.url {
+        if await panel.presentForWindow(), let url = panel.url {
             let ext = url.pathExtension.lowercased()
             if Self.imageExtensions.contains(ext) {
                 imagePath = settings.adoptSourceImage(url.path)

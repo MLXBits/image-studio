@@ -76,7 +76,7 @@ struct ScenarioGeneratorView: View {
                     wildcardRow
                     generatingRow
                     if let err = session.generateError {
-                        ErrorBox(report: err, maxHeight: 100)
+                        ErrorBox(report: err)
                     }
                     if !session.result.isEmpty {
                         resultPreview
@@ -89,6 +89,14 @@ struct ScenarioGeneratorView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onExitCommand { onClose() }
+        // ⌥⌘G hides the panel from inside it too: while it is key, the main
+        // window's menu item may not reach it.
+        .background {
+            Button("Hide Scenario Generator") { onClose() }
+                .keyboardShortcut(KeyboardShortcutCatalog.showScenarioGenerator)
+                .hidden()
+                .accessibilityHidden(true)
+        }
         .onAppear {
             guard !session.hasSeeded else { return }
             session.hasSeeded = true
@@ -97,13 +105,14 @@ struct ScenarioGeneratorView: View {
             session.wildcardMode = settings.scenarioWildcardMode
         }
         // Persist inputs as they change (save is debounced), so nothing is
-        // lost across popover dismissals or app relaunches.
+        // lost when the panel closes or the app relaunches.
         .onChange(of: session.outline) { _, value in settings.lastScenarioOutline = value }
         .onChange(of: session.categories) { _, value in settings.scenarioCategories = value }
         .onChange(of: session.wildcardMode) { _, value in settings.scenarioWildcardMode = value }
         // The warm LLM is freed when the panel closes — see ScenarioPanelController's
-        // windowWillClose, which fires reliably even when the panel is only ordered out.
-        .sheet(isPresented: $showGemmaLog) { gemmaLogSheet }
+        // windowWillClose. Hidden while another app is in front, the panel is still
+        // open, so the model stays loaded until it closes.
+        .sheet(isPresented: $showGemmaLog) { LogSheet(title: "Gemma Log", text: session.lastGemmaLog) }
     }
 
     // MARK: - Header / footer
@@ -282,25 +291,6 @@ struct ScenarioGeneratorView: View {
         }
     }
 
-    private var gemmaLogSheet: some View {
-        NavigationStack {
-            ScrollView {
-                Text(session.lastGemmaLog)
-                    .font(.system(.caption2, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-            }
-            .navigationTitle("Gemma Log")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showGemmaLog = false }
-                }
-            }
-        }
-        .frame(width: 680, height: 500)
-    }
-
     // MARK: - Actions
 
     private func categoryBinding(_ category: ScenarioCategory) -> Binding<Bool> {
@@ -346,39 +336,31 @@ struct ScenarioGeneratorView: View {
 }
 
 /// The sparkle-wand affordance that opens the scenario generator; lives in
-/// the Prompt section header (Flux and Krea 2 panels) beside the history
-/// button. Owns the session so closing the window never loses state, and the
-/// controller so a click toggles the floating panel.
+/// the Prompt section header beside the history button. The main window owns
+/// the panel and hands the toggle down, so the panel outlives the button: hiding
+/// the parameters leaves it up (HIG-W1-12).
 struct ScenarioGeneratorButton: View {
-    let onSelect: (String) -> Void
-    /// Turns a batch of rolled prompts into one image job apiece. Defaults to a no-op
-    /// so panels that only want the single-prompt flow can omit it.
-    var onQueue: ([String]) -> Void = { _ in }
-
-    @Environment(AppSettings.self) private var settings
-    @Environment(ModelDownloadStore.self) private var downloads
-    @State private var session = ScenarioSession()
-    @State private var controller = ScenarioPanelController()
+    @Environment(\.scenarioGenerator) private var generator
 
     var body: some View {
-        Button { toggle() } label: {
+        Button { generator?.toggle() } label: {
             Image(systemName: "wand.and.stars")
                 .font(.system(size: 10))
         }
         // Compact: sits inline in the Prompt section header beside .caption2 labels.
         .buttonStyle(.iconButtonCompact)
         .foregroundStyle(.secondary)
-        .iconLabel("Scenario Generator")
-        // A family switch tears this button down but not the panel (a child of the
-        // main window), which would keep Gemma resident and "Use" a dead closure.
-        .onDisappear { controller.close() }
-        // Generate ▸ Scenario Generator (HIG-W2-05).
-        .focusedSceneValue(\.scenarioGenerator, PanelToggle(isShowing: controller.isShowing) { toggle() })
-    }
-
-    private func toggle() {
-        controller.toggle(
-            session: session, settings: settings, downloads: downloads, onSelect: onSelect, onQueue: onQueue
+        .iconLabel(
+            "Scenario Generator",
+            help: generator?.isShowing == true
+                ? "Hide the Scenario Generator (\(KeyboardShortcutCatalog.showScenarioGenerator.symbols))"
+                : "Show the Scenario Generator (\(KeyboardShortcutCatalog.showScenarioGenerator.symbols))"
         )
+        .disabled(generator == nil)
     }
+}
+
+extension EnvironmentValues {
+    /// The main window's Scenario Generator panel, for the Prompt section's button.
+    @Entry var scenarioGenerator: PanelToggle?
 }

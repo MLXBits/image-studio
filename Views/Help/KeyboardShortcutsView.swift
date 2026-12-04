@@ -17,7 +17,6 @@ struct KeyboardShortcutsView: View {
     /// Whether the window is on screen, so ⌘/ can close it again.
     private(set) static var isOpen = false
 
-    @Environment(\.dismissWindow) private var dismissWindow
     @State private var query = ""
     @FocusState private var searchFocused: Bool
 
@@ -45,13 +44,8 @@ struct KeyboardShortcutsView: View {
             .searchable(text: $query, placement: .toolbar, prompt: "Search shortcuts")
             .searchFocused($searchFocused)
         }
-        // Escape closes the window, as ⌘/ does.
-        .background {
-            Button("") { dismissWindow(id: Self.windowID) }
-                .keyboardShortcut(.cancelAction)
-                .hidden()
-                .accessibilityHidden(true)
-        }
+        // No Escape-to-close: Escape clears the search, as in any window. ⌘W
+        // closes it (HIG-W1-13).
         .frame(minWidth: 420, idealWidth: 500, minHeight: 360, idealHeight: 620)
         .onAppear {
             Self.isOpen = true

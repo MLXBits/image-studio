@@ -155,7 +155,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
     /// Opens the viewer on the image, with what VoiceOver says for it.
     var onShowFullSize: ((NSImage, String) -> Void)?
     var onUpscale: ((String) -> Void)?
-    var logTitle = "Generation Log"
+    var logTitle: LocalizedStringKey = "Generation Log"
 
     @State private var image: NSImage?
     /// `sidecarOf(job)`, read once per output: an upscale's comes from its file.
@@ -197,7 +197,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         }
         // Restarts per output, so a slow earlier load can't land over a newer one.
         .task(id: job.outputPath) { await load() }
-        .sheet(isPresented: $showingLog) { logSheet }
+        .sheet(isPresented: $showingLog) { LogSheet(title: logTitle, text: job.log) }
     }
 
     @ViewBuilder private var contextMenu: some View {
@@ -227,20 +227,6 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         if !job.log.isEmpty {
             Button("Show Log") { showingLog = true }
         }
-    }
-
-    private var logSheet: some View {
-        NavigationStack {
-            LogTextView(text: job.log, fontSize: NSFont.smallSystemFontSize)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle(logTitle)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showingLog = false }
-                    }
-                }
-        }
-        .frame(width: 640, height: 480)
     }
 
     /// A `mode` replay of this job's settings, when it has some to replay.

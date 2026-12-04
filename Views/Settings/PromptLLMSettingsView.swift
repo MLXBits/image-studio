@@ -63,10 +63,12 @@ struct PromptLLMSettingsView: View {
                 TextField("mlx-community/gemma-3-12b-it-4bit", text: $s.gemmaModelPath)
                     .textFieldStyle(.roundedBorder)
                 Button("Browse…") {
-                    if let path = GrantingPanel.chooseFolder(
-                        title: "Choose Gemma Model Folder", access: settings.fileAccess
-                    ) {
-                        settings.gemmaModelPath = path
+                    Task {
+                        if let path = await GrantingPanel.chooseFolder(
+                            title: "Choose Gemma Model Folder", access: settings.fileAccess
+                        ) {
+                            settings.gemmaModelPath = path
+                        }
                     }
                 }
             }

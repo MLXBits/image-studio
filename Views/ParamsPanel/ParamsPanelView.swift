@@ -16,10 +16,6 @@ private struct OverlayScrollerApplicator: NSViewRepresentable {
 struct ParamsPanelView: View {
     /// Every family's form. Flux's is drawn here; each other family's goes to its own panel.
     let forms: FamilyForms
-    /// Turns a batch of scenario-generated prompts into one image job apiece.
-    /// Owned by ContentView (which holds the stores and runners) and forwarded to
-    /// whichever family's panel is showing.
-    var onQueueScenarioBatch: ([String]) -> Void
     /// Flux's form, bound for the controls drawn here.
     @Bindable private var params: ParamsPanelState
     @Environment(AppSettings.self) private var settings
@@ -28,6 +24,9 @@ struct ParamsPanelView: View {
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
     @State private var showingTemplatePicker: Bool = false
+    /// Waits for the template popover to close, then becomes `templateEdit`.
+    @State private var pendingTemplateEdit: TemplateEditRequest?
+    @State private var templateEdit: TemplateEditRequest?
     @StateObject private var clipboardMonitor =
         ClipboardImageMonitor(imageExtensions: ["png", "jpg", "jpeg", "webp"])
 
@@ -54,17 +53,17 @@ struct ParamsPanelView: View {
                     Ideogram4ParamsPanelView(params: forms.ideogram4)
                 case .krea2:
                     Krea2ParamsPanelView(
-                        params: forms.krea2, onQueueScenarioBatch: onQueueScenarioBatch,
+                        params: forms.krea2,
                         clipboardHasImage: clipboardMonitor.hasImage
                     )
                 case .zimage:
                     ZImageParamsPanelView(
-                        params: forms.zimage, onQueueScenarioBatch: onQueueScenarioBatch,
+                        params: forms.zimage,
                         clipboardHasImage: clipboardMonitor.hasImage
                     )
                 case .qwen21:
                     Qwen21ParamsPanelView(
-                        params: forms.qwen21, onQueueScenarioBatch: onQueueScenarioBatch,
+                        params: forms.qwen21,
                         clipboardHasImage: clipboardMonitor.hasImage
                     )
                 case .seedvr2:
@@ -119,7 +118,7 @@ struct ParamsPanelView: View {
                 upsampleToggle
             }
         } accessory: {
-            PromptAccessoryButtons(prompt: $params.prompt, onQueueScenarioBatch: onQueueScenarioBatch)
+            PromptAccessoryButtons(prompt: $params.prompt)
         }
 
         if params.showsLayout, !params.isEditMode {
@@ -236,14 +235,34 @@ struct ParamsPanelView: View {
             // anchor survives the empty → active transition without dismissing.
             StyleChips(showingPicker: $showingTemplatePicker)
                 .popover(isPresented: $showingTemplatePicker) { templatePickerPopover }
+                .restoresFocus(afterPopover: showingTemplatePicker)
                 // Generate ▸ Style Templates… (HIG-W2-05).
                 .focusedSceneValue(\.promptTemplates, MenuBarAction { showingTemplatePicker = true })
+        }
+        // The edit sheet is asked for as the popover closes, never from inside
+        // it (HIG-W4-04). Save replaces the template it edits, or adds a new one.
+        .onChange(of: showingTemplatePicker) { _, showing in
+            guard !showing, let request = pendingTemplateEdit else { return }
+            pendingTemplateEdit = nil
+            templateEdit = request
+        }
+        .sheet(item: $templateEdit) { request in
+            TemplateEditSheet(template: request.template, libraryPath: settings.outputDir) { saved in
+                if let index = settings.customTemplates.firstIndex(where: { $0.id == saved.id }) {
+                    settings.customTemplates[index] = saved
+                } else {
+                    settings.customTemplates.append(saved)
+                }
+            }
         }
     }
 
     private var templatePickerPopover: some View {
-        PromptTemplatePickerView(undoManager: undoManager)
-            .environment(settings)
+        PromptTemplatePickerView(undoManager: undoManager) { template in
+            pendingTemplateEdit = TemplateEditRequest(template: template)
+            showingTemplatePicker = false
+        }
+        .environment(settings)
     }
 
     // MARK: - Prompt editor (auto-expanding)
@@ -345,9 +364,8 @@ struct ParamsPanelView: View {
         }
     }
 
-    init(forms: FamilyForms, onQueueScenarioBatch: @escaping ([String]) -> Void = { _ in }) {
+    init(forms: FamilyForms) {
         self.forms = forms
-        self.onQueueScenarioBatch = onQueueScenarioBatch
         params = forms.flux
     }
 
@@ -396,38 +414,55 @@ extension View {
         }
     }
 
-    /// Shows the full-size image at `imagePath` in a popover after a 250 ms hover
-    /// delay. No-ops when `imagePath` is empty or not a readable image. Shared by
-    /// the img2img reference thumbnail and the edit-image list rows.
-    func thumbnailHoverPreview(imagePath: String) -> some View {
-        modifier(ThumbnailHoverPreview(imagePath: imagePath))
+    /// Makes a small reference thumbnail a button that shows the image at
+    /// `imagePath` larger, in a popover. Shared by the img2img reference
+    /// thumbnail and the edit-image list rows.
+    func thumbnailPreview(imagePath: String) -> some View {
+        modifier(ThumbnailPreview(imagePath: imagePath))
     }
 }
 
-/// A hover-to-preview popover for a small reference thumbnail, mirroring the
-/// thumbnail hovers in Video Studio.
-private struct ThumbnailHoverPreview: ViewModifier {
+/// A reference thumbnail's larger preview. It opens on a click (or Space), not
+/// on hover: a popover appears when asked for, and never covers the panel as
+/// the pointer passes (HIG-W4-21). The image is read off the main thread.
+private struct ThumbnailPreview: ViewModifier {
     let imagePath: String
 
     @State private var isShowing = false
-    @State private var pendingShow: DispatchWorkItem?
+    @State private var image: NSImage?
+    /// The path `image` was read from, so a failed read stops the spinner.
+    @State private var loadedPath: String?
 
     func body(content: Content) -> some View {
-        content
-            .onHover { inside in
-                pendingShow?.cancel()
-                guard inside else { isShowing = false; return }
-                let task = DispatchWorkItem { isShowing = true }
-                pendingShow = task
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: task)
-            }
+        Button { isShowing.toggle() } label: { content }
+            .buttonStyle(.plain)
+            .help("Click to see the image larger")
+            .accessibilityLabel("Preview \(URL(fileURLWithPath: imagePath).lastPathComponent)")
+            .accessibilityHint("Shows the image larger")
             .popover(isPresented: $isShowing, arrowEdge: .trailing) {
-                if let img = NSImage(contentsOfFile: imagePath), img.size.width > 0 {
-                    Image(nsImage: img)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 360, maxHeight: 360)
-                        .padding(8)
+                Group {
+                    if loadedPath != imagePath {
+                        ProgressView()
+                            .frame(width: 120, height: 120)
+                    } else if let image, image.size.width > 0 {
+                        Image(nsImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 360, maxHeight: 360)
+                            .accessibilityHidden(true)
+                    } else {
+                        Text("The image can't be opened.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(8)
+                .task(id: imagePath) {
+                    let path = imagePath
+                    let read = await Task.detached(priority: .userInitiated) { NSImage(contentsOfFile: path) }.value
+                    guard !Task.isCancelled else { return }
+                    image = read
+                    loadedPath = path
                 }
             }
     }

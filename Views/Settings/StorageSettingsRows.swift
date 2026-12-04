@@ -15,7 +15,7 @@ struct StorageSettingsRows: View {
         VStack(alignment: .leading, spacing: 4) {
             PathField(
                 placeholder: placeholder, path: $s.hfHome,
-                browse: { chooseFolder(for: \.hfHome, title: "Choose Models Folder", start: modelsStart) },
+                browse: { Task { await chooseFolder(for: \.hfHome, title: "Choose Models Folder", start: modelsStart) } },
                 onReset: { s.hfHome = "" }
             )
             Text(BuildFlavor.isAppStore
@@ -30,7 +30,9 @@ struct StorageSettingsRows: View {
         VStack(alignment: .leading, spacing: 4) {
             PathField(
                 placeholder: placeholder, path: $s.mfluxCacheDir,
-                browse: { chooseFolder(for: \.mfluxCacheDir, title: "Choose mflux Cache Directory", start: nil) },
+                browse: {
+                    Task { await chooseFolder(for: \.mfluxCacheDir, title: "Choose mflux Cache Directory", start: nil) }
+                },
                 onReset: { s.mfluxCacheDir = "" }
             )
             Text(BuildFlavor.isAppStore
@@ -48,8 +50,10 @@ struct StorageSettingsRows: View {
             : URL(fileURLWithPath: settings.hfHome, isDirectory: true)
     }
 
-    private func chooseFolder(for field: ReferenceWritableKeyPath<AppSettings, String>, title: String, start: URL?) {
-        if let path = GrantingPanel.chooseFolder(
+    private func chooseFolder(
+        for field: ReferenceWritableKeyPath<AppSettings, String>, title: String, start: URL?
+    ) async {
+        if let path = await GrantingPanel.chooseFolder(
             title: title, startingAt: start, showsHiddenFiles: start != nil, access: settings.fileAccess
         ) {
             settings[keyPath: field] = path

@@ -9,7 +9,6 @@ import SwiftUI
 final class MainWindowRequests {
     nonisolated enum Request: Equatable {
         case queue
-        case notepad
         /// Selects the image at this path in the gallery.
         case image(String)
         /// Shows this family's queue, which holds a failed job.
