@@ -125,12 +125,14 @@ The section names keep the audit's A/B labels.
     or by VoiceOver adjusting the splitter, from
     `NSSplitView.didResizeSubviewsNotification`. Its `NSSplitViewDividerIndex`
     alone can't tell: since macOS 12 the userInfo comes with resize and layout
-    passes too (`NSSplitView.h`), and AppKit has no user-resize key. So skip the
-    layout-driven changes instead: while the window is in live resize, while the
-    hook itself sets the position, and while the inspector or params column
-    toggles. A mouse-only check (`NSApp.currentEvent`) would miss VoiceOver. PR 2's
-    spike confirms the signals. Otherwise a width forced by the inspector or a
-    narrow window would overwrite the user's preference.
+    passes too (`NSSplitView.h`), and AppKit has no user-resize key. So the
+    hook saves only when the split view's own width is unchanged since the last
+    resize and the hook isn't setting the position itself (decided while
+    planning PR 2). A divider move, by mouse or VoiceOver, keeps the split's
+    width. A window resize, a live resize, the params toggle and the queue toggle
+    all change it. A mouse-only check (`NSApp.currentEvent`) would miss VoiceOver.
+    PR 2's spike confirms the signals. Otherwise a width forced by the inspector
+    or a narrow window would overwrite the user's preference.
 - If the hook can't find the split view, fall back silently to plain
   `HSplitView` behaviour.
 - `clampedGalleryWidth` and `galleryWidthStep` go away. If resizing gets slow
@@ -155,8 +157,9 @@ the toolbar's own item.*
   back, unless the user hid them.
 - *Builder's call, flagged:* choosing Show Parameters when the window is too
   narrow widens the window by the shortfall, clamped to the screen's visible
-  frame. If the screen can't fit params, the command does nothing. The View
-  menu and toolbar titles follow what is actually visible.
+  frame. If the screen can't fit params, the command is disabled, in the menu
+  bar and on the toolbar (decided while planning PR 2). The View menu and
+  toolbar titles follow what is actually visible.
 - **The queue never hides params** (user decision). The fit test measures the
   window's width without the inspector. Opening the queue grows the window by
   the inspector's width, as today.
@@ -165,11 +168,11 @@ the toolbar's own item.*
     300 if the drawer still reads well narrower.
   - Params stays visible even then.
   - Only the user narrowing the window auto-hides params.
-  - **Open, for PR 2's planning with the user:** a screen too narrow even for
-    params, preview and gallery at their minimums plus the queue at its minimum
-    (about 1,130pt; a 1024pt scaled display). Something must yield. The options
-    are: hide params while the queue is open there and bring them back when it
-    closes; or let the preview's 320pt minimum give way first.
+  - **The preview yields on a tight screen** (user decision, 2026-12-04). On a
+    screen too narrow even for params, preview and gallery at their minimums plus
+    the queue at its minimum (about 1,130pt; a 1024pt scaled display), the
+    preview's 320pt minimum gives way while the queue is open, down to a 160pt
+    floor. Params stay. Rejected: hiding params while the queue is open there.
 
 **Restoration** (HIG-W1-06).
 - `showingParams`: `@SceneStorage`.
@@ -177,7 +180,7 @@ the toolbar's own item.*
 - `ModelManagerRouter.selection`: persisted. Encoding `Item` is the builder's
   call.
 - The previewed gallery item. *Builder's call, flagged:* persist its path
-  **per profile**, in `@AppStorage`, keyed by profile ID. Each profile has its
+  **per profile**, in `UserDefaults` under a key carrying the profile ID (`@AppStorage` can't take a key computed per instance; it is the same store). Each profile has its
   own library, and `ContentView` is rebuilt with `.id(profiles.activeProfileID)`
   on a switch.
   - Restore it at launch and after a profile switch, both from the rebuilt
