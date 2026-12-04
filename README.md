@@ -7,6 +7,7 @@ A native macOS Swift app for **FLUX, Krea 2, Z-Image, Qwen-Image 2.1, and Ideogr
 Like the app? 
 
 [<img width=200px src="https://storage.ko-fi.com/cdn/brandasset/v2/support_me_on_kofi_dark.png" />](https://ko-fi.com/mlxbits)
+[<img height=40px src="https://img.shields.io/badge/Sponsor-MLXBits-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor MLXBits on GitHub" />](https://github.com/sponsors/MLXBits)
 
 Your support helps keep my apps and other content free.
 
