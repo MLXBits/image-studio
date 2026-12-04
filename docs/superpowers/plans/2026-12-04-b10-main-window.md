@@ -221,7 +221,7 @@ Then a fresh-subagent review of the whole branch, then the PR (use the `pr` skil
 Branch: `hig-b10-structure`, from `main` after #163.
 
 **Goal:** the pane row becomes a system split view that remembers the gallery's
-width. The window narrows to about 481pt, hiding the parameters on the way. It
+width. The window narrows to 700pt, a half-screen tile, hiding the parameters on the way. It
 opens centred at 1400×900 and restores its panes, the Settings tab, the Models
 window's entry and the previewed image.
 
@@ -246,8 +246,10 @@ window's entry and the previewed image.
 
 Everything in PR 1's Global Constraints, plus:
 - The pane constants are the spec's: params 350 + divider 1, preview minimum 320,
-  gallery 160–500, queue inspector minimum 300. Window minimum ≈ 481
-  (params hidden), params threshold ≈ 832.
+  gallery 160–500, queue inspector minimum 300. Window minimum 700
+  (user decision: a half-screen tile on any current MacBook, with room for the
+  toolbar; the app is for a full screen or a second display, not a side view),
+  params threshold ≈ 832.
 - The split hook touches AppKit on the main actor only. If it can't find its
   split view, it does nothing and `HSplitView` behaves as plain SwiftUI.
 - The user's running app is never quit. Probe apps for the spike are throwaway
@@ -265,9 +267,9 @@ Everything in PR 1's Global Constraints, plus:
 3. **Profile switches restore the right image.** Each profile gets its own
    previewed image back. A path the new profile's scan doesn't list is dropped
    once, and never retried or carried into another profile. Task 5.
-4. **The window at its new minimum.** At ≈481pt the toolbar overflows. Nothing
-   may draw over anything else, and ⌘↵ and Generate ▸ Generate still work
-   (Generate leaving the toolbar is accepted, as in PR 1). Task 4's hand check.
+4. **The window at its new minimum.** At 700pt, with the pills compact, every
+   toolbar control stays on the toolbar and nothing draws over anything else.
+   Task 1 measures it; Task 4's hand check confirms it.
 5. **Show Parameters near the screen's right edge.** The window grows leftward,
    stays inside the visible frame, and the command is disabled when even the
    full screen can't fit params. Task 2 pins the frame arithmetic.
@@ -299,8 +301,9 @@ Launch it with environment variables, not arguments (see the PR 1 probes).
      does it run off?
   5. Does `.frame(minWidth:)` on the split's preview pane update the split when
      the value changes (the queue-open yield)?
-  6. With the window minimum at 481pt, does the main toolbar draw anything
-     over anything else?
+  6. At a 700pt window with the pills compact, does every toolbar control stay
+     on the toolbar, with nothing drawn over anything else? If not, measure the
+     narrowest width where it does, and rule `windowMinWidth` up to it.
 - [ ] **Step 3: Rule on any answer that changes a later task** (for example,
   "the window runs off screen, so Task 4 clamps the frame after the queue
   opens"). No commit.
@@ -323,15 +326,16 @@ Launch it with environment variables, not arguments (see the PR 1 probes).
     clamped to `previewFloor...previewMin`. A nil screen is unlimited;
   - `static func minRowWidth(params: Bool, queueOpen: Bool, screenWidth: CGFloat?) -> CGFloat`:
     params and its divider (if any) + `previewMinWidth` + `splitDivider` + `galleryMin`;
-  - `static let windowMinWidth: CGFloat`, equal to
-    `minRowWidth(params: false, queueOpen: false, screenWidth: nil)`;
+  - `static let windowMinWidth: CGFloat = 700` (user decision; Task 1 may
+    raise it to the toolbar's measured width);
   - `static func paramsVisible(preference: Bool, rowWidth: CGFloat, queueOpen: Bool, screenWidth: CGFloat?) -> Bool`:
     false without the preference. With it, true when `rowWidth` is 0 (not yet
     measured) or `rowWidth + 0.5 >= minRowWidth(params: true, …)`;
   - `static func rowFrameMinWidth(paramsVisible: Bool, queueOpen: Bool, screenWidth: CGFloat?) -> CGFloat`:
     with the queue open and params showing, `minRowWidth(params: true, …)`,
     so opening the queue grows the window instead of hiding params. Otherwise
-    `minRowWidth(params: false, …)`, so the user can narrow the window past params;
+    `minRowWidth(params: false, …)` (481, under the scene's 700pt window
+    minimum), so the user can narrow the window past params;
   - `static func frameToShowParams(windowFrame: CGRect, rowWidth: CGFloat, queueOpen: Bool, visibleFrame: CGRect) -> CGRect?`:
     unchanged when params already fit; otherwise wider by the shortfall,
     shifted left to stay inside `visibleFrame`. Nil when the width needed is
@@ -341,7 +345,7 @@ Launch it with environment variables, not arguments (see the PR 1 probes).
   sums if Task 1 found another thickness):
 
 ```swift
-@Test func theWindowMinimumIsTheRowWithoutParams() { #expect(PaneLayout.windowMinWidth == 481) }
+@Test func theWindowMinimumIsAHalfScreenTile() { #expect(PaneLayout.windowMinWidth == 700) }
 @Test func paramsNeedTheFullRow() {
     #expect(PaneLayout.minRowWidth(params: true, queueOpen: false, screenWidth: 1512) == 832)
 }
@@ -530,7 +534,7 @@ Launch it with environment variables, not arguments (see the PR 1 probes).
   - drag the window narrower: params hide at the threshold and come back when it
     widens, unless hidden by hand;
   - Show Parameters on a narrow window at the right edge of the screen;
-  - at the minimum width, nothing in the toolbar overlaps, and ⌘↵ generates;
+  - at the 700pt minimum, every toolbar control is still there and nothing overlaps;
   - on a 1024-wide scaled display with params showing, open the queue: params
     stay, the preview shrinks, and the window stays on screen;
   - first launch (delete the window's saved frame): 1400×900, centred.

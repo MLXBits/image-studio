@@ -146,8 +146,11 @@ the toolbar's own item.*
   Keyboard Shortcuts window.
 
 **Adaptive width** (HIG-W1-05, the collapse part of HIG-W1-04).
-- The window minimum is the params-hidden row: about 320 + divider + 160 ≈ 490pt.
-  Today it is a constant 900pt (`MLXBitsImageStudioApp.swift`, the
+- The window minimum is **700pt** (user decision, 2026-12-04, replacing the
+  params-hidden row's ≈490pt). It fits a half-screen tile on every current
+  MacBook at default scaling (735pt on a 13" or 15" Air, 756pt on a 14" Pro) and
+  leaves the toolbar room for its controls. The app is meant for a full screen or
+  a second display, not a side view. Today it is a constant 900pt (`MLXBitsImageStudioApp.swift`, the
   `.frame(minWidth: 900, …)`).
 - Params is visible when **both** of these are true:
   - the user's `showingParams` preference is on;
