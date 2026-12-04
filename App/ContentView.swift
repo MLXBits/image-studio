@@ -21,10 +21,6 @@ struct ContentView: View {
         let sources: [SeedVR2UpscaleSheet.Source]
     }
 
-    /// Floor for the gallery pane once the window is too narrow to honour the user's width.
-    private static let minGalleryWidth: CGFloat = 160
-    /// Granularity of that clamp — see ``clampedGalleryWidth``.
-    private static let galleryWidthStep: CGFloat = 16
     /// Below this window width the residency pills drop their text into their tooltips.
     /// The toolbar can't shrink an item, only move it into its overflow, and a custom
     /// view can't go there: the pill would vanish. Tuned by eye on a 14" display.
@@ -95,11 +91,9 @@ struct ContentView: View {
     @State private var showingParams: Bool = true
     @State private var pendingSelectPath: String?
 
+    /// The gallery's width, as the user last set it by moving the divider.
     @AppStorage("galleryPanelWidth") private var savedGalleryWidth: Double = 260
-    @State private var galleryWidth: Double = 260
-    @State private var galleryDragBase: Double?
-    /// Live width of the three-pane row, used to keep the fixed-width params pane from
-    /// being clipped when the window (or a wide gallery) over-constrains the layout.
+    /// Live width of the pane row.
     @State private var contentWidth: CGFloat = 0
     /// The whole window's width, inspector included: the toolbar spans it.
     @State private var windowWidth: CGFloat = 0
@@ -300,7 +294,12 @@ struct ContentView: View {
     }
 
     private var previewPane: some View {
-        previewPaneView.frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
+        previewPaneView.frame(minWidth: previewMinWidth, maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The preview's minimum: it yields for the queue on a tight screen.
+    private var previewMinWidth: CGFloat {
+        PaneLayout.previewMinWidth(params: showingParams, queueOpen: showingQueue, screenWidth: nil)
     }
 
     private var galleryPaneView: some View {
@@ -327,35 +326,8 @@ struct ContentView: View {
 
     private var galleryPane: some View {
         galleryPaneView
-            .frame(width: clampedGalleryWidth)
-            .frame(maxHeight: .infinity)
-    }
-
-    /// The gallery's on-screen width, capped so the fixed-width params pane (350) and the
-    /// preview's minimum (320) always stay visible. The user's preferred `galleryWidth` is
-    /// still honored whenever the window is wide enough — it only yields when space is tight,
-    /// so shrinking the window can never clip the params controls off the left edge.
-    private var clampedGalleryWidth: CGFloat {
-        let preferred = CGFloat(galleryWidth)
-        guard contentWidth > 0 else { return preferred }
-        let paramsSpace: CGFloat = showingParams ? 351 : 0 // params pane + its divider
-        let reserved = paramsSpace + 320 + 8 // + preview minimum + gallery divider
-        // Quantized while the clamp binds. Wide windows return `preferred`, a constant, so
-        // dragging doesn't touch the gallery's width at all. Once the window is narrow
-        // enough for this to bind, an unstepped value changes that width on every pixel of
-        // the drag — and each change costs a full SwiftUI re-layout plus an NSCollectionView
-        // grid reflow, which is what made the last stretch of a resize sluggish. Stepping
-        // cuts those relayouts by the step size; the preview pane is flexible and absorbs
-        // the remainder, so nothing is left blank.
-        let available = max(Self.minGalleryWidth, contentWidth - reserved)
-        let stepped = (available / Self.galleryWidthStep).rounded(.down) * Self.galleryWidthStep
-        return min(preferred, max(Self.minGalleryWidth, stepped))
-    }
-
-    /// What the pane row can't go below: the params pane and its divider, the
-    /// preview's minimum, the gallery divider and the gallery's floor.
-    private var paneRowMinWidth: CGFloat {
-        (showingParams ? 351 : 0) + 320 + 8 + Self.minGalleryWidth
+            .frame(minWidth: PaneLayout.galleryMin, maxWidth: PaneLayout.galleryMax, maxHeight: .infinity)
+            .background(SplitViewHook(savedGalleryWidth: $savedGalleryWidth, previewMinWidth: previewMinWidth))
     }
 
     /// App Store first run: the models-folder step is still to come (spec §4).
@@ -463,7 +435,6 @@ struct ContentView: View {
                 boxOverlaySheet(ctx)
             }
             .onAppear {
-                galleryWidth = savedGalleryWidth
                 // Arm the suppression only when the restore will actually change
                 // the model (and thus fire onChange). If lastModel already equals
                 // the initial default, onChange won't fire and the flag must stay
@@ -542,75 +513,48 @@ struct ContentView: View {
         AppSaveFailures(settings: settings, loraLibrary: loraLibrary, histories: queues.histories)
     }
 
-    private var mainContent: some View {
-        ZStack {
-            HStack(spacing: 0) {
-                if showingParams {
-                    paramsPane
+    /// Params, a fixed column, then the preview and gallery in a system split view
+    /// (HIG-W1-01): its divider drags, resizes from VoiceOver, and keeps its width.
+    private var paneRow: some View {
+        HStack(spacing: 0) {
+            if showingParams {
+                paramsPane
 
-                    // Static separator — the params panel is a fixed width.
-                    Divider()
-                        .padding(.vertical, 3)
-                }
-
-                previewPane
-
+                // Static separator: the params panel is a fixed width.
                 Divider()
-                    .padding(.horizontal, 3)
-                    .overlay {
-                        // Transparent ~10pt grab zone centred on the 1pt divider.
-                        // An overlay widens the resize target without padding the
-                        // panes apart the way horizontal padding on the divider
-                        // itself would (overlays don't affect HStack layout).
-                        Color.clear
-                            .frame(width: 10)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                                    .onChanged { value in
-                                        let base: Double
-                                        if let b = galleryDragBase {
-                                            base = b
-                                        } else {
-                                            galleryDragBase = galleryWidth; base = galleryWidth
-                                        }
-                                        galleryWidth = max(160, min(500, base - value.translation.width))
-                                    }
-                                    .onEnded { _ in
-                                        galleryDragBase = nil
-                                        savedGalleryWidth = galleryWidth
-                                    }
-                            )
-                            .onHover { hovering in
-                                if hovering {
-                                    NSCursor.resizeLeftRight.push()
-                                } else {
-                                    NSCursor.pop()
-                                }
-                            }
-                    }
+                    .padding(.vertical, 3)
+            }
 
+            HSplitView {
+                previewPane
                 galleryPane
             }
-            // The panes' own floor: params, the preview's and the gallery's
-            // minimums. With the queue inspector up the window must widen past
-            // its 900pt minimum rather than squeeze the fixed params pane.
-            .frame(minWidth: paneRowMinWidth, maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                VStack(spacing: 0) {
-                    ToolchainBanner()
-                    MissingLibraryBanner()
-                    SaveFailureBanner(failures: saveFailures)
-                    SupportNudgeBanner()
-                }
+        }
+        // The panes' own floor. With the queue up, the window widens rather than
+        // squeeze the fixed params pane.
+        .frame(
+            minWidth: PaneLayout.minRowWidth(params: showingParams, queueOpen: showingQueue, screenWidth: nil),
+            maxWidth: .infinity,
+            maxHeight: .infinity
+        )
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+    }
+
+    private var mainContent: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                ToolchainBanner()
+                MissingLibraryBanner()
+                SaveFailureBanner(failures: saveFailures)
+                SupportNudgeBanner()
+                paneRow
             }
-            // After the banners, so the queue runs the window's full height beside
-            // them: attached before, a banner spans the window and covers the
-            // queue's header (its Stop All and Stop).
+            // On the stack the banners are in, so the queue runs the window's full
+            // height beside them. Banners above a stack that held the inspector would
+            // span the window and cover the queue's header (its Stop All and Stop).
             .inspector(isPresented: $showingQueue) {
                 queueInspector
-                    .inspectorColumnWidth(min: 300, ideal: 360, max: 520)
+                    .inspectorColumnWidth(min: PaneLayout.inspectorMin, ideal: 360, max: 520)
             }
             // While the viewer or Compare covers the window, VoiceOver stays in it,
             // as it would in a sheet.
