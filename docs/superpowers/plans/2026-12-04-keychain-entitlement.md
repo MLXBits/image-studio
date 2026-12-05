@@ -8,7 +8,8 @@ OpenAI API key across relaunches, and a failed save says so in Settings.
 **Architecture:** Every build that should save secrets gets a provisioning
 profile, so its signature carries `com.apple.application-identifier`. The DMG
 gets the Developer ID profile in `release.yml`. Debug builds get a development
-profile through automatic signing when `Config/Local.xcconfig` supplies a team.
+profile through automatic signing when `Config/Local.xcconfig` supplies the
+MLXBits team and the opt-in `MLX_KEYCHAIN_PROFILE = YES`.
 `AppSettings` keeps each save's status, and Settings shows a warning when the
 save failed.
 
@@ -157,8 +158,8 @@ git commit -m "Settings: say when a Keychain save fails instead of claiming it w
 
 **Interfaces:**
 - Consumes: nothing from Task 1.
-- Produces: a Debug build that has `embedded.provisionprofile` when a team is
-  set, which Task 4's docs describe.
+- Produces: a Debug build that has `embedded.provisionprofile` when
+  `MLX_KEYCHAIN_PROFILE = YES` and a team are set, which Task 4's docs describe.
 
 - [ ] **Step 1: Write the config files**
 
@@ -170,18 +171,18 @@ git commit -m "Settings: say when a Keychain save fails instead of claiming it w
 - [ ] **Step 2: Wire `project.yml`**
 
 - `configFiles`: `Debug: Config/Debug.xcconfig`.
-- The target's `configs` → `Debug`:
+- The target's `configs` → `Debug`. The final review made this opt-in: the App
+  IDs belong to the MLXBits team, so keying it on any team broke contributors
+  who set their own.
   ```yaml
-  # An ad-hoc app that claims a Keychain access group is refused at launch, so
-  # only a build with a team (Config/Local.xcconfig) takes the Dev entitlements.
-  CODE_SIGN_ENTITLEMENTS: $(MLX_DEBUG_ENTITLEMENTS_$(DEVELOPMENT_TEAM:default=ADHOC):default=Resources/MLXBits_Image_Studio_Dev.entitlements)
-  MLX_DEBUG_ENTITLEMENTS_ADHOC: Resources/MLXBits_Image_Studio.entitlements
+  CODE_SIGN_ENTITLEMENTS: $(MLX_DEBUG_ENTITLEMENTS_$(MLX_KEYCHAIN_PROFILE:default=NO))
+  MLX_DEBUG_ENTITLEMENTS_NO: Resources/MLXBits_Image_Studio.entitlements
+  MLX_DEBUG_ENTITLEMENTS_YES: Resources/MLXBits_Image_Studio_Dev.entitlements
   ```
-  If Step 4 or Step 5 shows that Xcode doesn't resolve this nesting, move the
-  choice into `Config/Debug.xcconfig`, and record a ruling in the ledger.
-- `Debug-AppStore`: set `CODE_SIGN_STYLE: Automatic`, remove `CODE_SIGN_IDENTITY`,
-  set `CODE_SIGN_ENTITLEMENTS` to the AppStore_Dev file, and update the comment.
-  The identity is still stable, because the team comes from `Local.xcconfig`.
+- `Debug-AppStore`: key `CODE_SIGN_ENTITLEMENTS` (AppStore or AppStore_Dev) and
+  `CODE_SIGN_STYLE` (Manual or Automatic) on the same switch, and keep
+  `CODE_SIGN_IDENTITY: Apple Development`. With the switch off it builds exactly
+  as before, for any team.
 - Correct the comment above `Release: DEVELOPMENT_TEAM`: Debug now signs with
   the team when `Local.xcconfig` exists.
 - Run `xcodegen generate`, and discard the scheme rewrites.
@@ -190,8 +191,8 @@ git commit -m "Settings: say when a Keychain save fails instead of claiming it w
 
 ```bash
 P=(-project "MLXBits Image Studio.xcodeproj" -scheme "MLXBits Image Studio" -configuration Debug -showBuildSettings)
-xcodebuild "${P[@]}" | rg " CODE_SIGN_ENTITLEMENTS"
-xcodebuild "${P[@]}" DEVELOPMENT_TEAM= | rg " CODE_SIGN_ENTITLEMENTS"
+xcodebuild "${P[@]}" MLX_KEYCHAIN_PROFILE=YES | rg " CODE_SIGN_ENTITLEMENTS"
+xcodebuild "${P[@]}" MLX_KEYCHAIN_PROFILE=NO | rg " CODE_SIGN_ENTITLEMENTS"
 ```
 Expected: the first prints `…_Dev.entitlements` and the second prints
 `Resources/MLXBits_Image_Studio.entitlements`.
@@ -201,7 +202,7 @@ Expected: the first prints `…_Dev.entitlements` and the second prints
 ```bash
 S=/private/tmp/claude-501/s/375276139708/scratchpad/kc-dbg
 xcodebuild -project "MLXBits Image Studio.xcodeproj" -scheme "MLXBits Image Studio" -configuration Debug \
-  -derivedDataPath $S/dd BUNDLE_PYTHON_RUNTIME=NO build 2>&1 | rg "error:|\*\* BUILD"
+  -derivedDataPath $S/dd BUNDLE_PYTHON_RUNTIME=NO MLX_KEYCHAIN_PROFILE=YES build 2>&1 | rg "error:|\*\* BUILD"
 ```
 Expected: `** BUILD SUCCEEDED **`. The app has `Contents/embedded.provisionprofile`,
 and `codesign -d --entitlements - --xml` lists `com.apple.application-identifier`
@@ -209,7 +210,9 @@ and `keychain-access-groups`, with the team redacted in what you show.
 
 - [ ] **Step 5: Build with the team blanked**
 
-Run the Step 4 command with `DEVELOPMENT_TEAM=` added and a fresh `$S/dd2`.
+Run the Step 4 command with `DEVELOPMENT_TEAM= MLX_KEYCHAIN_PROFILE=NO` in place
+of the switch, and a fresh `$S/dd2`. (Blanking only the team, with the switch on,
+fails the build with "requires a development team".)
 Expected: `** BUILD SUCCEEDED **`, no `embedded.provisionprofile`, an ad-hoc
 signature (`codesign -dv` shows `Signature=adhoc`), and no
 `keychain-access-groups`. Then unregister both apps with `lsregister -u` and

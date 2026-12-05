@@ -88,6 +88,7 @@ number — CI overrides it either way.)
 | `DEVELOPER_ID_CERT_P12_BASE64` | `base64 < DeveloperID.p12` — the "Developer ID Application" cert exported **with private key** |
 | `DEVELOPER_ID_CERT_PASSWORD` | the `.p12` export password |
 | `DEVELOPMENT_TEAM` | your 10-char Apple Team ID |
+| `DEVID_PROFILE_BASE64` | `base64 -i <profile>.provisionprofile` — the Developer ID provisioning profile for `com.mlxbits.image-studio`. Without it the Keychain can't save secrets in the DMG, and the release fails its entitlement check |
 | `APPLE_ID` | Apple ID email for notarization |
 | `APPLE_APP_SPECIFIC_PASSWORD` | app-specific password from appleid.apple.com |
 

@@ -155,12 +155,14 @@ What the code shows:
 
 ## Builder checks
 
-- A plain `xcodebuild … -configuration Debug build`, without
-  `-allowProvisioningUpdates`, signs with the development profile. The built
+- A plain `xcodebuild … -configuration Debug build` with
+  `MLX_KEYCHAIN_PROFILE = YES` and no `-allowProvisioningUpdates` signs with the
+  development profile. The built
   app has `embedded.provisionprofile` and `com.apple.application-identifier`.
-- The same build with `DEVELOPMENT_TEAM=` (empty) on the command line comes
-  out ad-hoc with the plain entitlements file. That's what a contributor
-  without `Local.xcconfig` gets.
+- The same build with `DEVELOPMENT_TEAM= MLX_KEYCHAIN_PROFILE=NO` on the
+  command line comes out ad-hoc with the plain entitlements file. That's what a
+  contributor without `Local.xcconfig` gets. (With the switch left on, blanking
+  only the team fails the build.)
 - With `MLX_KEYCHAIN_PROFILE=NO` and a team, it signs with Apple Development
   and no profile. That's what a contributor with their own team gets.
 
@@ -175,5 +177,5 @@ What the code shows:
 
 ## Left to the builder
 
-- The exact build-setting expression for the team-dependent entitlements file.
+- The exact build-setting expression for the switch-dependent entitlements file.
 - Where the status lives in `AppSettings`, and the test seam for it.
