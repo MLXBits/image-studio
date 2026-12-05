@@ -99,8 +99,9 @@ For Compare (HIG-W3-09):
   `.glassEffect(.clear, in: Circle())`, replacing the 0.18 white fill.
 - Viewer: the hint line gets `.glassEffect(.regular, in: Capsule())` with small
   padding, because a zoomed image can sit under it.
-- Compare: Make Select uses `.glassEffect(.clear, in: Capsule())`. Compare's hint
-  bar sits below the panes, never on an image, so it gets no glass.
+- Compare: Make Select uses `.glassEffect(.regular, in: Capsule())`: the top row
+  sits over flat black, where clear glass has no body (changed at review).
+  Compare's hint bar sits below the panes, never on an image, so it gets no glass.
 - The system's Reduce Transparency and Increase Contrast fallbacks come with
   `glassEffect`. Add no checks of our own.
 

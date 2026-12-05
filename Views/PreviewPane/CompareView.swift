@@ -119,8 +119,9 @@ struct CompareView: View {
                     .font(.callout)
                     .padding(.horizontal, 10)
                     .frame(minHeight: IconButtonMetrics.size)
-                    // Clear glass over media (HIG-W3-24).
-                    .glassEffect(.clear, in: Capsule())
+                    // Regular glass: the top row sits over flat black, not the images,
+                    // where clear glass would have no body (HIG-W3-24).
+                    .glassEffect(.regular, in: Capsule())
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -141,7 +142,7 @@ struct CompareView: View {
             }
 
             if zoom.isZoomed {
-                if let readout = zoom.readout(in: fit) {
+                if let readout = zoom.readout(in: fit, allLoaded: selectImage != nil && candidateImage != nil) {
                     ZoomReadoutText(readout: readout)
                 }
                 Button { zoom.reset() } label: {

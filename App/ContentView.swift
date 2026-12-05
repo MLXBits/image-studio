@@ -677,6 +677,12 @@ struct ContentView: View {
         // the window full screen instead of leaving and entering again.
         .onChange(of: isOverlayShowing) { _, showing in
             viewerFullScreen.setActive(showing)
+            // Compare also stops showing when one of its images leaves the gallery.
+            // Its pair goes with it: left set, it disables the viewer and Esc, and
+            // would bring Compare back if the image returned.
+            if !showing {
+                comparePair = nil
+            }
             AccessibilityNotification.LayoutChanged().post()
         }
         .onChange(of: showingQueue) { _, showing in

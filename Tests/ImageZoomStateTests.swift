@@ -206,4 +206,11 @@ struct ImageZoomStateTests {
         let unlaid = ImageZoomState.Fit(images: [square], frame: .zero, padding: 20)
         #expect(state.readout(in: unlaid) == .factor(3))
     }
+
+    /// Compare with one image still decoding: its one size can't speak for the pair.
+    @Test func aPairStillLoadingReadsAsAFactor() {
+        var state = ImageZoomState()
+        state.zoom(by: 2, toward: nil, in: fit(square))
+        #expect(state.readout(in: fit(square), allLoaded: false) == .factor(2))
+    }
 }

@@ -124,10 +124,12 @@ nonisolated struct ImageZoomState: Equatable {
         zoom(by: 1 / (fitted * scale), toward: nil, in: fit)
     }
 
-    /// The zoom readout's value; nil at fit, where the readout hides.
-    func readout(in fit: Fit) -> Readout? {
+    /// The zoom readout's value; nil at fit, where the readout hides. A caller
+    /// still loading some of its images passes `allLoaded: false`, so the sizes
+    /// it has can't stand for the rest.
+    func readout(in fit: Fit, allLoaded: Bool = true) -> Readout? {
         guard isZoomed else { return nil }
-        if fit.imagesShareASize, let fitted = fit.fittedScale {
+        if allLoaded, fit.imagesShareASize, let fitted = fit.fittedScale {
             return .percent(fitted * scale)
         }
         return .factor(scale)

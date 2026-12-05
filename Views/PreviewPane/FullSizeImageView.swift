@@ -37,7 +37,11 @@ struct FullSizeImageView: View {
 
     var body: some View {
         ZStack {
-            Color.black
+            // The black and the image own the whole screen, including the strip
+            // the toolbar sits in. The chrome stays inside the safe area: clear of
+            // a notched display's camera band, and of the traffic lights while the
+            // window is still windowed.
+            Color.black.ignoresSafeArea()
 
             GeometryReader { geo in
                 Image(nsImage: image)
@@ -58,6 +62,7 @@ struct FullSizeImageView: View {
                     .onAppear { containerFrame = geo.frame(in: .global) }
                     .onChange(of: geo.frame(in: .global)) { _, new in containerFrame = new }
             }
+            .ignoresSafeArea()
 
             // Close at top-leading, as in Compare and macOS windows; the zoom
             // readout at top-trailing while zoomed. Both fade with the chrome.
@@ -121,10 +126,6 @@ struct FullSizeImageView: View {
                 .padding(.bottom, 20)
             }
         }
-        // The viewer owns the whole screen, including the strip the toolbar
-        // sits in — without this the overlay stops at the safe
-        // area and leaves that chrome showing above the image.
-        .ignoresSafeArea()
         // Dark on purpose (HIG-W8-04): the system parts inside, the hover
         // fill and the hierarchical styles, follow it (HIG-W8-03).
         .environment(\.colorScheme, .dark)
@@ -209,7 +210,7 @@ struct FullSizeImageView: View {
                 .frame(width: Self.navButtonSize, height: Self.navButtonSize)
                 .glassEffect(.clear, in: Circle())
         }
-        .buttonStyle(IconButtonStyle(side: Self.navButtonSize))
+        .buttonStyle(IconButtonStyle(side: Self.navButtonSize, circular: true))
         .accessibilityLabel(label)
     }
 

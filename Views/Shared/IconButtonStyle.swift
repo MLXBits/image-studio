@@ -28,17 +28,21 @@ enum IconButtonMetrics {
 /// what fixes the target; how big the glyph is drawn is a separate concern.
 struct IconButtonStyle: ButtonStyle {
     var side: CGFloat = IconButtonMetrics.size
+    /// A round hover fill, for a label drawn as a circle (the viewer's nav arrows),
+    /// where the square fill would show around it.
+    var circular = false
 
     func makeBody(configuration: Configuration) -> some View {
         // A separate view, not `configuration.label` directly: ButtonStyle bodies can't
         // hold @State (hover) or read @Environment(\.isEnabled).
-        IconButtonBody(configuration: configuration, side: side)
+        IconButtonBody(configuration: configuration, side: side, circular: circular)
     }
 }
 
 private struct IconButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let side: CGFloat
+    let circular: Bool
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
 
@@ -46,7 +50,7 @@ private struct IconButtonBody: View {
         configuration.label
             .frame(width: side, height: side)
             .background {
-                RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius)
+                RoundedRectangle(cornerRadius: circular ? side / 2 : IconButtonMetrics.cornerRadius)
                     .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
             }
             // Must come after the frame: this is what makes the empty area around the
