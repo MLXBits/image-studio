@@ -45,7 +45,9 @@ struct CompareView: View {
 
     var body: some View {
         ZStack {
-            Color.black
+            // The black reaches the screen's edges; the controls stay inside the
+            // safe area, clear of a notched display's camera housing.
+            Color.black.ignoresSafeArea()
 
             VStack(spacing: 8) {
                 topBar
@@ -59,6 +61,9 @@ struct CompareView: View {
             }
             .padding(12)
         }
+        // Dark on purpose (HIG-W8-04): the system parts inside, the hover
+        // fill, the spinner and the hierarchical styles, follow it (HIG-W8-03).
+        .environment(\.colorScheme, .dark)
         .background { WindowAccessor { hostWindow.window = $0 } }
         .background {
             GeometryReader { geo in
@@ -98,12 +103,12 @@ struct CompareView: View {
             Button { onDismiss() } label: {
                 Image(systemName: "xmark.circle.fill")
                     .font(.title3).symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.primary)
             }
             .buttonStyle(.iconButton)
             .accessibilityLabel("Close compare")
 
-            Text("Compare").font(.headline).foregroundStyle(.white)
+            Text("Compare").font(.headline).foregroundStyle(.primary)
 
             Spacer()
 
@@ -114,34 +119,38 @@ struct CompareView: View {
                     .font(.callout)
                     .padding(.horizontal, 10)
                     .frame(minHeight: IconButtonMetrics.size)
-                    .background(.white.opacity(0.14), in: Capsule())
+                    // Clear glass over media (HIG-W3-24).
+                    .glassEffect(.clear, in: Capsule())
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.white)
+            .foregroundStyle(.primary)
             .help("Promote the candidate to the select (⏎)")
 
             if canCycle {
                 HStack(spacing: 8) {
                     Button { cycle(-1) } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(.iconButton).foregroundStyle(.white)
+                        .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Previous candidate")
                     Text("\(candidatePosition) / \(candidateCount)")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.8))
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     Button { cycle(1) } label: { Image(systemName: "chevron.right") }
-                        .buttonStyle(.iconButton).foregroundStyle(.white)
+                        .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Next candidate")
                 }
             }
 
             if zoom.isZoomed {
+                if let readout = zoom.readout(in: fit) {
+                    ZoomReadoutText(readout: readout)
+                }
                 Button { zoom.reset() } label: {
                     Label("Fit", systemImage: "arrow.down.right.and.arrow.up.left")
                         .font(.callout)
                         .frame(minHeight: IconButtonMetrics.size)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).foregroundStyle(.white.opacity(0.85))
+                .buttonStyle(.plain).foregroundStyle(.secondary)
             }
         }
     }
@@ -151,7 +160,7 @@ struct CompareView: View {
         ←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · \
         scroll to pan · ⌘-scroll to zoom · Esc close
         """)
-        .font(.caption2).foregroundStyle(.white.opacity(0.5))
+        .font(.caption2).foregroundStyle(.secondary)
     }
 
     /// Both panes share one offset and have the same size, so the Select pane's
@@ -204,7 +213,8 @@ struct CompareView: View {
                 }
             }
             .gesture(zoom.isZoomed ? panGesture : nil)
-            .onTapGesture(count: 2) { toggleZoom() }
+            // A double-click closes, as in the viewer.
+            .onTapGesture(count: 2) { onDismiss() }
             .contextMenu { paneMenu(isCandidate: isCandidate) }
         }
         .clipped()
@@ -265,14 +275,6 @@ struct CompareView: View {
     private func cycle(_ delta: Int) {
         zoom.reset()
         onCycleCandidate(delta)
-    }
-
-    private func toggleZoom() {
-        if zoom.isZoomed {
-            zoom.reset()
-        } else {
-            zoom.zoom(by: 2, toward: nil, in: fit)
-        }
     }
 
     // MARK: - Image loading
