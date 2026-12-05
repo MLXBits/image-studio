@@ -17,6 +17,7 @@ configs:
   Release-AppStore: release
 
 configFiles:
+  Debug: Config/Debug.xcconfig
   Debug-AppStore: Config/AppStore.xcconfig
   Release-AppStore: Config/AppStore.xcconfig
 
@@ -44,9 +45,9 @@ settings:
     MARKETING_VERSION: "0.6.2"
     CURRENT_PROJECT_VERSION: "1"
   configs:
-    # Team only on Release so Debug builds stay unsigned/adhoc and don't
-    # require a provisioning round-trip. CI archives Release (see
-    # .github/workflows/release.yml), overriding DEVELOPMENT_TEAM at build time.
+    # Debug takes the team from Config/Local.xcconfig when it exists (see
+    # Config/Debug.xcconfig) and builds ad-hoc without it. CI archives Release
+    # (see .github/workflows/release.yml), overriding DEVELOPMENT_TEAM at build time.
     # Replace XXXXXXXXXX with your Apple Developer Team ID (10-char string from
     # developer.apple.com → Membership). Only needed to build a signed release.
     Release:
@@ -163,15 +164,24 @@ targets:
         # The bundled runtime is arm64 only, and MLX needs Apple silicon.
         ARCHS: arm64
       configs:
+        # The data-protection Keychain needs a Keychain access group, which only
+        # a provisioning profile grants. The _Dev entitlements claim one, so
+        # automatic signing fetches a development profile. An ad-hoc app that
+        # claims one is refused at launch, so a Debug build without a team
+        # (no Config/Local.xcconfig) keeps the plain file.
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: $(MLX_DEBUG_ENTITLEMENTS_$(DEVELOPMENT_TEAM:default=ADHOC):default=Resources/MLXBits_Image_Studio_Dev.entitlements)
+          MLX_DEBUG_ENTITLEMENTS_ADHOC: Resources/MLXBits_Image_Studio.entitlements
         Debug-AppStore:
           PRODUCT_BUNDLE_IDENTIFIER: com.mlxbits.image-studio.appstore
-          CODE_SIGN_ENTITLEMENTS: Resources/MLXBits_Image_Studio_AppStore.entitlements
+          CODE_SIGN_ENTITLEMENTS: Resources/MLXBits_Image_Studio_AppStore_Dev.entitlements
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) APP_STORE"
           PYTHON_RUNTIME_SANDBOXED: YES
-          # A stable identity: ad-hoc signatures change every build, which
-          # invalidates security-scoped bookmarks. Team from Config/Local.xcconfig.
-          CODE_SIGN_STYLE: Manual
-          CODE_SIGN_IDENTITY: Apple Development
+          # Signs with the team from Config/Local.xcconfig, which this flavor
+          # needs: a stable identity keeps security-scoped bookmarks valid (an
+          # ad-hoc signature changes every build), and the profile automatic
+          # signing fetches lets the Keychain save secrets.
+          CODE_SIGN_STYLE: Automatic
         Release-AppStore:
           PRODUCT_BUNDLE_IDENTIFIER: com.mlxbits.image-studio.appstore
           CODE_SIGN_ENTITLEMENTS: Resources/MLXBits_Image_Studio_AppStore.entitlements

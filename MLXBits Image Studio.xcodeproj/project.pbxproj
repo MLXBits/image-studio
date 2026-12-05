@@ -887,6 +887,7 @@
 		C45C60EE72D93B2B1A0A0715 /* ComfyUIClient+SeedVR2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ComfyUIClient+SeedVR2.swift"; sourceTree = "<group>"; };
 		C46AE002D48DAF35B0063C84 /* SupportStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportStoreTests.swift; sourceTree = "<group>"; };
 		C5BC6415AB342C85594335A1 /* SeedVR2JobStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedVR2JobStore.swift; sourceTree = "<group>"; };
+		C604EFC3669F6E61BD9599E1 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		C87C7C46A40C6F9B9CF0C21D /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		C89BEC8C22A135C0CC75CE08 /* LibraryFolderPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFolderPanel.swift; sourceTree = "<group>"; };
 		C8E7E429B7E1355569571155 /* ideogram_caption_prompt.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ideogram_caption_prompt.md; sourceTree = "<group>"; };
@@ -1144,6 +1145,7 @@
 			isa = PBXGroup;
 			children = (
 				DFE44A40E11389E274BB9806 /* AppStore.xcconfig */,
+				C604EFC3669F6E61BD9599E1 /* Debug.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -2378,13 +2380,14 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				BUNDLE_PYTHON_RUNTIME = YES;
-				CODE_SIGN_ENTITLEMENTS = Resources/MLXBits_Image_Studio.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "$(MLX_DEBUG_ENTITLEMENTS_$(DEVELOPMENT_TEAM:default=ADHOC):default=Resources/MLXBits_Image_Studio_Dev.entitlements)";
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				MLX_DEBUG_ENTITLEMENTS_ADHOC = Resources/MLXBits_Image_Studio.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.mlxbits.image-studio";
 				PRODUCT_NAME = "MLXBits Image Studio";
 				PYTHON_RUNTIME_SANDBOXED = NO;
@@ -2633,6 +2636,7 @@
 		};
 		99A79175BAB8DC0E2C7FADCA /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = C604EFC3669F6E61BD9599E1 /* Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -2712,9 +2716,8 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				BUNDLE_PYTHON_RUNTIME = YES;
-				CODE_SIGN_ENTITLEMENTS = Resources/MLXBits_Image_Studio_AppStore.entitlements;
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_ENTITLEMENTS = Resources/MLXBits_Image_Studio_AppStore_Dev.entitlements;
+				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
