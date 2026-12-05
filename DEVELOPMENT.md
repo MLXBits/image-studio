@@ -36,8 +36,14 @@ the warm driver then run on it; everything else stays on the bundled runtime.
 To check a built app's runtime:
 `"<app>/Contents/MacOS/MLXBits Image Studio" --runtime-self-test`.
 
-To build the App Store flavor locally, copy `Config/Local.xcconfig.example` to
-`Config/Local.xcconfig` and set your Team ID, then build the
+To save the HF token and API key in your own builds, copy
+`Config/Local.xcconfig.example` to `Config/Local.xcconfig` and set your Team ID.
+Debug builds then sign with your team and a development profile, which the
+Keychain needs. The first build creates the profile: build once in Xcode, or
+pass `-allowProvisioningUpdates` to `xcodebuild`. Without the file, Debug builds
+still build and run, but Settings says the secrets aren't saved.
+
+The App Store flavor needs the same file: build the
 **MLXBits Image Studio (App Store)** scheme. It runs sandboxed in its own
 container (`~/Library/Containers/com.mlxbits.image-studio.appstore`), so it
 never touches the DMG app's data.

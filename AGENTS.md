@@ -380,6 +380,17 @@ nonisolated is not. So:
   Use the raw step value; do not add app-side ETA estimates on top.
 - Secrets go through `Utilities/KeychainHelper.swift`. `.env` holds the Apple
   Team ID for release builds and is gitignored — never commit it or echo it.
+  - The data-protection Keychain needs a provisioning profile: an unprovisioned
+    build's saves fail with −34018 and Settings says the secret isn't saved.
+    The DMG and App Store builds get theirs in CI.
+  - Debug builds get one only when the gitignored `Config/Local.xcconfig` sets
+    `DEVELOPMENT_TEAM` (copy `Config/Local.xcconfig.example`); without it they
+    build ad-hoc. The first team-signed build needs Xcode or
+    `xcodebuild -allowProvisioningUpdates` to create the profile; later
+    command-line builds find it. "No profiles for 'com.mlxbits.image-studio'"
+    means the yearly renewal: run one build with `-allowProvisioningUpdates`.
+  - A worktree has no `Local.xcconfig`, so its builds can't save secrets until
+    the file is copied in.
 - The DMG is unsandboxed; the App Store flavor is sandboxed (`Utilities/FileAccess.swift`, spec §4). In both:
   - **Every open panel** that picks a folder or LoRA goes through `GrantingPanel` (or `LibraryFolderPanel`), so the App Store build keeps access across relaunches.
   - **Every new source-image entry point** passes its path through `settings.adoptSourceImage(_:)`.
