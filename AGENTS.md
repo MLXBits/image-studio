@@ -381,14 +381,17 @@ nonisolated is not. So:
 - Secrets go through `Utilities/KeychainHelper.swift`. `.env` holds the Apple
   Team ID for release builds and is gitignored — never commit it or echo it.
   - The data-protection Keychain needs a provisioning profile: an unprovisioned
-    build's saves fail with −34018 and Settings says the secret isn't saved.
+    build's saves fail with -34018 and Settings says the secret isn't saved.
     The DMG and App Store builds get theirs in CI.
   - Debug builds get one only when the gitignored `Config/Local.xcconfig` sets
-    `DEVELOPMENT_TEAM` (copy `Config/Local.xcconfig.example`); without it they
-    build ad-hoc. The first team-signed build needs Xcode or
-    `xcodebuild -allowProvisioningUpdates` to create the profile; later
-    command-line builds find it. "No profiles for 'com.mlxbits.image-studio'"
-    means the yearly renewal: run one build with `-allowProvisioningUpdates`.
+    the MLXBits `DEVELOPMENT_TEAM` and `MLX_KEYCHAIN_PROFILE = YES` (see
+    `Config/Local.xcconfig.example`). Without the switch they build as before:
+    ad-hoc without a team, Apple Development with one. It is opt-in because
+    another team can't get a profile for these App IDs. The first build with it
+    needs Xcode or `xcodebuild -allowProvisioningUpdates` to create the profile;
+    later command-line builds find it. "No profiles for
+    'com.mlxbits.image-studio'" (or `….appstore`) means the yearly renewal: run
+    one build with `-allowProvisioningUpdates`.
   - A worktree has no `Local.xcconfig`, so its builds can't save secrets until
     the file is copied in.
 - The DMG is unsandboxed; the App Store flavor is sandboxed (`Utilities/FileAccess.swift`, spec §4). In both:

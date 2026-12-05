@@ -84,6 +84,7 @@ jobs:
             -scheme "$SCHEME" \
             -destination "platform=macOS" \
             CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM= \
             BUNDLE_PYTHON_RUNTIME=NO
 
       - uses: astral-sh/setup-uv@v10.2.0  # setup-uv publishes no floating major tag
@@ -106,6 +107,9 @@ jobs:
         env:
           PROFILE_BASE64: ${{ secrets.DEVID_PROFILE_BASE64 }}
         run: |
+          if [ -z "$PROFILE_BASE64" ]; then
+            echo "::error::the DEVID_PROFILE_BASE64 secret is empty"; exit 1
+          fi
           PROFILE="$RUNNER_TEMP/devid.provisionprofile"
           echo "$PROFILE_BASE64" | base64 --decode > "$PROFILE"
           security cms -D -i "$PROFILE" > "$RUNNER_TEMP/profile.plist"

@@ -445,7 +445,9 @@ struct SettingsView: View {
     // MARK: - Helpers
 
     private func commitHFToken() {
-        guard hfTokenDraft != settings.hfToken else { return }
+        guard KeychainSaveProblem.needsSave(
+            draft: hfTokenDraft, stored: settings.hfToken, lastProblem: settings.hfTokenSaveProblem
+        ) else { return }
         settings.hfToken = hfTokenDraft
     }
 

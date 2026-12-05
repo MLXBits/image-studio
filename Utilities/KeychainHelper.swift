@@ -27,7 +27,7 @@ enum KeychainHelper {
     /// `SecItemAdd` returns -34018 (errSecMissingEntitlement) and nothing is saved.
     /// The DMG gets its Developer ID profile in release.yml, the App Store build its
     /// App Store profile, and Debug builds a development profile when
-    /// Config/Local.xcconfig supplies a team (project.yml).
+    /// Config/Local.xcconfig sets MLX_KEYCHAIN_PROFILE (project.yml).
     private static let baseAttributes: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: service,

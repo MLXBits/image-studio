@@ -316,7 +316,9 @@ struct PromptLLMSettingsView: View {
     }
 
     private func commitAPIKey() {
-        guard apiKeyDraft != settings.openAIAPIKey else { return }
+        guard KeychainSaveProblem.needsSave(
+            draft: apiKeyDraft, stored: settings.openAIAPIKey, lastProblem: settings.openAIAPIKeySaveProblem
+        ) else { return }
         settings.openAIAPIKey = apiKeyDraft
     }
 

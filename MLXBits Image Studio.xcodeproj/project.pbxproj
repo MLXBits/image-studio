@@ -2380,14 +2380,15 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				BUNDLE_PYTHON_RUNTIME = YES;
-				CODE_SIGN_ENTITLEMENTS = "$(MLX_DEBUG_ENTITLEMENTS_$(DEVELOPMENT_TEAM:default=ADHOC):default=Resources/MLXBits_Image_Studio_Dev.entitlements)";
+				CODE_SIGN_ENTITLEMENTS = "$(MLX_DEBUG_ENTITLEMENTS_$(MLX_KEYCHAIN_PROFILE:default=NO))";
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MLX_DEBUG_ENTITLEMENTS_ADHOC = Resources/MLXBits_Image_Studio.entitlements;
+				MLX_DEBUG_ENTITLEMENTS_NO = Resources/MLXBits_Image_Studio.entitlements;
+				MLX_DEBUG_ENTITLEMENTS_YES = Resources/MLXBits_Image_Studio_Dev.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.mlxbits.image-studio";
 				PRODUCT_NAME = "MLXBits Image Studio";
 				PYTHON_RUNTIME_SANDBOXED = NO;
@@ -2716,14 +2717,19 @@
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				BUNDLE_PYTHON_RUNTIME = YES;
-				CODE_SIGN_ENTITLEMENTS = Resources/MLXBits_Image_Studio_AppStore_Dev.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = "$(MLX_APPSTORE_ENTITLEMENTS_$(MLX_KEYCHAIN_PROFILE:default=NO))";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = "$(MLX_APPSTORE_SIGN_STYLE_$(MLX_KEYCHAIN_PROFILE:default=NO))";
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				MLX_APPSTORE_ENTITLEMENTS_NO = Resources/MLXBits_Image_Studio_AppStore.entitlements;
+				MLX_APPSTORE_ENTITLEMENTS_YES = Resources/MLXBits_Image_Studio_AppStore_Dev.entitlements;
+				MLX_APPSTORE_SIGN_STYLE_NO = Manual;
+				MLX_APPSTORE_SIGN_STYLE_YES = Automatic;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.mlxbits.image-studio.appstore";
 				PRODUCT_NAME = "MLXBits Image Studio";
 				PYTHON_RUNTIME_SANDBOXED = YES;

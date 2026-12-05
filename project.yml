@@ -164,24 +164,34 @@ targets:
         # The bundled runtime is arm64 only, and MLX needs Apple silicon.
         ARCHS: arm64
       configs:
-        # The data-protection Keychain needs a Keychain access group, which only
-        # a provisioning profile grants. The _Dev entitlements claim one, so
-        # automatic signing fetches a development profile. An ad-hoc app that
-        # claims one is refused at launch, so a Debug build without a team
-        # (no Config/Local.xcconfig) keeps the plain file.
+        # The data-protection Keychain needs a Keychain access group, which only a
+        # provisioning profile grants. MLX_KEYCHAIN_PROFILE = YES in
+        # Config/Local.xcconfig (with the MLXBits team, which owns the App IDs)
+        # picks the _Dev entitlements, which claim one, and automatic signing,
+        # which fetches the development profile. Without it, Debug builds as it
+        # always did: ad-hoc, or Apple Development with another team, and Settings
+        # says secrets aren't saved. Opt-in because another team can't get a
+        # profile for these App IDs, and an ad-hoc app that claims an access group
+        # is refused at launch.
         Debug:
-          CODE_SIGN_ENTITLEMENTS: $(MLX_DEBUG_ENTITLEMENTS_$(DEVELOPMENT_TEAM:default=ADHOC):default=Resources/MLXBits_Image_Studio_Dev.entitlements)
-          MLX_DEBUG_ENTITLEMENTS_ADHOC: Resources/MLXBits_Image_Studio.entitlements
+          CODE_SIGN_ENTITLEMENTS: $(MLX_DEBUG_ENTITLEMENTS_$(MLX_KEYCHAIN_PROFILE:default=NO))
+          MLX_DEBUG_ENTITLEMENTS_NO: Resources/MLXBits_Image_Studio.entitlements
+          MLX_DEBUG_ENTITLEMENTS_YES: Resources/MLXBits_Image_Studio_Dev.entitlements
         Debug-AppStore:
           PRODUCT_BUNDLE_IDENTIFIER: com.mlxbits.image-studio.appstore
-          CODE_SIGN_ENTITLEMENTS: Resources/MLXBits_Image_Studio_AppStore_Dev.entitlements
+          CODE_SIGN_ENTITLEMENTS: $(MLX_APPSTORE_ENTITLEMENTS_$(MLX_KEYCHAIN_PROFILE:default=NO))
+          MLX_APPSTORE_ENTITLEMENTS_NO: Resources/MLXBits_Image_Studio_AppStore.entitlements
+          MLX_APPSTORE_ENTITLEMENTS_YES: Resources/MLXBits_Image_Studio_AppStore_Dev.entitlements
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) APP_STORE"
           PYTHON_RUNTIME_SANDBOXED: YES
-          # Signs with the team from Config/Local.xcconfig, which this flavor
-          # needs: a stable identity keeps security-scoped bookmarks valid (an
-          # ad-hoc signature changes every build), and the profile automatic
-          # signing fetches lets the Keychain save secrets.
-          CODE_SIGN_STYLE: Automatic
+          # A stable identity: ad-hoc signatures change every build, which
+          # invalidates security-scoped bookmarks. Team from Config/Local.xcconfig.
+          # Manual needs no profile, so any team can build it; with
+          # MLX_KEYCHAIN_PROFILE, Automatic fetches the profile the Keychain needs.
+          CODE_SIGN_STYLE: $(MLX_APPSTORE_SIGN_STYLE_$(MLX_KEYCHAIN_PROFILE:default=NO))
+          MLX_APPSTORE_SIGN_STYLE_NO: Manual
+          MLX_APPSTORE_SIGN_STYLE_YES: Automatic
+          CODE_SIGN_IDENTITY: Apple Development
         Release-AppStore:
           PRODUCT_BUNDLE_IDENTIFIER: com.mlxbits.image-studio.appstore
           CODE_SIGN_ENTITLEMENTS: Resources/MLXBits_Image_Studio_AppStore.entitlements

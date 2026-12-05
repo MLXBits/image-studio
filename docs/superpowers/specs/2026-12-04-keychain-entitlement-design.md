@@ -91,15 +91,23 @@ What the code shows:
   entitlements plus `keychain-access-groups` =
   `$(AppIdentifierPrefix)com.mlxbits.image-studio`. Automatic signing creates a
   development profile only when an entitlement needs one.
-- `Debug` uses the Dev file only when `DEVELOPMENT_TEAM` is set. Without a team
-  it keeps the plain file: an ad-hoc app that claims a restricted entitlement
-  is refused at launch. *(My call: choose the file with a build-setting
-  expression in `project.yml`, so `Local.xcconfig` keeps only the team. The
-  builder checks it both ways with `-showBuildSettings`.)*
-- `Debug-AppStore` already needs the team. It moves to Automatic signing with
-  a new `MLXBits_Image_Studio_AppStore_Dev.entitlements` (the App Store file
-  plus the access group), so local App Store-scheme runs save secrets too.
+- The Dev entitlements and automatic signing are **opt-in**:
+  `MLX_KEYCHAIN_PROFILE = YES` in `Local.xcconfig`. The final review changed
+  this from "whenever a team is set": the App IDs belong to the MLXBits team, so
+  another team can't get a profile for them, and an outside contributor who set
+  their own team would have been unable to build. The switch picks the
+  entitlements file through a build-setting expression in `project.yml`.
+- With the switch off, both Debug configurations build as they did before:
+  - `Debug` is ad-hoc without a team, and Apple Development with one. A build
+    with a team and no switch needs no profile (`PROVISIONING_PROFILE_REQUIRED=NO`).
+  - `Debug-AppStore` uses Manual signing with Apple Development.
+  - Settings says secrets aren't saved.
+- With the switch on, `Debug-AppStore` uses Automatic signing and a new
+  `MLXBits_Image_Studio_AppStore_Dev.entitlements` (the App Store file plus the
+  access group), so local App Store-scheme runs save secrets too.
   `Release-AppStore` doesn't change. *(My call: the same bug, one more file.)*
+- The switch on with no team fails the build with "requires a development
+  team". It can't produce an ad-hoc app that claims an access group.
 - CI doesn't change. Its test and compile jobs pass `CODE_SIGNING_ALLOWED=NO`
   and have no team.
 
@@ -121,9 +129,10 @@ What the code shows:
 ### 4. Docs
 
 - `AGENTS.md` ("Secrets go through…"): the data-protection Keychain needs a
-  profile. Debug builds get one only with `Config/Local.xcconfig`, and the
-  first such build needs Xcode, or `xcodebuild -allowProvisioningUpdates`, so
-  the profile gets created. Once the profile exists, command-line builds find
+  profile. Debug builds get one only with the MLXBits team and
+  `MLX_KEYCHAIN_PROFILE = YES` in `Config/Local.xcconfig`. The first such build
+  needs Xcode, or `xcodebuild -allowProvisioningUpdates`, so the profile gets
+  created. Once the profile exists, command-line builds find
   it without that flag. If a build fails with "No profiles for
   'com.mlxbits.image-studio'" (the yearly renewal), run one build with
   `-allowProvisioningUpdates`. A worktree has no `Local.xcconfig` (it is
@@ -152,6 +161,8 @@ What the code shows:
 - The same build with `DEVELOPMENT_TEAM=` (empty) on the command line comes
   out ad-hoc with the plain entitlements file. That's what a contributor
   without `Local.xcconfig` gets.
+- With `MLX_KEYCHAIN_PROFILE=NO` and a team, it signs with Apple Development
+  and no profile. That's what a contributor with their own team gets.
 
 ## Hand checks for the owner
 

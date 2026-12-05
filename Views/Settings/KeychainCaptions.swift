@@ -15,6 +15,11 @@ struct KeychainSaveWarning: View {
         .font(.caption)
         .foregroundStyle(.orange)
         .fixedSize(horizontal: false, vertical: true)
+        // The warning appears after focus has moved on (a pause in typing, or
+        // leaving the field), so VoiceOver would never reach it on its own.
+        .task(id: problem) {
+            AccessibilityNotification.Announcement(String(localized: problem.message)).post()
+        }
     }
 }
 
