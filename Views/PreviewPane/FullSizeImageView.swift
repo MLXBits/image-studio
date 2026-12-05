@@ -49,13 +49,8 @@ struct FullSizeImageView: View {
                     .scaleEffect(zoom.scale, anchor: .center)
                     .offset(zoom.offset)
                     .gesture(zoom.isZoomed ? panGesture : nil)
-                    .onTapGesture(count: 2) {
-                        if zoom.isZoomed {
-                            zoom.reset()
-                        } else {
-                            onDismiss()
-                        }
-                    }
+                    // A double-click opens the viewer, so one closes it, zoomed or not.
+                    .onTapGesture(count: 2) { onDismiss() }
                     // A tap shows the controls, or hides them, as on a touch display
                     // where there's no hover to bring them back (HIG-W7-12).
                     .onTapGesture { toggleChrome() }
@@ -64,21 +59,28 @@ struct FullSizeImageView: View {
                     .onChange(of: geo.frame(in: .global)) { _, new in containerFrame = new }
             }
 
-            // Close button — top-right, fades with chrome
+            // Close at top-leading, as in Compare and macOS windows; the zoom
+            // readout at top-trailing while zoomed. Both fade with the chrome.
             VStack {
                 HStack {
-                    Spacer()
                     Button { onDismiss() } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title2)
                             .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(.primary)
                     }
                     .buttonStyle(.iconButton)
                     .accessibilityLabel("Close")
                     // Insets the button from the corner — the hit area is the style's
                     // 28pt frame, not this padding.
                     .padding(8)
+                    Spacer()
+                    if let readout = zoom.readout(in: fit) {
+                        ZoomReadoutText(readout: readout)
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .glassEffect(.clear, in: Capsule())
+                            .padding(8)
+                    }
                 }
                 Spacer()
             }
@@ -109,7 +111,10 @@ struct FullSizeImageView: View {
                     Spacer()
                     cullPill
                     Text("P pick · X reject · U unflag · 0–5 rate · ←/→ navigate · scroll to pan · ⌘-scroll to zoom")
-                        .font(.caption2).foregroundStyle(.white.opacity(0.55))
+                        .font(.caption2).foregroundStyle(.secondary)
+                        // A zoomed image can sit under the hint.
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .glassEffect(.regular, in: Capsule())
                 }
                 .opacity(chromeVisible ? 1 : 0)
                 .animation(.easeOut(duration: 0.5), value: chromeVisible)
@@ -120,6 +125,9 @@ struct FullSizeImageView: View {
         // sits in — without this the overlay stops at the safe
         // area and leaves that chrome showing above the image.
         .ignoresSafeArea()
+        // Dark on purpose (HIG-W8-04): the system parts inside, the hover
+        // fill and the hierarchical styles, follow it (HIG-W8-03).
+        .environment(\.colorScheme, .dark)
         .onContinuousHover { phase in
             if case .active = phase {
                 showChrome()
@@ -144,7 +152,7 @@ struct FullSizeImageView: View {
     /// The keys' pick, reject and stars as buttons, for the pointer and touch.
     private var cullPill: some View {
         CullControls(
-            flag: flag, rating: rating, dim: .white.opacity(0.6),
+            flag: flag, rating: rating,
             onSetFlag: { newFlag in
                 showChrome()
                 onFlag?(newFlag)
@@ -156,9 +164,8 @@ struct FullSizeImageView: View {
         )
         .font(.callout)
         .padding(.horizontal, 10).padding(.vertical, 2)
-        .background(.black.opacity(0.55), in: Capsule())
-        .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
-        .environment(\.colorScheme, .dark)
+        // Clear glass over media (HIG-W3-24).
+        .glassEffect(.clear, in: Capsule())
     }
 
     /// The pill's and the keys' actions, for the pointer and assistive apps.
@@ -198,9 +205,9 @@ struct FullSizeImageView: View {
         Button { navigate(prev: prev) } label: {
             Image(systemName: systemImage)
                 .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .frame(width: Self.navButtonSize, height: Self.navButtonSize)
-                .background(.white.opacity(0.18), in: Circle())
+                .glassEffect(.clear, in: Circle())
         }
         .buttonStyle(IconButtonStyle(side: Self.navButtonSize))
         .accessibilityLabel(label)
