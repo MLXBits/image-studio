@@ -18,7 +18,10 @@ struct ZoomReadoutText: View {
         case let .percent(pointsPerPixel):
             Text(Double(pointsPerPixel), format: .percent.precision(.fractionLength(0)))
         case let .factor(scale):
-            Text("\(Double(scale), format: .number.precision(.fractionLength(1)))×")
+            Text(
+                "\(Double(scale), format: .number.precision(.fractionLength(1)))×",
+                comment: "Zoom readout: how far an image is zoomed over fit, as in 2.0×"
+            )
         }
     }
 }

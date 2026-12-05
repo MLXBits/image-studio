@@ -342,7 +342,7 @@ extension KeyboardShortcutCatalog {
         Entry("Zoom out", zoomOut),
         Entry("Actual size", actualSize),
         Entry("Zoom to fit", zoomToFit),
-        Entry("Close", ["⎋"], [spaceKey]),
+        Entry("Close", ["⎋"], [spaceKey], [doubleClickGesture]),
     ])
 
     /// Key and gesture names the lists show as keycaps.
@@ -352,6 +352,10 @@ extension KeyboardShortcutCatalog {
 
     static var scrollGesture: String {
         String(localized: "Scroll", comment: "Keyboard Shortcuts: a scroll-wheel or two-finger scroll")
+    }
+
+    static var doubleClickGesture: String {
+        String(localized: "Double-click", comment: "Keyboard Shortcuts: a double-click on the image")
     }
 
     static var pinchGesture: String {

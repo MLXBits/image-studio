@@ -343,6 +343,6 @@ extension KeyboardShortcutCatalog {
         Entry("Zoom out", zoomOut),
         Entry("Actual size", actualSize),
         Entry("Zoom to fit", zoomToFit),
-        Entry("Close", ["⎋"]),
+        Entry("Close", ["⎋"], [doubleClickGesture]),
     ])
 }
