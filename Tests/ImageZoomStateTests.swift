@@ -179,4 +179,31 @@ struct ImageZoomStateTests {
         state.reset()
         #expect(state == ImageZoomState())
     }
+
+    // MARK: - Readout
+
+    @Test func theReadoutIsHiddenAtFit() {
+        #expect(ImageZoomState().readout(in: fit(square)) == nil)
+    }
+
+    @Test func theReadoutIsAPercentOfActualSize() {
+        var state = ImageZoomState()
+        state.zoom(by: 5, toward: nil, in: fit(square))
+        // 0.5 pt/px at fit × 5 = 2.5 pt/px.
+        #expect(state.readout(in: fit(square)) == .percent(2.5))
+    }
+
+    @Test func imagesOfDifferentSizesReadAsAFactorOverFit() {
+        var state = ImageZoomState()
+        let pair = fit(square, CGSize(width: 1600, height: 800))
+        state.zoom(by: 2, toward: nil, in: pair)
+        #expect(state.readout(in: pair) == .factor(2))
+    }
+
+    @Test func withoutLayoutTheReadoutFallsBackToAFactor() {
+        var state = ImageZoomState()
+        state.zoom(by: 3, toward: nil, in: fit(square))
+        let unlaid = ImageZoomState.Fit(images: [square], frame: .zero, padding: 20)
+        #expect(state.readout(in: unlaid) == .factor(3))
+    }
 }
