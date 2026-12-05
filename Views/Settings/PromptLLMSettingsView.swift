@@ -158,8 +158,7 @@ struct PromptLLMSettingsView: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            Text("Leave blank for LM Studio. Stored in the system Keychain.")
-                .font(.caption).foregroundStyle(.secondary)
+            APIKeyCaption(problem: settings.openAIAPIKeySaveProblem)
         }
         .padding(.vertical, 2)
         .onAppear { apiKeyDraft = settings.openAIAPIKey }
