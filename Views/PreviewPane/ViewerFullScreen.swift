@@ -4,13 +4,14 @@ import SwiftUI
 // MARK: - Real full-screen for the image viewer
 
 /// Takes the window into real macOS full-screen for as long as the full-size
-/// viewer is up, and puts it back afterwards.
+/// viewer or Compare is up, and puts it back afterwards.
 ///
-/// The viewer only ever painted over the window's *content*, so the titlebar,
-/// the menu bar and the Dock all survived it — full-screen in name only. Handing
+/// The overlays only ever paint over the window's *content*, so the titlebar,
+/// the menu bar and the Dock all survived them — full-screen in name only. Handing
 /// the window to AppKit's full-screen instead gets all three for free, and a
 /// full-screen window can't be moved, so the titlebar drag that wedges the app
-/// isn't reachable.
+/// (`a2e2ef3`, cause never found) isn't reachable from either overlay. Forcing
+/// full screen is deliberate (HIG-W1-09, Intentional).
 ///
 /// The ~0.5s Space transition each way is the price, and it's not avoidable:
 /// Reduce Motion only swaps the zoom for a cross-fade, and covering the screen
@@ -48,7 +49,7 @@ final class ViewerFullScreenController {
         }
     }
 
-    /// Drives the window to match the viewer: full-screen while it's up, back to
+    /// Drives the window to match the overlays: full-screen while one is up, back to
     /// how the user had it when it closes.
     func setActive(_ active: Bool) {
         guard let window else { return }

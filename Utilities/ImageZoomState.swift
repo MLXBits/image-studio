@@ -45,6 +45,15 @@ nonisolated struct ImageZoomState: Equatable {
         var translation: CGSize
     }
 
+    /// What the zoom readout shows while zoomed.
+    enum Readout: Equatable {
+        /// Points per image pixel, the View ▸ Actual Size convention: 2.5 reads "250%".
+        case percent(CGFloat)
+        /// The scale over fit, for images of different sizes, where no one
+        /// percentage is true of them all (or before layout): 2 reads "2.0×".
+        case factor(CGFloat)
+    }
+
     static let minScale: CGFloat = 1
     static let maxScale: CGFloat = 12
     /// View ▸ Zoom In's step, and Zoom Out's.
@@ -113,6 +122,17 @@ nonisolated struct ImageZoomState: Equatable {
     mutating func zoomToActualSize(in fit: Fit) {
         guard let fitted = fit.fittedScale else { return }
         zoom(by: 1 / (fitted * scale), toward: nil, in: fit)
+    }
+
+    /// The zoom readout's value; nil at fit, where the readout hides. A caller
+    /// still loading some of its images passes `allLoaded: false`, so the sizes
+    /// it has can't stand for the rest.
+    func readout(in fit: Fit, allLoaded: Bool = true) -> Readout? {
+        guard isZoomed else { return nil }
+        if allLoaded, fit.imagesShareASize, let fitted = fit.fittedScale {
+            return .percent(fitted * scale)
+        }
+        return .factor(scale)
     }
 
     /// Moves a zoomed image by one scroll step, as a scroll view moves its content.

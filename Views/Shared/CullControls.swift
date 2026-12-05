@@ -6,8 +6,6 @@ import SwiftUI
 struct CullControls: View {
     let flag: PickFlag?
     let rating: Int
-    /// Unlit glyphs: secondary in the window, a light grey over the viewer's black.
-    var dim: Color = .secondary
     /// The flag to set, already toggled.
     let onSetFlag: (PickFlag?) -> Void
     let onSetRating: (Int) -> Void
@@ -16,7 +14,7 @@ struct CullControls: View {
         HStack(spacing: 8) {
             Button { onSetFlag(flag == .pick ? nil : .pick) } label: {
                 Image(systemName: flag == .pick ? "flag.fill" : "flag")
-                    .foregroundStyle(flag == .pick ? .green : dim)
+                    .foregroundStyle(flag == .pick ? .green : .secondary)
             }
             .buttonStyle(.iconButton)
             .iconLabel("Pick", help: "Pick (P)")
@@ -25,7 +23,7 @@ struct CullControls: View {
             Button { onSetFlag(flag == .reject ? nil : .reject) } label: {
                 // Filled when rejected: the red alone doesn't say it.
                 Image(systemName: flag == .reject ? "xmark.circle.fill" : "xmark")
-                    .foregroundStyle(flag == .reject ? .red : dim)
+                    .foregroundStyle(flag == .reject ? .red : .secondary)
             }
             .buttonStyle(.iconButton)
             .iconLabel("Reject", help: "Reject (X)")
@@ -39,7 +37,7 @@ struct CullControls: View {
                 ForEach(1 ... 5, id: \.self) { star in
                     Button { onSetRating(rating == star ? star - 1 : star) } label: {
                         Image(systemName: star <= rating ? "star.fill" : "star")
-                            .foregroundStyle(star <= rating ? .yellow : dim)
+                            .foregroundStyle(star <= rating ? .yellow : .secondary)
                     }
                     .buttonStyle(.iconButtonCompact)
                     .iconLabel("Rate \(star)")

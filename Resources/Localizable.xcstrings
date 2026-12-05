@@ -94,6 +94,9 @@
         }
       }
     },
+    "%@×" : {
+      "comment" : "Zoom readout: how far an image is zoomed over fit, as in 2.0×"
+    },
     "%lld" : {
 
     },
@@ -1020,6 +1023,9 @@
     },
     "Done" : {
 
+    },
+    "Double-click" : {
+      "comment" : "Keyboard Shortcuts: a double-click on the image"
     },
     "Download" : {
 

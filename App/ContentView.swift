@@ -84,8 +84,8 @@ struct ContentView: View {
     /// What VoiceOver says for `fullSizeImage`.
     @State private var fullSizeDescription: String?
     @State private var fullSizeLoadTask: Task<Void, Never>?
-    /// Takes the window into real full-screen while `fullSizeImage` is up, so the
-    /// viewer owns the whole screen and leaves no titlebar to drag.
+    /// Takes the window into real full-screen while the viewer or Compare is up,
+    /// so the overlay owns the whole screen and leaves no titlebar to drag.
     @State private var viewerFullScreen = ViewerFullScreenController()
     @State private var comparePair: ComparePair?
     @State private var boxOverlay: BoxOverlayContext?
@@ -254,7 +254,7 @@ struct ContentView: View {
     }
 
     /// The model button in the toolbar. Its observers live on the window
-    /// (``modelObservedContent``): the viewer hides the toolbar, and a model
+    /// (``modelObservedContent``): the viewer and Compare hide the toolbar, and a model
     /// change made there must still reset the form.
     private var headerModelButton: some View {
         ModelButton(
@@ -378,7 +378,7 @@ struct ContentView: View {
     }
 
     /// The window's content with the model-change observers. They live here, not on the
-    /// model button: a toolbar item is torn down while the viewer hides the toolbar, and a
+    /// model button: a toolbar item is torn down while an overlay hides the toolbar, and a
     /// model change made there (Apply Settings, "Use this model") must still reset the form.
     /// Switching the model resets the dependent Flux defaults (steps/guidance/dims).
     private var modelObservedContent: some View {
@@ -662,9 +662,10 @@ struct ContentView: View {
         // The scene keeps its name for the Window menu and Mission Control; the
         // toolbar needs the width (HIG-W1-17).
         .toolbar(removing: .title)
-        // The viewer is the whole screen while it's up: no toolbar to slide down
-        // on a mouse-to-top, and no window chrome over the image.
-        .toolbar(fullSizeImage == nil ? .automatic : .hidden, for: .windowToolbar)
+        // The viewer and Compare are the whole screen while up: no toolbar to slide
+        // down on a mouse-to-top, and no window chrome over the images. Compare's
+        // own top row is its toolbar (HIG-W3-09).
+        .toolbar(isOverlayShowing ? .hidden : .automatic, for: .windowToolbar)
         .background {
             WindowAccessor { window in
                 viewerFullScreen.attach(to: window)
@@ -672,10 +673,16 @@ struct ContentView: View {
                 windowFrame.attach(to: window)
             }
         }
-        .onChange(of: fullSizeImage != nil) { _, showing in
+        // One value for both overlays, so a hand-off from one to the other keeps
+        // the window full screen instead of leaving and entering again.
+        .onChange(of: isOverlayShowing) { _, showing in
             viewerFullScreen.setActive(showing)
-        }
-        .onChange(of: isOverlayShowing) {
+            // Compare also stops showing when one of its images leaves the gallery.
+            // Its pair goes with it: left set, it disables the viewer and Esc, and
+            // would bring Compare back if the image returned.
+            if !showing {
+                comparePair = nil
+            }
             AccessibilityNotification.LayoutChanged().post()
         }
         .onChange(of: showingQueue) { _, showing in
@@ -793,8 +800,9 @@ struct ContentView: View {
         .sharedBackgroundVisibility(.hidden)
         .customizationBehavior(.disabled)
 
-        // The controls that sat in the old control bar wait while Compare covers the
-        // window, as Generate ▸ Generate does: the viewer hides the toolbar, Compare doesn't.
+        // The controls that sat in the old control bar wait while an overlay covers
+        // the window, as Generate ▸ Generate does. Both overlays hide the toolbar;
+        // this covers the frame before it goes.
         ToolbarItem(id: "model", placement: .navigation) {
             headerModelButton
                 .disabled(isOverlayShowing)

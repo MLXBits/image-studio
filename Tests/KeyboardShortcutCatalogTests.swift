@@ -83,4 +83,11 @@ struct KeyboardShortcutCatalogTests {
     @Test func aSearchWithNoMatchShowsNothing() {
         #expect(Catalog.filtered("zzzz").isEmpty)
     }
+
+    /// A double-click opens the viewer, so one closes it, and Compare too.
+    @Test func doubleClickClosesBothOverlays() {
+        let close = { (section: Catalog.Section) in section.entries.first { $0.action == "Close" } }
+        #expect(close(Catalog.fullSizeView)?.keys.contains([Catalog.doubleClickGesture]) == true)
+        #expect(close(Catalog.compareView)?.keys.contains([Catalog.doubleClickGesture]) == true)
+    }
 }

@@ -258,31 +258,18 @@ struct PreviewPaneView: View {
         return state.previewedJob?.status != .running
     }
 
+    /// Nothing to show yet. This and the cancelled and queued states take their
+    /// glyph and title sizes from the system (HIG-W8-20).
     private var idleView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "wand.and.sparkles")
-                .font(.system(size: 48))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-            Text("Ready to generate")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+        ContentUnavailableView {
+            Label("Ready to generate", systemImage: "wand.and.sparkles")
+        } description: {
             Text("Write a prompt and press \(KeyboardShortcutCatalog.generate.symbols)")
-                .font(.callout)
-                .foregroundStyle(.tertiary)
         }
     }
 
     private var cancelledView: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "stop.circle")
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text("Cancelled")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-        }
+        ContentUnavailableView("Cancelled", systemImage: "stop.circle")
     }
 
     /// The model page a failed run links to when its log names no repo: the
@@ -294,17 +281,10 @@ struct PreviewPaneView: View {
     }
 
     private func queuedView(displayName: String) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: "clock")
-                .font(.system(size: 40))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-            Text("Waiting in queue")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+        ContentUnavailableView {
+            Label("Waiting in queue", systemImage: "clock")
+        } description: {
             Text(displayName)
-                .font(.caption)
-                .foregroundStyle(.tertiary)
         }
     }
 
