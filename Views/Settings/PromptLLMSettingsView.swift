@@ -158,8 +158,7 @@ struct PromptLLMSettingsView: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            Text("Leave blank for LM Studio. Stored in the system Keychain.")
-                .font(.caption).foregroundStyle(.secondary)
+            APIKeyCaption(problem: settings.openAIAPIKeySaveProblem)
         }
         .padding(.vertical, 2)
         .onAppear { apiKeyDraft = settings.openAIAPIKey }
@@ -317,7 +316,9 @@ struct PromptLLMSettingsView: View {
     }
 
     private func commitAPIKey() {
-        guard apiKeyDraft != settings.openAIAPIKey else { return }
+        guard KeychainSaveProblem.needsSave(
+            draft: apiKeyDraft, stored: settings.openAIAPIKey, lastProblem: settings.openAIAPIKeySaveProblem
+        ) else { return }
         settings.openAIAPIKey = apiKeyDraft
     }
 

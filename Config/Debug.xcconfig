@@ -1,0 +1,7 @@
+// Debug (DMG flavor).
+//
+// Includes Config/Local.xcconfig (copy Config/Local.xcconfig.example). With the
+// MLXBits team and MLX_KEYCHAIN_PROFILE = YES there, Debug builds sign with a
+// development profile, so the Keychain can save the HF token and API key.
+// Otherwise they build as before (ad-hoc without a team) and can't save them.
+#include? "Local.xcconfig"

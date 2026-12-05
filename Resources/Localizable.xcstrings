@@ -1502,6 +1502,9 @@
     "Leave a Tip…" : {
 
     },
+    "Leave blank for LM Studio." : {
+
+    },
     "Leave blank for LM Studio. Stored in the system Keychain." : {
 
     },
@@ -1861,6 +1864,12 @@
     },
     "Not rated" : {
 
+    },
+    "Not saved to the Keychain (error %lld)." : {
+      "comment" : "Settings: a token or API key couldn't be saved; the number is the Keychain's error code"
+    },
+    "Not saved: this build can't use the Keychain. It works until you quit." : {
+      "comment" : "Settings: a token or API key couldn't be saved because the build isn't signed for the Keychain"
     },
     "Not used by Queue — each image gets its own roll" : {
 
@@ -2458,6 +2467,9 @@
 
     },
     "Replace Existing Boxes" : {
+
+    },
+    "Required for gated and private models (e.g. Flux.1 Pro). Create one at" : {
 
     },
     "Required for gated and private models (e.g. Flux.1 Pro). Stored in the system Keychain. Create one at" : {

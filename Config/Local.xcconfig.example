@@ -1,3 +1,9 @@
 // Copy to Config/Local.xcconfig (gitignored) and set your Apple Developer Team
 // ID: the 10-character ID under developer.apple.com → Membership details.
 DEVELOPMENT_TEAM = ABCDE12345
+
+// The MLXBits team only (it owns the App IDs): Debug and Debug-AppStore builds
+// sign with a development profile, so the Keychain can save the HF token and API
+// key. The first such build needs Xcode, or xcodebuild -allowProvisioningUpdates,
+// to create the profile. Another team can't get one: leave this out.
+// MLX_KEYCHAIN_PROFILE = YES

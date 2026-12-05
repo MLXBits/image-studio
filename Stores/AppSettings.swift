@@ -263,8 +263,11 @@ class AppSettings {
     }
 
     var hfToken: String {
-        didSet { KeychainHelper.set(hfToken, key: "hf_token") }
+        didSet { hfTokenSaveProblem = KeychainSaveProblem(status: KeychainHelper.set(hfToken, key: "hf_token")) }
     }
+
+    /// Why the last ``hfToken`` save failed; nil when it was saved or cleared.
+    private(set) var hfTokenSaveProblem: KeychainSaveProblem?
 
     var logFontSize: Double {
         didSet { save() }
@@ -512,8 +515,13 @@ class AppSettings {
     /// Optional bearer token for the endpoint. Blank for LM Studio; required for
     /// secured/hosted servers. Stored in the Keychain (mirrors ``hfToken``).
     var openAIAPIKey: String {
-        didSet { KeychainHelper.set(openAIAPIKey, key: "openai_api_key") }
+        didSet {
+            openAIAPIKeySaveProblem = KeychainSaveProblem(status: KeychainHelper.set(openAIAPIKey, key: "openai_api_key"))
+        }
     }
+
+    /// Why the last ``openAIAPIKey`` save failed; nil when it was saved or cleared.
+    private(set) var openAIAPIKeySaveProblem: KeychainSaveProblem?
 
     // MARK: - Per-model overrides, keyed by `FluxModelVariant.rawValue`.
     var modelDefaults: [String: ModelDefaults] {

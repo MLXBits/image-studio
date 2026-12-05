@@ -20,7 +20,7 @@ xcodegen generate
 open "MLXBits Image Studio.xcodeproj"
 ```
 
-> **Signing:** Set `DEVELOPMENT_TEAM` in `project.yml` to your 10-character Apple Developer Team ID before building a signed Release. Debug builds are unsigned and work without a Team ID.
+> **Signing:** Set `DEVELOPMENT_TEAM` in `project.yml` to your 10-character Apple Developer Team ID before building a signed Release. Debug builds work without a Team ID: they build ad-hoc unless `Config/Local.xcconfig` supplies one (below).
 
 ### Python runtime and the App Store flavor
 
@@ -36,9 +36,19 @@ the warm driver then run on it; everything else stays on the bundled runtime.
 To check a built app's runtime:
 `"<app>/Contents/MacOS/MLXBits Image Studio" --runtime-self-test`.
 
-To build the App Store flavor locally, copy `Config/Local.xcconfig.example` to
-`Config/Local.xcconfig` and set your Team ID, then build the
-**MLXBits Image Studio (App Store)** scheme. It runs sandboxed in its own
+The Keychain saves the HF token and API key only in a build with a provisioning
+profile. Release builds get one in CI. Debug builds get one only on the MLXBits
+team, which owns the App IDs: copy `Config/Local.xcconfig.example` to
+`Config/Local.xcconfig`, set the Team ID, and uncomment
+`MLX_KEYCHAIN_PROFILE = YES`. The first build creates the profile: build once in
+Xcode, or pass `-allowProvisioningUpdates` to `xcodebuild`. If a build later
+fails with "No profiles for 'com.mlxbits.image-studio'", the profile needs its
+yearly renewal: do the same again. Without the switch, Debug builds still build
+and run, but Settings says the secrets aren't saved.
+
+To build the App Store flavor locally, set your Team ID in
+`Config/Local.xcconfig` the same way (any team works without the switch), then
+build the **MLXBits Image Studio (App Store)** scheme. It runs sandboxed in its own
 container (`~/Library/Containers/com.mlxbits.image-studio.appstore`), so it
 never touches the DMG app's data.
 
@@ -78,6 +88,7 @@ number — CI overrides it either way.)
 | `DEVELOPER_ID_CERT_P12_BASE64` | `base64 < DeveloperID.p12` — the "Developer ID Application" cert exported **with private key** |
 | `DEVELOPER_ID_CERT_PASSWORD` | the `.p12` export password |
 | `DEVELOPMENT_TEAM` | your 10-char Apple Team ID |
+| `DEVID_PROFILE_BASE64` | `base64 -i <profile>.provisionprofile` — the Developer ID provisioning profile for `com.mlxbits.image-studio`. Without it the Keychain can't save secrets in the DMG, and the release fails its entitlement check |
 | `APPLE_ID` | Apple ID email for notarization |
 | `APPLE_APP_SPECIFIC_PASSWORD` | app-specific password from appleid.apple.com |
 

@@ -84,6 +84,7 @@ jobs:
             -scheme "$SCHEME" \
             -destination "platform=macOS" \
             CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM= \
             BUNDLE_PYTHON_RUNTIME=NO
 
       - uses: astral-sh/setup-uv@v10.2.0  # setup-uv publishes no floating major tag
@@ -99,6 +100,30 @@ jobs:
       - name: Build Python runtime (license guard + smoke test)
         run: scripts/build-python-runtime.sh
 
+      # The data-protection Keychain needs com.apple.application-identifier, which
+      # only a provisioning profile grants. Without it every HF token and API key
+      # save fails with -34018 and the secrets are gone at the next launch.
+      - name: Install Developer ID provisioning profile
+        env:
+          PROFILE_BASE64: ${{ secrets.DEVID_PROFILE_BASE64 }}
+        run: |
+          if [ -z "$PROFILE_BASE64" ]; then
+            echo "::error::the DEVID_PROFILE_BASE64 secret is empty"; exit 1
+          fi
+          PROFILE="$RUNNER_TEMP/devid.provisionprofile"
+          echo "$PROFILE_BASE64" | base64 --decode > "$PROFILE"
+          security cms -D -i "$PROFILE" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")
+          NAME=$(plutil -extract Name raw "$RUNNER_TEMP/profile.plist")
+          # Xcode 16+ reads the first location; older tools the second.
+          for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" \
+                     "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+            mkdir -p "$dir"
+            cp "$PROFILE" "$dir/$UUID.provisionprofile"
+          done
+          echo "PROFILE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "Installed profile '$NAME' ($UUID), expires $(plutil -extract ExpirationDate raw "$RUNNER_TEMP/profile.plist")"
+
       - name: Archive (Release, manual Developer ID signing)
         run: |
           mkdir -p build
@@ -113,6 +138,7 @@ jobs:
             DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Developer ID Application" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             -quiet
 
       - name: Export archive with Developer ID
@@ -128,6 +154,11 @@ jobs:
               <string>${DEVELOPMENT_TEAM}</string>
               <key>signingStyle</key>
               <string>manual</string>
+              <key>provisioningProfiles</key>
+              <dict>
+                  <key>com.mlxbits.image-studio</key>
+                  <string>${PROFILE_NAME}</string>
+              </dict>
           </dict>
           </plist>
           PLIST
@@ -136,6 +167,17 @@ jobs:
             -archivePath "build/archive.xcarchive" \
             -exportPath "build/export" \
             -exportOptionsPlist "build/ExportOptions.plist"
+
+      - name: Check the Keychain entitlement
+        run: |
+          APP="build/export/$APP_NAME.app"
+          # Captured first: under pipefail, grep -q closing the pipe early can fail codesign.
+          ENTS=$(codesign -d --entitlements - "$APP" 2>/dev/null)
+          if ! grep -q com.apple.application-identifier <<< "$ENTS"; then
+            echo "::error::the app has no application-identifier: the Developer ID profile wasn't applied, so the Keychain can't save secrets"
+            exit 1
+          fi
+          echo "application-identifier present"
 
       # The runtime inside the exported app is signed with Developer ID and the
       # hardened runtime. Prove it still imports and runs every tool before the

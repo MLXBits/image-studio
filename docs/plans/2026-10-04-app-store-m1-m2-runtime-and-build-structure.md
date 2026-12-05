@@ -1700,7 +1700,7 @@ git checkout -- "MLXBits Image Studio.xcodeproj/xcshareddata/xcschemes/MLXBits I
 - [ ] **Step 4: Create the local team config and build the App Store flavor**
 
 ```bash
-printf 'DEVELOPMENT_TEAM = 39TQC8LANW\n' > Config/Local.xcconfig   # never committed (.gitignore)
+printf 'DEVELOPMENT_TEAM = ABCDE12345\n' > Config/Local.xcconfig   # never committed (.gitignore)
 git status --short Config/   # expected: no Local.xcconfig line
 time xcodebuild -project "MLXBits Image Studio.xcodeproj" -scheme "MLXBits Image Studio (App Store)" \
   -configuration Debug-AppStore build 2>&1 | grep -E "Python runtime|Signed .* Mach-O|BUILD (SUCCEEDED|FAILED)"
@@ -1733,7 +1733,7 @@ Expected:
 - `VERIFY OK`
 - The app has the five App Store entitlements.
 - `python3.14` has exactly `com.apple.security.app-sandbox com.apple.security.inherit`.
-- `libpython3.14.dylib` shows `TeamIdentifier=39TQC8LANW` and flags including `runtime`.
+- `libpython3.14.dylib` shows `TeamIdentifier=ABCDE12345` and flags including `runtime`.
 
 Then pin Review Focus 4: under macOS's bash 3.2, the plain flavor (no entitlements) must still sign cleanly.
 

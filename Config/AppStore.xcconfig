@@ -1,4 +1,5 @@
-// App Store configurations (Debug-AppStore, Release-AppStore).
+// App Store configurations (Debug-AppStore, Release-AppStore). Config/Debug.xcconfig
+// includes Local.xcconfig the same way for the DMG flavor's Debug builds.
 //
 // Signing needs your Apple Developer Team ID, which this repo keeps out of
 // version control: copy Config/Local.xcconfig.example to Config/Local.xcconfig

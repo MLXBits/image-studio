@@ -315,15 +315,7 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                         }
                     }
-                    HStack(spacing: 3) {
-                        Text("Required for gated and private models (e.g. Flux.1 Pro). Stored in the system Keychain. Create one at")
-                            .font(.caption).foregroundStyle(.secondary)
-                        if let tokenURL = URL(string: "https://huggingface.co/settings/tokens") {
-                            Link("huggingface.co/settings/tokens", destination: tokenURL)
-                                .font(.caption)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
+                    HFTokenCaption(problem: settings.hfTokenSaveProblem)
                 }
                 .padding(.vertical, 2)
                 .onAppear { hfTokenDraft = settings.hfToken }
@@ -453,7 +445,9 @@ struct SettingsView: View {
     // MARK: - Helpers
 
     private func commitHFToken() {
-        guard hfTokenDraft != settings.hfToken else { return }
+        guard KeychainSaveProblem.needsSave(
+            draft: hfTokenDraft, stored: settings.hfToken, lastProblem: settings.hfTokenSaveProblem
+        ) else { return }
         settings.hfToken = hfTokenDraft
     }
 
