@@ -9,7 +9,7 @@ The viewer and Compare are the two culling overlays, and they don't behave the
 same way. The viewer takes the window full screen and hides the toolbar. Compare
 stays in the window with the toolbar live, so the toolbar's items act on the UI
 hidden under it. Compare also draws its own toolbar row, so there are two. Both
-overlays are black but never declare dark mode, so in Light mode the system
+overlays were black but never declared dark mode, so in Light mode the system
 parts inside them (hover fills, the spinner) disappear. Their chrome uses fixed
 alpha fills where macOS 26 asks for clear glass over media.
 
@@ -78,19 +78,25 @@ For Compare (HIG-W3-09):
   (`ContentView.swift`, the "Compare doesn't" note above the model item) to say
   that both overlays do this. Keep `.disabled(isOverlayShowing)` on the toolbar
   items: it costs nothing, and it covers the frame before the toolbar hides.
-- The user's own full screen (⌃⌘F or the green button) is still left alone, as
+- The user's own full screen (View ▸ Enter Full Screen or the green button) is still left alone, as
   the controller already handles.
 
-### 2. Dark appearance (HIG-W8-03)
+### 2. Appearance (HIG-W8-03, HIG-W8-04)
 
-- Set `.environment(\.colorScheme, .dark)` at both overlay roots. Then remove the
-  cull pill's own setting, which the root now covers.
+Changed after the hand checks, by the user's decision: the overlays follow the
+appearance instead of staying dark. A black screen is unwelcome to people who
+chose Light mode.
+
+- Both overlays draw `Color.overlaySurround` (`Views/Shared/OverlaySurround.swift`):
+  the window background in Light mode and black in Dark mode. They set no colour
+  scheme of their own, and the cull pill's forced dark scheme goes.
 - Swap `.white.opacity(x)` foregrounds for `.primary`, `.secondary` and
-  `.tertiary`. Plain `.white` text becomes `.primary`. The shared hover fill,
-  Compare's loading spinner and the cull pill's divider then adapt with no
-  special cases.
-- Keep the `Color.black` backgrounds (HIG-W8-04, Intentional) and Compare's tinted
-  Select and Candidate badges. Those tints are identity colours, not chrome.
+  `.tertiary`. Plain `.white` text becomes `.primary`, and Compare's pane fill
+  becomes `Color.primary.opacity(0.03)`. The shared hover fill, Compare's loading
+  spinner and the cull pill's divider then adapt with no special cases.
+- Keep Compare's tinted Select and Candidate badges, with white text. Those tints
+  are identity colours, not chrome.
+- HIG-W8-04 (Intentional: permanently dark) is reversed.
 
 ### 3. Clear glass over media (HIG-W3-24)
 
@@ -167,7 +173,7 @@ menu has Zoom In, Zoom Out, Actual Size and Zoom to Fit.
 1. Open the viewer, then Compare, from a window that isn't full screen. Each
    enters full screen, shows no window toolbar, and returns the window to where
    it was on Esc.
-2. With the window already full screen (⌃⌘F), open and close each. The window
+2. With the window already full screen (View ▸ Enter Full Screen), open and close each. The window
    stays full screen.
 3. In Light appearance, hover Close, the arrows and the cycle buttons. Each shows
    a hover highlight. Compare's spinner shows while a large image loads.

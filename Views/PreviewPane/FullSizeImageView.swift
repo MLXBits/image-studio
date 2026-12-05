@@ -37,11 +37,11 @@ struct FullSizeImageView: View {
 
     var body: some View {
         ZStack {
-            // The black and the image own the whole screen, including the strip
+            // The surround and the image own the whole screen, including the strip
             // the toolbar sits in. The chrome stays inside the safe area: clear of
             // a notched display's camera band, and of the traffic lights while the
             // window is still windowed.
-            Color.black.ignoresSafeArea()
+            Color.overlaySurround.ignoresSafeArea()
 
             GeometryReader { geo in
                 Image(nsImage: image)
@@ -126,9 +126,6 @@ struct FullSizeImageView: View {
                 .padding(.bottom, 20)
             }
         }
-        // Dark on purpose (HIG-W8-04): the system parts inside, the hover
-        // fill and the hierarchical styles, follow it (HIG-W8-03).
-        .environment(\.colorScheme, .dark)
         .onContinuousHover { phase in
             if case .active = phase {
                 showChrome()

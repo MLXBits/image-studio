@@ -45,9 +45,9 @@ struct CompareView: View {
 
     var body: some View {
         ZStack {
-            // The black reaches the screen's edges; the controls stay inside the
+            // The surround reaches the screen's edges; the controls stay inside the
             // safe area, clear of a notched display's camera housing.
-            Color.black.ignoresSafeArea()
+            Color.overlaySurround.ignoresSafeArea()
 
             VStack(spacing: 8) {
                 topBar
@@ -61,9 +61,6 @@ struct CompareView: View {
             }
             .padding(12)
         }
-        // Dark on purpose (HIG-W8-04): the system parts inside, the hover
-        // fill, the spinner and the hierarchical styles, follow it (HIG-W8-03).
-        .environment(\.colorScheme, .dark)
         .background { WindowAccessor { hostWindow.window = $0 } }
         .background {
             GeometryReader { geo in
@@ -119,7 +116,7 @@ struct CompareView: View {
                     .font(.callout)
                     .padding(.horizontal, 10)
                     .frame(minHeight: IconButtonMetrics.size)
-                    // Regular glass: the top row sits over flat black, not the images,
+                    // Regular glass: the top row sits over the flat surround, not the images,
                     // where clear glass would have no body (HIG-W3-24).
                     .glassEffect(.regular, in: Capsule())
                     .contentShape(Capsule())
@@ -187,7 +184,7 @@ struct CompareView: View {
         let title = isCandidate ? "Candidate" : "Select"
         let tint: Color = isCandidate ? .orange : .accentColor
         return ZStack {
-            Color.white.opacity(0.03)
+            Color.primary.opacity(0.03)
             GeometryReader { geo in
                 Group {
                     if let image {
