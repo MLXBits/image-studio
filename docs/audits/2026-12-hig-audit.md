@@ -78,6 +78,13 @@ background in Light mode, black in Dark mode).
 confirm but can't be undone) and, from the bugs list, HIG-W9-01 (B15). Next in the
 recommended order is phase 4, starting with B12.
 
+**Replanned 2026-12-06:** B14 splits into B14a (colour & contrast) and B14b (type, symbols,
+icon & wording). HIG-W8-01 moves to B13, beside HIG-W3-16, because both restyle the same
+chips. The order is now B12, B13, B14a, B14b, B15. B14a starts with a full colour sweep,
+set out in the [B14a plan](#b14a-plan-colour-and-contrast). HIG-W8-21 (no in-app appearance
+setting, Intentional) was added on that date. The summary and workstream counts don't
+include it.
+
 ### The nine Violations
 
 | ID | What | Effort |
@@ -121,7 +128,8 @@ These are defects, not HIG questions. Fix them whatever triage decides.
 | B15 settings | One precedence rule between Settings defaults and the per-profile last-used form (HIG-W9-01). Whether to show a sensitive-content notice (HIG-W9-12); a product call, not a defect. |
 | B6 progress | **Decided 2026-12-03:** new images taking the gallery selection is deliberate, so HIG-W5-13 is Intentional (#156). |
 | B8 Dock | **Decided 2026-12-03:** the Dock icon shows a progress bar of the queue, not a count badge, and the queue button counts images, as the Dock menu does (HIG-W5-16, #159). |
-| B14 / B17 | Whether to offer a panel text-size setting (HIG-W7-15), and whether to localize at all (HIG-W8-18). |
+| B14a colour | **Decided 2026-12-06:** audit first, then fix. Colours come from system semantic colours and fill styles first, and from Color Set assets only where the system has none. The user's accent always wins; under Multicolor the app's accent is purple. There is no in-app appearance setting (HIG-W8-21, Intentional). The toolbar stays system glass and keeps its title removed (HIG-W1-17). See the [B14a plan](#b14a-plan-colour-and-contrast). |
+| B14b / B17 | Whether to offer a panel text-size setting (HIG-W7-15), and whether to localize at all (HIG-W8-18). |
 
 ### Recommended order
 
@@ -130,7 +138,7 @@ These are defects, not HIG questions. Fix them whatever triage decides.
 | 1. Must-fix | B1 App Review & privacy, B2 destructive actions & data-safety bugs, B3 accessibility semantics, B4 gallery accessibility | ~29 (done in #151–#154, but for HIG-W2-09's box edits and unconfirmed removals) | 8 of the 9 Violations (HIG-W3-03 lands in phase 2 with the menu bar), the selection, delete, folder-path and token bugs, and what the next App Store submission needs. Strip Metadata rewriting originals in place (HIG-W6-08) waits for Export in B12; since #152 each original goes to the Trash first, and ⌘Z puts it back (on a volume without a Trash, the strip asks first and has no undo). |
 | 2. Cheap, high reach | B5 menu bar, B6 progress, B7 errors, B8 notifications | ~28 (B5 done in #155, B6 in #156, B7 in #157, B8 in #159) | Mostly S rows. Visible every session. No design decisions except two small ones. |
 | 3. Structure (decide first) | B9 modality, B10 main window & toolbar, B11 viewer | ~45 (B9 done in #161, B10 in #163 and #164, B11 in #165) | The big moves. Do B10 before B13/B14, because moving the control bar into the toolbar changes those rows. |
-| 4. Content & settings | B12 content, B13 controls, B14 visual, B15 settings | ~49 | Share/Export, drag and drop, search, polish. |
+| 4. Content & settings | B12 content, B13 controls, B14a colour & contrast, B14b type, symbols, icon & wording, B15 settings | ~49 | Share/Export, drag and drop, search, polish. Do B13 before B14a: B13 rebuilds the chips, so B14a's colour sweep audits the code that stays. |
 | 5. Optional | B16 bounding-box canvas, B17 localization | ~12 | Large, narrow audience. Localization here means readiness only, not translation. |
 
 ## Scope and method
@@ -253,8 +261,9 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 | B10 | Main window structure & Liquid Glass toolbar (**done**: 11 in #163, 5 in #164, HIG-W1-04 reclassed Intentional) | 17 | 0 | 15 | 2 | 9/5/3 | 24 | Split view vs inspector; what moves from the control bar into the toolbar | HIG-W1-01, HIG-W1-02, HIG-W1-04, HIG-W1-05, HIG-W1-06, HIG-W1-07, HIG-W1-17, HIG-W1-19, HIG-W3-01, HIG-W3-02, HIG-W3-04, HIG-W3-05, HIG-W3-06, HIG-W3-07, HIG-W3-10, HIG-W3-12, HIG-W7-10 |
 | B11 | Full-size viewer & Compare (**done in #165**; HIG-W1-09 reclassed Intentional) | 6 | 0 | 4 | 1 | 3/3/0 | 6 | Viewer opens in-window or full screen (decided: full screen) | HIG-W1-09, HIG-W3-09, HIG-W3-24, HIG-W6-14, HIG-W8-03, HIG-W8-20 |
 | B12 | Content: share, export, drag & drop, search, files | 15 | 0 | 13 | 2 | 6/9/0 | 16.5 | — | HIG-W6-05, HIG-W6-06, HIG-W6-07, HIG-W6-08, HIG-W6-09, HIG-W6-10, HIG-W6-11, HIG-W6-15, HIG-W6-16, HIG-W6-17, HIG-W6-19, HIG-W6-21, HIG-W6-22, HIG-W6-23, HIG-W9-10 |
-| B13 | Controls polish (params panel & Settings rows) | 11 | 0 | 5 | 6 | 9/2/0 | 7.5 | — | HIG-W3-13, HIG-W3-14, HIG-W3-16, HIG-W3-17, HIG-W3-18, HIG-W3-19, HIG-W3-20, HIG-W3-21, HIG-W3-23, HIG-W3-25, HIG-W3-26 |
-| B14 | Visual: colour, type, symbols, icon, wording | 15 | 0 | 7 | 8 | 10/4/1 | 15 | HIG-W7-15: whether to offer a text-size setting | HIG-W8-01, HIG-W8-02, HIG-W8-05, HIG-W8-06, HIG-W8-07, HIG-W8-08, HIG-W8-09, HIG-W8-10, HIG-W8-11, HIG-W8-13, HIG-W8-14, HIG-W8-17, HIG-W8-19, HIG-W7-15, HIG-W7-16 |
+| B13 | Controls polish (params panel & Settings rows), and the accent-filled chips (HIG-W8-01, moved from B14 on 2026-12-06) | 12 | 0 | 6 | 6 | 10/2/0 | 8 | — | HIG-W8-01, HIG-W3-13, HIG-W3-14, HIG-W3-16, HIG-W3-17, HIG-W3-18, HIG-W3-19, HIG-W3-20, HIG-W3-21, HIG-W3-23, HIG-W3-25, HIG-W3-26 |
+| B14a | Colour & contrast: a full colour sweep first (its rows are added as found), then colour roles, Increase Contrast, Reduce Transparency and section hierarchy | 6 | 0 | 4 | 1 | 2/3/0 | 5.5 | Decided 2026-12-06: see the [B14a plan](#b14a-plan-colour-and-contrast) | HIG-W8-02, HIG-W8-05, HIG-W8-06, HIG-W8-07, HIG-W7-16, HIG-W8-21 |
+| B14b | Type, symbols, icon & wording | 9 | 0 | 2 | 7 | 7/1/1 | 9 | HIG-W7-15: whether to offer a text-size setting | HIG-W8-08, HIG-W8-09, HIG-W8-10, HIG-W8-11, HIG-W8-13, HIG-W8-14, HIG-W8-17, HIG-W8-19, HIG-W7-15 |
 | B15 | Settings, onboarding & gen-AI disclosure | 8 | 0 | 7 | 1 | 2/6/0 | 10 | HIG-W9-01 precedence rule; HIG-W9-12 sensitive-content notice (product call) | HIG-W9-01, HIG-W9-02, HIG-W9-03, HIG-W9-04, HIG-W9-09, HIG-W9-11, HIG-W9-12, HIG-W1-14 |
 | B16 | Bounding-box canvas | 2 | 0 | 2 | 0 | 0/0/2 | 8 | — | HIG-W4-03, HIG-W7-09 |
 | B17 | Localization | 1 | 0 | 1 | 0 | 0/0/1 | 4 | Whether to localize at all | HIG-W8-18 |
@@ -262,6 +271,106 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 V, D and P count each batch's findings by their class now: a finding kept as Intentional counts under Findings only. The summary and the workstream table keep the classes as audited.
 
 **Sum of estimates: 162.5 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5). About 156.5 remain after #151.
+
+### B14a plan: colour and contrast
+
+Decided 2026-12-06. B14a runs after B13, so the sweep reads the chips B13 has rebuilt.
+
+**Two steps.** First, a doc-only PR sweeps every colour, fill, stroke and material in `App/`
+and `Views/`. It adds rows from HIG-W8-22 onwards, each with `path:line` evidence. It re-fetches
+the HIG pages Color, Dark Mode, Accessibility and Materials, so the targets below cite their
+exact text. Then come the fix PRs, which cite those rows. The starting point at `1abb0fc`:
+
+- There is no Color Set, not even `AccentColor`.
+- About 129 named colours (`.red`, `.white` …) and 96 `.opacity(` calls are written into views.
+- The bounding-box tints are computed from hue, saturation and brightness (`BBoxGeometry.swift:92-104`).
+- One colour adapts on purpose: `Color.overlaySurround`.
+- Nothing reads `colorSchemeContrast` or `accessibilityReduceTransparency`.
+
+**Where colours come from:**
+
+- Use system semantic colours and fill styles first: label levels, `separatorColor`,
+  `selectedContentBackgroundColor`, `.fill.secondary`/`.tertiary`/`.quaternary`, and the
+  system hues. They adapt to the appearance and to Increase Contrast.
+- Use a Color Set asset only for a colour the system doesn't name, and give it Any, Dark,
+  High Contrast and Dark High Contrast variants.
+- Reach every colour through one Swift namespace of colour roles. Don't call it "palette":
+  `ColorPaletteEditor` already means the user's prompt colours.
+- **Accent.** The user's system accent always wins. Under Multicolor, an `AccentColor` Color Set
+  gives purple, starting from system purple, with the final values picked in testing.
+  The icon rebuild (HIG-W8-10, B14b) uses the same purple.
+
+**Status roles (HIG-W8-02).** Each role has one hue and one glyph:
+
+| Role | Hue | Glyph |
+|---|---|---|
+| Ready | green | `checkmark.circle.fill` |
+| Warning | orange | `exclamationmark.triangle.fill` |
+| Error | red | `exclamationmark.octagon.fill` |
+| Selected | `selectedContentBackgroundColor` | — |
+| On | the accent | the filled symbol |
+
+- Orange means Warning only, so the aspect lock is no longer orange.
+- RAM "tight" and the rating stars use a Caution Color Set: amber in Light (at least 3:1 on
+  the window background), system yellow in Dark.
+- RAMFit keeps its four-step scale and its shapes, but its colours come from these roles.
+- Final hues are picked in testing.
+
+**Contrast targets** (the Accessibility Inspector audit is the measure):
+
+- Text: at least 4.5:1, in every appearance. The Accessibility page's table asks 4.5:1 up to
+  17pt and 3:1 for 18pt and over or bold. The app's text is almost all 10–13pt, so one floor
+  is simpler and costs little.
+- Informational 10pt `.caption`/`.caption2` text: 7:1 under Increase Contrast. The Dark Mode
+  page says custom colours should "strive for a contrast ratio of 7:1, especially in small
+  text". Applying it under Increase Contrast is this project's choice.
+- Boundaries that carry meaning (card edges, chip outlines, the selected state): 3:1. This is
+  WCAG 1.4.11, because the HIG gives no non-text figure.
+- Exempt: disabled controls and system-drawn chrome.
+
+**Test matrix:**
+
+- Every surface in Light, Dark, Light with Increase Contrast, and Dark with Increase Contrast.
+  Turning on Increase Contrast also turns on Reduce Transparency, so these rows test the two
+  together, as the Dark Mode page asks.
+- Reduce Transparency on its own, on and off, for our own translucent surfaces and for the toolbar.
+- Yellow, Graphite and Multicolor accents for accent-filled sites only.
+- An inactive window for the selected and prominent states only.
+
+**Materials and Reduce Transparency:**
+
+- Use a material only where something floats over images: the gallery badges, the viewer's
+  cull pill and the toast. Panel groups and controls use fill styles and system control styles.
+- Under Reduce Transparency, our own translucent fills turn opaque.
+- System glass is left to the system. That includes the toolbar, which gets no decorative
+  tint and is judged with Generate enabled.
+
+**Section hierarchy (HIG-W8-07, HIG-W8-06).** Light mode is flat because of hierarchy, not a
+lack of hue:
+
+- Rebuild `SectionContainerView` and `SectionCard` on system values:
+  - the header one step above its content, in `.primary`
+  - a `.fill.quaternary` fill and a `.separator` stroke, both stronger under Increase Contrast
+  - one image-well background for every preview state
+- The sweep PR measures this against a grouped `Form` on the two widest rows (the dimension
+  header, steps + seed) before the fix starts.
+
+**Shapes.** System controls draw their own corners. Our containers use one radius token, 8,
+and shapes nested inside them follow it concentrically (`ConcentricRectangle`/`.containerShape`).
+The sweep confirms both work on macOS 26. This replaces the six radii in use (3, 4, 5, 6, 8, 10).
+
+**Guardrails, in the fix PR:**
+
+- A SwiftLint custom rule bans raw colours outside the colour-roles file, with no baseline:
+  - `Color.<hue>`
+  - `.foregroundStyle(.<hue>)`, `.fill(.<hue>)`, `.tint(.<hue>)`
+  - `Color(hue:…)`, `Color(red:…)`
+  - `.primary.opacity(`, `.secondary.opacity(`
+- A "Colours" section in AGENTS.md, beside "Icon buttons and hit targets". It records the
+  source rule, the roles, the targets, Reduce Transparency, the lint rule and the radius rule.
+
+**Out of scope:** bounding-box colours over images go to B16 (only the four edit tints move
+into roles here). The text-size setting (HIG-W7-15) stays with B14b.
 
 ## Merged duplicates
 
@@ -314,7 +423,7 @@ Columns: ID · Surface · HIG rule (topic and a short quote) · Evidence (`path:
 | HIG-W1-14 | First run / onboarding | onboarding: "Postpone nonessential setup flows or customization steps. Provide reasonable default settings so most people can immediately start." windows: "Avoid opening new windows as default behavior." | `ContentView.swift:372-374` shows a blocking sheet at launch to pick the library, though a working default exists (Skip → `defaultLibrary`, `OutputDirectoryPromptView.swift:81-89`). In the App Store build, step 2's default (prominent, ⏎) button is "Choose Folder…", not the default "Continue" (`ModelsFolderStepView.swift:41-45`). When the sheet closes, the Models window opens unconditionally (`ContentView.swift:340-344`), even if models are already cached. In its favour: every step can be skipped, there is no splash, and the support nudge waits for 50 images. | Divergence | Every new user | M | Start with the default library and show an inline "Saving to ~/MLXBits Image Studio · Change…" note (or ask at the first Generate). Make "Continue" the default action. Open the Models window only when no generative model is cached; otherwise show an in-preview empty state with "Download a Model…". |
 | HIG-W1-15 | Main toolbar contents | settings: "Avoid adding settings buttons to a window's toolbar, because doing so decreases the space available for essential commands." designing-for-macos: "Allow for personalization, letting people customize toolbars." onboarding: "Prefer letting people experience your app… before prompting them for… purchases." | `ContentView.swift:648-652` is a Settings gear that duplicates ⌘,. `:640-646` is a Support heart tinted with the accent colour from the first launch; it duplicates App menu ▸ Support (`MLXBitsImageStudioApp.swift:225-227`). The toolbar is not customizable: `.toolbar { mainToolbar }` at `:546` has no `toolbar(id:)` or item IDs. | Divergence | Everyone (toolbar space; no way to remove items) | M | Convert to `.toolbar(id:)` with customizable `ToolbarItem(id:)`s. Take Settings out of the toolbar, and make Support removable (or default-off until the nudge threshold). |
 | HIG-W1-16 | **Fixed in #155.** Params toggle wording | the menu bar: "Ensure that each show/hide item title reflects the current state of the corresponding view." panels: the word "panel" names a floating window. | The toolbar label is a static "Toggle Params Panel" (`ContentView.swift:609`), while the menu flips between Show and Hide (`MainWindowCommands.swift:48`). The UI calls an in-window pane a "panel" (`:48`, `:127`), but the app also has a real HIG panel (the Scenario Generator). The toggle's placement is correct: `.navigation`, leading, with a menu item and a shortcut. | Polish | VoiceOver users (static label); terminology | S | Label it "Hide Params"/"Show Params" from `showingParams`. Rename "Params Panel" to "Parameters" (as a pane name) in the menu, the help and the shortcut catalog. |
-| HIG-W1-17 | **Fixed in #163**: `.toolbar(removing: .title)`; the scene keeps its name for the Window menu. Main window title | toolbars: "Provide a useful title for each window… Don't title windows with your app name." | `MLXBitsImageStudioApp.swift:50` titles the main window `Window("MLXBits Image Studio", …)`. No `navigationTitle`/`navigationSubtitle` in `ContentView` (`rg` finds only the Queue sheet's at `:708`). The title never reflects the profile, the board or the model. | Divergence | Everyone (Window menu, Mission Control, Stage Manager) | S | Keep the scene name for the Window menu, but set `.navigationTitle` to the active profile or board, and `.navigationSubtitle` to the model or the queue state. Or hide the title (`.toolbar(removing: .title)`) if it adds nothing. |
+| HIG-W1-17 | **Fixed in #163**: `.toolbar(removing: .title)`; the scene keeps its name for the Window menu. Kept on 2026-12-06 when the toolbar's loss of the app name was weighed: the name shows in the menu bar, the Dock and the Window menu, and the HIG says not to title windows with it. Main window title | toolbars: "Provide a useful title for each window… Don't title windows with your app name." | `MLXBitsImageStudioApp.swift:50` titles the main window `Window("MLXBits Image Studio", …)`. No `navigationTitle`/`navigationSubtitle` in `ContentView` (`rg` finds only the Queue sheet's at `:708`). The title never reflects the profile, the board or the model. | Divergence | Everyone (Window menu, Mission Control, Stage Manager) | S | Keep the scene name for the Window menu, but set `.navigationTitle` to the active profile or board, and `.navigationSubtitle` to the model or the queue state. Or hide the title (`.toolbar(removing: .title)`) if it adds nothing. |
 | HIG-W1-18 | Background notifications | multitasking: "Use notifications sparingly… people don't generally need to know the moment a routine or secondary task completes." | `Utilities/BackgroundSignals.swift:61-68` posts one notification per finished job while the app is inactive, wired per runner (`MLXBitsImageStudioApp.swift:189-191`). A 20-job queue produces 20 banners. | Polish | Anyone queueing many jobs | S | Notify failures one at a time. For successes, send one summary when the cross-family queue drains ("12 images saved"). |
 | HIG-W1-19 | **Fixed in #163**: the control bar is gone, and the toolbar overflows into » at narrow widths. Top control bar at narrow widths | layout: "Design a layout that adapts gracefully and consistently… resize a window." | `ContentView.swift:725-788`: a `ZStack` lays the centred Generate/queue/seed group over a leading model button 200–320pt wide (`Views/ParamsPanel/ModelButton.swift:8-9`) and trailing residency pills. Nothing stops them colliding at the 900pt minimum with a long model name and the seed pill showing (runtime item R6). | Polish | Users at small window sizes | S | Use an `HStack` with flexible spacers, or a `ViewThatFits` that drops the residency pills and caps the model button first. |
 | HIG-W1-20 | Box-overlay sheet | sheets (macOS): "Present a sheet in a reasonable default size." | `ContentView.swift:1098` fixes the sheet at 940×600, larger than the main window's 900×600 minimum (`MLXBitsImageStudioApp.swift:67`). | Polish | Users with a small main window | S | Size it relative to the window (`.presentationSizing(.fitted)` with min/ideal sizes), or let it resize. |
@@ -497,7 +606,7 @@ None of my findings needed an Intentional row against the brief's project decisi
 
 | ID | Surface | HIG rule (topic + one-line quote) | Evidence | Class | Impact | Effort | Fix sketch |
 |---|---|---|---|---|---|---|---|
-| HIG-W8-01 | **Partly fixed in #163**: Generate is a system prominent button in the accent. The other sites stay with B14. Accent-filled controls with forced white text | Color: "Make sure all your app's colors work well in light, dark, and increased contrast contexts". Liquid Glass color: the system applies the accent color to the background of prominent buttons, and draws them itself. | White is forced on a `Color.accentColor` fill at these sites. The Generate split button: `App/ContentView.swift:754-755`, plus `Views/Shared/BatchMenuButton.swift:55` (`contentTintColor = .white`) and the `.white.opacity(0.35)` divider at `ContentView.swift:743`. Scenario "Queue N": `Views/ParamsPanel/ScenarioBatchQueue.swift:77-78`. Active aspect preset: `Views/ParamsPanel/DimensionPickerView.swift:363-367`. Active BBox tool: `Views/Shared/BBox/BBoxEditorView+Subviews.swift:280-281`. Compare "Select" badge: `Views/PreviewPane/CompareView.swift:54,213-216`. Multi-select check: `Views/Gallery/GalleryCollectionView.swift:80`. The app follows the user's accent, because there is no `AccentColor` asset. With a Yellow (or Orange) accent, white 10–13pt text sits on a light fill. These fills also stay accent-coloured when the window is inactive, while system prominent and selected controls turn grey. | Divergence | Everyone who uses a yellow or orange accent; anyone with two windows open | S | Use `.buttonStyle(.borderedProminent)` for Generate and Queue: the system picks the label colour and handles inactive and disabled states (control choice is HIG-W3-02). For selected chips and tools, use the selected-content colours (`Color(nsColor: .selectedContentBackgroundColor)` with `.alternateSelectedControlTextColor`), or a `.tint`-driven system style. |
+| HIG-W8-01 | **Partly fixed in #163**: Generate is a system prominent button in the accent. The other sites moved to B13 on 2026-12-06, beside HIG-W3-16: chips are built from system controls (`Toggle` with `.toggleStyle(.button)`) first, and from one shared `SelectableChipStyle` only if that doesn't fit the 300pt dimension header. Accent-filled controls with forced white text | Color: "Make sure all your app's colors work well in light, dark, and increased contrast contexts". Liquid Glass color: the system applies the accent color to the background of prominent buttons, and draws them itself. | White is forced on a `Color.accentColor` fill at these sites. The Generate split button: `App/ContentView.swift:754-755`, plus `Views/Shared/BatchMenuButton.swift:55` (`contentTintColor = .white`) and the `.white.opacity(0.35)` divider at `ContentView.swift:743`. Scenario "Queue N": `Views/ParamsPanel/ScenarioBatchQueue.swift:77-78`. Active aspect preset: `Views/ParamsPanel/DimensionPickerView.swift:363-367`. Active BBox tool: `Views/Shared/BBox/BBoxEditorView+Subviews.swift:280-281`. Compare "Select" badge: `Views/PreviewPane/CompareView.swift:54,213-216`. Multi-select check: `Views/Gallery/GalleryCollectionView.swift:80`. The app follows the user's accent, because there is no `AccentColor` asset. With a Yellow (or Orange) accent, white 10–13pt text sits on a light fill. These fills also stay accent-coloured when the window is inactive, while system prominent and selected controls turn grey. | Divergence | Everyone who uses a yellow or orange accent; anyone with two windows open | S | Use `.buttonStyle(.borderedProminent)` for Generate and Queue: the system picks the label colour and handles inactive and disabled states (control choice is HIG-W3-02). For selected chips and tools, use the selected-content colours (`Color(nsColor: .selectedContentBackgroundColor)` with `.alternateSelectedControlTextColor`), or a `.tint`-driven system style. |
 | HIG-W8-02 | Status colours and their meanings across the app | Color: "Avoid using the same color to mean different things… especially when you use it to help communicate information like status or interactivity." | Warning is an orange triangle in about 10 places (`ToolchainBanner.swift:13`, `MissingLibraryBanner.swift:14`, `PathField.swift:52`, `LoraRowView.swift:60,69`, `SettingsView.swift:188-203`) but a yellow triangle on a yellow wash at `Ideogram4ParamsPanelView.swift:212,228`. Error has three glyphs: a red triangle (`FailedJobView.swift:24`, `PreviewPaneView.swift:282`), a red `exclamationmark.circle.fill` (`QueueDrawerView.swift:252-254`) and a red `xmark.circle.fill` (`PythonSettingsSection.swift:41`, `PromptLLMSettingsView.swift:193`). Orange also means "on": aspect lock (`DimensionPickerView.swift:218`), and it marks the Compare candidate (`CompareView.swift:61`). Yellow means "on" for half-res (`DimensionPickerView.swift:236`), and also means star ratings and RAM "tight" (`RAMFit+Color.swift:7`). Green means ready, cached and pick, and also "SFW" (`LoraLibraryChips.swift:26`). Accent means selection and the primary action, and also the "warm" halo (`ModelButton.swift:265-267`). The toolbar Support heart is accent-tinted (`ContentView.swift:643`), while the same heart is `.pink` in `SupportView.swift:15` and `SupportNudgeBanner.swift:13`. | Divergence | Everyone; colour-blind users lose the redundant shape cue when glyphs vary | M | Add one semantic palette in `Views/Shared` (extend the `RAMFit+Color.swift` pattern): `.ready` green, `.warning` orange plus triangle, `.error` red plus `exclamationmark.octagon` or circle (one glyph), `.selected` accent. Toggle "on" states use a filled symbol in `.primary` or the accent, not orange or yellow. Use one heart colour. |
 | HIG-W8-03 | **Fixed in #165**: the overlays follow the appearance (HIG-W8-04), drawing `Color.overlaySurround`, the window background in Light mode and black in Dark mode; the fixed white alphas became `.primary`/`.secondary`, so the hover fill and spinner adapt. Full-size viewer and Compare: dark surfaces in a light-mode app | Dark Mode: "Ensure that your app looks good in both appearance modes"; "Embrace colors that adapt to the current appearance." | The overlays paint `Color.black` (`FullSizeImageView.swift:35`, `CompareView.swift:45`) but never set `.colorScheme(.dark)`, so system-drawn parts stay in the light appearance. In Light mode the shared hover fill is `Color.primary.opacity(0.08)` (`Views/Shared/IconButtonStyle.swift:50`), which is black on black, so the close, prev/next and cycle buttons show no hover. Compare's loading `ProgressView()` is a dark spinner on black (`CompareView.swift:184`). The `Divider()` in the cull pill needs a white overlay hack (`FullSizeImageView.swift:141`). About 25 `.white.opacity(…)` values stand in for `.primary`/`.secondary`/`.tertiary` (`CompareView.swift:94-144`, `FullSizeImageView.swift:65-177`). | Divergence | Light-mode users of the viewer and Compare | S | Add `.environment(\.colorScheme, .dark)` at each overlay root. Then replace `.white.opacity(x)` with `.primary`/`.secondary`/`.tertiary`. The hover fill, spinner and divider then adapt without special cases. |
 | HIG-W8-04 | **Reversed in #165** (user decision): the surround follows the appearance, the window background in Light mode and black in Dark mode, because a black screen is unwelcome to people who chose Light. Viewer and Compare are permanently dark | Dark Mode: "In rare cases, consider using only a dark appearance… an app that supports immersive media viewing." | `FullSizeImageView.swift:35`, `CompareView.swift:45` (black backgrounds and white chrome, by design for image judging). | Intentional | Everyone | — | Keep. A neutral dark surround is right for judging images. HIG-W8-03 is only about making the system parts inside agree with it. |
@@ -517,6 +626,7 @@ None of my findings needed an Intentional row against the brief's project decisi
 | HIG-W8-18 | Localization readiness | Inclusion › Languages: "first prepare your software to handle languages and regions other than your own — a process called internationalization". Writing: "write with accessibility and localization in mind". | There is no String Catalog or `.lproj` (0 files) and 0 explicit localization APIs (`String(localized:)`, `LocalizedStringResource`, `LocalizedStringKey`). SwiftUI literal `Text("…")` would be extracted, but most copy never reaches it. **String parameters render verbatim:** `SectionContainerView(title: String)` passes to `Text(title)` (`SectionContainerView.swift:13`), and so do `InfoButton(title:description:)`, `KeyboardShortcutCatalog.Entry`, family `displayName`s (`Models/*Job.swift`) and 123 `Text(variable)` sites. **Concatenation:** 100 `+ "…"` joins in Views (e.g. `DimensionPickerView.swift:238-240`, `Ideogram4ParamsPanelView.swift:219-221`), which split sentences that translators can't reorder. **`String(format:)`:** 60 (27 in Views), with no locale. **Interpolated `Text`:** 49. **Hand-made plurals:** 12, e.g. `image\(n == 1 ? "" : "s")` (`GenerationGalleryView.swift:333,338,412,664`, `GalleryStore+FileOperations.swift:18,43`, `ScenarioBatchQueue.swift:85`, `PromptLLMSettingsView.swift:188`), `count == 1 ? "1 box" : …` (`Flux3LayoutSection.swift:67,81`, `ImageMetadataInfo.swift:32`), `ProfileRules.swift:126`. **AppKit strings:** 26 `NSMenuItem(title:)` / `menuItem("…")` (22 in `GalleryCollectionView.swift`, `BatchMenuButton.swift:18`), plus `NSAlert` (`AppDelegate.swift:25-28`) and notification text (`BackgroundSignals.swift:21-33`). **Formatting:** 1 `.formatted(`, 0 Date, Number or ByteCount formatters. | Divergence | Any non-English user; translators | L | First decide whether to localize. If yes: add `Localizable.xcstrings`, and change shared view parameters (`SectionContainerView`, `InfoButton`, `PanelSections`, catalog entries) to `LocalizedStringResource`. Replace hand plurals with catalog plural variants (`^[\(n) image](inflect: true)`), `String(format:)` with `.formatted`, and AppKit titles with `String(localized:)`. Even if no: fix the plurals and number formatting (HIG-W8-17). |
 | HIG-W8-19 | Directional symbols (right-to-left) | Right to left: "Flip controls that help people navigate or access items in a fixed order… next or previous buttons… need to flip"; "Flip an interface icon that shows forward or backward motion." | Prev/next use fixed `chevron.left`/`chevron.right` at `FullSizeImageView.swift:82,87`, `CompareView.swift:119,124` and `PreviewPaneView.swift:195,208`. Collapsed disclosure uses `chevron.right` (`SectionCard.swift:73`, `GalleryCollectionView.swift:181`, `Ideogram4ParamsPanelView.swift:118`; control choice is in HIG-W3-21). A sequence arrow "head → feet" uses `arrow.right` (`BBoxEditorView+Subviews.swift:128`). Layouts already use leading/trailing: the 19 `.left`/`.right` matches are all symbol names, and nothing reads `layoutDirection`. | Polish | Right-to-left users (if the app is localized) | S | Use `chevron.backward`/`chevron.forward` and `arrow.forward`, which flip on their own. Map ←/→ keys through layout direction in the viewer and Compare monitors. |
 | HIG-W8-20 | **Fixed in #165**: Close is top-leading in both overlays; the preview pane's idle, cancelled and queued states use `ContentUnavailableView`. The 44pt glyphs in Support, the output-folder prompt and the models-folder step are page headers, not empty states, and stay. Close and empty-state layout across overlays | Layout: "Align elements to make them easier to scan"; Writing: "Build language patterns". | Close is top-trailing in the viewer (`FullSizeImageView.swift:58-72`) but top-leading in Compare (`CompareView.swift:90-97`). macOS puts close on the leading edge. Empty and idle states are hand-built with different glyph sizes (48, 40, 36 and 44pt: `PreviewPaneView.swift:251,265,282,335`, `GenerationGalleryView.swift:531`, `SupportView.swift:14`, `OutputDirectoryPromptView.swift:31`, `ModelsFolderStepView.swift:17`) and different title styles (`.title3` vs `.callout`). Only 3 sites use `ContentUnavailableView`. | Polish | Everyone | S | Put close at top-leading in both overlays. Build the idle, cancelled, queued and empty-gallery states with `ContentUnavailableView` so glyph and title sizes come from the system (content is HIG-W5-08). |
+| HIG-W8-21 | **Intentional, added 2026-12-06.** No in-app Light/Dark setting | Dark Mode: "Avoid offering an app-specific appearance setting. An app-specific appearance mode option creates more work for people because they have to adjust more than one setting to get the appearance they want." | The app has no appearance setting and forces no scheme (no `preferredColorScheme`, no `NSApp.appearance`). Nobody has asked for one. On macOS, the only way to run one app in Light while the system is Dark is a Terminal `defaults` key. | Intentional | Anyone who wants this app in a different appearance from the system | — | Keep following the system appearance. |
 
 ### W9 — Settings, privacy, in-app purchase & generative AI
 
@@ -642,7 +752,7 @@ Every in-scope HIG topic, by workstream: its findings, or what was checked when 
 ### W8 — Visual foundations & writing
 
 - **color:** HIG-W8-01, HIG-W8-02, HIG-W8-05, HIG-W8-06. Accent follows the system setting; there is no Color panel misuse (the palette editor opens `NSColorPanel`).
-- **dark-mode:** HIG-W8-03, HIG-W8-04, HIG-W8-06. No forced scheme, no `colorScheme` branches, and AppKit text uses `labelColor`.
+- **dark-mode:** HIG-W8-03, HIG-W8-04, HIG-W8-06, HIG-W8-21. No forced scheme, no `colorScheme` branches, and AppKit text uses `labelColor`.
 - **typography:** HIG-W8-07, HIG-W8-08, HIG-W8-20. Weights are Regular to Semibold, with no light weights. Truncation is checked and fine.
 - **layout (within views):** HIG-W8-07 (header vs content), HIG-W8-20. Leading/trailing alignment and grouping through `SectionContainerView` are consistent.
 - **sf-symbols:** HIG-W8-09, HIG-W8-19. Rendering modes are hierarchical or palette where used, glyph sizes follow the caller's text style, and there are no custom symbols.
