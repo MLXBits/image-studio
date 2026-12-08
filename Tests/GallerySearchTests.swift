@@ -68,7 +68,7 @@ final class GallerySearchTests {
         Krea2Metadata(
             customModelRepo: nil, prompt: prompt, negativePrompt: nil,
             seed: seed, steps: 20, guidance: 1.0, width: 1024, height: 1024,
-            quantize: 8, lowRam: nil, loras: loras, imagePath: nil,
+            quantize: 8, lowRam: nil, blockStreaming: nil, loras: loras, imagePath: nil,
             imageStrength: nil, board: nil, pidDecode: nil,
             pidDegradeSigma: nil, generatedAt: Self.t0, startedAt: nil,
             log: nil

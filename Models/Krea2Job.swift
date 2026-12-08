@@ -31,6 +31,10 @@ final class Krea2Job: Identifiable {
     /// Stream transformer blocks from disk (`--low-ram`) to cut peak memory.
     /// Always runs on the one-shot CLI — a warm-resident model defeats it.
     var lowRam: Bool
+    /// Use the `mflux-for-16gb` fork's `--block-streaming` with a prepared,
+    /// block-sharded snapshot. Mutually exclusive with `lowRam`; runs 4 steps
+    /// with the euler scheduler and never uses the warm driver.
+    var blockStreaming: Bool
     var loras: [LoraEntry]
     /// Optional init image for img2img. Empty string = pure text-to-image.
     var imagePath: String
@@ -94,6 +98,7 @@ final class Krea2Job: Identifiable {
         guidance: Double = 1.0,
         quantize: Int = 8,
         lowRam: Bool = false,
+        blockStreaming: Bool = false,
         loras: [LoraEntry] = [],
         imagePath: String = "",
         imageStrength: Double = 0.75,
@@ -114,6 +119,7 @@ final class Krea2Job: Identifiable {
         self.guidance = guidance
         self.quantize = quantize
         self.lowRam = lowRam
+        self.blockStreaming = blockStreaming
         self.loras = loras
         self.imagePath = imagePath
         self.imageStrength = imageStrength
@@ -141,6 +147,7 @@ final class Krea2Job: Identifiable {
             guidance: guidance,
             quantize: quantize,
             lowRam: lowRam,
+            blockStreaming: blockStreaming,
             loras: loras,
             imagePath: imagePath,
             imageStrength: imageStrength,
@@ -157,7 +164,7 @@ extension Krea2Job: @MainActor SeedSplittableJob {}
 extension Krea2Job: Codable {
     enum CodingKeys: String, CodingKey {
         case id, customModelRepo, prompt, negativePrompt
-        case width, height, seed, seeds, steps, guidance, quantize, lowRam, loras, imagePath, imageStrength, board
+        case width, height, seed, seeds, steps, guidance, quantize, lowRam, blockStreaming, loras, imagePath, imageStrength, board
         case pidDecode, pidDegradeSigma
         case createdAt
     }
@@ -177,6 +184,7 @@ extension Krea2Job: Codable {
             guidance: c.lenient(.guidance) ?? 1.0,
             quantize: c.lenient(.quantize) ?? 8,
             lowRam: c.lenient(.lowRam) ?? false,
+            blockStreaming: c.lenient(.blockStreaming) ?? false,
             loras: c.lenient(.loras) ?? [],
             imagePath: c.lenient(.imagePath) ?? "",
             imageStrength: c.lenient(.imageStrength) ?? 0.75,
@@ -202,6 +210,7 @@ extension Krea2Job: Codable {
         try c.encode(guidance, forKey: .guidance)
         try c.encode(quantize, forKey: .quantize)
         try c.encode(lowRam, forKey: .lowRam)
+        try c.encode(blockStreaming, forKey: .blockStreaming)
         try c.encode(loras, forKey: .loras)
         try c.encode(imagePath, forKey: .imagePath)
         try c.encode(imageStrength, forKey: .imageStrength)

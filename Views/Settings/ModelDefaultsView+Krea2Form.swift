@@ -34,7 +34,22 @@ extension ModelDefaultsView {
                     guidancePicker(model: model, current: d.guidance)
                     quantizePicker(model: model, current: d.quantize)
                     modelRepoField(model: model, current: d.modelRepoOverride)
+                    InfoToggleRow(
+                        title: "Block streaming (16 GB)",
+                        isOn: settingsBinding(\.krea2BlockStreaming),
+                        infoTitle: "Block streaming (16 GB)",
+                        infoDescription: String(
+                            localized: """
+                            Uses the mflux-for-16gb fork's --block-streaming with the prepared, \
+                            block-sharded snapshot named in Model source override above. Runs 4 \
+                            steps with the euler schedule and replaces Low RAM mode. Requires \
+                            Settings → Advanced → Python → Custom Python to point at that fork.
+                            """,
+                            comment: "Info text for the Krea 2 block streaming setting"
+                        )
+                    )
                     lowRamToggle(model: model, current: d.lowRam)
+                        .disabled(settings.krea2BlockStreaming)
                 } else {
                     comfyPerJobNote(panel: "Krea 2")
                 }

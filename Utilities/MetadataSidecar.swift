@@ -143,6 +143,7 @@ nonisolated struct Krea2Metadata: Codable {
             height: job.height,
             quantize: job.quantize,
             lowRam: job.lowRam ? true : nil,
+            blockStreaming: job.blockStreaming ? true : nil,
             loras: job.loras,
             imagePath: job.imagePath.isEmpty ? nil : job.imagePath,
             imageStrength: job.imagePath.isEmpty ? nil : job.imageStrength,
@@ -172,6 +173,10 @@ nonisolated struct Krea2Metadata: Codable {
     /// Whether the run streamed blocks with `--low-ram`. Written only when true,
     /// so sidecars from before the field and default runs stay unchanged.
     var lowRam: Bool?
+    /// Whether the run used the fork's `--block-streaming`. Informational: replay
+    /// keeps the current Settings choice, so an old image cannot silently switch
+    /// the app back to a toolchain it no longer has.
+    var blockStreaming: Bool?
     /// The LoRA stack, written even when empty so a replay clears the form's
     /// stack. `nil` means a sidecar from before the field: replay keeps the form's.
     var loras: [LoraEntry]?

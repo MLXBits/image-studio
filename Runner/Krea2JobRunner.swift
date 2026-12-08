@@ -49,7 +49,7 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
     }
 
     static func timingLowRam(job: Krea2Job) -> Bool {
-        job.lowRam
+        job.lowRam || job.blockStreaming
     }
 
     static func writeMetadata(job: Krea2Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) {
@@ -91,11 +91,12 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
         return (variant.mfluxModelID, job.quantize > 0 ? job.quantize : nil)
     }
 
-    /// Driver eligibility + request. Low-RAM jobs stream blocks from disk and
-    /// stay on the one-shot CLI (keeping the model resident defeats them); every
-    /// other job qualifies. Model resolution mirrors buildArgs.
+    /// Driver eligibility + request. Low-RAM and fork block-streaming jobs read
+    /// weights from disk per run and stay on the one-shot CLI (a resident model
+    /// defeats them, and the fork's memory figures assume a fresh process).
+    /// Every other job qualifies. Model resolution mirrors buildArgs.
     static func driverRequest(job: Krea2Job, ctx: JobRunContext, settings: AppSettings) -> DriverGenerateRequest? {
-        guard !job.lowRam else { return nil }
+        guard !job.lowRam, !job.blockStreaming else { return nil }
 
         let (model, quantizeArg) = resolveModel(job: job, settings: settings)
 
@@ -194,6 +195,15 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
 
         let (model, quantizeArg) = resolveModel(job: job, settings: settings)
         args += ["--model", model]
+        // The fork's streamer reads the block-sharded snapshot by saved tensor
+        // names, so a local source always needs its base model named explicitly.
+        if job.blockStreaming {
+            args += ["--base-model", "krea-2", "--block-streaming"]
+            if modelSourceOverride(job: job, settings: settings) == nil {
+                job.log += "⚠️  Block streaming needs a prepared, block-sharded snapshot. "
+                    + "Set it in Settings → Models → Krea 2 → Model source override.\n"
+            }
+        }
 
         args += ["--prompt", job.prompt]
         // Negative prompt only takes effect with CFG on (guidance != 1).
@@ -201,7 +211,12 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
             args += ["--negative-prompt", job.negativePrompt]
         }
         args += ["--width", "\(job.width)", "--height", "\(job.height)"]
-        args += ["--steps", "\(job.steps)"]
+        // The prepared snapshot has the 4-step distillation baked in; its euler
+        // schedule is part of the measured low-memory recipe.
+        args += ["--steps", "\(job.blockStreaming ? 4 : job.steps)"]
+        if job.blockStreaming {
+            args += ["--scheduler", "euler"]
+        }
         args += ["--guidance", String(format: "%.2f", job.guidance)]
         args += ["--output", ctx.outputFile]
 
@@ -230,10 +245,12 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
             args += ["--lora-scales"] + enabledLoras.map { String(format: "%.2f", $0.strength) }
         }
 
-        if job.lowRam {
+        // `--low-ram` sets a 1 GB MLX cache limit that slows the fork's streaming
+        // loop by ~9x. Block streaming replaces it, so never send both.
+        if job.lowRam, !job.blockStreaming {
             args.append("--low-ram")
         }
-        if settings.mlxCacheLimitGB > 0 {
+        if settings.mlxCacheLimitGB > 0, !job.blockStreaming {
             args += ["--mlx-cache-limit-gb", String(format: "%.1f", settings.mlxCacheLimitGB)]
         }
 

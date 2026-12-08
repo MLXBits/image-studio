@@ -119,21 +119,31 @@ struct GenerateAction {
         // itself, not be flattened to the family it happens to load as.
         settings.lastModel = forms.flux.model == .custom ? .custom : .krea2
         settings.lastForms.krea2 = forms.krea2.snapshot() // remember the form across launches
-        // Low-RAM lives in Settings → Models → Krea 2; pull it so live edits apply to this run.
-        forms.krea2.lowRam = settings.resolvedDefaults(for: .krea2).lowRam
+        // Both memory modes live in Settings → Models → Krea 2; pull them so live
+        // edits apply to this run. Block streaming replaces upstream's Low RAM.
+        let blockStreaming = settings.krea2BlockStreaming
+        forms.krea2.lowRam = blockStreaming ? false : settings.resolvedDefaults(for: .krea2).lowRam
         if scenarioPrompts == nil {
             settings.recordPromptUse(forms.krea2.prompt)
         }
         let jobs = PromptFanOut.jobs(prompt: forms.krea2.prompt, scenarioPrompts: scenarioPrompts, count: count) {
             ($0, forms.krea2.negativePrompt)
         }.map {
-            forms.krea2.makeJob(
+            // Block streaming needs the prepared block-sharded snapshot. Carry the
+            // Settings model source into the job so the runner, accessPaths, and the
+            // sidecar all see the same path.
+            let customRepo = forms.flux.effectiveCustomRepo
+            let configured = (settings.defaults(for: .krea2).modelRepoOverride ?? "")
+                .trimmingCharacters(in: .whitespaces)
+            let modelRepo = blockStreaming && !configured.isEmpty ? configured : customRepo
+            return forms.krea2.makeJob(
                 count: $0.count,
-                customModelRepo: forms.flux.effectiveCustomRepo,
+                customModelRepo: modelRepo,
                 resolvedPrompt: ($0.positive, $0.negative),
                 size: AspectDirective.size(
                     ratio: $0.ratio, width: forms.krea2.width, height: forms.krea2.height, constraints: .krea2
-                )
+                ),
+                blockStreaming: blockStreaming
             )
         }
         return queue(jobs, on: families.krea2)

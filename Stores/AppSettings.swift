@@ -92,6 +92,8 @@ class AppSettings {
         var ideogram4Preset: Ideogram4Preset?
         var ideogram4LowRam: Bool?
         var ideogram4StrictValidation: Bool?
+        /// Settings → Models → Krea 2's `mflux-for-16gb` block-streaming mode.
+        var krea2BlockStreaming: Bool?
         var ideogram4CfgEnd: Double?
         /// Custom model picker entry (remembered across launches)
         var lastCustomModelRepo: String?
@@ -414,6 +416,13 @@ class AppSettings {
         didSet { save() }
     }
 
+    /// Krea 2: run the prepared low-memory snapshot with the `mflux-for-16gb`
+    /// fork's `--block-streaming` instead of upstream's `--low-ram`. Requires a
+    /// Custom Python pointing at that fork and an explicit model source.
+    var krea2BlockStreaming: Bool {
+        didSet { save() }
+    }
+
     /// Fraction of steps (0–1) that run CFG before switching to cond-only (`--cfg-end`).
     /// `nil` = full CFG every step.
     var ideogram4CfgEnd: Double? {
@@ -692,6 +701,7 @@ class AppSettings {
         seedVR2Softness = s.seedVR2Softness ?? 0.0
         ideogram4LowRam = s.ideogram4LowRam ?? false
         ideogram4StrictValidation = s.ideogram4StrictValidation ?? false
+        krea2BlockStreaming = s.krea2BlockStreaming ?? false
         ideogram4CfgEnd = s.ideogram4CfgEnd
         keepModelWarm = s.keepModelWarm ?? false
         warmIdleMinutes = s.warmIdleMinutes ?? 10
@@ -918,6 +928,7 @@ class AppSettings {
         s.ideogram4Preset = ideogram4Preset
         s.ideogram4LowRam = ideogram4LowRam
         s.ideogram4StrictValidation = ideogram4StrictValidation
+        s.krea2BlockStreaming = krea2BlockStreaming
         s.ideogram4CfgEnd = ideogram4CfgEnd
         s.lastCustomModelRepo = lastCustomModelRepo
         s.lastCustomBaseModel = lastCustomBaseModel

@@ -308,7 +308,7 @@ struct JobCodableTests {
             "strictValidation", "pidDecode", "pidDegradeSigma",
         ]))
         #expect(try encodedKeys(Krea2Job()) == Self.runStateKeys.union(generation).union([
-            "customModelRepo", "prompt", "negativePrompt", "steps", "guidance", "lowRam",
+            "customModelRepo", "prompt", "negativePrompt", "steps", "guidance", "lowRam", "blockStreaming",
             "imagePath", "imageStrength", "pidDecode", "pidDegradeSigma",
         ]))
         #expect(try encodedKeys(ZImageJob()) == Self.runStateKeys.union(generation).union([

@@ -552,6 +552,9 @@
     "Batches use random seeds: clear the fixed seed first" : {
 
     },
+    "Block streaming (16 GB)" : {
+
+    },
     "Bounding Boxes" : {
 
     },
@@ -3258,6 +3261,9 @@
     },
     "Use this checkpoint in the main window" : {
 
+    },
+    "Uses the mflux-for-16gb fork's --block-streaming with the prepared, block-sharded snapshot named in Model source override above. Runs 4 steps with the euler schedule and replaces Low RAM mode. Requires Settings → Advanced → Python → Custom Python to point at that fork." : {
+      "comment" : "Info text for the Krea 2 block streaming setting"
     },
     "Version %@ is available" : {
 

@@ -97,12 +97,14 @@ final class Krea2ParamsPanelState: PromptImagePanelState {
     /// wildcard batches; when nil, any wildcards collapse to a single sample.
     /// `customModelRepo` carries the picker's `Custom…` entry when a custom
     /// checkpoint is being loaded through the Krea 2 pipeline; empty otherwise.
-    /// `size` overrides the panel's width and height for this job only.
+    /// `size` overrides the panel's width and height for this job only. `blockStreaming`
+    /// comes from Settings → Models → Krea 2; it pins the 4-step euler recipe.
     func makeJob(
         count: Int = 1,
         customModelRepo: String = "",
         resolvedPrompt: (positive: String, negative: String)? = nil,
-        size: (width: Int, height: Int)? = nil
+        size: (width: Int, height: Int)? = nil,
+        blockStreaming: Bool = false
     ) -> Krea2Job {
         let finalPrompt = resolvedPrompt?.positive
             ?? WildcardExpander.expandVariants(prompt, count: 1).first ?? prompt
@@ -115,10 +117,11 @@ final class Krea2ParamsPanelState: PromptImagePanelState {
             width: size?.width ?? width,
             height: size?.height ?? height,
             seed: seed,
-            steps: FluxModelVariant.krea2.clampedSteps(steps),
+            steps: blockStreaming ? 4 : FluxModelVariant.krea2.clampedSteps(steps),
             guidance: guidance,
             quantize: quantize,
-            lowRam: lowRam,
+            lowRam: blockStreaming ? false : lowRam,
+            blockStreaming: blockStreaming,
             loras: loras,
             imagePath: imagePath,
             imageStrength: imageStrength,
