@@ -104,6 +104,10 @@ protocol JobRunnerSpec {
     /// Called once the runner settles on local execution, which settings changed while the job was queued can
     /// cause. Clears what only the remote route honours, so the sidecar records what ran. Default: nothing.
     static func willRunLocally(job: Job)
+    /// Called before a local CLI process starts, after the warm-driver path was
+    /// skipped. Families whose one-shot mode cannot share memory with a resident
+    /// model use this to unload it first. Default: nothing.
+    static func prepareForLocalRun(job: Job, driver: MfluxDriverController?) async
 }
 
 extension JobRunnerSpec {
@@ -124,6 +128,7 @@ extension JobRunnerSpec {
     }
 
     static func willRunLocally(job _: Job) {}
+    static func prepareForLocalRun(job _: Job, driver _: MfluxDriverController?) async {}
 }
 
 /// A job's remote ComfyUI workflow, prepared once per job and rendered per seed.
@@ -428,6 +433,11 @@ final class JobRunner<Spec: JobRunnerSpec> {
             return
         }
         Spec.willRunLocally(job: job)
+        await Spec.prepareForLocalRun(job: job, driver: driver)
+        if Task.isCancelled {
+            finishJob(job, status: .cancelled, stepDir: stepDir)
+            return
+        }
 
         let tool = Spec.tool(job: job)
         let command: ToolCommand

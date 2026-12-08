@@ -50,6 +50,23 @@ struct Krea2BlockStreamingTests {
         #expect(value("--scheduler", in: args) == nil)
     }
 
+    @Test func comfyRouteKeepsThePanelSteps() {
+        let settings = settings()
+        settings.krea2BlockStreaming = true
+        #expect(Krea2RunnerSpec.usesBlockStreaming(settings: settings))
+        let key = ModelFamily.krea2.id
+        settings.comfyBackendEnabled[key] = true
+        settings.comfyURL = "http://127.0.0.1:1"
+        settings.comfyUNet[key] = "u.safetensors"
+        settings.comfyClip[key] = "c.safetensors"
+        settings.comfyVae[key] = "v.safetensors"
+        #expect(!Krea2RunnerSpec.usesBlockStreaming(settings: settings))
+
+        let params = Krea2ParamsPanelState()
+        params.steps = 7
+        #expect(params.makeJob().steps == 7)
+    }
+
     @Test func staysOffTheWarmDriver() {
         let job = Krea2Job(prompt: "a fox", blockStreaming: true)
         #expect(Krea2RunnerSpec.driverRequest(job: job, ctx: ctx, settings: settings()) == nil)

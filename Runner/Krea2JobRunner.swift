@@ -22,6 +22,12 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
     static let outputPrefix = "krea2"
     static let encodingLabel = "Generating"
 
+    /// The fork's flags only apply to local mflux. A ComfyUI-routed Krea 2 job
+    /// keeps its panel step count even when the local preference is still set.
+    static func usesBlockStreaming(settings: AppSettings) -> Bool {
+        settings.krea2BlockStreaming && !settings.runsOnComfy(.krea2)
+    }
+
     static func preview(_ job: Krea2Job) -> PreviewState {
         .activeKrea2Job(job)
     }
@@ -133,6 +139,20 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
         )
     }
 
+    /// Block streaming reads one block at a time from disk, so a model already
+    /// held by the warm driver would defeat the low-memory recipe. Ordinary
+    /// jobs take the default no-op and stay eligible for warm-driver reuse.
+    static func prepareForLocalRun(job: Krea2Job, driver: MfluxDriverController?) async {
+        guard job.blockStreaming, let driver else { return }
+        let unloaded = await driver.ejectAndWait(reason: "block_streaming")
+        if !unloaded {
+            job.log += String(
+                localized: "Warm model did not unload before block streaming",
+                comment: "Warning in the job log when the warm driver keeps a model resident"
+            ) + "\n"
+        }
+    }
+
     /// Remote Krea 2 graph from the bundled templates: the t2i or i2i flow (by source-image presence), the job's
     /// params and the per-family model files from Settings injected through the param map, and the enabled LoRA
     /// chain inserted dynamically. Krea 2's fp8 pipeline loads three files; all must be configured to route
@@ -200,8 +220,13 @@ enum Krea2RunnerSpec: @MainActor JobRunnerSpec {
         if job.blockStreaming {
             args += ["--base-model", "krea-2", "--block-streaming"]
             if modelSourceOverride(job: job, settings: settings) == nil {
-                job.log += "⚠️  Block streaming needs a prepared, block-sharded snapshot. "
-                    + "Set it in Settings → Models → Krea 2 → Model source override.\n"
+                job.log += String(
+                    localized: """
+                    ⚠️  Block streaming needs a prepared, block-sharded snapshot. \
+                    Set it in Settings → Models → Krea 2 → Model source override.
+                    """,
+                    comment: "Job-log warning when Krea 2 block streaming has no snapshot configured"
+                ) + "\n"
             }
         }
 

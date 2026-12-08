@@ -121,7 +121,8 @@ struct GenerateAction {
         settings.lastForms.krea2 = forms.krea2.snapshot() // remember the form across launches
         // Both memory modes live in Settings → Models → Krea 2; pull them so live
         // edits apply to this run. Block streaming replaces upstream's Low RAM.
-        let blockStreaming = settings.krea2BlockStreaming
+        // A ComfyUI job never reads the local flags; keep its panel step count.
+        let blockStreaming = Krea2RunnerSpec.usesBlockStreaming(settings: settings)
         forms.krea2.lowRam = blockStreaming ? false : settings.resolvedDefaults(for: .krea2).lowRam
         if scenarioPrompts == nil {
             settings.recordPromptUse(forms.krea2.prompt)

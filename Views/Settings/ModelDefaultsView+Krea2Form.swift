@@ -16,6 +16,10 @@ extension ModelDefaultsView {
     func krea2FormContent(models: ComfyModelStore) -> some View {
         let model = FluxModelVariant.krea2
         let d = settings.defaults(for: model)
+        let blockStreamingTitle = String(
+            localized: "Block streaming (16 GB)",
+            comment: "Krea 2 block streaming toggle label"
+        )
         return Form {
             comfyBackendPicker(family: .krea2)
 
@@ -35,9 +39,9 @@ extension ModelDefaultsView {
                     quantizePicker(model: model, current: d.quantize)
                     modelRepoField(model: model, current: d.modelRepoOverride)
                     InfoToggleRow(
-                        title: "Block streaming (16 GB)",
+                        title: blockStreamingTitle,
                         isOn: settingsBinding(\.krea2BlockStreaming),
-                        infoTitle: "Block streaming (16 GB)",
+                        infoTitle: blockStreamingTitle,
                         infoDescription: String(
                             localized: """
                             Uses the mflux-for-16gb fork's --block-streaming with the prepared, \

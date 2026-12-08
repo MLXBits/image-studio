@@ -553,7 +553,7 @@
 
     },
     "Block streaming (16 GB)" : {
-
+      "comment" : "Krea 2 block streaming toggle label"
     },
     "Bounding Boxes" : {
 
@@ -3286,6 +3286,9 @@
     "Waiting in queue" : {
 
     },
+    "Warm model did not unload before block streaming" : {
+      "comment" : "Warning in the job log when the warm driver keeps a model resident"
+    },
     "Where mflux stores converted weight files." : {
 
     },
@@ -3532,6 +3535,9 @@
           }
         }
       }
+    },
+    "⚠️  Block streaming needs a prepared, block-sharded snapshot. Set it in Settings → Models → Krea 2 → Model source override." : {
+      "comment" : "Job-log warning when Krea 2 block streaming has no snapshot configured"
     }
   },
   "version" : "1.0"

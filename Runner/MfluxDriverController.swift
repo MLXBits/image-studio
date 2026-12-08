@@ -382,6 +382,21 @@ final class MfluxDriverController {
         send(["cmd": "unload", "reason": reason])
     }
 
+    /// Unload and wait until the driver reports the weights are gone (or its
+    /// process exits). Used before a one-shot process that must not run beside
+    /// a resident model. Returns false if the unload could not be confirmed.
+    @discardableResult
+    func ejectAndWait(reason: String = "eject") async -> Bool {
+        guard isLoaded else { return true }
+        guard !isGenerating else { return false }
+        eject(reason: reason)
+        let deadline = Date().addingTimeInterval(10)
+        while isLoaded, !Task.isCancelled, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return !isLoaded
+    }
+
     /// The main window's selection changed: see ``SwitchEviction``.
     func selectionChanged(to key: String) {
         switchEviction.select(key, on: self)
