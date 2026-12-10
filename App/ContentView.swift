@@ -274,7 +274,7 @@ struct ContentView: View {
             state: previewState,
             onReplay: { sidecar, mode in replay(sidecar, mode) },
             sourceImage: sourceImageAction,
-            onStop: { queues.stopAll() },
+            onStop: { queues.stopRunning() },
             isStopping: queues.isStopping,
             weightFetch: { queues.weightFetch },
             onClear: clearPreview,

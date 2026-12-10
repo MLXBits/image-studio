@@ -64,8 +64,11 @@ struct GenerateCommands: Commands {
             }
         }
         .disabled(!canGenerate)
-        Button("Stop") { context.queues.stopAll() }
-            .keyboardShortcut(KeyboardShortcutCatalog.stop)
+        // Stop is the Dock menu's twin; Stop All empties the queue too (⌘.).
+        Button("Stop") { context.queues.stopRunning() }
+            .disabled(!context.queues.isAnyRunning)
+        Button("Stop All") { context.queues.stopAll() }
+            .keyboardShortcut(KeyboardShortcutCatalog.stopAll)
             .disabled(!context.queues.isAnyRunning)
     }
 

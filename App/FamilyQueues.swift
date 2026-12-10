@@ -115,10 +115,21 @@ struct FamilyQueues {
         }
     }
 
-    func stopAll() {
+    /// The preview's and the Dock's Stop: the running job stops, and the
+    /// pending jobs go on.
+    func stopRunning() {
         for queue in all {
             queue.cancel()
         }
+    }
+
+    /// Generate ▸ Stop All (⌘.): every family's pending jobs are cancelled
+    /// first, so the hand-off finds nothing to start, then the running job stops.
+    func stopAll() {
+        for queue in all {
+            queue.cancelPending()
+        }
+        stopRunning()
     }
 
     private func queue(for family: ModelFamily) -> (any AnyFamilyQueue)? {

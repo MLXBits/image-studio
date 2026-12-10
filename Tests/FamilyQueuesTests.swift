@@ -20,6 +20,9 @@ private final class FakeQueue: AnyFamilyQueue {
     var ownJobs: Set<UUID> = []
     private(set) var runNextCalls = 0
     private(set) var cancelCalls = 0
+    private(set) var cancelPendingCalls = 0
+    /// Every call, in order, across all fakes that share it.
+    var calls: CallLog?
     private(set) var restarted: [UUID] = []
     var hasFailedJobs = false
     var hasFinishedJobs = false
@@ -38,6 +41,12 @@ private final class FakeQueue: AnyFamilyQueue {
 
     func cancel() {
         cancelCalls += 1
+        calls?.entries.append("cancel \(family)")
+    }
+
+    func cancelPending() {
+        cancelPendingCalls += 1
+        calls?.entries.append("cancelPending \(family)")
     }
 
     func restart(_ job: any GeneratedJob) -> Bool {
@@ -58,6 +67,12 @@ private final class FakeQueue: AnyFamilyQueue {
         removeFinishedCalls += 1
         hasFinishedJobs = false
     }
+}
+
+/// The order of calls across several ``FakeQueue``s.
+@MainActor
+private final class CallLog {
+    var entries: [String] = []
 }
 
 /// ``FamilyQueues`` runs every family's queue through one list: the hand-off
@@ -274,10 +289,43 @@ struct FamilyQueuesTests {
 
     // MARK: - Stop and aggregates
 
-    @Test func stopAllCancelsEveryQueue() {
+    /// The preview's and the Dock's Stop: each running job stops, and the
+    /// pending jobs stay in line.
+    @Test func stopRunningCancelsEveryQueueButLeavesPendingJobs() {
         let all = [FakeQueue(.flux), FakeQueue(.zimage), FakeQueue(.seedvr2)]
-        queues(all).stopAll()
+        queues(all).stopRunning()
         #expect(all.map(\.cancelCalls) == [1, 1, 1])
+        #expect(all.map(\.cancelPendingCalls) == [0, 0, 0])
+    }
+
+    /// Generate ▸ Stop All (⌘.): every family's pending jobs are cancelled
+    /// before any running job stops, so no hand-off starts the next one.
+    @Test func stopAllCancelsEveryPendingJobThenEveryRunningJob() {
+        let log = CallLog()
+        let all = [FakeQueue(.flux), FakeQueue(.zimage)]
+        for queue in all {
+            queue.calls = log
+        }
+
+        queues(all).stopAll()
+
+        #expect(log.entries == ["cancelPending flux", "cancelPending zimage", "cancel flux", "cancel zimage"])
+    }
+
+    /// The real queue cancels its store's pending jobs and nothing else.
+    @Test func aFamilyQueueCancelsOnlyItsPendingJobs() {
+        let store = SeedVR2JobStore()
+        let queue = FamilyQueue(store: store, runner: SeedVR2JobRunner())
+        let waiting = SeedVR2Job(sourcePath: "/a.png")
+        let done = SeedVR2Job(sourcePath: "/b.png")
+        done.status = .completed
+        store.jobs = [waiting, done]
+
+        queue.cancelPending()
+
+        #expect(waiting.status == .cancelled)
+        #expect(done.status == .completed)
+        #expect(queue.pendingCount == 0)
     }
 
     @Test func anyRunningQueueMakesTheWholeSetRunning() {
