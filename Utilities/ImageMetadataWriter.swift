@@ -136,7 +136,7 @@ nonisolated enum ImageMetadataWriter {
 
     /// Removes ``privateAttributes`` from the file itself (not a link's target).
     /// An attribute that is not there is not a failure.
-    private static func removePrivateAttributes(at path: String) -> Bool {
+    static func removePrivateAttributes(at path: String) -> Bool {
         privateAttributes.allSatisfy { name in
             removexattr(path, name, XATTR_NOFOLLOW) == 0 || errno == ENOATTR
         }

@@ -635,6 +635,14 @@ struct GenerationGalleryView: View {
                 help: "Remove the prompt and settings from the selected images. The AI-generated tag stays."
             )
 
+            Button {
+                exportImages(gallery.items.filter { selection.contains($0.id) })
+            } label: {
+                Image(systemName: "square.and.arrow.up.on.square").font(.caption)
+            }
+            .buttonStyle(.iconButton).foregroundStyle(.secondary)
+            .iconLabel("Export", help: "Export the selected images")
+
             Button(role: .destructive) { deleteSelection() } label: {
                 Image(systemName: "trash").font(.caption)
             }
@@ -1029,6 +1037,16 @@ struct GenerationGalleryView: View {
         return (boards + unlisted).flatMap { byBoard[$0] ?? [] }
     }
 
+    private func exportImages(_ items: [GalleryItem]) {
+        let paths = items.map(\.path)
+        Task {
+            let failed = await ExportPanel.run(paths: paths, settings: settings)
+            if !failed.isEmpty {
+                gallery.alert = GalleryMessages.exportFailed(failed)
+            }
+        }
+    }
+
     private func copyImages(_ items: [GalleryItem]) {
         ImagePasteboard.copyImages(atPaths: items.map(\.path), removeSettings: settings.removeSettingsWhenSharing)
     }
@@ -1103,6 +1121,7 @@ struct GenerationGalleryView: View {
             copyPrompt: info.prompt.isEmpty ? nil : { PathCopy.copy(info.prompt) },
             copySeed: info.seed.map { seed in { PathCopy.copy(String(seed)) } },
             copyPaths: { copyPaths(of: item, relative: $0) },
+            export: { exportImages(selectionTargets(for: item)) },
             revealInFinder: { revealInFinder(item) },
             applySettings: sidecar.map { sidecar in { onReplay(sidecar, .applySettings) } },
             remix: sidecar.map { sidecar in { onReplay(sidecar, .remix) } },

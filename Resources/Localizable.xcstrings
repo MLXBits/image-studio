@@ -72,6 +72,12 @@
     "%@ strength" : {
 
     },
+    "%@ wasn't exported. Check that you can write to the folder you chose." : {
+      "comment" : "Export failed. The argument is a file name."
+    },
+    "%@ weren't exported. Check that you can write to the folder you chose." : {
+      "comment" : "Export failed. The argument is a list of file names."
+    },
     "%@ · %@" : {
       "comment" : "Download progress: bytes landed, then the time taken",
       "localizations" : {
@@ -827,6 +833,29 @@
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
     },
+    "Couldn't Export %lld Images" : {
+      "comment" : "Alert title. The argument is a count.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Export %lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Export %lld Images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Couldn't Move Some Images" : {
       "comment" : "Alert title"
     },
@@ -1175,6 +1204,21 @@
     "Expanded" : {
 
     },
+    "Export" : {
+      "comment" : "Export panel button"
+    },
+    "Export Image" : {
+      "comment" : "Export panel title"
+    },
+    "Export Images" : {
+      "comment" : "Export panel title"
+    },
+    "Export the selected images" : {
+
+    },
+    "Export…" : {
+
+    },
     "Extend the selection" : {
 
     },
@@ -1242,6 +1286,9 @@
 
     },
     "Force Stop All" : {
+
+    },
+    "Format" : {
 
     },
     "Found a Hugging Face model cache. Use it?" : {
@@ -1412,6 +1459,9 @@
 
     },
     "Images you make with this model appear here." : {
+
+    },
+    "Include prompt and settings" : {
 
     },
     "Inference backend" : {

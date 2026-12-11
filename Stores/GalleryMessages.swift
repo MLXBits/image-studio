@@ -168,6 +168,26 @@ nonisolated enum GalleryMessages {
         )
     }
 
+    /// Images Export… couldn't write.
+    static func exportFailed(_ files: [URL]) -> AppAlert {
+        let count = files.count
+        let names = list(files.map(\.lastPathComponent))
+        let message = count == 1
+            ? String(
+                localized: "\(names) wasn't exported. Check that you can write to the folder you chose.",
+                comment: "Export failed. The argument is a file name."
+            )
+            : String(
+                localized: "\(names) weren't exported. Check that you can write to the folder you chose.",
+                comment: "Export failed. The argument is a list of file names."
+            )
+        return AppAlert(
+            title: String(localized: "Couldn't Export \(count) Images", comment: "Alert title. The argument is a count."),
+            message: message,
+            files: files
+        )
+    }
+
     /// Cleaned images whose originals an undo couldn't put back.
     static func unstripFailed(_ names: [String]) -> AppAlert {
         AppAlert(

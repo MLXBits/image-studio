@@ -68,6 +68,7 @@ struct GalleryMenuActions {
     /// Nil when the image has no seed.
     var copySeed: (() -> Void)?
     var copyPaths: (_ relative: Bool) -> Void
+    var export: () -> Void
     var revealInFinder: () -> Void
     /// Nil when the image has no settings to replay (an upscale, or no sidecar).
     var applySettings: (() -> Void)?

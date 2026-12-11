@@ -30,6 +30,14 @@ struct GalleryMessagesTests {
         #expect(!undone.message.localizedCaseInsensitiveContains("strip"))
     }
 
+    @Test func anExportFailureCountsTheImages() {
+        let one = GalleryMessages.exportFailed([URL(fileURLWithPath: "/tmp/a.png")])
+        #expect(one.title.contains("1"))
+        let two = GalleryMessages.exportFailed(["a", "b"].map { URL(fileURLWithPath: "/tmp/\($0).png") })
+        #expect(two.title.contains("2"))
+        #expect(!two.message.contains("/tmp"))
+    }
+
     @Test func aBatchThatKeepsNothingSaysNothing() {
         #expect(GalleryMessages.kept(inDropArea: 0, picks: 0) == nil)
     }

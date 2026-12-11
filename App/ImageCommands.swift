@@ -71,6 +71,9 @@ struct ImageCommands: Commands {
             Button("Absolute") { gallery?.copyPaths(false) }
         }
         .disabled(gallery == nil)
+        Button("Export…") { gallery?.export() }
+            .keyboardShortcut(KeyboardShortcutCatalog.export)
+            .disabled(!galleryIsFree || gallery == nil)
         Button("Reveal in Finder") { gallery?.revealInFinder() }
             .keyboardShortcut(KeyboardShortcutCatalog.revealInFinder)
             .disabled(gallery == nil)
