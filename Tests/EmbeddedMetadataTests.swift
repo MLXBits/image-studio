@@ -49,12 +49,42 @@ struct EmbeddedMetadataTests {
 
     @Test func userCommentIsRedactedSortedJSONAndKeepsUnicode() throws {
         let prompt = "狐狸 🦊 « café » \"quoted\" a/b: c"
-        let data = try JSONSerialization.data(withJSONObject: ["prompt": prompt, "imagePath": "/Users/me/x.png"])
+        let data = try JSONSerialization.data(
+            withJSONObject: ["prompt": prompt, "imagePath": "/Users/me/x.png", "a": 1, "z": 2]
+        )
         let block = try #require(EmbeddedMetadata.fromSidecar(data, includeSettings: true, creatorTool: "T"))
         let comment = try #require(block.userComment)
         #expect(!comment.contains("/Users/"))
         let back = try #require(JSONSerialization.jsonObject(with: Data(comment.utf8)) as? [String: Any])
         #expect(back["prompt"] as? String == prompt)
+        #expect(!comment.contains("\\/"))
+        let keys = ["\"a\"", "\"imagePath\"", "\"prompt\"", "\"z\""]
+        let positions = keys.compactMap { comment.range(of: $0)?.lowerBound }
+        #expect(positions.count == keys.count && positions == positions.sorted())
+    }
+
+    @Test func slashLeadingTextThatIsNotAPathIsKept() throws {
+        let json: [String: Any] = [
+            "a": "/imagine a fox", "b": "/ a fox", "c": "/Users/me/x.png", "d": "/Volumes/Ext/src.png",
+        ]
+        let out = try #require(EmbeddedMetadata.redactingPaths(json) as? [String: Any])
+        #expect(out["a"] as? String == "/imagine a fox")
+        #expect(out["b"] as? String == "/ a fox")
+        #expect(out["c"] as? String == "x.png")
+        #expect(out["d"] as? String == "src.png")
+    }
+
+    @Test func logKeyIsDroppedAtEveryDepth() throws {
+        let json: [String: Any] = [
+            "prompt": "fox", "log": "loading /Users/me/m.safetensors",
+            "sourceFlux": ["log": "x /Users/me/y", "seed": 1],
+        ]
+        let data = try JSONSerialization.data(withJSONObject: json)
+        let block = try #require(EmbeddedMetadata.fromSidecar(data, includeSettings: true, creatorTool: "T"))
+        let comment = try #require(block.userComment)
+        #expect(!comment.contains("\"log\""))
+        #expect(!comment.contains("/Users/"))
+        #expect(comment.contains("\"seed\""))
     }
 
     @Test func notAnObjectGivesNil() {
@@ -70,12 +100,12 @@ struct EmbeddedMetadataTests {
             width: 1024, height: 1024, quantize: 8, lowRam: false,
             imagePath: "/Users/me/in.png", imageStrength: 0.5,
             editImagePaths: ["/Users/me/e.png"], loras: [lora], board: nil,
-            pidDecode: nil, pidDegradeSigma: nil, generatedAt: t0, startedAt: nil, log: nil
+            pidDecode: nil, pidDegradeSigma: nil, generatedAt: t0, startedAt: nil, log: "ran /Users/me/flux.py"
         )
         var upscale = SeedVR2Metadata(
             sourcePath: "/Users/me/out/src.png", model: "seedvr2-3b", scale: 2, softness: 0,
             quantize: 8, seed: 1, width: 2048, height: 2048, board: nil,
-            generatedAt: t0, startedAt: nil, log: nil, sourceFlux: flux
+            generatedAt: t0, startedAt: nil, log: "ran /Users/me/up.py", sourceFlux: flux
         )
         upscale.family = "seedvr2"
         let encoder = JSONEncoder()

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// IPTC "digital source type" of an image: how much of it a model made.
 nonisolated enum DigitalSourceType: String {
@@ -19,6 +20,8 @@ nonisolated struct EmbeddedMetadata: Equatable {
 }
 
 nonisolated extension EmbeddedMetadata {
+    private static let logger = Logger(subsystem: "com.mlxbits.image-studio", category: "EmbeddedMetadata")
+
     /// The app name and version, as written to the creator-tool field.
     static var appCreatorTool: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -35,6 +38,8 @@ nonisolated extension EmbeddedMetadata {
                 withJSONObject: redacted, options: [.sortedKeys, .withoutEscapingSlashes]
             ) {
                 comment = String(data: encoded, encoding: .utf8)
+            } else {
+                logger.warning("Could not encode the settings block; embedding provenance only")
             }
         }
         return EmbeddedMetadata(
@@ -42,19 +47,34 @@ nonisolated extension EmbeddedMetadata {
         )
     }
 
-    /// Replaces every absolute (`/…`) or home-relative (`~/…`) path string, at any
-    /// depth, with its file name, so the block never carries a user's folder layout.
+    /// Replaces every path string, at any depth, with its file name, so the block
+    /// never carries a user's folder layout, and drops the `log` key (the job's
+    /// subprocess log: free text full of paths, not a generation setting).
+    /// A string is a path when it starts with `~/`, or with `/` followed by an
+    /// existing top-level directory (so a prompt like "/imagine a fox" is kept).
     static func redactingPaths(_ json: Any) -> Any {
         switch json {
         case let string as String:
-            string.hasPrefix("/") || string.hasPrefix("~/") ? (string as NSString).lastPathComponent : string
+            isPath(string) ? (string as NSString).lastPathComponent : string
         case let dict as [String: Any]:
-            dict.mapValues { redactingPaths($0) }
+            dict.filter { $0.key != "log" }.mapValues { redactingPaths($0) }
         case let array as [Any]:
             array.map { redactingPaths($0) }
         default:
             json
         }
+    }
+
+    private static func isPath(_ string: String) -> Bool {
+        if string.hasPrefix("~/") {
+            return true
+        }
+        guard string.hasPrefix("/") else { return false }
+        let first = string.dropFirst().prefix { $0 != "/" }
+        var isDirectory: ObjCBool = false
+        return !first.isEmpty
+            && FileManager.default.fileExists(atPath: "/" + first, isDirectory: &isDirectory)
+            && isDirectory.boolValue
     }
 
     /// Composite when the job took an image in: img2img, edit references, or an upscale.
