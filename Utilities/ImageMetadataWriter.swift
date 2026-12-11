@@ -79,7 +79,10 @@ nonisolated enum ImageMetadataWriter {
     /// into `path`. False, with the file unchanged, when there is no readable
     /// sidecar.
     static func embedFromSidecar(at path: String, sidecarOf source: String? = nil, includeSettings: Bool) -> Bool {
-        guard let block = sidecarBlock(of: source ?? path, includeSettings: includeSettings) else { return false }
+        guard let block = sidecarBlock(of: source ?? path, includeSettings: includeSettings) else {
+            logger.warning("Left an image as it was: no readable sidecar to embed")
+            return false
+        }
         return embed(block, at: path)
     }
 
@@ -166,7 +169,10 @@ nonisolated enum ImageMetadataWriter {
 
     /// Strips the file's metadata and writes `tags` (nil: nothing) in its place.
     private static func rewrite(at path: String, tags: Tags?, keepComfy: Bool) -> Bool {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { return false }
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
+            logger.warning("Left an image as it was: could not read it")
+            return false
+        }
         let rewritten = PNGChunks.isPNG(data)
             ? rewrittenPNG(data, tags: tags, keepComfy: keepComfy)
             : rewrittenViaImageIO(data, tags: tags)

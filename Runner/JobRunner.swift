@@ -865,9 +865,6 @@ final class JobRunner<Spec: JobRunnerSpec> {
         }
     }
 
-    /// A batch that ended early, stopped or failed: the seeds saved after the
-    /// poller's last pass still need their sidecars and a landing, and the
-    /// finish counts them.
     /// Writes the job's sidecar, then embeds the app's metadata block into the image off the
     /// main actor. The image is already saved, so landing doesn't wait and a failed embed
     /// (which ``ImageMetadataWriter`` logs) is not a job failure.
@@ -879,6 +876,9 @@ final class JobRunner<Spec: JobRunnerSpec> {
         }
     }
 
+    /// A batch that ended early, stopped or failed: the seeds saved after the
+    /// poller's last pass still need their sidecars and a landing, and the
+    /// finish counts them.
     private func landBatchRemainder(_ job: Job, batchPaths: [(seed: Int, path: String)]) {
         let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
             recordImage(
