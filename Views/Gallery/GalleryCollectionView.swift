@@ -471,10 +471,8 @@ final class GalleryNSCollectionView: NSCollectionView {
         let pt = convert(event.locationInWindow, from: nil)
         if let path = indexPathForItem(at: pt) {
             eventDelegate?.rightClick(at: path, event: event)
-        } else if let menu = eventDelegate?.emptyAreaMenu() {
-            NSMenu.popUpContextMenu(menu, with: event, for: self)
-        } else {
-            super.rightMouseDown(with: event)
+        } else if let eventDelegate {
+            NSMenu.popUpContextMenu(eventDelegate.emptyAreaMenu(), with: event, for: self)
         }
     }
 
@@ -798,7 +796,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             let open = String(localized: "View Full Size", comment: "Opens the full-size viewer: menu item and VoiceOver action")
             let trash = String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
             var named: [(String, () -> Void)] = [
-                (String(localized: "Pick", comment: "VoiceOver action: flag a gallery image as a pick"), { [weak self] in
+                (String(localized: "Pick", comment: "Flags an image as a pick: menu item and VoiceOver action"), { [weak self] in
                     self?.parent.onSetFlagItem(item, .pick)
                 }),
                 (reject, { [weak self] in self?.parent.onSetFlagItem(item, .reject) }),
@@ -812,7 +810,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             named += [
                 (unrate, { [weak self] in self?.parent.onSetRatingItem(item, 0) }),
                 (open, { [weak self] in self?.open(item) }),
-                (String(localized: "Compare", comment: "VoiceOver action: open Compare on a gallery image"), { [weak self] in
+                (String(localized: "Compare", comment: "Opens Compare on an image: menu item and VoiceOver action"), { [weak self] in
                     self?.parent.onCompareItem(item)
                 }),
                 (trash, { [weak self] in self?.parent.onDeleteRequest(item) }),
@@ -1084,17 +1082,17 @@ struct GalleryCollectionView: NSViewRepresentable {
                     case .viewFullSize: { self?.open(item) }
                     // The clicked image and its neighbour, as VoiceOver's Compare.
                     case .compare: { self?.parent.onCompareItem(item) }
-                    case .newFolder: { self?.parent.onNewGroup(item) }
                     default: actions.command(for: action)
                     }
                 }
             )
         }
 
-        /// Empty space's menu: New Folder…, which makes a folder.
+        /// Empty space's menu: New Folder…, which makes an empty folder whatever is
+        /// selected.
         func emptyAreaMenu() -> NSMenu {
             let menu = NSMenu()
-            let title = String(localized: "New Folder…", comment: "Makes a folder, and moves any selected images into it")
+            let title = String(localized: "New Folder…", comment: "Makes a folder; from a menu on images, they move into it")
             menu.addItem(NSMenuItem(title: title) { [weak self] in self?.parent.onNewFolder() })
             return menu
         }
@@ -1140,8 +1138,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var onMoveToBoard: (GalleryItem, String) -> Void
     /// Dragged images, none of them selected, moved as one.
     var onMoveItems: ([GalleryItem], String) -> Void
-    var onNewGroup: (GalleryItem) -> Void
-    /// New Folder… from empty space or the Default folder's header.
+    /// New Folder… from empty space or the Default folder's header: an empty
+    /// folder, whatever is selected.
     var onNewFolder: () -> Void
     /// A folder's header; true with Option held, for every folder.
     var onToggleSection: (String, Bool) -> Void

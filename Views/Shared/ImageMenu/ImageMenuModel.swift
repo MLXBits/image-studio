@@ -102,7 +102,7 @@ nonisolated extension ImageMenuModel {
     /// Flag ▸ and Rating ▸, checked at the image's own values.
     private static func cull(_ context: ImageMenuContext) -> [ImageMenuEntry] {
         let flags: [(PickFlag?, String)] = [
-            (.pick, String(localized: "Pick", comment: "VoiceOver action: flag a gallery image as a pick")),
+            (.pick, String(localized: "Pick", comment: "Flags an image as a pick: menu item and VoiceOver action")),
             (.reject, String(localized: "Reject", comment: "Flags images as rejects: a command, also its Edit ▸ Undo action name")),
             (nil, none),
         ]
@@ -184,7 +184,7 @@ nonisolated extension ImageMenuModel {
     }
 
     private static var compare: ImageMenuEntry {
-        item(.compare, String(localized: "Compare", comment: "VoiceOver action: open Compare on a gallery image"))
+        item(.compare, String(localized: "Compare", comment: "Opens Compare on an image: menu item and VoiceOver action"))
     }
 
     private static var adjustBoxes: ImageMenuEntry {
@@ -255,7 +255,7 @@ nonisolated extension ImageMenuModel {
         }
         children.append(item(
             .newFolder,
-            String(localized: "New Folder…", comment: "Makes a folder, and moves any selected images into it")
+            String(localized: "New Folder…", comment: "Makes a folder; from a menu on images, they move into it")
         ))
         // A submenu, so no ellipsis: choosing a folder moves at once.
         return submenu("moveTo", String(localized: "Move To", comment: "Image menus: the folders to move images to"), children)

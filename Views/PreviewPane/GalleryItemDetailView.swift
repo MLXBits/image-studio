@@ -2,11 +2,22 @@ import AppKit
 import SwiftUI
 
 struct GalleryItemDetailView: View {
+    /// Where the context menu's commands come from. Either way they act on the
+    /// shown image alone (Ruling 13): the selection can hold images out of sight.
+    private enum MenuSource {
+        /// The gallery's, built for this image: every entry, with the gallery's
+        /// undo, confirmations and selection upkeep.
+        case gallery(GalleryMenuActions)
+        /// This pane's own, while the gallery offers none (another window is in
+        /// front, or one of the gallery's dialogs is up). Compare, Move To, Remove
+        /// Prompt and Settings and Move to Trash need the gallery, so they are disabled.
+        case pane
+    }
+
     @Environment(AppSettings.self) private var settings
     @Environment(GalleryStore.self) private var gallery
-    /// The gallery's commands on its selection, which this image previews.
-    @FocusedValue(\.galleryMenu) private var galleryMenu
-    @FocusedValue(\.newGroup) private var newFolder
+    /// The gallery's commands on one image, which it publishes for this pane.
+    @FocusedValue(\.galleryItemMenu) private var galleryItemMenu
 
     let item: GalleryItem
     /// Remix or Apply Settings, for an image of any family.
@@ -23,12 +34,8 @@ struct GalleryItemDetailView: View {
     @State private var image: NSImage?
     @State private var showingLog: Bool = false
 
-    /// The gallery's commands, on the selection through this image, as the Image
-    /// menu runs them. Nil while the gallery offers none: another window is in
-    /// front, or one of the gallery's dialogs is up.
-    private var galleryActions: GalleryMenuActions? {
-        guard let galleryMenu, galleryMenu.item.id == item.id else { return nil }
-        return galleryMenu
+    private var menuSource: MenuSource {
+        galleryItemMenu.map { .gallery($0.actions(item)) } ?? .pane
     }
 
     var body: some View {
@@ -105,47 +112,48 @@ struct GalleryItemDetailView: View {
         return { onEditBoxesOverImage?(meta, img) }
     }
 
-    /// The image menu. Through the gallery's commands while it offers them; until
-    /// then, on this image alone, with what needs the gallery disabled.
+    /// The image menu, on this image alone.
     private func contextMenu(_ info: ImageMetadataInfo) -> some View {
         let file = ImageFileCommands(path: item.path, info: info, settings: settings, gallery: gallery)
-        var context = galleryActions.map { ImageMenuContext(.detail, gallery: $0) } ?? ImageMenuContext(
-            surface: .detail, hasPrompt: !info.prompt.isEmpty, hasSeed: info.seed != nil,
-            canReplay: item.replaySidecar != nil, sourceTitle: sourceImage?.input.title,
-            movingBoards: [item.board], flag: item.flag, rating: item.rating
-        )
+        let source = menuSource
+        var context = switch source {
+        case let .gallery(actions): ImageMenuContext(.detail, gallery: actions)
+        case .pane: ImageMenuContext(
+                surface: .detail, hasPrompt: !info.prompt.isEmpty, hasSeed: info.seed != nil,
+                canReplay: item.replaySidecar != nil, sourceTitle: sourceImage?.input.title,
+                movingBoards: [item.board], flag: item.flag, rating: item.rating
+            )
+        }
         context.hasLog = info.log != nil
         context.canAdjustBoxes = editBoxesAction != nil
-        return ImageMenuView(
-            sections: ImageMenuModel.sections(for: context),
-            shareItems: galleryActions?.shareItems ?? file.shareItems
-        ) { action in
-            command(for: action, info: info) ?? galleryActions?.command(for: action) ?? ownCommand(for: action, file: file)
+        return ImageMenuView(sections: ImageMenuModel.sections(for: context), shareItems: file.shareItems) { action in
+            switch source {
+            case let .gallery(actions): command(for: action, info: info) ?? actions.command(for: action)
+            case .pane: command(for: action, info: info) ?? paneCommand(for: action, file: file)
+            }
         }
     }
 
-    /// What this pane runs itself, whoever else offers the rest.
+    /// What this pane runs itself, in either mode.
     private func command(for action: ImageMenuAction, info: ImageMetadataInfo) -> (() -> Void)? {
         switch action {
         case .viewFullSize: image.map { img in { onShowFullSize?(img, info.imageDescription, item.path) } }
         case .showLog: info.log == nil ? nil : { showingLog = true }
         case .adjustBoxes: editBoxesAction
-        case .newFolder: galleryActions == nil ? nil : newFolder.map { action in { action.perform() } }
         default: nil
         }
     }
 
-    /// This image's own commands, for when the gallery offers none.
-    private func ownCommand(for action: ImageMenuAction, file: ImageFileCommands) -> (() -> Void)? {
-        guard galleryActions == nil else { return nil }
+    /// The `.pane` mode's commands: this pane's callbacks and the file's.
+    private func paneCommand(for action: ImageMenuAction, file: ImageFileCommands) -> (() -> Void)? {
         switch action {
-        case let .flag(flag): return onSetFlag.map { set in { set(flag) } }
-        case let .rating(rating): return onSetRating.map { set in { set(rating) } }
-        case .applySettings: return replay(.applySettings)
-        case .remix: return replay(.remix)
-        case .useAsSource: return sourceImage.map { source in { source.use(item.path) } }
-        case .upscale: return onUpscale.map { upscale in { upscale(item.path) } }
-        default: return file.command(for: action)
+        case let .flag(flag): onSetFlag.map { set in { set(flag) } }
+        case let .rating(rating): onSetRating.map { set in { set(rating) } }
+        case .applySettings: replay(.applySettings)
+        case .remix: replay(.remix)
+        case .useAsSource: sourceImage.map { source in { source.use(item.path) } }
+        case .upscale: onUpscale.map { upscale in { upscale(item.path) } }
+        default: file.command(for: action)
         }
     }
 

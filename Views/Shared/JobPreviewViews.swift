@@ -205,31 +205,26 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         .sheet(isPresented: $showingLog) { LogSheet(title: logTitle, text: job.log) }
     }
 
-    /// The image menu, once the job has an output image.
-    @ViewBuilder private var contextMenu: some View {
-        if let path = job.outputPath {
-            let file = ImageFileCommands(path: path, info: infoOf(job), settings: settings, gallery: gallery)
-            ImageMenuView(sections: ImageMenuModel.sections(for: menuContext(file)), shareItems: file.shareItems) { action in
-                command(for: action, path: path) ?? file.command(for: action)
-            }
-        }
-    }
-
-    private func menuContext(_ file: ImageFileCommands) -> ImageMenuContext {
-        var context = file.context(.jobPreview)
+    /// The image menu. Apply Settings, Remix with New Seed and Show Log need no
+    /// file; the rest wait for the job's output image.
+    private var contextMenu: some View {
+        let file = job.outputPath.map { ImageFileCommands(path: $0, info: infoOf(job), settings: settings, gallery: gallery) }
+        var context = file?.context(.jobPreview) ?? ImageMenuContext(surface: .jobPreview)
         context.canReplay = replay(.applySettings) != nil
         context.sourceTitle = sourceImage?.input.title
         context.hasLog = !job.log.isEmpty
-        return context
+        return ImageMenuView(sections: ImageMenuModel.sections(for: context), shareItems: file?.shareItems ?? []) { action in
+            command(for: action) ?? file?.command(for: action)
+        }
     }
 
-    /// The job's own commands on its output at `path`.
-    private func command(for action: ImageMenuAction, path: String) -> (() -> Void)? {
+    /// The job's own commands; those on its output wait for it.
+    private func command(for action: ImageMenuAction) -> (() -> Void)? {
         switch action {
         case .applySettings: replay(.applySettings)
         case .remix: replay(.remix)
-        case .useAsSource: sourceImage.map { source in { source.use(path) } }
-        case .upscale: onUpscale.map { upscale in { upscale(path) } }
+        case .useAsSource: withOutput(sourceImage?.use)
+        case .upscale: withOutput(onUpscale)
         case .showLog: job.log.isEmpty ? nil : { showingLog = true }
         default: nil
         }

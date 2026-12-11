@@ -58,6 +58,8 @@ struct GalleryMenuActions {
     /// The previewed image: the menus check its flag and rating, and copy its
     /// prompt and seed.
     var item: GalleryItem
+    /// How many images the commands act on: the menus' counted titles.
+    var targetCount: Int
     var setFlag: (PickFlag?) -> Void
     var setRating: (Int) -> Void
     /// Nil when the board has no second image to compare with.
@@ -84,11 +86,19 @@ struct GalleryMenuActions {
     /// out of a context menu, only when every one of them is already there.
     var selectedBoards: Set<String>
     var moveTo: (String) -> Void
+    /// Move To ▸ New Folder…: asks for a name, then moves the images in.
+    var newFolder: () -> Void
     var stripMetadata: () -> Void
     var moveToTrash: () -> Void
     /// The previewed image's folder: nil for Default, which can't be renamed or trashed.
     var renameFolder: (() -> Void)?
     var trashFolder: (() -> Void)?
+}
+
+/// The gallery's commands on one image alone, for the detail pane's menu: it
+/// acts on the image it shows, not on the selection.
+struct GalleryItemMenu {
+    var actions: (GalleryItem) -> GalleryMenuActions
 }
 
 /// The previewed gallery image's own commands, from the detail pane.
@@ -157,6 +167,7 @@ extension ImageZoomActions {
 extension FocusedValues {
     @Entry var mainWindow: MainWindowActions?
     @Entry var galleryMenu: GalleryMenuActions?
+    @Entry var galleryItemMenu: GalleryItemMenu?
     @Entry var imageDetail: ImageDetailActions?
     @Entry var inputImage: InputImageActions?
     @Entry var newGroup: MenuBarAction?

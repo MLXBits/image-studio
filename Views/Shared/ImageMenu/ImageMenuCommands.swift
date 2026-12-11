@@ -3,12 +3,11 @@ import AppKit
 // MARK: - Gallery images
 
 extension ImageMenuContext {
-    /// The menu on gallery images: the ones `actions` acts on, which it lists as
-    /// its share items.
+    /// The menu on the gallery images `actions` acts on.
     init(_ surface: ImageMenuSurface, gallery actions: GalleryMenuActions) {
         self.init(
             surface: surface,
-            count: actions.shareItems.count,
+            count: actions.targetCount,
             hasPrompt: actions.copyPrompt != nil,
             hasSeed: actions.copySeed != nil,
             canReplay: actions.applySettings != nil,
@@ -23,8 +22,8 @@ extension ImageMenuContext {
 
 extension GalleryMenuActions {
     /// The gallery's command for `action`, as the Image menu runs it. Nil for
-    /// what the gallery doesn't run (View Full Size, Share, New Folder…, Show Log,
-    /// Adjust Boxes…, Compare's own entries): the surface supplies those.
+    /// what the gallery doesn't run (View Full Size, Share, Show Log, Adjust
+    /// Boxes…, Compare's own entries): the surface supplies those.
     func command(for action: ImageMenuAction) -> (() -> Void)? {
         switch action {
         case .copyImage: copyImages
@@ -41,10 +40,11 @@ extension GalleryMenuActions {
         case .useAsSource: sourceImage.map { source in { source.use(item.path) } }
         case .upscale: upscale
         case let .moveTo(board): { moveTo(board) }
+        case .newFolder: newFolder
         case .showInFinder: revealInFinder
         case .removePromptAndSettings: stripMetadata
         case .moveToTrash: moveToTrash
-        case .viewFullSize, .share, .makeSelect, .newFolder, .showLog, .adjustBoxes, .close: nil
+        case .viewFullSize, .share, .makeSelect, .showLog, .adjustBoxes, .close: nil
         }
     }
 }

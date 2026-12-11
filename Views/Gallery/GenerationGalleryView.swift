@@ -29,6 +29,8 @@ struct GenerationGalleryView: View {
     @State private var deletingBoard: String?
     @State private var showingBoardDeleteConfirm: Bool = false
     @State private var showingNewGroup: Bool = false
+    /// What the New Folder dialog does with the folder: set as it opens.
+    @State private var newFolderTarget = NewFolderTarget.selection
     @State private var newGroupName: String = ""
     // Inverted: we store collapsed boards. New boards are not in the set → auto-expanded.
     @State private var collapsedBoards: Set<String> = []
@@ -188,20 +190,10 @@ struct GenerationGalleryView: View {
                     onCompareItem: { item in compareItem(item) },
                     onSetFlagItem: { item, flag in setMenuFlag(flag, on: item) },
                     onSetRatingItem: { item, rating in setMenuRating(rating, on: item) },
-                    menuActions: { item in menuActions(for: item, boards: sections.map(\.board)) },
+                    menuActions: { item in menuActions(for: item, scope: .selection, boards: sections.map(\.board)) },
                     onMoveToBoard: { moveToBoard($0, $1) },
                     onMoveItems: { items, board in move(items, to: board) },
-                    onNewGroup: { item in
-                        // Ensure the right-clicked item is the move target, then reuse
-                        // the shared new-group popover (confirmNewGroup moves the selection).
-                        if !selection.contains(item.id) {
-                            selection = [item.id]
-                            anchorItemId = item.id
-                            selectedItem = item
-                        }
-                        showingNewGroup = true
-                    },
-                    onNewFolder: { showingNewGroup = true },
+                    onNewFolder: { askForNewFolder(.empty) },
                     onToggleSection: { board, all in
                         let expand = collapsedBoards.contains(board)
                         if all {
@@ -233,7 +225,10 @@ struct GenerationGalleryView: View {
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
         .focusedSceneValue(\.galleryMenu, menuActions(boards: sections.map(\.board)))
-        .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { showingNewGroup = true })
+        .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { askForNewFolder(.selection) })
+        .focusedSceneValue(\.galleryItemMenu, isAskingSomething ? nil : GalleryItemMenu { item in
+            menuActions(for: item, scope: .item, boards: sections.map(\.board))
+        })
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -342,7 +337,7 @@ struct GenerationGalleryView: View {
             Text("Gallery")
                 .font(.caption).fontWeight(.medium).foregroundStyle(.secondary)
             Spacer()
-            Button { showingNewGroup = true } label: {
+            Button { askForNewFolder(.selection) } label: {
                 Image(systemName: "plus").font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
@@ -604,7 +599,7 @@ struct GenerationGalleryView: View {
                     Button(board) { batchMove(to: board) }
                 }
                 Divider()
-                Button("New Folder…") { showingNewGroup = true }
+                Button("New Folder…") { askForNewFolder(.selection) }
             } label: {
                 Label("Move", systemImage: "folder")
                     .font(.caption).labelStyle(labelStyle)
@@ -899,14 +894,21 @@ struct GenerationGalleryView: View {
         return !trimmed.isEmpty && BoardName.problem(trimmed) == nil
     }
 
+    /// Opens the New Folder dialog for `target`.
+    private func askForNewFolder(_ target: NewFolderTarget) {
+        newFolderTarget = target
+        showingNewGroup = true
+    }
+
     private func confirmNewGroup() {
         let name = newGroupName.trimmingCharacters(in: .whitespaces)
         guard isValidNewGroup(name) else { return }
-        if selection.isEmpty {
+        let moving = newFolderTarget.imagesToMove(selection: selection)
+        if moving.isEmpty {
             // Nothing to move in: just make the empty folder.
             guard gallery.createBoard(name, outputDir: settings.outputDir) else { return }
         } else {
-            move(gallery.items.filter { selection.contains($0.id) }, to: name)
+            move(gallery.items.filter { moving.contains($0.id) }, to: name)
         }
         onSelectBoard?(name)
         showingNewGroup = false
@@ -1052,25 +1054,22 @@ struct GenerationGalleryView: View {
 
     // MARK: - Selection commands (the context menu and the Image menu)
 
-    /// What a command on `item` acts on: the whole selection when `item` is in
-    /// it, in grid order, otherwise `item` alone (HIG-W6-04).
-    private func selectionTargets(for item: GalleryItem) -> [GalleryItem] {
-        selection.contains(item.id) ? selectionInGridOrder() : [item]
+    /// What a command on `item` acts on: in `.selection` scope the whole
+    /// selection when `item` is in it, in grid order, otherwise `item` alone
+    /// (HIG-W6-04).
+    private func targets(of item: GalleryItem, scope: GalleryMenuScope) -> [GalleryItem] {
+        scope.takesSelection(item.id, selection: selection) ? selectionInGridOrder() : [item]
     }
 
     /// One path per line.
-    private func copyPaths(of item: GalleryItem, relative: Bool) {
-        PathCopy.copy(selectionTargets(for: item).map {
+    private func copyPaths(of items: [GalleryItem], relative: Bool) {
+        PathCopy.copy(items.map {
             relative ? PathCopy.relative($0.path, to: settings.outputDir) : $0.path
         }.joined(separator: "\n"))
     }
 
-    private func revealInFinder(_ item: GalleryItem) {
-        NSWorkspace.shared.activateFileViewerSelecting(selectionTargets(for: item).map { URL(fileURLWithPath: $0.path) })
-    }
-
-    private func upscale(from item: GalleryItem) {
-        onUpscale?(selectionTargets(for: item).map(\.path))
+    private func revealInFinder(_ items: [GalleryItem]) {
+        NSWorkspace.shared.activateFileViewerSelecting(items.map { URL(fileURLWithPath: $0.path) })
     }
 
     private func moveToBoard(_ item: GalleryItem, _ board: String) {
@@ -1108,39 +1107,62 @@ struct GenerationGalleryView: View {
     private func menuActions(boards: [String]) -> GalleryMenuActions? {
         guard !isAskingSomething, let id = anchorItemId, selection.contains(id),
               let item = gallery.items.first(where: { $0.id == id }) else { return nil }
-        return menuActions(for: item, boards: boards)
+        return menuActions(for: item, scope: .selection, boards: boards)
     }
 
-    /// The selection's commands through `item`: on the whole selection when `item`
-    /// is in it, otherwise on `item` alone. The Image menu's and the context menus'.
-    private func menuActions(for item: GalleryItem, boards: [String]) -> GalleryMenuActions {
+    /// The commands on `item`, for the Image menu and the context menus. In
+    /// `.selection` scope they act on the whole selection when `item` is in it
+    /// (the grid and the Image menu); in `.item` scope on `item` alone (the detail
+    /// pane).
+    private func menuActions(for item: GalleryItem, scope: GalleryMenuScope, boards: [String]) -> GalleryMenuActions {
+        let targets = targets(of: item, scope: scope)
         let folder = item.board == "Default" ? nil : item.board
         let info = ImageMetadataInfo(galleryItem: item)
         let sidecar = item.replaySidecar
+        let candidate = scope == .item ? siblingCandidate(for: item) : compareCandidate(for: item)
         return GalleryMenuActions(
             item: item,
-            setFlag: { setMenuFlag($0, on: item) },
-            setRating: { setMenuRating($0, on: item) },
-            compare: compareCandidate(for: item).map { candidate in { onCompare?(item, candidate) } },
-            copyImages: { copyImages(selectionTargets(for: item)) },
+            targetCount: targets.count,
+            setFlag: { gallery.setFlag($0, for: targets, undoManager: undoManager) },
+            setRating: { gallery.setRating($0, for: targets, undoManager: undoManager) },
+            compare: candidate.map { candidate in { onCompare?(item, candidate) } },
+            copyImages: { copyImages(targets) },
             copyPrompt: info.prompt.isEmpty ? nil : { PathCopy.copy(info.prompt) },
             copySeed: info.seed.map { seed in { PathCopy.copy(String(seed)) } },
-            copyPaths: { copyPaths(of: item, relative: $0) },
-            export: { exportImages(selectionTargets(for: item)) },
-            shareItems: shareItems(of: selectionTargets(for: item)),
-            revealInFinder: { revealInFinder(item) },
+            copyPaths: { copyPaths(of: targets, relative: $0) },
+            export: { exportImages(targets) },
+            shareItems: shareItems(of: targets),
+            revealInFinder: { revealInFinder(targets) },
             applySettings: sidecar.map { sidecar in { onReplay(sidecar, .applySettings) } },
             remix: sidecar.map { sidecar in { onReplay(sidecar, .remix) } },
             sourceImage: sourceImage,
-            upscale: { upscale(from: item) },
+            upscale: { onUpscale?(targets.map(\.path)) },
             boards: ["Default"] + boards.filter { $0 != "Default" },
-            selectedBoards: Set(selectionTargets(for: item).map(\.board)),
-            moveTo: { moveToBoard(item, $0) },
-            stripMetadata: { stripMetadata(of: selectionTargets(for: item)) },
-            moveToTrash: { requestDelete(item) },
+            selectedBoards: Set(targets.map(\.board)),
+            moveTo: { move(targets, to: $0) },
+            newFolder: { newFolder(for: item, scope: scope) },
+            stripMetadata: { stripMetadata(of: targets) },
+            // Several are the selection: it goes, and the preview moves on as ⌫ does.
+            moveToTrash: { targets.count > 1 ? deleteSelection() : trash(item) },
             renameFolder: folder.map { board in { renameFolder(board) } },
             trashFolder: folder.map { board in { trashFolder(board) } }
         )
+    }
+
+    /// Move To ▸ New Folder… on `item`. In `.selection` scope the clicked image
+    /// becomes the selection unless it is in it, and the selection moves in; in
+    /// `.item` scope the image alone moves in.
+    private func newFolder(for item: GalleryItem, scope: GalleryMenuScope) {
+        guard scope == .selection else {
+            askForNewFolder(.images([item.id]))
+            return
+        }
+        if !selection.contains(item.id) {
+            selection = [item.id]
+            anchorItemId = item.id
+            selectedItem = item
+        }
+        askForNewFolder(.selection)
     }
 
     // MARK: - Compare
@@ -1167,11 +1189,15 @@ struct GenerationGalleryView: View {
     /// Opens Compare from the context menu: the clicked item is the select, its next
     /// sibling the candidate.
     private func compareItem(_ item: GalleryItem) {
-        let boardItems = modelItems.filter { $0.board == item.board }
-        guard let idx = boardItems.firstIndex(where: { $0.id == item.id }) else { return }
-        let candidate = idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
-        guard let candidate else { return }
+        guard let candidate = siblingCandidate(for: item) else { return }
         onCompare?(item, candidate)
+    }
+
+    /// `item`'s next sibling, or its previous one at the board's end.
+    private func siblingCandidate(for item: GalleryItem) -> GalleryItem? {
+        let boardItems = modelItems.filter { $0.board == item.board }
+        guard let idx = boardItems.firstIndex(where: { $0.id == item.id }) else { return nil }
+        return idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
     }
 
     /// Moves the anchor (and the previewed item) to the next image after a cull, using the

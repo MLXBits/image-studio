@@ -761,7 +761,7 @@
 
     },
     "Compare" : {
-      "comment" : "VoiceOver action: open Compare on a gallery image"
+      "comment" : "Opens Compare on an image: menu item and VoiceOver action"
     },
     "Compare two images side by side (c)" : {
 
@@ -1864,7 +1864,7 @@
 
     },
     "New Folder…" : {
-      "comment" : "Makes a folder, and moves any selected images into it"
+      "comment" : "Makes a folder; from a menu on images, they move into it"
     },
     "New Profile" : {
 
@@ -2116,7 +2116,7 @@
 
     },
     "Pick" : {
-      "comment" : "VoiceOver action: flag a gallery image as a pick"
+      "comment" : "Flags an image as a pick: menu item and VoiceOver action"
     },
     "Pick (P)" : {
 
@@ -2679,7 +2679,7 @@
 
     },
     "Run every failed job again" : {
-
+      "comment" : "Tooltip: the queue footer's Retry All Failed button"
     },
     "Save" : {
 

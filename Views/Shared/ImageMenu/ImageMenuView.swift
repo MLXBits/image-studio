@@ -43,16 +43,23 @@ struct ImageMenuView: View {
         } else if let checked = entry.isChecked {
             // A checkmark on the current flag or rating. Choosing it again changes
             // nothing: the viewer's and Compare's flag commands toggle, as their keys do.
-            Toggle(isOn: Binding(get: { checked }, set: {
-                isOn in if isOn {
-                    run?()
-                }
-            })) { Text(entry.title) }
+            Toggle(isOn: choice(checked: checked, run: run)) { Text(entry.title) }
                 .disabled(run == nil)
         } else {
             Button { run?() } label: { label(entry) }
                 .disabled(run == nil)
         }
+    }
+
+    /// A choice's checkmark: on at the current value; turning one on runs it.
+    private func choice(checked: Bool, run: (() -> Void)?) -> Binding<Bool> {
+        Binding(
+            get: { checked },
+            set: { isOn in
+                guard isOn else { return }
+                run?()
+            }
+        )
     }
 
     @ViewBuilder

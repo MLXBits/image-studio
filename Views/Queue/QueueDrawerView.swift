@@ -66,7 +66,7 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
             }
             .buttonStyle(.borderless)
             .controlSize(.small)
-            .help("Run every failed job again")
+            .help(Text("Run every failed job again", comment: "Tooltip: the queue footer's Retry All Failed button"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
