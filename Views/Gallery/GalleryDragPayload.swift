@@ -3,25 +3,33 @@ import AppKit
 /// What a gallery drag carries. Inside the app, the original's path on
 /// ``OutgoingImages/privatePathType``, so a drop onto a folder or a source-image
 /// well always resolves to the library file. To other apps, the image as a file
-/// URL: Finder copies the file, apps that take images attach it. A bare path
-/// string would arrive as text instead.
+/// URL and as pixels: Finder copies the file, apps that take images attach it. A
+/// bare path string would arrive as text instead.
 ///
-/// With `removeSettings` the file URL is a clean copy, made only when the
-/// receiver asks for it, so a drag that goes nowhere makes no copy.
+/// The pixels are supplied when a receiver asks, so a drag does not read the
+/// whole image up front. With `removeSettings` the file URL is a clean copy,
+/// made at the first ask. A receiver that reads `.fileURL` while hovering asks
+/// too, so a drag that goes nowhere can still have made a copy.
 enum GalleryDragPayload {
-    static func item(for path: String, removeSettings: Bool) -> NSPasteboardItem {
+    static func item(
+        for path: String, removeSettings: Bool, cacheRoot: URL = OutgoingImages.cacheRoot
+    ) -> NSPasteboardItem {
         let item = ProviderHoldingItem()
         item.setString(path, forType: OutgoingImages.privatePathType)
+        let url = URL(fileURLWithPath: path)
+        var lazyTypes: [NSPasteboard.PasteboardType] = []
         if removeSettings {
-            let provider = CleanFileProvider(path: path)
-            item.setDataProvider(provider, forTypes: [.fileURL])
-            item.provider = provider
+            lazyTypes.append(.fileURL)
         } else {
-            let url = URL(fileURLWithPath: path)
             item.setString(url.absoluteString, forType: .fileURL)
-            if let pixels = ImagePasteboard.pixelRepresentation(of: url) {
-                item.setData(pixels.data, forType: pixels.type)
-            }
+        }
+        if let pixelType = ImagePasteboard.pixelType(of: url) {
+            lazyTypes.append(pixelType)
+        }
+        if !lazyTypes.isEmpty {
+            let provider = DragDataProvider(path: path, removeSettings: removeSettings, cacheRoot: cacheRoot)
+            item.setDataProvider(provider, forTypes: lazyTypes)
+            item.provider = provider
         }
         return item
     }
@@ -42,21 +50,33 @@ enum GalleryDragPayload {
 /// An item that keeps its data provider alive: `NSPasteboardItem` holds one
 /// weakly, and a provider released before the drop would supply nothing.
 nonisolated private final class ProviderHoldingItem: NSPasteboardItem {
-    var provider: CleanFileProvider?
+    var provider: DragDataProvider?
 }
 
-/// Supplies a drag's `.fileURL` when the receiver asks: a clean copy of the image.
-/// When no copy can be made it supplies nothing, never the original.
-nonisolated private final class CleanFileProvider: NSObject, NSPasteboardItemDataProvider {
+/// Supplies a drag's data when the receiver asks: the clean `.fileURL` copy, and
+/// the image's pixels. When no clean copy can be made it supplies nothing for
+/// `.fileURL`, never the original. Runs on whichever thread AppKit asks from.
+nonisolated private final class DragDataProvider: NSObject, NSPasteboardItemDataProvider {
     private let path: String
+    private let removeSettings: Bool
+    private let cacheRoot: URL
 
-    init(path: String) {
+    init(path: String, removeSettings: Bool, cacheRoot: URL) {
         self.path = path
+        self.removeSettings = removeSettings
+        self.cacheRoot = cacheRoot
     }
 
     func pasteboard(_: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
-        guard type == .fileURL,
-              let url = OutgoingImages.file(for: path, removeSettings: true) else { return }
-        item.setString(url.absoluteString, forType: .fileURL)
+        if type == .fileURL {
+            guard removeSettings,
+                  let url = OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cacheRoot) else { return }
+            item.setString(url.absoluteString, forType: .fileURL)
+            return
+        }
+        // The pixels of the file handed over: a clean copy's, with settings removed.
+        guard let file = OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot),
+              let pixels = ImagePasteboard.pixelRepresentation(of: file), pixels.type == type else { return }
+        item.setData(pixels.data, forType: type)
     }
 }

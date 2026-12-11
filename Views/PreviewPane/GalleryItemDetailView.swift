@@ -11,7 +11,7 @@ struct GalleryItemDetailView: View {
     let sourceImage: SourceImageAction?
     var onEditBoxesOverImage: ((Ideogram4Metadata, NSImage) -> Void)?
     /// Opens the viewer on the image, with what VoiceOver says for it.
-    var onShowFullSize: ((NSImage, String) -> Void)?
+    var onShowFullSize: ((NSImage, String, String?) -> Void)?
     var onSetFlag: ((PickFlag?) -> Void)?
     var onSetRating: ((Int) -> Void)?
     var onUpscale: ((String) -> Void)?
@@ -38,9 +38,7 @@ struct GalleryItemDetailView: View {
                         .resizable()
                         .scaledToFit()
                         .accessibilityLabel(info.imageDescription)
-                        .onDrag {
-                            OutgoingImages.itemProvider(for: item.path, removeSettings: settings.removeSettingsWhenSharing)
-                        }
+                        .dragsOut(path: item.path, removeSettings: settings.removeSettingsWhenSharing)
                 } else {
                     ProgressView()
                 }
@@ -50,7 +48,7 @@ struct GalleryItemDetailView: View {
             .padding()
             .onTapGesture(count: 2) {
                 if let img = image {
-                    onShowFullSize?(img, info.imageDescription)
+                    onShowFullSize?(img, info.imageDescription, item.path)
                 }
             }
             .contextMenu {

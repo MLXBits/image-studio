@@ -155,8 +155,8 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
     let infoOf: (Job) -> ImageMetadataInfo
     var onReplay: ((AnySidecar, ReplayMode) -> Void)?
     var sourceImage: SourceImageAction?
-    /// Opens the viewer on the image, with what VoiceOver says for it.
-    var onShowFullSize: ((NSImage, String) -> Void)?
+    /// Opens the viewer on the image, with what VoiceOver says for it and its file.
+    var onShowFullSize: ((NSImage, String, String?) -> Void)?
     var onUpscale: ((String) -> Void)?
     var logTitle: LocalizedStringKey = "Generation Log"
 
@@ -182,7 +182,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
             .padding()
             .onTapGesture(count: 2) {
                 if let image {
-                    onShowFullSize?(image, infoOf(job).imageDescription)
+                    onShowFullSize?(image, infoOf(job).imageDescription, job.outputPath)
                 }
             }
             .contextMenu { contextMenu }

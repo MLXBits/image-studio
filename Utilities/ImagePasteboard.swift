@@ -62,29 +62,35 @@ enum ImagePasteboard {
         return tmp.path
     }
 
-    /// The pasteboard type and bytes that carry the image at `url` as pixels: PNG and
-    /// JPEG as the file's own bytes, other formats as TIFF. Nil when the file is
-    /// not an image any app could read. Shared by ``copyImages(atPaths:removeSettings:cacheRoot:to:)``
-    /// and the gallery drag.
-    static func pixelRepresentation(of url: URL) -> (type: NSPasteboard.PasteboardType, data: Data)? {
-        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
+    /// The pasteboard type ``pixelRepresentation(of:)`` would use for the image at
+    /// `url`, read from the file's header alone. Nil when it is not an image.
+    nonisolated static func pixelType(of url: URL) -> NSPasteboard.PasteboardType? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               CGImageSourceGetCount(source) > 0,
               let identifier = CGImageSourceGetType(source) as String?,
               let type = UTType(identifier) else { return nil }
         // The type comes from the file's header, not its extension, so a
         // mislabelled file is declared as what it is.
         if type.conforms(to: .png) || type.conforms(to: .jpeg) {
-            // Every image-pasting app reads PNG and JPEG, so the file's own bytes
-            // go on as-is, with no decode.
-            return (NSPasteboard.PasteboardType(type.identifier), data)
+            return NSPasteboard.PasteboardType(type.identifier)
         }
-        // WebP and other formats many apps can't read: re-encode as TIFF, the
-        // type `NSImage` itself writes to the pasteboard.
-        if let tiff = NSImage(data: data)?.tiffRepresentation {
-            return (.tiff, tiff)
+        // WebP and other formats many apps can't read go as TIFF, the type
+        // `NSImage` itself writes to the pasteboard.
+        return .tiff
+    }
+
+    /// The pasteboard type and bytes that carry the image at `url` as pixels: PNG and
+    /// JPEG as the file's own bytes, other formats as TIFF. Nil when the file is
+    /// not an image any app could read. Shared by the clipboard copy and the gallery drag.
+    nonisolated static func pixelRepresentation(of url: URL) -> (type: NSPasteboard.PasteboardType, data: Data)? {
+        guard let type = pixelType(of: url),
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
+        if type == .tiff {
+            return NSImage(data: data)?.tiffRepresentation.map { (.tiff, $0) }
         }
-        return nil
+        // Every image-pasting app reads PNG and JPEG, so the file's own bytes
+        // go on as-is, with no decode.
+        return (type, data)
     }
 
     private static func item(forPath path: String) -> NSPasteboardItem? {

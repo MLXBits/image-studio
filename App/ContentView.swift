@@ -81,6 +81,8 @@ struct ContentView: View {
     /// The precision a "Use this model" switch sets once the picker's reset to defaults has run.
     @State private var pendingUseQuantize: Int?
     @State private var fullSizeImage: NSImage?
+    /// The file of `fullSizeImage`, set with it: what a drag out of the viewer hands over.
+    @State private var fullSizePath: String?
     /// What VoiceOver says for `fullSizeImage`.
     @State private var fullSizeDescription: String?
     @State private var fullSizeLoadTask: Task<Void, Never>?
@@ -279,8 +281,9 @@ struct ContentView: View {
             weightFetch: { queues.weightFetch },
             onClear: clearPreview,
             onEditBoxesOverImage: editBoxesOverImage,
-            onShowFullSize: { img, description in
+            onShowFullSize: { img, description, path in
                 fullSizeDescription = description
+                fullSizePath = path
                 withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
             },
             onSetGalleryFlag: { flag in updatePreviewItem { gallery.setFlag(flag, for: [$0], undoManager: undoManager) } },
@@ -621,7 +624,7 @@ struct ContentView: View {
             if let img = fullSizeImage {
                 FullSizeImageView(
                     image: img,
-                    imagePath: fullSizeCullItem?.path,
+                    imagePath: fullSizePath,
                     imageDescription: fullSizeDescription,
                     onDismiss: { closeFullSize() },
                     hasPrev: galleryNavInfo.hasPrev,
@@ -1452,6 +1455,7 @@ struct ContentView: View {
             // Compare, opened meanwhile, would cover the viewer.
             guard selectedGalleryItem?.id == item.id, comparePair == nil, let img else { return }
             fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
+            fullSizePath = item.path
             if fullSizeImage == nil {
                 withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
             } else {
