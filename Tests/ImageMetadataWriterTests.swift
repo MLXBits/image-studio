@@ -237,6 +237,29 @@ struct ImageMetadataWriterTests {
         #expect(sourceType(copy.path) == DigitalSourceType.trainedAlgorithmicMedia.uri)
     }
 
+    /// Cull flags and ratings are never exported: the copy carries no extended
+    /// attributes, whether or not it needed a rewrite.
+    @Test func cleanCopyCarriesNoExtendedAttributes() throws {
+        defer { try? fm.removeItem(at: root) }
+        let tagged = try comfyImage("tagged.png") // needs a rewrite
+        let plain = try image("plain.png")
+        #expect(ImageMetadataWriter.clean(at: plain)) // already clean: the copy is not rewritten
+        let outgoing = root.appendingPathComponent("out", isDirectory: true)
+        try fm.createDirectory(at: outgoing, withIntermediateDirectories: true)
+
+        for path in [tagged, plain] {
+            GalleryCulling.writeFlag(.pick, path: path)
+            GalleryCulling.writeRating(4, path: path)
+            let copy = outgoing.appendingPathComponent((path as NSString).lastPathComponent)
+
+            #expect(ImageMetadataWriter.cleanCopy(of: path, to: copy))
+
+            #expect(listxattr(copy.path, nil, 0, XATTR_NOFOLLOW) == 0)
+            #expect(GalleryCulling.readFlag(path: path) == .pick)
+            #expect(GalleryCulling.readRating(path: path) == 4)
+        }
+    }
+
     // MARK: Other formats
 
     @Test func jpegEmbedAndCleanRoundTrip() throws {

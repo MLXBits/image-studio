@@ -52,8 +52,9 @@ nonisolated enum ImageMetadataWriter {
     }
 
     /// Copies the file to `destination`, which must not exist, then cleans the
-    /// copy, taking provenance from the original's sidecar. On failure nothing is
-    /// left at `destination`.
+    /// copy, taking provenance from the original's sidecar, and removes every
+    /// extended attribute from it (cull flag, rating, quarantine): the copy is
+    /// for other apps. On failure nothing is left at `destination`.
     static func cleanCopy(of path: String, to destination: URL) -> Bool {
         do {
             try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: destination)
@@ -61,7 +62,7 @@ nonisolated enum ImageMetadataWriter {
             logger.warning("Could not copy an image to clean: \(error.localizedDescription)")
             return false
         }
-        guard clean(at: destination.path, sidecarOf: path) else {
+        guard clean(at: destination.path, sidecarOf: path), removeExtendedAttributes(at: destination.path) else {
             try? FileManager.default.removeItem(at: destination)
             return false
         }
@@ -74,6 +75,24 @@ nonisolated enum ImageMetadataWriter {
     static func embedFromSidecar(at path: String, sidecarOf source: String? = nil, includeSettings: Bool) -> Bool {
         guard let block = sidecarBlock(of: source ?? path, includeSettings: includeSettings) else { return false }
         return embed(block, at: path)
+    }
+
+    /// Removes every extended attribute from the file itself (not a link's target).
+    private static func removeExtendedAttributes(at path: String) -> Bool {
+        let size = listxattr(path, nil, 0, XATTR_NOFOLLOW)
+        guard size > 0 else { return size == 0 }
+        var names = [CChar](repeating: 0, count: size)
+        let read = listxattr(path, &names, size, XATTR_NOFOLLOW)
+        guard read >= 0 else { return false }
+        // NUL-separated names.
+        for name in names.prefix(read).split(separator: 0) {
+            let removed = Array(name + [0]).withUnsafeBufferPointer { removexattr(path, $0.baseAddress, XATTR_NOFOLLOW) }
+            guard removed == 0 else {
+                logger.warning("Could not remove an extended attribute from a clean copy")
+                return false
+            }
+        }
+        return listxattr(path, nil, 0, XATTR_NOFOLLOW) == 0
     }
 
     private static func clean(at path: String, sidecarOf source: String) -> Bool {
