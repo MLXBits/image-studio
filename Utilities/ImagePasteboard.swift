@@ -62,28 +62,37 @@ enum ImagePasteboard {
         return tmp.path
     }
 
-    private static func item(forPath path: String) -> NSPasteboardItem? {
-        let url = URL(fileURLWithPath: path)
+    /// The pasteboard type and bytes that carry the image at `url` as pixels: PNG and
+    /// JPEG as the file's own bytes, other formats as TIFF. Nil when the file is
+    /// not an image any app could read. Shared by ``copyImages(atPaths:removeSettings:cacheRoot:to:)``
+    /// and the gallery drag.
+    static func pixelRepresentation(of url: URL) -> (type: NSPasteboard.PasteboardType, data: Data)? {
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe),
               let source = CGImageSourceCreateWithData(data as CFData, nil),
               CGImageSourceGetCount(source) > 0,
               let identifier = CGImageSourceGetType(source) as String?,
               let type = UTType(identifier) else { return nil }
-        let item = NSPasteboardItem()
-        item.setString(url.absoluteString, forType: .fileURL)
         // The type comes from the file's header, not its extension, so a
         // mislabelled file is declared as what it is.
         if type.conforms(to: .png) || type.conforms(to: .jpeg) {
             // Every image-pasting app reads PNG and JPEG, so the file's own bytes
             // go on as-is, with no decode.
-            item.setData(data, forType: NSPasteboard.PasteboardType(type.identifier))
-        } else if let tiff = NSImage(data: data)?.tiffRepresentation {
-            // WebP and other formats many apps can't read: re-encode as TIFF, the
-            // type `NSImage` itself writes to the pasteboard.
-            item.setData(tiff, forType: .tiff)
-        } else {
-            return nil
+            return (NSPasteboard.PasteboardType(type.identifier), data)
         }
+        // WebP and other formats many apps can't read: re-encode as TIFF, the
+        // type `NSImage` itself writes to the pasteboard.
+        if let tiff = NSImage(data: data)?.tiffRepresentation {
+            return (.tiff, tiff)
+        }
+        return nil
+    }
+
+    private static func item(forPath path: String) -> NSPasteboardItem? {
+        let url = URL(fileURLWithPath: path)
+        guard let pixels = pixelRepresentation(of: url) else { return nil }
+        let item = NSPasteboardItem()
+        item.setString(url.absoluteString, forType: .fileURL)
+        item.setData(pixels.data, forType: pixels.type)
         return item
     }
 }

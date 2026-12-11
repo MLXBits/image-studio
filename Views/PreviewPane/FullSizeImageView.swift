@@ -11,6 +11,8 @@ struct FullSizeImageView: View {
     private static let navButtonSize: CGFloat = 44
 
     let image: NSImage
+    /// The image's file in the library, when it has one: what a drag out hands over.
+    var imagePath: String?
     /// What VoiceOver says for the image (``ImageMetadataInfo/imageDescription``).
     var imageDescription: String?
     let onDismiss: () -> Void
@@ -25,6 +27,7 @@ struct FullSizeImageView: View {
     var onFlag: ((PickFlag?) -> Void)?
     var onRating: ((Int) -> Void)?
 
+    @Environment(AppSettings.self) private var settings
     @State private var monitors = EventMonitors()
     @State private var hostWindow = WindowRef()
     @State private var chromeVisible: Bool = true
@@ -53,6 +56,8 @@ struct FullSizeImageView: View {
                     .scaleEffect(zoom.scale, anchor: .center)
                     .offset(zoom.offset)
                     .gesture(zoom.isZoomed ? panGesture : nil)
+                    // Drag out only at fit: zoomed, a drag pans, and the two would fight.
+                    .dragsOut(path: imagePath, removeSettings: settings.removeSettingsWhenSharing, enabled: !zoom.isZoomed)
                     // A double-click opens the viewer, so one closes it, zoomed or not.
                     .onTapGesture(count: 2) { onDismiss() }
                     // A tap shows the controls, or hides them, as on a touch display

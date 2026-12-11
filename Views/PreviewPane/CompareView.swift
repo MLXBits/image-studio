@@ -31,6 +31,7 @@ struct CompareView: View {
     let onFlagCandidate: (PickFlag?) -> Void
     let onRateCandidate: (Int) -> Void
 
+    @Environment(AppSettings.self) private var settings
     @State private var selectImage: NSImage?
     @State private var candidateImage: NSImage?
     @State private var zoom = ImageZoomState()
@@ -195,6 +196,8 @@ struct CompareView: View {
                             .padding(Self.imagePadding)
                             .scaleEffect(zoom.scale, anchor: .center)
                             .offset(zoom.offset)
+                            // Drag out only at fit: zoomed, a drag pans both panes, and the two would fight.
+                            .dragsOut(path: item.path, removeSettings: settings.removeSettingsWhenSharing, enabled: !zoom.isZoomed)
                     } else {
                         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

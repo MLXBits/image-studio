@@ -134,6 +134,9 @@ struct EditImageListView: View {
                     .frame(width: 36, height: 36)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
                     .thumbnailPreview(imagePath: path)
+                    .onDrag {
+                        OutgoingImages.itemProvider(for: path, removeSettings: settings.removeSettingsWhenSharing)
+                    }
             }
             Text(URL(fileURLWithPath: path).lastPathComponent)
                 .font(.caption).lineLimit(1).truncationMode(.middle)

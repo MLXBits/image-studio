@@ -264,6 +264,7 @@
 		76D529E00F618E43FC1A3849 /* GenerationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08AB027E94CF04F9B3C834F3 /* GenerationCoordinator.swift */; };
 		770FF413B44A2EBD958DA377 /* PNGChunks.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCB92D5F18D4AF283CAC7EB4 /* PNGChunks.swift */; };
 		7780AA0AFE3488A2AADA4683 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C1DDB5C97F9B016DFFF1D1 /* AppMain.swift */; };
+		77C3A7AC0F381ECC2729C7AE /* ImageDragOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B5A0D7E8BCFB6179505467B /* ImageDragOut.swift */; };
 		7883B20D9BF52E3DC9B5C005 /* AppDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BACAD8AEF0C40407E8B5D4AE /* AppDelegateTests.swift */; };
 		78B10C5D83F765519A658F25 /* ImageExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D701F44F63674C0E1DB9F1BE /* ImageExporterTests.swift */; };
 		78C05BFAB33F1EF3E0269AA6 /* ComfyBundleLoadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7078E40C3BE8D10011113841 /* ComfyBundleLoadTests.swift */; };
@@ -774,6 +775,7 @@
 		79E80994CB7461782491B879 /* ReplayAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayAction.swift; sourceTree = "<group>"; };
 		7A12C16E5D5ABDDBC853F1A5 /* GalleryTrashTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryTrashTests.swift; sourceTree = "<group>"; };
 		7AEDE1ABB01FE0987C38DBD8 /* RAMFit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RAMFit.swift; sourceTree = "<group>"; };
+		7B5A0D7E8BCFB6179505467B /* ImageDragOut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageDragOut.swift; sourceTree = "<group>"; };
 		7C4E1ECF78C4B2F012C9785F /* SourceImageImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceImageImport.swift; sourceTree = "<group>"; };
 		7C53E533C3BFD36AF422078B /* PathField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathField.swift; sourceTree = "<group>"; };
 		7EE707F9648CFE301222C21A /* PromptLLMSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptLLMSettingsView.swift; sourceTree = "<group>"; };
@@ -1207,6 +1209,7 @@
 				385F8AD4B7F2DEBB14BF992A /* ExportPanel.swift */,
 				982729D2757379FD575EF161 /* GrantingPanel.swift */,
 				53F160B133D562A1B4415BEF /* IconButtonStyle.swift */,
+				7B5A0D7E8BCFB6179505467B /* ImageDragOut.swift */,
 				138ECB7E18FDB462914EEDFE /* ImageDropTarget.swift */,
 				8B2A8574EE932E2F7883D31C /* ImageMetadataInfo.swift */,
 				D776D62562D137DBCD692E19 /* ImageMetadataPanel.swift */,
@@ -2055,6 +2058,7 @@
 				3E60986E4E7771E5D287186E /* IdeogramCreateForm.swift in Sources */,
 				F93392996A4F3521EE07554F /* IdeogramElementCard.swift in Sources */,
 				5CF44C5280EC3DC175D012B9 /* ImageCommands.swift in Sources */,
+				77C3A7AC0F381ECC2729C7AE /* ImageDragOut.swift in Sources */,
 				49BF0B410A6E1BD8CC6F2566 /* ImageDropTarget.swift in Sources */,
 				84BBF094BB867F72831E041A /* ImageExporter.swift in Sources */,
 				FA4F045A3562D02ADD46F383 /* ImageMetadataInfo.swift in Sources */,

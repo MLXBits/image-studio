@@ -172,6 +172,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 if let img = image {
                     Image(nsImage: img).resizable().scaledToFit()
                         .accessibilityLabel(infoOf(job).imageDescription)
+                        .dragsOut(path: job.outputPath, removeSettings: settings.removeSettingsWhenSharing)
                 } else {
                     ProgressView()
                 }

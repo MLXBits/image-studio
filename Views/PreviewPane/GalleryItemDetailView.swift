@@ -38,6 +38,9 @@ struct GalleryItemDetailView: View {
                         .resizable()
                         .scaledToFit()
                         .accessibilityLabel(info.imageDescription)
+                        .onDrag {
+                            OutgoingImages.itemProvider(for: item.path, removeSettings: settings.removeSettingsWhenSharing)
+                        }
                 } else {
                     ProgressView()
                 }

@@ -621,6 +621,7 @@ struct ContentView: View {
             if let img = fullSizeImage {
                 FullSizeImageView(
                     image: img,
+                    imagePath: fullSizeCullItem?.path,
                     imageDescription: fullSizeDescription,
                     onDismiss: { closeFullSize() },
                     hasPrev: galleryNavInfo.hasPrev,

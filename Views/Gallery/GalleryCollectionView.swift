@@ -912,7 +912,10 @@ struct GalleryCollectionView: NSViewRepresentable {
         ) -> (any NSPasteboardWriting)? {
             guard path.section < sections.count,
                   path.item < sections[path.section].visibleItems.count else { return nil }
-            return GalleryDragPayload.item(for: sections[path.section].visibleItems[path.item].path)
+            return GalleryDragPayload.item(
+                for: sections[path.section].visibleItems[path.item].path,
+                removeSettings: parent.removeSettings
+            )
         }
 
         // MARK: Drop destination — handled at NSView level (see GalleryNSCollectionView overrides)
@@ -1200,6 +1203,9 @@ struct GalleryCollectionView: NSViewRepresentable {
     var rangeEndId: UUID?
     /// Brings an image into view once, as after an undo puts it back.
     var scrollRequest: GalleryScrollRequest?
+    /// Whether an image dragged to another app is a clean copy
+    /// (``AppSettings/removeSettingsWhenSharing``).
+    var removeSettings: Bool
     // Callbacks
     var onSelect: (GalleryItem) -> Void
     var onMultiToggle: (GalleryItem) -> Void
@@ -1262,7 +1268,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             forSupplementaryViewOfKind: NSCollectionView.elementKindSectionHeader,
             withIdentifier: GallerySectionHeader.reuseID
         )
-        cv.registerForDraggedTypes([.fileURL])
+        cv.registerForDraggedTypes([.fileURL, OutgoingImages.privatePathType])
         cv.setDraggingSourceOperationMask(.move, forLocal: true)
         cv.setDraggingSourceOperationMask(.copy, forLocal: false)
 

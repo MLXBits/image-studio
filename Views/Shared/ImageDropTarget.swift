@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 
 /// One drop target that accepts an image from either source the app can be handed one.
 ///
-/// Two pasteboard types:
+/// Three pasteboard types:
+/// - the app's own drag, the original's path (``OutgoingImages/privatePathType``),
 /// - a gallery or Finder drag arrives as `public.file-url` (``GalleryDragPayload``), and
 /// - other sources may hand over a path, or a `file://` URL, as plain text.
 ///
@@ -25,7 +26,7 @@ extension View {
         allowsMultiple: Bool = false,
         onPaths: @escaping ([String]) -> Void
     ) -> some View {
-        onDrop(of: [.fileURL, .text], isTargeted: isTargeted) { providers in
+        onDrop(of: [OutgoingImages.privateUTType, .fileURL, .text], isTargeted: isTargeted) { providers in
             let candidates = allowsMultiple ? providers : Array(providers.prefix(1))
             guard !candidates.isEmpty else { return false }
             ImageDropResolver.resolve(providers: candidates) { paths in
@@ -63,6 +64,15 @@ enum ImageDropResolver {
     }
 
     private static func path(from provider: NSItemProvider, completion: @escaping @Sendable (String?) -> Void) {
+        // The app's own drags carry the original's path here, whatever file URL
+        // they offer other apps (a clean copy, with settings removed).
+        let privateType = OutgoingImages.privateUTType.identifier
+        if provider.hasItemConformingToTypeIdentifier(privateType) {
+            provider.loadDataRepresentation(forTypeIdentifier: privateType) { data, _ in
+                completion(data.flatMap { String(data: $0, encoding: .utf8) })
+            }
+            return
+        }
         let fileURL = UTType.fileURL.identifier
         if provider.hasItemConformingToTypeIdentifier(fileURL) {
             provider.loadDataRepresentation(forTypeIdentifier: fileURL) { data, _ in

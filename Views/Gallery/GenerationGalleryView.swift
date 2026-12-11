@@ -139,6 +139,7 @@ struct GenerationGalleryView: View {
                     anchorItemId: anchorItemId,
                     rangeEndId: lastRange?.targetId,
                     scrollRequest: scrollRequest,
+                    removeSettings: settings.removeSettingsWhenSharing,
                     onSelect: { item in
                         reselectAfterScan = nil
                         lastRange = nil
