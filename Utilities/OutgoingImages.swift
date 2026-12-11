@@ -134,4 +134,9 @@ nonisolated struct OutgoingImage: Transferable {
 
     let path: String
     let removeSettings: Bool
+
+    /// The file name the share sheet shows.
+    var previewName: String {
+        URL(fileURLWithPath: path).lastPathComponent
+    }
 }

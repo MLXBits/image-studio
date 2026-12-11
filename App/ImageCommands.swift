@@ -74,7 +74,7 @@ struct ImageCommands: Commands {
         Button("Export…") { gallery?.export() }
             .keyboardShortcut(KeyboardShortcutCatalog.export)
             .disabled(!galleryIsFree || gallery == nil)
-        ShareLink("Share…", items: gallery?.shareItems ?? []) { SharePreview(URL(fileURLWithPath: $0.path).lastPathComponent) }
+        ShareLink("Share…", items: gallery?.shareItems ?? []) { SharePreview($0.previewName) }
             .disabled(gallery == nil)
         Button("Reveal in Finder") { gallery?.revealInFinder() }
             .keyboardShortcut(KeyboardShortcutCatalog.revealInFinder)

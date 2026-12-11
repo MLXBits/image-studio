@@ -644,7 +644,7 @@ struct GenerationGalleryView: View {
             .iconLabel("Export", help: "Export the selected images")
 
             ShareLink(items: shareItems(of: gallery.items.filter { selection.contains($0.id) })) {
-                SharePreview(URL(fileURLWithPath: $0.path).lastPathComponent)
+                SharePreview($0.previewName)
             } label: {
                 Image(systemName: "square.and.arrow.up").font(.caption)
             }
