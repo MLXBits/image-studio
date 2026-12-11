@@ -114,7 +114,8 @@ extension KeyboardShortcutCatalog {
     static let generate = Binding(key: .return, modifiers: .command)
     /// Generates `settings.batchShortcutCount` random seeds.
     static let generateBatch = Binding(key: .return, modifiers: [.command, .option])
-    static let stop = Binding(key: ".", modifiers: .command)
+    /// Stops the running job and cancels every pending one, in every family.
+    static let stopAll = Binding(key: ".", modifiers: .command)
     static let toggleQueue = Binding(key: "k", modifiers: .command)
     /// Not ⌃⌘S: the parameters pane is a fixed column, not a sidebar (HIG-W1-02).
     static let toggleParams = Binding(key: "p", modifiers: [.command, .option])
@@ -143,7 +144,7 @@ extension KeyboardShortcutCatalog {
     static let generating = Section("Generating", [
         Entry("Generate, or add to the queue while a job runs", generate),
         Entry("Generate a batch (size set in Settings ▸ Generation)", generateBatch),
-        Entry("Stop the running job", stop),
+        Entry("Stop the running job and cancel all pending jobs", stopAll),
         Entry("Choose an input image", chooseInputImage),
         Entry("Paste an image from the clipboard as the input image", pasteImage),
         Entry("Show or hide the Scenario Generator", showScenarioGenerator),

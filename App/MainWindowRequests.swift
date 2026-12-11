@@ -53,7 +53,7 @@ struct DockMenuInstaller: ViewModifier {
             delegate.dockMenu = DockMenuModel(
                 isRunning: { queues.isAnyRunning },
                 imagesLeft: imagesLeft,
-                stop: { queues.stopAll() },
+                stop: { queues.stopRunning() },
                 showQueue: { requests.open(.queue, with: openWindow) }
             )
             delegate.openMainWindow = { requests.open($0, with: openWindow) }

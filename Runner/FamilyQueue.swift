@@ -27,6 +27,8 @@ protocol AnyFamilyQueue {
 
     func runNext(settings: AppSettings, coordinator: GenerationCoordinator, timing: TimingStore)
     func cancel()
+    /// Cancels every job waiting in this queue; the running one goes on.
+    func cancelPending()
     /// Puts `job` back at the front of this queue. False, and nothing changes,
     /// when `job` belongs to another family.
     func restart(_ job: any GeneratedJob) -> Bool
@@ -113,6 +115,10 @@ struct FamilyQueue<Spec: JobRunnerSpec>: AnyFamilyQueue
 
     func cancel() {
         runner.cancel()
+    }
+
+    func cancelPending() {
+        store.cancelAllPending()
     }
 
     func restart(_ job: any GeneratedJob) -> Bool {

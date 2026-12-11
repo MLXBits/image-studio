@@ -67,7 +67,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                         .controlSize(.small)
                         .help(isStopping
                             ? "Stop immediately without waiting for the current step; a warm model is unloaded"
-                            : "Stop the current job (\(KeyboardShortcutCatalog.stop.symbols)); pending jobs continue")
+                            : "Stop the current job; remaining pending jobs continue")
                 }
                 .padding(.horizontal)
             }
