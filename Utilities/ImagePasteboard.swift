@@ -27,10 +27,15 @@ enum ImagePasteboard {
     /// Replaces the pasteboard's contents with the images at `paths`, in order.
     /// Paths that cannot be read as images are skipped; when none can be, the
     /// pasteboard is left as it was. Returns the number of images written, or 0
-    /// when the pasteboard refuses them.
+    /// when the pasteboard refuses them. With `removeSettings`, each item is a
+    /// clean copy from ``OutgoingImages``; an image that can't be cleaned is skipped.
     @discardableResult
-    static func copyImages(atPaths paths: [String], to pasteboard: NSPasteboard = .general) -> Int {
-        let items = paths.compactMap { item(forPath: $0) }
+    static func copyImages(
+        atPaths paths: [String], removeSettings: Bool, cacheRoot: URL = OutgoingImages.cacheRoot, to pasteboard: NSPasteboard = .general
+    ) -> Int {
+        let items = paths.compactMap { path in
+            OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot).flatMap { item(forPath: $0.path) }
+        }
         guard !items.isEmpty else { return 0 }
         pasteboard.clearContents()
         return pasteboard.writeObjects(items) ? items.count : 0

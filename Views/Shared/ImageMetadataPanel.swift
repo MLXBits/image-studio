@@ -15,6 +15,8 @@ private enum PromptLimitedHeightKey: PreferenceKey {
 }
 
 struct ImageMetadataPanel: View {
+    @Environment(AppSettings.self) private var settings
+
     let info: ImageMetadataInfo
     let onApplySettings: (() -> Void)?
     let onRemix: (() -> Void)?
@@ -227,10 +229,12 @@ struct ImageMetadataPanel: View {
                     .accessibilityLabel("Edit bounding boxes")
             }
             if let path = info.filePath {
-                Button { ImagePasteboard.copyImages(atPaths: [path]) } label: { Image(systemName: "doc.on.doc") }
-                    .buttonStyle(.bordered)
-                    .help("Copy image to clipboard")
-                    .accessibilityLabel("Copy image")
+                Button { ImagePasteboard.copyImages(atPaths: [path], removeSettings: settings.removeSettingsWhenSharing) } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .buttonStyle(.bordered)
+                .help("Copy image to clipboard")
+                .accessibilityLabel("Copy image")
             }
             if let fn = onUpscale {
                 Button { fn() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }

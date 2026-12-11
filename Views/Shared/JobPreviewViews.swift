@@ -146,6 +146,8 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
 /// panel, and whichever actions the family supports. (In practice the preview
 /// flips to the gallery item on completion; this is the queue-reselect path.)
 struct JobCompletedPreviewView<Job: GeneratedJob>: View {
+    @Environment(AppSettings.self) private var settings
+
     let job: Job
     /// The job's settings for replay (nil when it has none), and its
     /// metadata-panel contents.
@@ -203,7 +205,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
 
     @ViewBuilder private var contextMenu: some View {
         if let path = job.outputPath {
-            Button("Copy Image") { ImagePasteboard.copyImages(atPaths: [path]) }
+            Button("Copy Image") { ImagePasteboard.copyImages(atPaths: [path], removeSettings: settings.removeSettingsWhenSharing) }
             Divider()
         }
         if let apply = replay(.applySettings) {

@@ -2,6 +2,8 @@ import AppKit
 import SwiftUI
 
 struct GalleryItemDetailView: View {
+    @Environment(AppSettings.self) private var settings
+
     let item: GalleryItem
     /// Remix or Apply Settings, for an image of any family.
     let onReplay: (AnySidecar, ReplayMode) -> Void
@@ -49,7 +51,8 @@ struct GalleryItemDetailView: View {
                 }
             }
             .contextMenu {
-                Button("Copy Image") { ImagePasteboard.copyImages(atPaths: [item.path]) }
+                Button("Copy Image") { ImagePasteboard.copyImages(atPaths: [item.path], removeSettings: settings.removeSettingsWhenSharing)
+                }
                 if hasImageActions {
                     Divider()
                 }

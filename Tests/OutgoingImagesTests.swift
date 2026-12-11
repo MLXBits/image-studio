@@ -1,0 +1,101 @@
+import AppKit
+import ImageIO
+@testable import MLXBits_Image_Studio
+import Testing
+
+/// What leaves the app: the original as it is, or a clean copy in the cache.
+/// Every test passes its own cache root, so the real Caches folder is never touched.
+struct OutgoingImagesTests {
+    private let root = FakeRuntime.tempDirectory("OutgoingImagesTests")
+    private let fm = FileManager.default
+
+    private var cache: URL {
+        root.appendingPathComponent("cache", isDirectory: true)
+    }
+
+    /// A real 4×4 image in `format`, carrying a prompt in its metadata.
+    private func image(_ name: String, _ format: NSBitmapImageRep.FileType = .png) throws -> String {
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let rep = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        let url = root.appendingPathComponent(name)
+        try #require(rep.representation(using: format, properties: [:])).write(to: url)
+        let block = EmbeddedMetadata(
+            userComment: #"{"prompt":"a fox"}"#, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 1"
+        )
+        #expect(ImageMetadataWriter.embed(block, at: url.path))
+        return url.path
+    }
+
+    private func userComment(_ path: String) -> String? {
+        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] else { return nil }
+        return exif[kCGImagePropertyExifUserComment] as? String
+    }
+
+    @Test func keepingSettingsHandsOverTheOriginal() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+
+        let url = OutgoingImages.file(for: path, removeSettings: false, cacheRoot: cache)
+
+        #expect(url == URL(fileURLWithPath: path))
+        #expect(!fm.fileExists(atPath: cache.path))
+    }
+
+    @Test func removingSettingsMakesACleanCopyInTheCache() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        let original = try Data(contentsOf: URL(fileURLWithPath: path))
+
+        let url = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
+
+        #expect(url.path.hasPrefix(cache.path))
+        #expect(url.lastPathComponent == "a.png")
+        #expect(userComment(url.path) == nil)
+        #expect(userComment(path) != nil)
+        #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == original)
+    }
+
+    @Test func aCopyThatCannotBeCleanedBecomesAMetadataFreePNG() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.jpg", .jpeg)
+        #expect(userComment(path) != nil)
+
+        let refuse: (String, URL) -> Bool = { _, _ in false }
+        let url = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache, cleanCopy: refuse))
+
+        #expect(url.path.hasPrefix(cache.path))
+        #expect(url.lastPathComponent == "a.png")
+        #expect(userComment(url.path) == nil)
+        let type = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceGetType($0) as String? }
+        #expect(type == "public.png")
+    }
+
+    @Test func aPNGThatCannotBeCleanedYieldsNothing() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+
+        let refuse: (String, URL) -> Bool = { _, _ in false }
+        let url = OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache, cleanCopy: refuse)
+
+        #expect(url == nil)
+        let folders = (try? fm.contentsOfDirectory(atPath: cache.path)) ?? []
+        #expect(folders.allSatisfy { (try? fm.contentsOfDirectory(atPath: cache.appendingPathComponent($0).path))?.isEmpty ?? true })
+    }
+
+    @Test func purgeEmptiesTheCache() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        _ = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
+
+        OutgoingImages.purge(cacheRoot: cache)
+
+        #expect((try? fm.contentsOfDirectory(atPath: cache.path))?.isEmpty ?? true)
+        #expect(fm.fileExists(atPath: path))
+    }
+}

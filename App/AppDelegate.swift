@@ -33,6 +33,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UNUserNotificationCenter.current().delegate = clicks
     }
 
+    func applicationDidFinishLaunching(_: Notification) {
+        guard !TestHost.isActive else { return }
+        // Copies handed to other apps last session; nothing is reading them now.
+        Task.detached(priority: .utility) { OutgoingImages.purge() }
+    }
+
     /// Closing the main window doesn't quit: queued jobs and model downloads keep
     /// running, and Window ▸ MLXBits Image Studio reopens it (App Review, guideline 4).
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {

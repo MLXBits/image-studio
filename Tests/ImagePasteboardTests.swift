@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 @testable import MLXBits_Image_Studio
 import Testing
 
@@ -28,13 +29,36 @@ struct ImagePasteboardTests {
         return try #require(rep.representation(using: format, properties: [:]))
     }
 
+    @Test func removingSettingsPutsTheCleanCopyOnThePasteboard() throws {
+        let block = EmbeddedMetadata(
+            userComment: #"{"prompt":"a fox"}"#, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 1"
+        )
+        let png = try file("a.png", image(.png))
+        #expect(ImageMetadataWriter.embed(block, at: png.path))
+        let cache = root.appendingPathComponent("cache", isDirectory: true)
+
+        let count = ImagePasteboard.copyImages(
+            atPaths: [png.path], removeSettings: true, cacheRoot: cache, to: pasteboard
+        )
+
+        #expect(count == 1)
+        let items = try #require(pasteboard.pasteboardItems)
+        let url = try #require(items[0].string(forType: .fileURL).flatMap(URL.init(string:)))
+        #expect(url.path.hasPrefix(cache.path))
+        let bytes = try #require(items[0].data(forType: .png))
+        let source = try #require(CGImageSourceCreateWithData(bytes as CFData, nil))
+        let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let exif = props?[kCGImagePropertyExifDictionary] as? [CFString: Any]
+        #expect(exif?[kCGImagePropertyExifUserComment] == nil)
+    }
+
     @Test func everyImageBecomesOneItemWithItsFileAndBytes() throws {
         let pngBytes = try image(.png)
         let jpegBytes = try image(.jpeg)
         let png = try file("a.png", pngBytes)
         let jpeg = try file("b.jpg", jpegBytes)
 
-        #expect(ImagePasteboard.copyImages(atPaths: [png.path, jpeg.path], to: pasteboard) == 2)
+        #expect(ImagePasteboard.copyImages(atPaths: [png.path, jpeg.path], removeSettings: false, to: pasteboard) == 2)
 
         let items = try #require(pasteboard.pasteboardItems)
         #expect(items.count == 2)
@@ -50,7 +74,7 @@ struct ImagePasteboardTests {
         let jpegBytes = try image(.jpeg)
         let named = try file("really-a-jpeg.png", jpegBytes)
 
-        #expect(ImagePasteboard.copyImages(atPaths: [named.path], to: pasteboard) == 1)
+        #expect(ImagePasteboard.copyImages(atPaths: [named.path], removeSettings: false, to: pasteboard) == 1)
 
         let item = try #require(pasteboard.pasteboardItems?.first)
         #expect(item.data(forType: .init("public.jpeg")) == jpegBytes)
@@ -60,7 +84,7 @@ struct ImagePasteboardTests {
     @Test func webpIsReencodedAsTIFF() throws {
         let webp = try file("c.webp", #require(Self.webp))
 
-        #expect(ImagePasteboard.copyImages(atPaths: [webp.path], to: pasteboard) == 1)
+        #expect(ImagePasteboard.copyImages(atPaths: [webp.path], removeSettings: false, to: pasteboard) == 1)
 
         let item = try #require(pasteboard.pasteboardItems?.first)
         #expect(item.string(forType: .fileURL) == webp.absoluteString)
@@ -76,7 +100,7 @@ struct ImagePasteboardTests {
         let corruptWebP = try file("e.webp", Data("not-an-image".utf8))
 
         let paths = [missing, png.path, corruptPNG.path, corruptWebP.path]
-        #expect(ImagePasteboard.copyImages(atPaths: paths, to: pasteboard) == 1)
+        #expect(ImagePasteboard.copyImages(atPaths: paths, removeSettings: false, to: pasteboard) == 1)
         #expect(pasteboard.pasteboardItems?.map { $0.string(forType: .fileURL) } == [png.absoluteString])
     }
 
@@ -103,7 +127,7 @@ struct ImagePasteboardTests {
         pasteboard.clearContents()
         pasteboard.setString("before", forType: .string)
 
-        #expect(ImagePasteboard.copyImages(atPaths: [corrupt.path], to: pasteboard) == 0)
+        #expect(ImagePasteboard.copyImages(atPaths: [corrupt.path], removeSettings: false, to: pasteboard) == 0)
         #expect(pasteboard.string(forType: .string) == "before")
     }
 }
