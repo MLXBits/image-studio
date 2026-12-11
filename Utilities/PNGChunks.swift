@@ -27,6 +27,28 @@ nonisolated enum PNGChunks {
         }
     }
 
+    /// One TIFF directory entry. `value` is the 4-byte value field: the value
+    /// itself when it fits, else the offset of the data.
+    nonisolated private struct IFDEntry {
+        let tag: UInt16
+        let type: UInt16
+        let count: UInt32
+        let value: Data
+
+        init(tag: UInt16, type: UInt16, count: UInt32, value: Data) {
+            self.tag = tag
+            self.type = type
+            self.count = count
+            self.value = value
+        }
+
+        init(tag: UInt16, type: UInt16, count: UInt32, value: UInt32) {
+            var bytes = Data()
+            PNGChunks.appendLittleEndian(value, to: &bytes)
+            self.init(tag: tag, type: type, count: count, value: bytes)
+        }
+    }
+
     static let signature = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
     static let textTypes: Set = ["tEXt", "zTXt", "iTXt"]
     /// Chunks that carry text or metadata: XMP, IPTC, EXIF and free text.
@@ -109,27 +131,34 @@ nonisolated enum PNGChunks {
     }
 
     /// A little-endian TIFF block: IFD0 with one entry pointing at the Exif IFD,
-    /// and an Exif IFD with one entry, UserComment (UNDEFINED), encoded as mflux
-    /// writes it: the `ASCII\0\0\0` character code, then the UTF-8 text.
+    /// and an Exif IFD with ExifVersion 2.32 and UserComment (UNDEFINED), the
+    /// comment encoded as mflux writes it: the `ASCII\0\0\0` character code,
+    /// then the UTF-8 text.
     static func exifPayload(userComment: String) -> Data {
         let comment = Data("ASCII".utf8) + Data([0, 0, 0]) + Data(userComment.utf8)
-        let ifd0 = 8, exifIFD = ifd0 + 18, value = exifIFD + 18 // count + one 12-byte entry + next-IFD offset
+        // Each IFD: a 2-byte count, 12 bytes an entry, a 4-byte next-IFD offset.
+        let ifd0 = 8, exifIFD = ifd0 + 2 + 12 + 4, commentOffset = exifIFD + 2 + 2 * 12 + 4
         var out = Data("II".utf8)
         appendLittleEndian(UInt16(42), to: &out)
         appendLittleEndian(UInt32(ifd0), to: &out)
-        appendIFD(tag: 0x8769, type: 4, count: 1, value: UInt32(exifIFD), to: &out) // Exif IFD pointer, LONG
-        appendIFD(tag: 0x9286, type: 7, count: UInt32(comment.count), value: UInt32(value), to: &out) // UNDEFINED
+        appendIFD([IFDEntry(tag: 0x8769, type: 4, count: 1, value: UInt32(exifIFD))], to: &out) // Exif IFD, LONG
+        appendIFD([ // sorted by tag
+            IFDEntry(tag: 0x9000, type: 7, count: 4, value: Data("0232".utf8)), // ExifVersion, inline
+            IFDEntry(tag: 0x9286, type: 7, count: UInt32(comment.count), value: UInt32(commentOffset)),
+        ], to: &out)
         out.append(comment)
         return out
     }
 
-    /// An IFD with one entry and no next IFD.
-    private static func appendIFD(tag: UInt16, type: UInt16, count: UInt32, value: UInt32, to out: inout Data) {
-        appendLittleEndian(UInt16(1), to: &out)
-        appendLittleEndian(tag, to: &out)
-        appendLittleEndian(type, to: &out)
-        appendLittleEndian(count, to: &out)
-        appendLittleEndian(value, to: &out)
+    /// An IFD holding `entries`, with no next IFD.
+    private static func appendIFD(_ entries: [IFDEntry], to out: inout Data) {
+        appendLittleEndian(UInt16(entries.count), to: &out)
+        for entry in entries {
+            appendLittleEndian(entry.tag, to: &out)
+            appendLittleEndian(entry.type, to: &out)
+            appendLittleEndian(entry.count, to: &out)
+            out.append(entry.value)
+        }
         appendLittleEndian(UInt32(0), to: &out)
     }
 

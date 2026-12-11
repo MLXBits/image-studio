@@ -350,6 +350,7 @@
 		AED653E3BC8E5A6D984E295D /* StorageSettingsRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230A5E0F0E02CA6ED9B8976C /* StorageSettingsRows.swift */; };
 		AF0FAE9470BD4F6A32C14BDB /* LineBufferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B37EACF553C8C7E29AAE62E1 /* LineBufferTests.swift */; };
 		B03C0AC9840CDD3F79D00434 /* ComfyProgressDecodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D1921B86C433025600FEB8 /* ComfyProgressDecodeTests.swift */; };
+		B0419914D8CFC469B8BD60F3 /* ImageMetadataWriterTests+ImageIO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A3BE455AF3243D4863BDCEF /* ImageMetadataWriterTests+ImageIO.swift */; };
 		B07EA41ABCC4E6848B15B36D /* PidDecodeToggleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B8D8F6C6D0A83EFFA1B519D /* PidDecodeToggleView.swift */; };
 		B085F0205BCE975C2E525D60 /* AppAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3E3E04120CE54885064D0B6 /* AppAlert.swift */; };
 		B08D7C57B54E52F41D91B8AD /* Ideogram4ParamsPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93FDF598D2EFF5DA1D382120 /* Ideogram4ParamsPanelView.swift */; };
@@ -362,6 +363,7 @@
 		B5BA3FCB69875AACC3E8723B /* PromptFanOutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF842D0F518BFAA701CF3C1D /* PromptFanOutTests.swift */; };
 		B611E0103CE51E9EADA44210 /* MfluxProbesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F4696B11E2E0690A71816C /* MfluxProbesTests.swift */; };
 		B6927130543FB7F4F053EEF1 /* ErrorBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B06B9350DF67A26870BC2E18 /* ErrorBox.swift */; };
+		B7A67A8D4DC1B08AB128D782 /* ImageMetadataWriterTests+Attributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFF8695D43491FE4C5488DD1 /* ImageMetadataWriterTests+Attributes.swift */; };
 		B7C445868ED3E8421EFF7799 /* GenerateToolbarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB837711F4EFD275DF23645D /* GenerateToolbarButton.swift */; };
 		B7FE8682E094160A22240F3B /* KeychainSaveProblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B24089D0C5DD23485E2025 /* KeychainSaveProblem.swift */; };
 		B85190D69703064E3544A031 /* QueueHandOff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B443900FB3DE70465D23D78 /* QueueHandOff.swift */; };
@@ -597,6 +599,7 @@
 		28888F940CD2EF3351412415 /* Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profile.swift; sourceTree = "<group>"; };
 		28FBBD8F58014AC3C532193F /* ImageMetadataInfoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageMetadataInfoTests.swift; sourceTree = "<group>"; };
 		29D3BBBE4093E4979C254751 /* TestHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHostTests.swift; sourceTree = "<group>"; };
+		2A3BE455AF3243D4863BDCEF /* ImageMetadataWriterTests+ImageIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImageMetadataWriterTests+ImageIO.swift"; sourceTree = "<group>"; };
 		2AE98217BB7E746782344AB9 /* EventLocationHitTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLocationHitTest.swift; sourceTree = "<group>"; };
 		2B35B01141A73113FEFB7B60 /* ScenarioGeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenarioGeneratorTests.swift; sourceTree = "<group>"; };
 		2BA48867ECF692828F7C8E03 /* ImageMetadataWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageMetadataWriter.swift; sourceTree = "<group>"; };
@@ -886,6 +889,7 @@
 		BEBC098467186F40B0AA4214 /* ProfileBootstrapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileBootstrapTests.swift; sourceTree = "<group>"; };
 		BEC2D794A469B7E39DD3A709 /* BackendModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendModelStore.swift; sourceTree = "<group>"; };
 		BFCD547F87990EC6D95E8676 /* LoraServerPresenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraServerPresenceTests.swift; sourceTree = "<group>"; };
+		BFF8695D43491FE4C5488DD1 /* ImageMetadataWriterTests+Attributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImageMetadataWriterTests+Attributes.swift"; sourceTree = "<group>"; };
 		C027C2D0972F2049B9153DD5 /* UndoRegistrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoRegistrationTests.swift; sourceTree = "<group>"; };
 		C0B5BFEBA9C4AF4FD5E73B01 /* ToolchainBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolchainBanner.swift; sourceTree = "<group>"; };
 		C0FA602F305AA9A771D27318 /* ModelManagerListRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelManagerListRow.swift; sourceTree = "<group>"; };
@@ -1313,6 +1317,8 @@
 				D578E4120C556D2ADA90011A /* ImageDescriptionTests.swift */,
 				28FBBD8F58014AC3C532193F /* ImageMetadataInfoTests.swift */,
 				20B25000C47314CE5E905F63 /* ImageMetadataWriterTests.swift */,
+				BFF8695D43491FE4C5488DD1 /* ImageMetadataWriterTests+Attributes.swift */,
+				2A3BE455AF3243D4863BDCEF /* ImageMetadataWriterTests+ImageIO.swift */,
 				444B5198F2FA32283F0BA8FC /* ImagePasteboardTests.swift */,
 				2E61E787BC7111EA7A105BB1 /* ImageZoomStateTests.swift */,
 				27CD3F3AF985E21EA6FE1CD7 /* JobAccessPathsTests.swift */,
@@ -2297,6 +2303,8 @@
 				AC61A877A6A5A38868CB9C50 /* IdeogramCaptionTests.swift in Sources */,
 				8F7108B41278361764F2954F /* ImageDescriptionTests.swift in Sources */,
 				98D067AEF7F582F489BDFB6A /* ImageMetadataInfoTests.swift in Sources */,
+				B7A67A8D4DC1B08AB128D782 /* ImageMetadataWriterTests+Attributes.swift in Sources */,
+				B0419914D8CFC469B8BD60F3 /* ImageMetadataWriterTests+ImageIO.swift in Sources */,
 				871C1A0DA2FE3E6A7D6182DE /* ImageMetadataWriterTests.swift in Sources */,
 				513E46C0C240CF89D450518F /* ImagePasteboardTests.swift in Sources */,
 				504EE57B79A818894974C2C9 /* ImageZoomStateTests.swift in Sources */,

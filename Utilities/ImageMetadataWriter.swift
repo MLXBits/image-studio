@@ -9,8 +9,9 @@ import os
 ///
 /// The block is an XMP packet (`Iptc4xmpExt:DigitalSourceType`, `xmp:CreatorTool`
 /// and, with settings, `exif:UserComment`) plus, with settings, the EXIF
-/// UserComment. Every write replaces the file atomically and keeps its
-/// modification date. Extended attributes do not survive the replace.
+/// UserComment. Every write swaps the new contents in atomically and keeps the
+/// file itself: its extended attributes (cull flag, rating, Finder tags), its
+/// permissions and its modification date.
 nonisolated enum ImageMetadataWriter {
     /// Everything a write leaves in the file besides the pixels.
     nonisolated private struct Tags {
@@ -24,6 +25,11 @@ nonisolated enum ImageMetadataWriter {
     private static let creatorToolPath = "xmp:CreatorTool"
     /// The text chunks ComfyUI writes its graph to.
     private static let comfyKeywords: Set = ["prompt", "workflow"]
+    /// The extended attributes a copy for other apps sheds: the cull flag and
+    /// rating, and Finder tags. The system's own (quarantine, provenance) stay.
+    private static let privateAttributes = [
+        GalleryCulling.flagAttr, GalleryCulling.ratingAttr, "com.apple.metadata:_kMDItemUserTags",
+    ]
 
     /// Replaces every metadata block in the file (an earlier app block, mflux's
     /// EXIF, XMP, IPTC, any PNG text or `eXIf` chunk) with `block`. ComfyUI's
@@ -52,9 +58,9 @@ nonisolated enum ImageMetadataWriter {
     }
 
     /// Copies the file to `destination`, which must not exist, then cleans the
-    /// copy, taking provenance from the original's sidecar, and removes every
-    /// extended attribute from it (cull flag, rating, quarantine): the copy is
-    /// for other apps. On failure nothing is left at `destination`.
+    /// copy, taking provenance from the original's sidecar, and removes the cull
+    /// flag, rating and Finder tags from it: the copy is for other apps. On
+    /// failure nothing is left at `destination`.
     static func cleanCopy(of path: String, to destination: URL) -> Bool {
         do {
             try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: destination)
@@ -62,7 +68,7 @@ nonisolated enum ImageMetadataWriter {
             logger.warning("Could not copy an image to clean: \(error.localizedDescription)")
             return false
         }
-        guard clean(at: destination.path, sidecarOf: path), removeExtendedAttributes(at: destination.path) else {
+        guard clean(at: destination.path, sidecarOf: path), removePrivateAttributes(at: destination.path) else {
             try? FileManager.default.removeItem(at: destination)
             return false
         }
@@ -77,22 +83,40 @@ nonisolated enum ImageMetadataWriter {
         return embed(block, at: path)
     }
 
-    /// Removes every extended attribute from the file itself (not a link's target).
-    private static func removeExtendedAttributes(at path: String) -> Bool {
-        let size = listxattr(path, nil, 0, XATTR_NOFOLLOW)
-        guard size > 0 else { return size == 0 }
-        var names = [CChar](repeating: 0, count: size)
-        let read = listxattr(path, &names, size, XATTR_NOFOLLOW)
-        guard read >= 0 else { return false }
-        // NUL-separated names.
-        for name in names.prefix(read).split(separator: 0) {
-            let removed = Array(name + [0]).withUnsafeBufferPointer { removexattr(path, $0.baseAddress, XATTR_NOFOLLOW) }
-            guard removed == 0 else {
-                logger.warning("Could not remove an extended attribute from a clean copy")
-                return false
-            }
+    /// Puts `data` in place of the file's contents, keeping the file's extended
+    /// attributes, permissions and dates. The new bytes go to a hidden sibling,
+    /// take the file's metadata, then swap places with it in one step, so a
+    /// reader never sees half a file. False when the file is gone by then: an
+    /// image trashed meanwhile is not brought back.
+    static func replaceContents(of path: String, with data: Data) -> Bool {
+        let url = URL(fileURLWithPath: path)
+        let temp = url.deletingLastPathComponent()
+            .appendingPathComponent(".\(url.lastPathComponent).metadata-\(UUID().uuidString)")
+        // After the swap the sibling holds the old contents.
+        defer { try? FileManager.default.removeItem(at: temp) }
+        do {
+            try data.write(to: temp, options: .withoutOverwriting)
+        } catch {
+            logger.warning("Could not write an image's new metadata: \(error.localizedDescription)")
+            return false
         }
-        return listxattr(path, nil, 0, XATTR_NOFOLLOW) == 0
+        // COPYFILE_STAT carries the modification date and mode; COPYFILE_METADATA
+        // the extended attributes and ACL. Both fail when the file is gone, and
+        // so does the swap.
+        guard copyfile(path, temp.path, nil, copyfile_flags_t(COPYFILE_METADATA | COPYFILE_STAT)) == 0,
+              renamex_np(temp.path, path, UInt32(RENAME_SWAP)) == 0 else {
+            logger.warning("Left an image as it was: \(String(cString: strerror(errno)))")
+            return false
+        }
+        return true
+    }
+
+    /// Removes ``privateAttributes`` from the file itself (not a link's target).
+    /// An attribute that is not there is not a failure.
+    private static func removePrivateAttributes(at path: String) -> Bool {
+        privateAttributes.allSatisfy { name in
+            removexattr(path, name, XATTR_NOFOLLOW) == 0 || errno == ENOATTR
+        }
     }
 
     private static func clean(at path: String, sidecarOf source: String) -> Bool {
@@ -122,10 +146,7 @@ nonisolated enum ImageMetadataWriter {
 
     /// Strips the file's metadata and writes `tags` (nil: nothing) in its place.
     private static func rewrite(at path: String, tags: Tags?, keepComfy: Bool) -> Bool {
-        let url = URL(fileURLWithPath: path)
-        guard let data = try? Data(contentsOf: url) else { return false }
-        let date = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
-
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else { return false }
         let rewritten = PNGChunks.isPNG(data)
             ? rewrittenPNG(data, tags: tags, keepComfy: keepComfy)
             : rewrittenViaImageIO(data, tags: tags)
@@ -134,16 +155,7 @@ nonisolated enum ImageMetadataWriter {
             return false
         }
         guard rewritten != data else { return true }
-        do {
-            try rewritten.write(to: url, options: .atomic)
-        } catch {
-            logger.warning("Could not rewrite an image's metadata: \(error.localizedDescription)")
-            return false
-        }
-        if let date {
-            try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: path)
-        }
-        return true
+        return replaceContents(of: path, with: rewritten)
     }
 
     /// The PNG with every text and `eXIf` chunk removed (ComfyUI's kept when
@@ -165,39 +177,108 @@ nonisolated enum ImageMetadataWriter {
         return PNGChunks.assemble(PNGChunks.inserting(added, into: kept))
     }
 
-    /// The image re-emitted with only `tags` (and its orientation) as metadata.
-    /// ImageIO writes `exif:UserComment` to the EXIF block as well as to XMP.
+    /// The image re-emitted with only `tags` (and its orientation) as metadata,
+    /// in two passes: everything out, then the block in. One pass that adds XMP
+    /// carries a JPEG's IPTC block through. ImageIO writes `exif:UserComment` to
+    /// the EXIF block as well as to XMP. Nil when any of the original's metadata
+    /// text is left in the result (see ``keepsForeignText``).
     private static func rewrittenViaImageIO(_ data: Data, tags: Tags?) -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let type = CGImageSourceGetType(source) else { return nil }
-        let metadata: CGMutableImageMetadata
-        if var tags {
-            // ImageIO stores UserComment as ASCII and turns anything else into `?`.
-            tags.userComment = tags.userComment.map { asciiEscaped($0) }
-            guard let parsed = CGImageMetadataCreateFromXMPData(Data(xmpPacket(tags).utf8) as CFData),
-                  let copy = CGImageMetadataCreateMutableCopy(parsed) else { return nil }
-            metadata = copy
-        } else {
-            metadata = CGImageMetadataCreateMutable()
-        }
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         // Replacing the metadata drops the orientation tag too, which would turn
         // a camera photo on its side.
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        if let orientation = properties?[kCGImagePropertyOrientation] as? Int, orientation != 1 {
-            CGImageMetadataSetValueWithPath(metadata, nil, "tiff:Orientation" as CFString, "\(orientation)" as CFString)
+        let orientation = (properties?[kCGImagePropertyOrientation] as? Int).flatMap { $0 == 1 ? nil : $0 }
+        func withOrientation(_ metadata: CGMutableImageMetadata) -> CGMutableImageMetadata {
+            if let orientation {
+                CGImageMetadataSetValueWithPath(metadata, nil, "tiff:Orientation" as CFString, "\(orientation)" as CFString)
+            }
+            return metadata
         }
 
+        guard var out = copied(source, metadata: withOrientation(CGImageMetadataCreateMutable()), excludingXMP: true)
+        else { return nil }
+        var written = tags
+        if var tags {
+            // ImageIO stores UserComment as ASCII and turns anything else into `?`.
+            tags.userComment = tags.userComment.map { asciiEscaped($0) }
+            written = tags
+            guard let parsed = CGImageMetadataCreateFromXMPData(Data(xmpPacket(tags).utf8) as CFData),
+                  let metadata = CGImageMetadataCreateMutableCopy(parsed),
+                  let bare = CGImageSourceCreateWithData(out as CFData, nil),
+                  let tagged = copied(bare, metadata: withOrientation(metadata), excludingXMP: false)
+            else { return nil }
+            out = tagged
+        }
+        guard !keepsForeignText(of: source, in: out, besides: written) else {
+            logger.warning("Left an image as it was: ImageIO cannot remove all of this format's metadata")
+            return nil
+        }
+        return out
+    }
+
+    /// `source` copied without recompression, with `metadata` in place of its own.
+    private static func copied(_ source: CGImageSource, metadata: CGImageMetadata, excludingXMP: Bool) -> Data? {
+        guard let type = CGImageSourceGetType(source) else { return nil }
         let out = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(out, type, CGImageSourceGetCount(source), nil)
         else { return nil }
         let options: [CFString: Any] = [
             kCGImageDestinationMetadata: metadata,
             kCGImageDestinationMergeMetadata: false,
-            kCGImageMetadataShouldExcludeXMP: tags == nil,
+            kCGImageMetadataShouldExcludeXMP: excludingXMP,
             kCGImageMetadataShouldExcludeGPS: true,
         ]
         guard CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, nil) else { return nil }
         return out as Data
+    }
+
+    /// Whether `output` still holds text from the original's metadata that
+    /// `tags` did not put there. ImageIO cannot take every block out of every
+    /// format: a HEIC keeps its EXIF, and a TIFF keeps the old bytes, unreferenced.
+    /// So the result's metadata is read back, and its bytes searched for any
+    /// longer original string (a prompt, a caption), as stored or XML-escaped.
+    private static func keepsForeignText(of original: CGImageSource, in output: Data, besides tags: Tags?) -> Bool {
+        let ours = [tags?.sourceType, tags?.creatorTool, tags?.userComment].compactMap(\.self)
+        let foreign = metadataStrings(of: original).filter { text in
+            Double(text) == nil && !ours.contains { $0.contains(text) }
+        }
+        guard !foreign.isEmpty else { return false }
+        guard let result = CGImageSourceCreateWithData(output as CFData, nil) else { return true }
+        if !foreign.isDisjoint(with: metadataStrings(of: result)) {
+            return true
+        }
+        return foreign.contains { text in
+            text.utf8.count >= 8
+                && (output.range(of: Data(text.utf8)) != nil || output.range(of: Data(escaped(text).utf8)) != nil)
+        }
+    }
+
+    /// Every non-empty string in the first image's property dictionaries (EXIF,
+    /// IPTC, GPS, TIFF and the rest) and XMP tags, at any depth, but ImageIO's own.
+    private static func metadataStrings(of source: CGImageSource) -> Set<String> {
+        var strings = Set<String>()
+        func collect(_ value: Any) {
+            switch value {
+            case let text as String where !text.isEmpty: strings.insert(text)
+            case let dict as [AnyHashable: Any]: dict.values.forEach { collect($0) }
+            case let array as [Any]: array.forEach { collect($0) }
+            default: break
+            }
+        }
+        if let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
+            properties.values.filter { $0 is [AnyHashable: Any] }.forEach { collect($0) }
+        }
+        if let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil) {
+            let options = [kCGImageMetadataEnumerateRecursively: true] as CFDictionary
+            CGImageMetadataEnumerateTagsUsingBlock(metadata, nil, options) { path, tag in
+                // `iio:` is ImageIO's own bookkeeping (`iio:hasXMP`), not the file's.
+                if !(path as String).hasPrefix("iio:"), let value = CGImageMetadataTagCopyValue(tag) {
+                    collect(value)
+                }
+                return true
+            }
+        }
+        return strings
     }
 
     /// The XMP packet for `tags`. UserComment is a language alternative, as the
@@ -237,11 +318,15 @@ nonisolated enum ImageMetadataWriter {
         }
     }
 
-    /// `text` as XML character data: markup characters escaped, and the control
-    /// characters XML 1.0 cannot hold dropped.
+    /// `text` as XML character data: markup characters escaped, and every
+    /// character outside XML 1.0's `Char` production (C0 controls but tab, line
+    /// feed and return; U+FFFE and U+FFFF) dropped.
     private static func escaped(_ text: String) -> String {
         let allowed = String(String.UnicodeScalarView(text.unicodeScalars.filter { scalar in
-            scalar.value >= 0x20 || scalar == "\t" || scalar == "\n" || scalar == "\r"
+            switch scalar.value {
+            case 0x9, 0xA, 0xD, 0x20 ... 0xD7FF, 0xE000 ... 0xFFFD, 0x10000 ... 0x10FFFF: true
+            default: false
+            }
         }))
         return allowed
             .replacingOccurrences(of: "&", with: "&amp;")

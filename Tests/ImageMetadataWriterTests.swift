@@ -7,20 +7,20 @@ import Testing
 /// PNG chunk by chunk, other formats through ImageIO. Every fixture lives in a
 /// fresh temporary folder.
 struct ImageMetadataWriterTests {
-    private static let comfyGraph = #"{"x":1}"#
-    private static let xmpKeyword = "XML:com.adobe.xmp"
+    static let comfyGraph = #"{"x":1}"#
+    static let xmpKeyword = "XML:com.adobe.xmp"
 
-    private let root = FakeRuntime.tempDirectory("ImageMetadataWriterTests")
-    private let fm = FileManager.default
+    let root = FakeRuntime.tempDirectory("ImageMetadataWriterTests")
+    let fm = FileManager.default
 
-    private func block(_ prompt: String?, _ type: DigitalSourceType = .trainedAlgorithmicMedia) -> EmbeddedMetadata {
+    func block(_ prompt: String?, _ type: DigitalSourceType = .trainedAlgorithmicMedia) -> EmbeddedMetadata {
         EmbeddedMetadata(
             userComment: prompt.map { #"{"prompt":"\#($0)"}"# }, sourceType: type, creatorTool: "T 1"
         )
     }
 
     /// A real 4×4 image in `format`, written as `name`.
-    private func image(_ name: String, _ format: NSBitmapImageRep.FileType = .png) throws -> String {
+    func image(_ name: String, _ format: NSBitmapImageRep.FileType = .png) throws -> String {
         let rep = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
             samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -30,7 +30,7 @@ struct ImageMetadataWriterTests {
         return try write(name, data)
     }
 
-    private func write(_ name: String, _ data: Data) throws -> String {
+    func write(_ name: String, _ data: Data) throws -> String {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         let url = root.appendingPathComponent(name)
         try data.write(to: url)
@@ -38,7 +38,7 @@ struct ImageMetadataWriterTests {
     }
 
     /// A PNG as ComfyUI writes it: `prompt` and `workflow` text chunks.
-    private func comfyImage(_ name: String) throws -> String {
+    func comfyImage(_ name: String) throws -> String {
         let path = try image(name)
         let chunks = try #require(PNGChunks.parse(Data(contentsOf: URL(fileURLWithPath: path))))
         let comfy = ["prompt", "workflow"].map { PNGChunks.textChunk(keyword: $0, text: Self.comfyGraph) }
@@ -46,36 +46,36 @@ struct ImageMetadataWriterTests {
         return path
     }
 
-    private func sidecar(for path: String, _ json: String) throws {
+    func sidecar(for path: String, _ json: String) throws {
         try Data(json.utf8).write(to: MetadataSidecar.sidecarURL(for: path))
     }
 
-    private func bytes(_ path: String) throws -> Data {
+    func bytes(_ path: String) throws -> Data {
         try Data(contentsOf: URL(fileURLWithPath: path))
     }
 
-    private func chunks(_ path: String) throws -> [PNGChunks.Chunk] {
+    func chunks(_ path: String) throws -> [PNGChunks.Chunk] {
         try #require(PNGChunks.parse(bytes(path)))
     }
 
-    private func chunks(_ path: String, _ type: String, keyword: String? = nil) throws -> [PNGChunks.Chunk] {
+    func chunks(_ path: String, _ type: String, keyword: String? = nil) throws -> [PNGChunks.Chunk] {
         try chunks(path).filter { $0.type == type && (keyword == nil || $0.keyword == keyword) }
     }
 
-    private func userComment(_ path: String) -> String? {
+    func userComment(_ path: String) -> String? {
         guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] else { return nil }
         return exif[kCGImagePropertyExifUserComment] as? String
     }
 
-    private func xmpValue(_ path: String, _ key: String) -> String? {
+    func xmpValue(_ path: String, _ key: String) -> String? {
         guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
               let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil) else { return nil }
         return CGImageMetadataCopyStringValueWithPath(metadata, nil, key as CFString) as String?
     }
 
-    private func sourceType(_ path: String) -> String? {
+    func sourceType(_ path: String) -> String? {
         xmpValue(path, "Iptc4xmpExt:DigitalSourceType")
     }
 
@@ -149,6 +149,59 @@ struct ImageMetadataWriterTests {
 
         #expect(try chunks(path, "tEXt").isEmpty)
         #expect(sourceType(path) == DigitalSourceType.trainedAlgorithmicMedia.uri)
+    }
+
+    /// The eXIf chunk read as TIFF, not through ImageIO (whose merged view the
+    /// XMP copy alone would satisfy).
+    @Test func exifChunkIsAWellFormedTIFFBlock() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        #expect(ImageMetadataWriter.embed(block("a fox"), at: path))
+        let tiff = try [UInt8](#require(chunks(path, "eXIf").first).payload)
+        func u16(_ at: Int) -> Int {
+            Int(tiff[at]) | Int(tiff[at + 1]) << 8
+        }
+        func u32(_ at: Int) -> Int {
+            u16(at) | u16(at + 2) << 16
+        }
+
+        #expect(tiff.prefix(4) == [0x49, 0x49, 0x2A, 0x00]) // "II", 42
+        #expect(u32(4) == 8)
+        // IFD0: one entry, the Exif IFD pointer (LONG, count 1), and no next IFD.
+        #expect(u16(8) == 1)
+        #expect([u16(10), u16(12), u32(14)] == [0x8769, 4, 1] as [Int])
+        #expect(u32(22) == 0)
+        let exif = u32(18)
+        #expect(exif % 2 == 0)
+        try #require(exif + 30 <= tiff.count) // count, two entries, next-IFD offset
+        // Exif IFD: ExifVersion, then UserComment (sorted by tag), and no next IFD.
+        #expect(u16(exif) == 2)
+        let version = exif + 2, entry = exif + 14
+        #expect([u16(version), u16(version + 2), u32(version + 4)] == [0x9000, 7, 4] as [Int])
+        #expect(Array(tiff[version + 8 ..< version + 12]) == Array("0232".utf8))
+        let comment = Array("ASCII".utf8) + [0, 0, 0] + Array(#"{"prompt":"a fox"}"#.utf8)
+        #expect([u16(entry), u16(entry + 2), u32(entry + 4)] == [0x9286, 7, comment.count] as [Int])
+        #expect(u32(exif + 26) == 0)
+        let offset = u32(entry + 8)
+        #expect(offset % 2 == 0 && offset >= exif + 30)
+        try #require(offset + comment.count <= tiff.count)
+        #expect(Array(tiff[offset ..< offset + comment.count]) == comment)
+    }
+
+    /// XML 1.0 cannot hold a C0 control or U+FFFF: both are dropped from the
+    /// packet, so it still parses. The eXIf copy keeps the comment as given.
+    @Test func pngPacketDropsXMLForbiddenCharacters() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+
+        #expect(ImageMetadataWriter.embed(block("a fox\u{1}\u{FFFF}"), at: path))
+
+        let xmp = try #require(chunks(path, "iTXt", keyword: Self.xmpKeyword).first)
+        let packet = try #require(String(bytes: xmp.payload, encoding: .utf8))
+        #expect(!packet.unicodeScalars.contains("\u{1}"))
+        #expect(!packet.unicodeScalars.contains("\u{FFFF}"))
+        #expect(sourceType(path) == DigitalSourceType.trainedAlgorithmicMedia.uri)
+        #expect(xmpValue(path, "exif:UserComment")?.contains("a fox") == true)
     }
 
     // MARK: Cleaning
@@ -237,92 +290,6 @@ struct ImageMetadataWriterTests {
         #expect(sourceType(copy.path) == DigitalSourceType.trainedAlgorithmicMedia.uri)
     }
 
-    /// Cull flags and ratings are never exported: the copy carries no extended
-    /// attributes, whether or not it needed a rewrite.
-    @Test func cleanCopyCarriesNoExtendedAttributes() throws {
-        defer { try? fm.removeItem(at: root) }
-        let tagged = try comfyImage("tagged.png") // needs a rewrite
-        let plain = try image("plain.png")
-        #expect(ImageMetadataWriter.clean(at: plain)) // already clean: the copy is not rewritten
-        let outgoing = root.appendingPathComponent("out", isDirectory: true)
-        try fm.createDirectory(at: outgoing, withIntermediateDirectories: true)
-
-        for path in [tagged, plain] {
-            GalleryCulling.writeFlag(.pick, path: path)
-            GalleryCulling.writeRating(4, path: path)
-            let copy = outgoing.appendingPathComponent((path as NSString).lastPathComponent)
-
-            #expect(ImageMetadataWriter.cleanCopy(of: path, to: copy))
-
-            #expect(listxattr(copy.path, nil, 0, XATTR_NOFOLLOW) == 0)
-            #expect(GalleryCulling.readFlag(path: path) == .pick)
-            #expect(GalleryCulling.readRating(path: path) == 4)
-        }
-    }
-
-    // MARK: Other formats
-
-    @Test func jpegEmbedAndCleanRoundTrip() throws {
-        defer { try? fm.removeItem(at: root) }
-        let path = try image("a.jpg", .jpeg)
-
-        #expect(ImageMetadataWriter.embed(block("a fox", .compositeWithTrainedAlgorithmicMedia), at: path))
-
-        #expect(userComment(path)?.contains("fox") == true)
-        #expect(sourceType(path) == DigitalSourceType.compositeWithTrainedAlgorithmicMedia.uri)
-        #expect(xmpValue(path, "xmp:CreatorTool") == "T 1")
-
-        #expect(ImageMetadataWriter.clean(at: path))
-
-        #expect(userComment(path) == nil)
-        #expect(xmpValue(path, "exif:UserComment") == nil)
-        // No sidecar, so the tag the file carried is kept.
-        #expect(sourceType(path) == DigitalSourceType.compositeWithTrainedAlgorithmicMedia.uri)
-        #expect(NSImage(contentsOfFile: path)?.representations.first?.pixelsWide == 4)
-    }
-
-    /// ImageIO writes the EXIF UserComment as ASCII, turning anything else into
-    /// `?`. The JSON's non-ASCII characters go in as escapes, so the comment still
-    /// parses to the prompt as typed.
-    @Test func jpegCommentKeepsNonASCIIPrompts() throws {
-        defer { try? fm.removeItem(at: root) }
-        let path = try image("a.jpg", .jpeg)
-        let prompt = "a fox — ünï 🦊"
-
-        #expect(ImageMetadataWriter.embed(block(prompt), at: path))
-
-        for comment in [userComment(path), xmpValue(path, "exif:UserComment")] {
-            let data = try #require(comment.map { Data($0.utf8) })
-            let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-            #expect(json["prompt"] as? String == prompt)
-        }
-    }
-
-    @Test func cleanKeepsAJPEGsOrientation() throws {
-        defer { try? fm.removeItem(at: root) }
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
-        let url = root.appendingPathComponent("rotated.jpg")
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 2, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        let cgImage = try #require(rep.cgImage)
-        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
-        let gps: [CFString: Any] = [kCGImagePropertyGPSLatitude: 51.0, kCGImagePropertyGPSLatitudeRef: "N"]
-        CGImageDestinationAddImage(destination, cgImage, [
-            kCGImagePropertyOrientation: 6, kCGImagePropertyGPSDictionary: gps,
-        ] as CFDictionary)
-        #expect(CGImageDestinationFinalize(destination))
-
-        #expect(ImageMetadataWriter.clean(at: url.path))
-
-        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
-        let props = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
-        #expect(props[kCGImagePropertyOrientation] as? Int == 6)
-        #expect(props[kCGImagePropertyGPSDictionary] == nil)
-    }
-
     // MARK: Files left alone
 
     @Test func missingFileReturnsFalseAndCreatesNothing() throws {
@@ -388,35 +355,5 @@ struct ImageMetadataWriterTests {
         #expect(xmpValue(copy, "xmp:CreatorTool") == EmbeddedMetadata.appCreatorTool)
         #expect(userComment(original) == nil)
         #expect(sourceType(original) == DigitalSourceType.compositeWithTrainedAlgorithmicMedia.uri)
-    }
-
-    // MARK: File attributes
-
-    @Test func writesKeepTheModificationDate() throws {
-        defer { try? fm.removeItem(at: root) }
-        let png = try image("a.png")
-        let jpeg = try image("a.jpg", .jpeg)
-        let date = Date(timeIntervalSince1970: 1_700_000_000)
-        for path in [png, jpeg] {
-            try fm.setAttributes([.modificationDate: date], ofItemAtPath: path)
-
-            #expect(ImageMetadataWriter.embed(block("a fox"), at: path))
-            #expect(try fm.attributesOfItem(atPath: path)[.modificationDate] as? Date == date)
-            #expect(ImageMetadataWriter.clean(at: path))
-            #expect(try fm.attributesOfItem(atPath: path)[.modificationDate] as? Date == date)
-        }
-    }
-
-    @Test func stripKeepsTheFlagAndRating() throws {
-        defer { try? fm.removeItem(at: root) }
-        let path = try comfyImage("a.png")
-        GalleryCulling.writeFlag(.pick, path: path)
-        GalleryCulling.writeRating(3, path: path)
-
-        #expect(stripImageMetadata(atPath: path))
-
-        #expect(try chunks(path, "tEXt").isEmpty)
-        #expect(GalleryCulling.readFlag(path: path) == .pick)
-        #expect(GalleryCulling.readRating(path: path) == 3)
     }
 }
