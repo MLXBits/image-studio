@@ -101,6 +101,7 @@
 		2D3599C74C715FF459BB3B65 /* GalleryDragPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F097C70E4F3814D38910D5D /* GalleryDragPayload.swift */; };
 		2D3C32AB2086138D2B8DA467 /* AppSaveFailures.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADCAE2BD474FDD5ACEBC114 /* AppSaveFailures.swift */; };
 		2D4D25652D94083934260EC4 /* SupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85DB88D6B84C411325D139CB /* SupportView.swift */; };
+		2DEF8B37F34B25051587389D /* EmbeddedMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091FA58FF09ECF0978D3798C /* EmbeddedMetadata.swift */; };
 		2E5AEC6FB2E38B5F83D54C63 /* PublishedRepoRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1172C86DEB5264DC82C02963 /* PublishedRepoRouteTests.swift */; };
 		2ED8533D337CC7476CBE8A99 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D923D32E0D737D888C711FE7 /* KeychainHelper.swift */; };
 		2EE5C1E4D4CB08FA047154CE /* ProfileSwitchingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00D6B6990F720BCA37B4FD26 /* ProfileSwitchingView.swift */; };
@@ -409,6 +410,7 @@
 		CE7BF1F7A54C21E1DC45D311 /* SourceImageInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D5643B0C3583850BF9D86C7 /* SourceImageInput.swift */; };
 		CF0CD109F8CA3A2097534E2C /* NSImagePixelSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20FA85A7EC0E147FA34B4E08 /* NSImagePixelSizeTests.swift */; };
 		CF29E56985F1E02CF7241BD7 /* ModelAvailabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15867BF96F3C6A4258A837A4 /* ModelAvailabilityTests.swift */; };
+		CF44E48148C6F358D10C7DE2 /* EmbeddedMetadataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64269B2AB3AA409D4F76420F /* EmbeddedMetadataTests.swift */; };
 		CF596B2952ECED2CB446B1FE /* FileAccessPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BFE2281C9D0F3F494471F9 /* FileAccessPath.swift */; };
 		CFE9109A3F6CD4F2AF7D281F /* ComfyModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 038221717CE794F77B7AEBF1 /* ComfyModelStore.swift */; };
 		D1094CC00BD2E11264BBE490 /* ProfileBootstrapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBC098467186F40B0AA4214 /* ProfileBootstrapTests.swift */; };
@@ -521,6 +523,7 @@
 		0846745C4351347A7B11537E /* QuantRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuantRowView.swift; sourceTree = "<group>"; };
 		08AB027E94CF04F9B3C834F3 /* GenerationCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationCoordinator.swift; sourceTree = "<group>"; };
 		08E77A32B68E5EB388143653 /* ModelDownloadStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDownloadStore.swift; sourceTree = "<group>"; };
+		091FA58FF09ECF0978D3798C /* EmbeddedMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddedMetadata.swift; sourceTree = "<group>"; };
 		09BAFE6C53EC410A98D11517 /* AnySidecar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnySidecar.swift; sourceTree = "<group>"; };
 		0B8A946E00348D9BD857672E /* MfluxDriverController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MfluxDriverController.swift; sourceTree = "<group>"; };
 		0BD48898676BEAF41974673E /* GalleryItemDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryItemDetailView.swift; sourceTree = "<group>"; };
@@ -697,6 +700,7 @@
 		628CEB3E5A2C743C5B5BD0F0 /* GalleryCullingXattrTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCullingXattrTests.swift; sourceTree = "<group>"; };
 		62C50312EB5DFD6269A2059F /* ProfileMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileMenu.swift; sourceTree = "<group>"; };
 		63A285B757E4B5AE0AE0162B /* FamilyFormsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyFormsTests.swift; sourceTree = "<group>"; };
+		64269B2AB3AA409D4F76420F /* EmbeddedMetadataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddedMetadataTests.swift; sourceTree = "<group>"; };
 		6433FB3593C8456E679A432A /* ZoomReadoutText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomReadoutText.swift; sourceTree = "<group>"; };
 		6437DEBC10CE1B2500484CE5 /* BatchSeedsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchSeedsTests.swift; sourceTree = "<group>"; };
 		645A8CB0BA8C5A879965FB21 /* ModelInventoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelInventoryTests.swift; sourceTree = "<group>"; };
@@ -1029,6 +1033,7 @@
 				CB933A545C60752280A661AE /* Debouncer.swift */,
 				AFFD9B9977364D3FB16527A1 /* DockProgress.swift */,
 				15298BF47C9B7725CD838E00 /* DriverOutputStream.swift */,
+				091FA58FF09ECF0978D3798C /* EmbeddedMetadata.swift */,
 				DEB0AD796312D098778B934A /* FailureSummary.swift */,
 				1E6617CA61E62244D246073A /* FileAccess.swift */,
 				89BFE2281C9D0F3F494471F9 /* FileAccessPath.swift */,
@@ -1256,6 +1261,7 @@
 				B9D97353BAD4293B9956821C /* DownloadProgressTests.swift */,
 				E7580270CB7EC83880600A3C /* DriverOutputStreamTests.swift */,
 				78205811D764018C1AB46A7F /* EditImageListAppendTests.swift */,
+				64269B2AB3AA409D4F76420F /* EmbeddedMetadataTests.swift */,
 				5301BE9ED763A494AEF4DC79 /* FailureSummaryTests.swift */,
 				63A285B757E4B5AE0AE0162B /* FamilyFormsTests.swift */,
 				48D73A6950DF8A18BAC27F52 /* FamilyQueuesTests.swift */,
@@ -1939,6 +1945,7 @@
 				3E9964BE9864A08D9EA836E4 /* DriverOutputStream.swift in Sources */,
 				0F280E349F7241B82C9D7EC7 /* DriverProtocol.swift in Sources */,
 				1836C414A8DA805C4EB57B3D /* EditImageListView.swift in Sources */,
+				2DEF8B37F34B25051587389D /* EmbeddedMetadata.swift in Sources */,
 				ED0F06F7A9DCF68818106132 /* ErrorAlert.swift in Sources */,
 				B6927130543FB7F4F053EEF1 /* ErrorBox.swift in Sources */,
 				F1009E38F10E8CD19D5E4466 /* EstimatePill.swift in Sources */,
@@ -2234,6 +2241,7 @@
 				4C80762FC7F2A0D02FC28E68 /* DownloadProgressTests.swift in Sources */,
 				949DA5A39DEB22A70F01F817 /* DriverOutputStreamTests.swift in Sources */,
 				EAB774A3715BB49CD605209A /* EditImageListAppendTests.swift in Sources */,
+				CF44E48148C6F358D10C7DE2 /* EmbeddedMetadataTests.swift in Sources */,
 				9AB20EB3D5591227E0DD0750 /* FailureSummaryTests.swift in Sources */,
 				E45815F48DD8453664C50FDF /* FakeRuntime.swift in Sources */,
 				C4F70EBD570871B1CA6F97B2 /* FakeTipStorefront.swift in Sources */,
