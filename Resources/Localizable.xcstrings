@@ -60,14 +60,14 @@
         }
       }
     },
-    "%@ stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since." : {
-      "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
+    "%@ still has its prompt and settings. Check that the file isn't locked and that you can change its folder." : {
+      "comment" : "Remove failed. The argument is a file name."
     },
-    "%@ still has its metadata. Check that the file isn't locked and that you can change its folder." : {
-      "comment" : "Strip failed. The argument is a file name."
+    "%@ still have no prompt and settings. The original is no longer in the Trash, or the image was moved or replaced since." : {
+      "comment" : "Undo of Remove Prompt and Settings failed. The argument is a list of image file names."
     },
-    "%@ still have their metadata. Check that the files aren't locked and that you can change their folder." : {
-      "comment" : "Strip failed. The argument is a list of file names."
+    "%@ still have their prompt and settings. Check that the files aren't locked and that you can change their folder." : {
+      "comment" : "Remove failed. The argument is a list of file names."
     },
     "%@ strength" : {
 
@@ -846,7 +846,10 @@
       "comment" : "Alert title: undo of a delete failed"
     },
     "Couldn't Put Back the Originals" : {
-      "comment" : "Alert title: undo of Strip Metadata failed"
+      "comment" : "Alert title: undo of Remove Prompt and Settings failed"
+    },
+    "Couldn't Remove Prompt and Settings" : {
+      "comment" : "Alert title"
     },
     "Couldn't Rename the Folder" : {
       "comment" : "Alert title"
@@ -864,9 +867,6 @@
       "comment" : "Alert title"
     },
     "Couldn't Save the Queue" : {
-      "comment" : "Alert title"
-    },
-    "Couldn't Strip Metadata" : {
       "comment" : "Alert title"
     },
     "Couldn't check for updates" : {
@@ -2397,6 +2397,9 @@
     "Remove Profile" : {
 
     },
+    "Remove Prompt and Settings" : {
+      "comment" : "Undo action name, and the gallery command"
+    },
     "Remove Rating" : {
       "comment" : "VoiceOver action on a gallery image"
     },
@@ -2442,6 +2445,12 @@
     "Remove the flag" : {
 
     },
+    "Remove the prompt and settings from the selected images. The AI-generated tag stays." : {
+
+    },
+    "Remove the prompt and settings without keeping the originals?" : {
+
+    },
     "Remove the selected box" : {
 
     },
@@ -2453,6 +2462,52 @@
     },
     "Remove “%@”…" : {
 
+    },
+    "Removed the prompt and settings from %lld images." : {
+      "comment" : "Toast after Remove Prompt and Settings when the originals could not be kept",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld image."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld images."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Removed the prompt and settings from %lld images. The originals are in the Trash." : {
+      "comment" : "Toast after Remove Prompt and Settings",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld image. The original is in the Trash."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld images. The originals are in the Trash."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Rename" : {
 
@@ -2787,64 +2842,6 @@
     },
     "Strength" : {
 
-    },
-    "Strip Metadata" : {
-      "comment" : "Undo action name, and the gallery command"
-    },
-    "Strip embedded metadata (prompt, parameters) from the selected images" : {
-
-    },
-    "Strip metadata" : {
-
-    },
-    "Strip metadata without keeping the originals?" : {
-
-    },
-    "Stripped metadata from %lld images." : {
-      "comment" : "Toast after Strip Metadata when the originals could not be kept",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld image."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld images."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Stripped metadata from %lld images. The originals are in the Trash." : {
-      "comment" : "Toast after Strip Metadata",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld image. The original is in the Trash."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld images. The originals are in the Trash."
-                }
-              }
-            }
-          }
-        }
-      }
     },
     "Style Kind" : {
 

@@ -45,12 +45,12 @@ struct GenerationGalleryView: View {
     /// and those in folders), or images a move just took to their new paths. A
     /// selection made by hand before the rescan lands cancels it.
     @State private var reselectAfterScan: TrashedPaths?
-    /// Images whose originals couldn't go to the Trash, so Strip Metadata asks
-    /// before stripping them with no undo.
+    /// Images whose originals couldn't go to the Trash, so Remove Prompt and Settings asks
+    /// before cleaning them with no undo.
     @State private var unkeptStrip: [GalleryItem] = []
     /// Scrolls the grid to images an undo put back.
     @State private var scrollRequest: GalleryScrollRequest?
-    // Transient toast: a confirmation (after stripping metadata), or a warning
+    // Transient toast: a confirmation (after removing the prompt and settings), or a warning
     // when the store left images alone on purpose (HIG-W4-14).
     @State private var statusMessage: String?
     @State private var statusIsWarning = false
@@ -99,7 +99,7 @@ struct GenerationGalleryView: View {
         GallerySearch.sections(modelItems, boards: gallery.boards, collapsed: collapsedBoards)
     }
 
-    /// The New Group popover, a folder alert or dialog, or Strip Metadata's
+    /// The New Group popover, a folder alert or dialog, or Remove Prompt and Settings'
     /// no-undo dialog is up.
     private var isAskingSomething: Bool {
         showingNewGroup || showingRenameAlert || showingBoardDeleteConfirm || !unkeptStrip.isEmpty
@@ -326,7 +326,7 @@ struct GenerationGalleryView: View {
             }
         }
         .confirmationDialog(
-            "Strip metadata without keeping the originals?",
+            "Remove the prompt and settings without keeping the originals?",
             isPresented: Binding(get: { !unkeptStrip.isEmpty }, set: {
                 if !$0 {
                     unkeptStrip = []
@@ -334,7 +334,7 @@ struct GenerationGalleryView: View {
             }),
             titleVisibility: .visible
         ) {
-            Button("Strip Metadata", role: .destructive) {
+            Button("Remove Prompt and Settings", role: .destructive) {
                 let targets = unkeptStrip
                 unkeptStrip = []
                 stripMetadata(of: targets, keepingOriginals: false)
@@ -630,8 +630,10 @@ struct GenerationGalleryView: View {
                 Image(systemName: "tag.slash").font(.caption)
             }
             .buttonStyle(.iconButton).foregroundStyle(.secondary)
-            .help("Strip embedded metadata (prompt, parameters) from the selected images")
-            .accessibilityLabel("Strip metadata")
+            .iconLabel(
+                "Remove Prompt and Settings",
+                help: "Remove the prompt and settings from the selected images. The AI-generated tag stays."
+            )
 
             Button(role: .destructive) { deleteSelection() } label: {
                 Image(systemName: "trash").font(.caption)
@@ -736,25 +738,25 @@ struct GenerationGalleryView: View {
         // Failures surface in the gallery's alert; confirm success with a toast.
         if !result.stripped.isEmpty {
             showStatus(String(
-                localized: "Stripped metadata from \(result.stripped.count) images. The originals are in the Trash.",
-                comment: "Toast after Strip Metadata"
+                localized: "Removed the prompt and settings from \(result.stripped.count) images. The originals are in the Trash.",
+                comment: "Toast after Remove Prompt and Settings"
             ))
         } else if result.strippedCount > 0 {
             showStatus(String(
-                localized: "Stripped metadata from \(result.strippedCount) images.",
-                comment: "Toast after Strip Metadata when the originals could not be kept"
+                localized: "Removed the prompt and settings from \(result.strippedCount) images.",
+                comment: "Toast after Remove Prompt and Settings when the originals could not be kept"
             ))
         }
-        // A volume without a Trash: ask before stripping with no way back.
+        // A volume without a Trash: ask before cleaning with no way back.
         unkeptStrip = result.unkept
     }
 
-    /// Lets Edit ▸ Undo put the originals back from the Trash, and Redo strip
+    /// Lets Edit ▸ Undo put the originals back from the Trash, and Redo clean
     /// them again.
     private func registerStripUndo(_ stripped: [StrippedImage]) {
         guard !stripped.isEmpty, let undoManager else { return }
         let outputDir = settings.outputDir
-        let name = String(localized: "Strip Metadata", comment: "Undo action name, and the gallery command")
+        let name = String(localized: "Remove Prompt and Settings", comment: "Undo action name, and the gallery command")
         // Weak: the manager owns these actions, so a strong capture is a cycle.
         undoManager.registerUndo(withTarget: gallery) { [weak undoManager] gallery in
             let restored = gallery.unstrip(stripped, outputDir: outputDir)

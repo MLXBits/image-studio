@@ -143,35 +143,41 @@ nonisolated enum GalleryMessages {
         return AppAlert(title: title, message: message, files: files)
     }
 
-    /// Images Strip Metadata couldn't rewrite.
+    /// Images Remove Prompt and Settings couldn't rewrite.
     static func stripFailed(_ files: [URL]) -> AppAlert {
         let names = list(files.map(\.lastPathComponent))
         let message = files.count == 1
             ? String(
-                localized: "\(names) still has its metadata. Check that the file isn't locked and that you can change its folder.",
-                comment: "Strip failed. The argument is a file name."
+                localized: """
+                \(names) still has its prompt and settings. Check that the file isn't locked \
+                and that you can change its folder.
+                """,
+                comment: "Remove failed. The argument is a file name."
             )
             : String(
-                localized: "\(names) still have their metadata. Check that the files aren't locked and that you can change their folder.",
-                comment: "Strip failed. The argument is a list of file names."
+                localized: """
+                \(names) still have their prompt and settings. Check that the files aren't locked \
+                and that you can change their folder.
+                """,
+                comment: "Remove failed. The argument is a list of file names."
             )
         return AppAlert(
-            title: String(localized: "Couldn't Strip Metadata", comment: "Alert title"),
+            title: String(localized: "Couldn't Remove Prompt and Settings", comment: "Alert title"),
             message: message,
             files: files
         )
     }
 
-    /// Stripped images whose originals an undo couldn't put back.
+    /// Cleaned images whose originals an undo couldn't put back.
     static func unstripFailed(_ names: [String]) -> AppAlert {
         AppAlert(
-            title: String(localized: "Couldn't Put Back the Originals", comment: "Alert title: undo of Strip Metadata failed"),
+            title: String(localized: "Couldn't Put Back the Originals", comment: "Alert title: undo of Remove Prompt and Settings failed"),
             message: String(
                 localized: """
-                \(list(names)) stayed as stripped. The original is no longer in the Trash, \
+                \(list(names)) still have no prompt and settings. The original is no longer in the Trash, \
                 or the image was moved or replaced since.
                 """,
-                comment: "Undo Strip Metadata failed. The argument is a list of image file names."
+                comment: "Undo of Remove Prompt and Settings failed. The argument is a list of image file names."
             )
         )
     }

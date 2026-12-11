@@ -239,15 +239,15 @@ extension GalleryStore {
         return trashed
     }
 
-    /// Removes embedded metadata (EXIF/IPTC/XMP, including mflux's prompt and
-    /// generation-parameter comments) from the image files in place. The pixel
-    /// data and the app's sidecar `.json` are left untouched, so Remix / Apply
-    /// Settings still work — only the shareable file is sanitized. The file's
-    /// modification date is preserved so gallery ordering does not shift.
+    /// Removes the prompt and settings embedded in the image files, in place,
+    /// and keeps the AI-generated tag. The pixel data and the app's sidecar
+    /// `.json` are left untouched, so Remix / Apply Settings still work — only
+    /// the shareable file is sanitized. The file's modification date is
+    /// preserved so gallery ordering does not shift.
     /// With `keepingOriginals`, a copy of each original goes to the Trash first,
     /// and an image whose copy can't go there (a volume without a Trash) is left
-    /// as it is and listed in `unkept`, for the caller to offer a strip without
-    /// undo. Returns the images stripped, for undo. Failures set ``alert``.
+    /// as it is and listed in `unkept`, for the caller to offer the removal without
+    /// undo. Returns the images cleaned, for undo. Failures set ``alert``.
     @discardableResult
     func stripMetadata(from items: [GalleryItem], keepingOriginals: Bool = true) -> GalleryStripResult {
         var failures: [URL] = []

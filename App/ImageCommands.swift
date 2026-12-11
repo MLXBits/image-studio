@@ -105,7 +105,7 @@ struct ImageCommands: Commands {
                 .disabled(newGroup == nil)
         }
         .disabled(!galleryIsFree || gallery == nil)
-        Button("Strip Metadata") { gallery?.stripMetadata() }
+        Button("Remove Prompt and Settings") { gallery?.stripMetadata() }
             .disabled(!galleryIsFree || gallery == nil)
         Button("Move to Trash") { gallery?.moveToTrash() }
             .disabled(!galleryIsFree || gallery == nil)

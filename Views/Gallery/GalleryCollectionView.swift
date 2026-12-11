@@ -1171,7 +1171,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             menu.addItem(boardsItem)
 
             menu.addItem(.separator())
-            menu.addItem(menuItem("Strip Metadata") { [weak self] in self?.parent.onStripMetadata(item) })
+            menu.addItem(menuItem("Remove Prompt and Settings") { [weak self] in self?.parent.onStripMetadata(item) })
             let pathTitle = copyCount > 1 ? "Copy \(copyCount) Paths" : "Copy Path"
             let copyPathMenu = NSMenu(title: pathTitle)
             copyPathMenu.addItem(menuItem("Relative") { [weak self] in self?.parent.onCopyPath(item, true) })

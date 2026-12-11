@@ -22,6 +22,14 @@ struct GalleryMessagesTests {
         return url
     }
 
+    @Test func removeFailureAlertsNameTheActionNotStripping() {
+        let failed = GalleryMessages.stripFailed([URL(fileURLWithPath: "/tmp/a.png")])
+        #expect(failed.title == "Couldn't Remove Prompt and Settings")
+        #expect(!failed.message.localizedCaseInsensitiveContains("strip"))
+        let undone = GalleryMessages.unstripFailed(["a.png"])
+        #expect(!undone.message.localizedCaseInsensitiveContains("strip"))
+    }
+
     @Test func aBatchThatKeepsNothingSaysNothing() {
         #expect(GalleryMessages.kept(inDropArea: 0, picks: 0) == nil)
     }
