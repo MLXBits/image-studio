@@ -104,6 +104,40 @@ struct GalleryDragPayloadTests {
         }
     }
 
+    @Test func pixelsWithSettingsRemovedComeFromTheCleanCopy() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let path = try image()
+        let marker = "PROMPT-MARKER-\(UUID().uuidString)"
+        let block = EmbeddedMetadata(
+            userComment: #"{"prompt":"\#(marker)"}"#, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 1"
+        )
+        #expect(ImageMetadataWriter.embed(block, at: path))
+        let original = try Data(contentsOf: URL(fileURLWithPath: path))
+        #expect(original.range(of: Data(marker.utf8)) != nil)
+        let png = NSPasteboard.PasteboardType(UTType.png.identifier)
+        let item = GalleryDragPayload.item(for: path, removeSettings: true, cacheRoot: cache)
+        try readBack(item) { written in
+            let data = try #require(written.data(forType: png))
+            #expect(data.prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+            #expect(data.range(of: Data(marker.utf8)) == nil)
+        }
+    }
+
+    @Test func aFailedCleanPutsNoPixelsOnThePasteboard() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let path = try image()
+        // A PNG header with the rest cut off still declares a pixel type, and cannot be cleaned.
+        let whole = try Data(contentsOf: URL(fileURLWithPath: path))
+        let broken = root.appendingPathComponent("broken.png")
+        try whole.prefix(40).write(to: broken)
+        let png = NSPasteboard.PasteboardType(UTType.png.identifier)
+        let item = GalleryDragPayload.item(for: broken.path, removeSettings: true, cacheRoot: cache)
+        #expect(item.types.contains(png))
+        try readBack(item) { written in
+            #expect(written.data(forType: png) == nil)
+        }
+    }
+
     @Test func aProviderWithThePrivateTypeResolvesToTheOriginal() async throws {
         let path = try image()
         let provider = OutgoingImages.itemProvider(for: path, removeSettings: true)
