@@ -76,6 +76,32 @@ struct OutgoingImagesTests {
         #expect(type == "public.png")
     }
 
+    @Test func theFallbackPNGKeepsProvenanceFromTheSidecarButNoPrompt() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.jpg", .jpeg)
+        try Data(#"{"prompt":"secret fox"}"#.utf8).write(to: MetadataSidecar.sidecarURL(for: path))
+        let refuse: (String, URL) -> Bool = { _, _ in false }
+
+        let url = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache, cleanCopy: refuse))
+
+        #expect(userComment(url.path) == nil)
+        let bytes = try Data(contentsOf: url)
+        #expect(bytes.range(of: Data("secret fox".utf8)) == nil)
+        #expect(ImageMetadataWriter.existingSourceType(at: url.path) == DigitalSourceType.trainedAlgorithmicMedia.uri)
+    }
+
+    @Test func anUnreadableSidecarLeavesNothingInTheCache() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.jpg", .jpeg)
+        try Data("not json".utf8).write(to: MetadataSidecar.sidecarURL(for: path))
+        let refuse: (String, URL) -> Bool = { _, _ in false }
+
+        let url = OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache, cleanCopy: refuse)
+
+        #expect(url == nil)
+        #expect(((try? fm.contentsOfDirectory(atPath: cache.path)) ?? []).isEmpty)
+    }
+
     @Test func aPNGThatCannotBeCleanedYieldsNothing() throws {
         defer { try? fm.removeItem(at: root) }
         let path = try image("a.png")

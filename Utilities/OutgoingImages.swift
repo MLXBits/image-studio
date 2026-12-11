@@ -57,6 +57,7 @@ nonisolated enum OutgoingImages {
         if cleanCopy(path, copy) {
             return copy
         }
+        try? FileManager.default.removeItem(at: copy)
         guard original.pathExtension.lowercased() != "png", let png = freshPNG(of: original, in: folder) else {
             try? FileManager.default.removeItem(at: folder)
             return nil

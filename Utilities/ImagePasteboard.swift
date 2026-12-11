@@ -31,10 +31,12 @@ enum ImagePasteboard {
     /// clean copy from ``OutgoingImages``; an image that can't be cleaned is skipped.
     @discardableResult
     static func copyImages(
-        atPaths paths: [String], removeSettings: Bool, cacheRoot: URL = OutgoingImages.cacheRoot, to pasteboard: NSPasteboard = .general
+        atPaths paths: [String], removeSettings: Bool,
+        cacheRoot: URL = OutgoingImages.cacheRoot, to pasteboard: NSPasteboard = .general
     ) -> Int {
         let items = paths.compactMap { path in
-            OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot).flatMap { item(forPath: $0.path) }
+            OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot)
+                .flatMap { item(forPath: $0.path) }
         }
         guard !items.isEmpty else { return 0 }
         pasteboard.clearContents()

@@ -51,7 +51,8 @@ struct GalleryItemDetailView: View {
                 }
             }
             .contextMenu {
-                Button("Copy Image") { ImagePasteboard.copyImages(atPaths: [item.path], removeSettings: settings.removeSettingsWhenSharing)
+                Button("Copy Image") {
+                    ImagePasteboard.copyImages(atPaths: [item.path], removeSettings: settings.removeSettingsWhenSharing)
                 }
                 if hasImageActions {
                     Divider()

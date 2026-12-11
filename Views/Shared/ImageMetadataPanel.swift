@@ -229,7 +229,9 @@ struct ImageMetadataPanel: View {
                     .accessibilityLabel("Edit bounding boxes")
             }
             if let path = info.filePath {
-                Button { ImagePasteboard.copyImages(atPaths: [path], removeSettings: settings.removeSettingsWhenSharing) } label: {
+                Button {
+                    ImagePasteboard.copyImages(atPaths: [path], removeSettings: settings.removeSettingsWhenSharing)
+                } label: {
                     Image(systemName: "doc.on.doc")
                 }
                 .buttonStyle(.bordered)
