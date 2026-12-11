@@ -1114,6 +1114,9 @@
     "Elements" : {
 
     },
+    "Embed prompt and settings in image files" : {
+
+    },
     "Emit {a|b|c} wildcard variations" : {
 
     },
@@ -1391,6 +1394,9 @@
 
     },
     "Image" : {
+
+    },
+    "Image Files" : {
 
     },
     "Image action · 3B/7B · BF16/Q8/Q4" : {
@@ -2421,6 +2427,9 @@
     "Remove image" : {
 
     },
+    "Remove prompt and settings when sharing" : {
+
+    },
     "Remove reference image" : {
 
     },
@@ -3291,6 +3300,9 @@
     },
     "Where this profile's generated images, their settings and the gallery's folders are saved. Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded." : {
       "comment" : "Settings: the library folder's info popover"
+    },
+    "While “Remove prompt and settings when sharing” is off, images you copy, share or drag out carry whatever the file holds. Older images can include folder paths." : {
+
     },
     "Write a description to generate." : {
 

@@ -152,6 +152,21 @@ struct SettingsView: View {
                     Text("Iteration")
                 }
 
+                Section {
+                    Toggle("Embed prompt and settings in image files", isOn: $s.embedGenerationSettings)
+                    Toggle("Remove prompt and settings when sharing", isOn: $s.removeSettingsWhenSharing)
+                } header: {
+                    Text("Image Files")
+                } footer: {
+                    Text(
+                        """
+                        While “Remove prompt and settings when sharing” is off, images you copy, share \
+                        or drag out carry whatever the file holds. Older images can include folder paths.
+                        """
+                    )
+                    .font(.caption).foregroundStyle(.tertiary)
+                }
+
                 NotificationSettingsSection()
 
                 Section {
