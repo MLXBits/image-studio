@@ -2733,6 +2733,15 @@
     "Settings copied" : {
 
     },
+    "Share" : {
+      "comment" : "Menu item that shares the selected images"
+    },
+    "Share the selected images" : {
+
+    },
+    "Share…" : {
+
+    },
     "Shot size" : {
 
     },

@@ -643,6 +643,14 @@ struct GenerationGalleryView: View {
             .buttonStyle(.iconButton).foregroundStyle(.secondary)
             .iconLabel("Export", help: "Export the selected images")
 
+            ShareLink(items: shareItems(of: gallery.items.filter { selection.contains($0.id) })) {
+                SharePreview(URL(fileURLWithPath: $0.path).lastPathComponent)
+            } label: {
+                Image(systemName: "square.and.arrow.up").font(.caption)
+            }
+            .buttonStyle(.iconButton).foregroundStyle(.secondary)
+            .iconLabel("Share", help: "Share the selected images")
+
             Button(role: .destructive) { deleteSelection() } label: {
                 Image(systemName: "trash").font(.caption)
             }
@@ -1047,6 +1055,10 @@ struct GenerationGalleryView: View {
         }
     }
 
+    private func shareItems(of items: [GalleryItem]) -> [OutgoingImage] {
+        items.map { OutgoingImage(path: $0.path, removeSettings: settings.removeSettingsWhenSharing) }
+    }
+
     private func copyImages(_ items: [GalleryItem]) {
         ImagePasteboard.copyImages(atPaths: items.map(\.path), removeSettings: settings.removeSettingsWhenSharing)
     }
@@ -1122,6 +1134,7 @@ struct GenerationGalleryView: View {
             copySeed: info.seed.map { seed in { PathCopy.copy(String(seed)) } },
             copyPaths: { copyPaths(of: item, relative: $0) },
             export: { exportImages(selectionTargets(for: item)) },
+            shareItems: shareItems(of: selectionTargets(for: item)),
             revealInFinder: { revealInFinder(item) },
             applySettings: sidecar.map { sidecar in { onReplay(sidecar, .applySettings) } },
             remix: sidecar.map { sidecar in { onReplay(sidecar, .remix) } },

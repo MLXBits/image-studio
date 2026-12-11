@@ -204,6 +204,7 @@
 		5DBBF3201FEDBD55783AF704 /* ModelFirstUseNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95CAD5BCC4428AC4A66BBF60 /* ModelFirstUseNote.swift */; };
 		5EECAA1AB7EF38E7FAB0146B /* GalleryGridNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25821053920428A6A6A852B1 /* GalleryGridNavigation.swift */; };
 		5F71D22AB7F37A8607F32C0C /* FamilyQueuesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D73A6950DF8A18BAC27F52 /* FamilyQueuesTests.swift */; };
+		60FC6F8B8D2821EA7A08241B /* ImageShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8ABD38DDA54CEA5A4DDC2C4 /* ImageShare.swift */; };
 		61A032484904D260E5FD2534 /* ProfileRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56DF845B71EA5618C06B80D /* ProfileRulesTests.swift */; };
 		61D8560FFF4FFED37E72950F /* GalleryGridNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2081AB5D36B095D45BB698C /* GalleryGridNavigationTests.swift */; };
 		61E4944EF2E7D266D8080B48 /* ZImageJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F8DBAFEF3E0B6403D90EE29 /* ZImageJob.swift */; };
@@ -977,6 +978,7 @@
 		E6DAA12E6230C6057B1F8303 /* BoardName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardName.swift; sourceTree = "<group>"; };
 		E7580270CB7EC83880600A3C /* DriverOutputStreamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriverOutputStreamTests.swift; sourceTree = "<group>"; };
 		E77B190DB1B9488309FADF35 /* CullKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CullKey.swift; sourceTree = "<group>"; };
+		E8ABD38DDA54CEA5A4DDC2C4 /* ImageShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageShare.swift; sourceTree = "<group>"; };
 		E8CEA2D504064D723AFF5BF0 /* WindowSheetObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowSheetObserver.swift; sourceTree = "<group>"; };
 		E8FA3F6FF98DBA0D3A3F05C3 /* ModelManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelManagerView.swift; sourceTree = "<group>"; };
 		E982AB0083FDDE2E7A28A7D9 /* ModelDefaultsView+FluxForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModelDefaultsView+FluxForm.swift"; sourceTree = "<group>"; };
@@ -1208,6 +1210,7 @@
 				138ECB7E18FDB462914EEDFE /* ImageDropTarget.swift */,
 				8B2A8574EE932E2F7883D31C /* ImageMetadataInfo.swift */,
 				D776D62562D137DBCD692E19 /* ImageMetadataPanel.swift */,
+				E8ABD38DDA54CEA5A4DDC2C4 /* ImageShare.swift */,
 				C2D77F184D7A70B4668B21CA /* Img2ImgInputView.swift */,
 				A0CBC2E2A6CCF99FAB3F5B32 /* InfoButton.swift */,
 				AADB0159980B7D99BDE55C34 /* InsetTextEditor.swift */,
@@ -2058,6 +2061,7 @@
 				E3AFA2AD37A47559BE6AF63B /* ImageMetadataPanel.swift in Sources */,
 				D64DBE13C04DBF794D2EEFD7 /* ImageMetadataWriter.swift in Sources */,
 				C4868184D5FE8BBD4CA73D13 /* ImagePasteboard.swift in Sources */,
+				60FC6F8B8D2821EA7A08241B /* ImageShare.swift in Sources */,
 				CE75497921DCA53F9677935E /* ImageZoomState.swift in Sources */,
 				6A56BDEE0CD9F7BA5BCA8E13 /* Img2ImgInputView.swift in Sources */,
 				F14D3C7DD61093CF32259D13 /* InfoButton.swift in Sources */,
