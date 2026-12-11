@@ -3,7 +3,7 @@ import Testing
 
 /// Queue order: the runner takes the lowest pending row next, and the queue
 /// drawer's Duplicate, Retry, Run Next, Retry All Failed and drag reorder move
-/// rows within that order.
+/// rows within that order, and Remove takes a finished row away.
 @Suite("Queue order and row actions")
 struct JobQueueOrderTests {
     private func job(_ prompt: String, _ status: JobStatus = .pending, seed: Int = -1, seeds: [Int] = []) -> Krea2Job {
@@ -112,6 +112,23 @@ struct JobQueueOrderTests {
         store.movePending(fromOffsets: [1], toOffset: 0)
 
         #expect(prompts(store) == ["waiting", "done"])
+    }
+
+    /// The row menu's Remove takes one finished job; a job still to run stays.
+    @Test func removeDropsATerminalJobOnly() {
+        let done = job("done", .completed)
+        let failed = job("failed", .failed("boom"))
+        let waiting = job("waiting")
+        let running = job("running", .running)
+        let store = store([waiting, running, done, failed])
+
+        store.remove(done)
+        store.remove(waiting)
+        store.remove(running)
+
+        #expect(prompts(store) == ["waiting", "running", "failed"])
+        store.remove(failed)
+        #expect(prompts(store) == ["waiting", "running"])
     }
 
     @Test func duplicateQueuesACopyBehindTheWaitingJobs() {

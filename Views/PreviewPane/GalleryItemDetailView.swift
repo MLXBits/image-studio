@@ -3,6 +3,10 @@ import SwiftUI
 
 struct GalleryItemDetailView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(GalleryStore.self) private var gallery
+    /// The gallery's commands on its selection, which this image previews.
+    @FocusedValue(\.galleryMenu) private var galleryMenu
+    @FocusedValue(\.newGroup) private var newFolder
 
     let item: GalleryItem
     /// Remix or Apply Settings, for an image of any family.
@@ -19,13 +23,12 @@ struct GalleryItemDetailView: View {
     @State private var image: NSImage?
     @State private var showingLog: Bool = false
 
-    /// Whether the context menu has a replay, source-image or box item, so its
-    /// divider never sits next to the Upscale group's own.
-    private var hasImageActions: Bool {
-        if case .ideogram4 = item.sidecar, image != nil {
-            return true
-        }
-        return item.replaySidecar != nil || sourceImage != nil
+    /// The gallery's commands, on the selection through this image, as the Image
+    /// menu runs them. Nil while the gallery offers none: another window is in
+    /// front, or one of the gallery's dialogs is up.
+    private var galleryActions: GalleryMenuActions? {
+        guard let galleryMenu, galleryMenu.item.id == item.id else { return nil }
+        return galleryMenu
     }
 
     var body: some View {
@@ -51,37 +54,7 @@ struct GalleryItemDetailView: View {
                     onShowFullSize?(img, info.imageDescription, item.path)
                 }
             }
-            .contextMenu {
-                Button("Copy Image") {
-                    ImagePasteboard.copyImages(atPaths: [item.path], removeSettings: settings.removeSettingsWhenSharing)
-                }
-                if hasImageActions {
-                    Divider()
-                }
-                if let sidecar = item.replaySidecar {
-                    Button("Apply Settings") { onReplay(sidecar, .applySettings) }
-                    Button("Remix (new seed)") { onReplay(sidecar, .remix) }
-                }
-                if let sourceImage {
-                    Button(sourceImage.input.title) { sourceImage.use(item.path) }
-                }
-                if case let .ideogram4(meta) = item.sidecar, let img = image {
-                    Button("Adjust Boxes…") { onEditBoxesOverImage?(meta, img) }
-                }
-                if let onUpscale {
-                    Divider()
-                    Button("Upscale…") { onUpscale(item.path) }
-                }
-                if info.log != nil {
-                    Divider()
-                    Button("Show Log") { showingLog = true }
-                }
-                Divider()
-                CopyPathMenu(path: item.path)
-                Button("Show in Finder") {
-                    NSWorkspace.shared.selectFile(item.path, inFileViewerRootedAtPath: "")
-                }
-            }
+            .contextMenu { contextMenu(info) }
 
             if onSetFlag != nil || onSetRating != nil {
                 cullControlRow
@@ -130,6 +103,50 @@ struct GalleryItemDetailView: View {
     private var editBoxesAction: (() -> Void)? {
         guard case let .ideogram4(meta) = item.sidecar, let img = image else { return nil }
         return { onEditBoxesOverImage?(meta, img) }
+    }
+
+    /// The image menu. Through the gallery's commands while it offers them; until
+    /// then, on this image alone, with what needs the gallery disabled.
+    private func contextMenu(_ info: ImageMetadataInfo) -> some View {
+        let file = ImageFileCommands(path: item.path, info: info, settings: settings, gallery: gallery)
+        var context = galleryActions.map { ImageMenuContext(.detail, gallery: $0) } ?? ImageMenuContext(
+            surface: .detail, hasPrompt: !info.prompt.isEmpty, hasSeed: info.seed != nil,
+            canReplay: item.replaySidecar != nil, sourceTitle: sourceImage?.input.title,
+            movingBoards: [item.board], flag: item.flag, rating: item.rating
+        )
+        context.hasLog = info.log != nil
+        context.canAdjustBoxes = editBoxesAction != nil
+        return ImageMenuView(
+            sections: ImageMenuModel.sections(for: context),
+            shareItems: galleryActions?.shareItems ?? file.shareItems
+        ) { action in
+            command(for: action, info: info) ?? galleryActions?.command(for: action) ?? ownCommand(for: action, file: file)
+        }
+    }
+
+    /// What this pane runs itself, whoever else offers the rest.
+    private func command(for action: ImageMenuAction, info: ImageMetadataInfo) -> (() -> Void)? {
+        switch action {
+        case .viewFullSize: image.map { img in { onShowFullSize?(img, info.imageDescription, item.path) } }
+        case .showLog: info.log == nil ? nil : { showingLog = true }
+        case .adjustBoxes: editBoxesAction
+        case .newFolder: galleryActions == nil ? nil : newFolder.map { action in { action.perform() } }
+        default: nil
+        }
+    }
+
+    /// This image's own commands, for when the gallery offers none.
+    private func ownCommand(for action: ImageMenuAction, file: ImageFileCommands) -> (() -> Void)? {
+        guard galleryActions == nil else { return nil }
+        switch action {
+        case let .flag(flag): return onSetFlag.map { set in { set(flag) } }
+        case let .rating(rating): return onSetRating.map { set in { set(rating) } }
+        case .applySettings: return replay(.applySettings)
+        case .remix: return replay(.remix)
+        case .useAsSource: return sourceImage.map { source in { source.use(item.path) } }
+        case .upscale: return onUpscale.map { upscale in { upscale(item.path) } }
+        default: return file.command(for: action)
+        }
     }
 
     /// A `mode` replay of this image's settings, when it has some to replay.

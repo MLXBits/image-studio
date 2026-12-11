@@ -180,9 +180,7 @@ struct GenerationGalleryView: View {
                     onOpen: { item in onOpenFullSize?(item) },
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
                     onDeleteRequest: { requestDelete($0) },
-                    onCopyPath: { copyPaths(of: $0, relative: $1) },
                     onDeleteSelection: { deleteSelection() },
-                    onCopyItem: { copyImages(selectionTargets(for: $0)) },
                     onCopySelection: { copyImages(selectionInGridOrder()) },
                     onCullFlag: { flag in cullCurrent(flag: flag) },
                     onCullRating: { rating in cullCurrent(rating: rating) },
@@ -190,15 +188,7 @@ struct GenerationGalleryView: View {
                     onCompareItem: { item in compareItem(item) },
                     onSetFlagItem: { item, flag in setMenuFlag(flag, on: item) },
                     onSetRatingItem: { item, rating in setMenuRating(rating, on: item) },
-                    onReplay: onReplay,
-                    sourceImage: sourceImage,
-                    onUpscale: { path in
-                        if let item = gallery.items.first(where: { $0.path == path }) {
-                            upscale(from: item)
-                        } else {
-                            onUpscale?([path])
-                        }
-                    },
+                    menuActions: { item in menuActions(for: item, boards: sections.map(\.board)) },
                     onMoveToBoard: { moveToBoard($0, $1) },
                     onMoveItems: { items, board in move(items, to: board) },
                     onNewGroup: { item in
@@ -211,8 +201,7 @@ struct GenerationGalleryView: View {
                         }
                         showingNewGroup = true
                     },
-                    onStripMetadata: { stripMetadata(of: selectionTargets(for: $0)) },
-                    onRevealInFinder: { revealInFinder($0) },
+                    onNewFolder: { showingNewGroup = true },
                     onToggleSection: { board, all in
                         let expand = collapsedBoards.contains(board)
                         if all {
@@ -1050,13 +1039,7 @@ struct GenerationGalleryView: View {
     }
 
     private func exportImages(_ items: [GalleryItem]) {
-        let paths = items.map(\.path)
-        Task {
-            let failed = await ExportPanel.run(paths: paths, settings: settings)
-            if !failed.isEmpty {
-                gallery.alert = GalleryMessages.exportFailed(failed)
-            }
-        }
+        ImageFileCommands.export(items.map(\.path), settings: settings, gallery: gallery)
     }
 
     private func shareItems(of items: [GalleryItem]) -> [OutgoingImage] {
@@ -1125,6 +1108,12 @@ struct GenerationGalleryView: View {
     private func menuActions(boards: [String]) -> GalleryMenuActions? {
         guard !isAskingSomething, let id = anchorItemId, selection.contains(id),
               let item = gallery.items.first(where: { $0.id == id }) else { return nil }
+        return menuActions(for: item, boards: boards)
+    }
+
+    /// The selection's commands through `item`: on the whole selection when `item`
+    /// is in it, otherwise on `item` alone. The Image menu's and the context menus'.
+    private func menuActions(for item: GalleryItem, boards: [String]) -> GalleryMenuActions {
         let folder = item.board == "Default" ? nil : item.board
         let info = ImageMetadataInfo(galleryItem: item)
         let sidecar = item.replaySidecar
@@ -1132,7 +1121,7 @@ struct GenerationGalleryView: View {
             item: item,
             setFlag: { setMenuFlag($0, on: item) },
             setRating: { setMenuRating($0, on: item) },
-            compare: compareCandidate(for: item) == nil ? nil : { startCompare() },
+            compare: compareCandidate(for: item).map { candidate in { onCompare?(item, candidate) } },
             copyImages: { copyImages(selectionTargets(for: item)) },
             copyPrompt: info.prompt.isEmpty ? nil : { PathCopy.copy(info.prompt) },
             copySeed: info.seed.map { seed in { PathCopy.copy(String(seed)) } },
@@ -1145,7 +1134,7 @@ struct GenerationGalleryView: View {
             sourceImage: sourceImage,
             upscale: { upscale(from: item) },
             boards: ["Default"] + boards.filter { $0 != "Default" },
-            selectedBoards: Set(gallery.items.lazy.filter { selection.contains($0.id) }.map(\.board)),
+            selectedBoards: Set(selectionTargets(for: item).map(\.board)),
             moveTo: { moveToBoard(item, $0) },
             stripMetadata: { stripMetadata(of: selectionTargets(for: item)) },
             moveToTrash: { requestDelete(item) },

@@ -22,6 +22,14 @@ enum GalleryCull {
         return (index > 0, index < shown.count - 1)
     }
 
+    /// The gallery image the viewer shows, found by its file: what the viewer's
+    /// flag and rating act on. Nil when the viewer shows an image the gallery
+    /// doesn't hold, such as a queue job's.
+    static func shownItem(at path: String?, in items: [GalleryItem]) -> GalleryItem? {
+        guard let path else { return nil }
+        return items.first { $0.path == path }
+    }
+
     /// The flag after a flag key: pressing the image's own flag again clears it.
     static func toggled(_ current: PickFlag?, pressing flag: PickFlag?) -> PickFlag? {
         current == flag ? nil : flag

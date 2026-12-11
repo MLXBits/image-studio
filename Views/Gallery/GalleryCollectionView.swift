@@ -2,12 +2,6 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Closure-based NSMenuItem helper
-
-private func menuItem(_ title: String, action: @escaping () -> Void) -> NSMenuItem {
-    NSMenuItem(title: title, perform: action)
-}
-
 // MARK: - Cell SwiftUI content
 
 private struct ThumbnailCellView: View, Equatable {
@@ -205,6 +199,9 @@ private struct SectionHeaderContent: View {
         .accessibilityAddTraits([.isHeader, .isButton])
         .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
         .contextMenu {
+            if let fn = actions.onNewFolder {
+                Button("New Folder…") { fn() }
+            }
             if let fn = actions.onRename {
                 Button("Rename Folder…") { fn() }
             }
@@ -228,6 +225,8 @@ struct SectionHeaderActions {
     var onSetAllExpanded: (Bool) -> Void
     var onRename: (() -> Void)?
     var onDelete: (() -> Void)?
+    /// The Default folder's New Folder…; it has nothing to rename or trash.
+    var onNewFolder: (() -> Void)?
 }
 
 final class GallerySectionHeader: NSView, NSCollectionViewElement {
@@ -472,6 +471,8 @@ final class GalleryNSCollectionView: NSCollectionView {
         let pt = convert(event.locationInWindow, from: nil)
         if let path = indexPathForItem(at: pt) {
             eventDelegate?.rightClick(at: path, event: event)
+        } else if let menu = eventDelegate?.emptyAreaMenu() {
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
         } else {
             super.rightMouseDown(with: event)
         }
@@ -481,7 +482,7 @@ final class GalleryNSCollectionView: NSCollectionView {
     /// sees it, or for assistive apps: the image's, as a right-click shows.
     override func menu(for event: NSEvent) -> NSMenu? {
         let pt = convert(event.locationInWindow, from: nil)
-        guard let path = indexPathForItem(at: pt) else { return super.menu(for: event) }
+        guard let path = indexPathForItem(at: pt) else { return eventDelegate?.emptyAreaMenu() ?? super.menu(for: event) }
         return eventDelegate?.menu(at: path)
     }
 
@@ -565,6 +566,8 @@ protocol GalleryCollectionViewEvents: AnyObject {
     func marqueeChanged(_ paths: Set<IndexPath>, finished: Bool)
     func rightClick(at path: IndexPath, event: NSEvent)
     func menu(at path: IndexPath) -> NSMenu?
+    /// Empty space's menu, with New Folder….
+    func emptyAreaMenu() -> NSMenu
     func openPressed()
     func deleteKeyPressed()
     func escapeKeyPressed()
@@ -674,7 +677,8 @@ struct GalleryCollectionView: NSViewRepresentable {
                 onToggle: { [weak self] all in self?.parent.onToggleSection(board, all) },
                 onSetAllExpanded: { [weak self] expanded in self?.parent.onSetAllExpanded(expanded) },
                 onRename: board == "Default" ? nil : { [weak self] in self?.parent.onRenameBoard(board) },
-                onDelete: board == "Default" ? nil : { [weak self] in self?.parent.onDeleteBoard(board) }
+                onDelete: board == "Default" ? nil : { [weak self] in self?.parent.onDeleteBoard(board) },
+                onNewFolder: board == "Default" ? { [weak self] in self?.parent.onNewFolder() } : nil
             )
         }
 
@@ -1067,130 +1071,31 @@ struct GalleryCollectionView: NSViewRepresentable {
 
         // MARK: Context menu builder
 
-        /// Appends Flag and Rating submenus, with a checkmark on the item's current state.
-        private func addCullMenuItems(to menu: NSMenu, for item: GalleryItem) {
-            let flagMenu = NSMenu(title: "Flag")
-            let pick = menuItem("Pick") { [weak self] in self?.parent.onSetFlagItem(item, .pick) }
-            pick.state = item.flag == .pick ? .on : .off
-            let reject = menuItem("Reject") { [weak self] in self?.parent.onSetFlagItem(item, .reject) }
-            reject.state = item.flag == .reject ? .on : .off
-            let unflag = menuItem(String(localized: "None", comment: "Gallery menu: no flag, or no rating")) { [weak self] in
-                self?.parent.onSetFlagItem(
-                    item,
-                    nil
-                )
-            }
-            unflag.state = item.flag == nil ? .on : .off
-            flagMenu.addItem(pick)
-            flagMenu.addItem(reject)
-            flagMenu.addItem(unflag)
-            let flagItem = NSMenuItem(title: "Flag", action: nil, keyEquivalent: "")
-            flagItem.submenu = flagMenu
-            menu.addItem(flagItem)
-
-            let ratingMenu = NSMenu(title: "Rating")
-            let none = menuItem(String(localized: "None", comment: "Gallery menu: no flag, or no rating")) { [weak self] in
-                self?.parent.onSetRatingItem(
-                    item,
-                    0
-                )
-            }
-            none.state = item.rating == 0 ? .on : .off
-            ratingMenu.addItem(none)
-            for stars in 1 ... 5 {
-                let entry = menuItem(String(repeating: "★", count: stars)) { [weak self] in
-                    self?.parent.onSetRatingItem(item, stars)
-                }
-                entry.state = item.rating == stars ? .on : .off
-                ratingMenu.addItem(entry)
-            }
-            let ratingItem = NSMenuItem(title: "Rating", action: nil, keyEquivalent: "")
-            ratingItem.submenu = ratingMenu
-            menu.addItem(ratingItem)
-        }
-
-        /// Apply Settings / Remix, when the item has settings to replay, and the
-        /// active family's source-image item, when that family has a source input.
-        private func addReplayAndSourceItems(to menu: NSMenu, for item: GalleryItem) {
-            let sidecar = item.replaySidecar
-            let sourceImage = parent.sourceImage
-            guard sidecar != nil || sourceImage != nil else { return }
-            menu.addItem(.separator())
-            if let sidecar {
-                menu.addItem(menuItem("Apply Settings") { [weak self] in self?.parent.onReplay(sidecar, .applySettings) })
-                menu.addItem(menuItem("Remix (new seed)") { [weak self] in self?.parent.onReplay(sidecar, .remix) })
-            }
-            if let sourceImage {
-                menu.addItem(menuItem(sourceImage.input.title) { sourceImage.use(item.path) })
-            }
-            menu.addItem(.separator())
-        }
-
+        /// The image menu on `item`, acting on the selection when `item` is in it
+        /// (HIG-W6-04), as the Image menu does.
         private func buildMenu(for item: GalleryItem) -> NSMenu {
-            let menu = NSMenu()
-
-            // Copies the whole selection when the right-clicked item is part of it,
-            // like the other context actions; the title says how many.
-            let selected = parent.multiSelectionIds
-            let copyCount = selected.contains(item.id) ? selected.count : 1
-            let copyTitle = copyCount > 1 ? "Copy \(copyCount) Images" : "Copy Image"
-            menu.addItem(menuItem(copyTitle) { [weak self] in self?.parent.onCopyItem(item) })
-            // The right-clicked image's own prompt and seed, whatever else is selected.
-            let info = ImageMetadataInfo(galleryItem: item)
-            if !info.prompt.isEmpty {
-                menu.addItem(menuItem("Copy Prompt") { PathCopy.copy(info.prompt) })
-            }
-            if let seed = info.seed {
-                menu.addItem(menuItem("Copy Seed") { PathCopy.copy(String(seed)) })
-            }
-
-            menu.addItem(.separator())
-            addCullMenuItems(to: menu, for: item)
-            menu.addItem(menuItem("Compare") { [weak self] in self?.parent.onCompareItem(item) })
-            menu.addItem(menuItem("Upscale…") { [weak self] in self?.parent.onUpscale(item.path) })
-
-            addReplayAndSourceItems(to: menu, for: item)
-
-            let allBoards = sections.map(\.board)
-            // A submenu, so no ellipsis: choosing a folder moves at once.
-            let moveTitle = String(localized: "Move to", comment: "Gallery menu: the folders to move images to")
-            let boardsMenu = NSMenu(title: moveTitle)
-            boardsMenu.addItem(menuItem("Default") { [weak self] in self?.parent.onMoveToBoard(item, "Default") })
-            // A folder is left out only when every image the move takes is already in it.
-            let movingBoards = selected.contains(item.id)
-                ? Set(sections.lazy.flatMap(\.items).filter { selected.contains($0.id) }.map(\.board))
-                : [item.board]
-            let others = allBoards.filter { $0 != "Default" && movingBoards != [$0] }
-            if !others.isEmpty {
-                boardsMenu.addItem(.separator())
-                for board in others {
-                    boardsMenu.addItem(menuItem(board) { [weak self] in self?.parent.onMoveToBoard(item, board) })
+            let actions = parent.menuActions(item)
+            let removeSettings = parent.removeSettings
+            return ImageMenuNSMenu.menu(
+                ImageMenuModel.sections(for: ImageMenuContext(.grid, gallery: actions)),
+                share: { ImageShare.menuItem(for: actions.shareItems.map(\.path), removeSettings: removeSettings) },
+                command: { [weak self] action in
+                    switch action {
+                    case .viewFullSize: { self?.open(item) }
+                    // The clicked image and its neighbour, as VoiceOver's Compare.
+                    case .compare: { self?.parent.onCompareItem(item) }
+                    case .newFolder: { self?.parent.onNewGroup(item) }
+                    default: actions.command(for: action)
+                    }
                 }
-            }
-            boardsMenu.addItem(.separator())
-            boardsMenu.addItem(menuItem("New Folder…") { [weak self] in self?.parent.onNewGroup(item) })
-            let boardsItem = NSMenuItem(title: moveTitle, action: nil, keyEquivalent: "")
-            boardsItem.submenu = boardsMenu
-            menu.addItem(boardsItem)
+            )
+        }
 
-            menu.addItem(.separator())
-            menu.addItem(menuItem("Remove Prompt and Settings") { [weak self] in self?.parent.onStripMetadata(item) })
-            let pathTitle = copyCount > 1 ? "Copy \(copyCount) Paths" : "Copy Path"
-            let copyPathMenu = NSMenu(title: pathTitle)
-            copyPathMenu.addItem(menuItem("Relative") { [weak self] in self?.parent.onCopyPath(item, true) })
-            copyPathMenu.addItem(menuItem("Absolute") { [weak self] in self?.parent.onCopyPath(item, false) })
-            let copyPathItem = NSMenuItem(title: pathTitle, action: nil, keyEquivalent: "")
-            copyPathItem.submenu = copyPathMenu
-            menu.addItem(copyPathItem)
-            let revealTitle = copyCount > 1
-                ? String(localized: "Show \(copyCount) in Finder", comment: "Gallery context menu, several images")
-                : String(localized: "Show in Finder", comment: "Gallery context menu: shows the image in a Finder window")
-            menu.addItem(menuItem(revealTitle) { [weak self] in self?.parent.onRevealInFinder(item) })
-            let trashTitle = copyCount > 1
-                ? String(localized: "Move \(copyCount) Images to Trash", comment: "Gallery context menu, several images")
-                : String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
-            menu.addItem(menuItem(trashTitle) { [weak self] in self?.parent.onDeleteRequest(item) })
-
+        /// Empty space's menu: New Folder…, which makes a folder.
+        func emptyAreaMenu() -> NSMenu {
+            let menu = NSMenu()
+            let title = String(localized: "New Folder…", comment: "Makes a folder, and moves any selected images into it")
+            menu.addItem(NSMenuItem(title: title) { [weak self] in self?.parent.onNewFolder() })
             return menu
         }
     }
@@ -1220,10 +1125,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var onOpen: (GalleryItem) -> Void
     var onItemAppear: (GalleryItem) -> Void
     var onDeleteRequest: (GalleryItem) -> Void
-    var onCopyPath: (GalleryItem, Bool) -> Void
     /// ⌫ or ⇧⌫ with images selected.
     var onDeleteSelection: () -> Void
-    var onCopyItem: (GalleryItem) -> Void
     var onCopySelection: () -> Void
     var onCullFlag: (PickFlag?) -> Void
     var onCullRating: (Int) -> Void
@@ -1231,16 +1134,15 @@ struct GalleryCollectionView: NSViewRepresentable {
     var onCompareItem: (GalleryItem) -> Void
     var onSetFlagItem: (GalleryItem, PickFlag?) -> Void
     var onSetRatingItem: (GalleryItem, Int) -> Void
-    var onReplay: (AnySidecar, ReplayMode) -> Void
-    /// The active family's source-image item, or nil when it has no source input.
-    var sourceImage: SourceImageAction?
-    var onUpscale: (String) -> Void
+    /// The context menu's commands on an image: on the selection when the image
+    /// is in it, otherwise on the image alone.
+    var menuActions: (GalleryItem) -> GalleryMenuActions
     var onMoveToBoard: (GalleryItem, String) -> Void
     /// Dragged images, none of them selected, moved as one.
     var onMoveItems: ([GalleryItem], String) -> Void
     var onNewGroup: (GalleryItem) -> Void
-    var onStripMetadata: (GalleryItem) -> Void
-    var onRevealInFinder: (GalleryItem) -> Void
+    /// New Folder… from empty space or the Default folder's header.
+    var onNewFolder: () -> Void
     /// A folder's header; true with Option held, for every folder.
     var onToggleSection: (String, Bool) -> Void
     var onSetAllExpanded: (Bool) -> Void

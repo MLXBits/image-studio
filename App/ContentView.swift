@@ -622,19 +622,21 @@ struct ContentView: View {
             .accessibilityHidden(isOverlayShowing)
 
             if let img = fullSizeImage {
+                let cullItem = fullSizeCullItem
                 FullSizeImageView(
                     image: img,
                     imagePath: fullSizePath,
                     imageDescription: fullSizeDescription,
+                    info: cullItem.map { ImageMetadataInfo(galleryItem: $0) },
                     onDismiss: { closeFullSize() },
                     hasPrev: galleryNavInfo.hasPrev,
                     hasNext: galleryNavInfo.hasNext,
                     onNavigatePrev: { navigateGallery(-1) },
                     onNavigateNext: { navigateGallery(+1) },
-                    flag: fullSizeCullItem?.flag,
-                    rating: fullSizeCullItem?.rating ?? 0,
-                    onFlag: fullSizeCullItem == nil ? nil : { flag in cullFullSize(flag: flag) },
-                    onRating: fullSizeCullItem == nil ? nil : { rating in cullFullSize(rating: rating) }
+                    flag: cullItem?.flag,
+                    rating: cullItem?.rating ?? 0,
+                    onFlag: cullItem == nil ? nil : { flag in cullFullSize(flag: flag) },
+                    onRating: cullItem == nil ? nil : { rating in cullFullSize(rating: rating) }
                 )
                 .transition(.opacity)
                 .zIndex(1)
@@ -1054,12 +1056,13 @@ struct ContentView: View {
 
     // MARK: - Gallery navigation
 
-    /// The gallery item currently shown in the full-size overlay, if the overlay was
-    /// opened from a gallery image (rather than a live/completed job preview). Read
-    /// from the store so its flag/rating are always current.
+    /// The gallery image the viewer shows, found by its file: its flag and rating
+    /// are what the viewer's pill, keys and menu change. Not the gallery's
+    /// selection, which a queue job's image opened in the viewer isn't. Nil for an
+    /// image the gallery doesn't hold. Read from the store so its flag and rating
+    /// are current.
     private var fullSizeCullItem: GalleryItem? {
-        guard let id = selectedGalleryItem?.id else { return nil }
-        return gallery.items.first { $0.id == id }
+        GalleryCull.shownItem(at: fullSizePath, in: gallery.items)
     }
 
     /// The Compare overlay's two images, resolved fresh from the store so their

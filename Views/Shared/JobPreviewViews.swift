@@ -147,6 +147,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
 /// flips to the gallery item on completion; this is the queue-reselect path.)
 struct JobCompletedPreviewView<Job: GeneratedJob>: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(GalleryStore.self) private var gallery
 
     let job: Job
     /// The job's settings for replay (nil when it has none), and its
@@ -204,32 +205,33 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         .sheet(isPresented: $showingLog) { LogSheet(title: logTitle, text: job.log) }
     }
 
+    /// The image menu, once the job has an output image.
     @ViewBuilder private var contextMenu: some View {
         if let path = job.outputPath {
-            Button("Copy Image") { ImagePasteboard.copyImages(atPaths: [path], removeSettings: settings.removeSettingsWhenSharing) }
-            Divider()
-        }
-        if let apply = replay(.applySettings) {
-            Button("Apply Settings", action: apply)
-        }
-        if let remix = replay(.remix) {
-            Button("Remix (new seed)", action: remix)
-        }
-        if let path = job.outputPath {
-            if let sourceImage {
-                Button(sourceImage.input.title) { sourceImage.use(path) }
-            }
-            if let onUpscale {
-                Button("Upscale…") { onUpscale(path) }
-            }
-            Divider()
-            CopyPathMenu(path: path)
-            Button("Show in Finder") {
-                NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: "")
+            let file = ImageFileCommands(path: path, info: infoOf(job), settings: settings, gallery: gallery)
+            ImageMenuView(sections: ImageMenuModel.sections(for: menuContext(file)), shareItems: file.shareItems) { action in
+                command(for: action, path: path) ?? file.command(for: action)
             }
         }
-        if !job.log.isEmpty {
-            Button("Show Log") { showingLog = true }
+    }
+
+    private func menuContext(_ file: ImageFileCommands) -> ImageMenuContext {
+        var context = file.context(.jobPreview)
+        context.canReplay = replay(.applySettings) != nil
+        context.sourceTitle = sourceImage?.input.title
+        context.hasLog = !job.log.isEmpty
+        return context
+    }
+
+    /// The job's own commands on its output at `path`.
+    private func command(for action: ImageMenuAction, path: String) -> (() -> Void)? {
+        switch action {
+        case .applySettings: replay(.applySettings)
+        case .remix: replay(.remix)
+        case .useAsSource: sourceImage.map { source in { source.use(path) } }
+        case .upscale: onUpscale.map { upscale in { upscale(path) } }
+        case .showLog: job.log.isEmpty ? nil : { showingLog = true }
+        default: nil
         }
     }
 

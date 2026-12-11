@@ -84,7 +84,7 @@ struct ImageCommands: Commands {
     @ViewBuilder private var replayItems: some View {
         Button("Apply Settings") { gallery?.applySettings?() }
             .disabled(!galleryIsFree || gallery?.applySettings == nil)
-        Button("Remix (new seed)") { gallery?.remix?() }
+        Button("Remix with New Seed") { gallery?.remix?() }
             .disabled(!galleryIsFree || gallery?.remix == nil)
         // Disabled, not hidden, for a family with no source input (HIG-W2-03).
         Button(gallery?.sourceImage?.input.title ?? String(localized: "Use as Source")) {
@@ -98,7 +98,7 @@ struct ImageCommands: Commands {
     }
 
     @ViewBuilder private var fileItems: some View {
-        Menu("Move to") {
+        Menu("Move To") {
             if let gallery {
                 ForEach(gallery.boards, id: \.self) { board in
                     Button(board) { gallery.moveTo(board) }

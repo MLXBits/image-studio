@@ -42,6 +42,16 @@ struct GalleryCullTests {
         #expect(GalleryCull.edges(of: krea, in: items, family: .flux) == (hasPrev: false, hasNext: false))
     }
 
+    // MARK: - The viewer's image
+
+    /// Ruling 11: the viewer flags the image it shows, found by its file, not the
+    /// gallery's selection. An image the gallery doesn't hold has nothing to flag.
+    @Test func theViewerCullsTheImageItShows() {
+        #expect(GalleryCull.shownItem(at: b.path, in: items)?.id == b.id)
+        #expect(GalleryCull.shownItem(at: "/elsewhere/job.png", in: items) == nil)
+        #expect(GalleryCull.shownItem(at: nil, in: items) == nil)
+    }
+
     // MARK: - Flags
 
     @Test func pressingTheSameFlagAgainClearsIt() {

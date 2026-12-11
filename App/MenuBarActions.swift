@@ -51,9 +51,9 @@ struct MenuBarAction {
     var perform: () -> Void
 }
 
-/// The gallery selection's commands for the Image menu (HIG-W2-05). The
-/// gallery publishes them while an image is selected; each acts on the whole
-/// selection, as the context menu does on a selected image.
+/// The gallery selection's commands for the Image menu (HIG-W2-05) and the
+/// image context menus. The gallery publishes them while an image is selected;
+/// each acts on the whole selection, as the context menu does on a selected image.
 struct GalleryMenuActions {
     /// The previewed image: the menus check its flag and rating, and copy its
     /// prompt and seed.
@@ -80,8 +80,8 @@ struct GalleryMenuActions {
     var upscale: () -> Void
     /// The boards a move can go to, Default first.
     var boards: [String]
-    /// The folders the selected images are in: a folder is greyed out only
-    /// when every one of them is already there.
+    /// The folders the images it acts on are in: a folder is greyed out, or left
+    /// out of a context menu, only when every one of them is already there.
     var selectedBoards: Set<String>
     var moveTo: (String) -> Void
     var stripMetadata: () -> Void

@@ -15,19 +15,22 @@ struct FullSizeImageView: View {
     var imagePath: String?
     /// What VoiceOver says for the image (``ImageMetadataInfo/imageDescription``).
     var imageDescription: String?
+    /// The shown image's prompt and seed, for Copy Info; nil when it has none.
+    var info: ImageMetadataInfo?
     let onDismiss: () -> Void
     var hasPrev: Bool = false
     var hasNext: Bool = false
     var onNavigatePrev: (() -> Void)?
     var onNavigateNext: (() -> Void)?
     // Culling: current verdict for the shown image, plus callbacks to change it.
-    // When these are nil the overlay is a plain viewer (e.g. showing an active job).
+    // When these are nil the overlay is a plain viewer: the image isn't in the gallery.
     var flag: PickFlag?
     var rating: Int = 0
     var onFlag: ((PickFlag?) -> Void)?
     var onRating: ((Int) -> Void)?
 
     @Environment(AppSettings.self) private var settings
+    @Environment(GalleryStore.self) private var gallery
     @State private var monitors = EventMonitors()
     @State private var hostWindow = WindowRef()
     @State private var chromeVisible: Bool = true
@@ -171,21 +174,17 @@ struct FullSizeImageView: View {
         .glassEffect(.clear, in: Capsule())
     }
 
-    /// The pill's and the keys' actions, for the pointer and assistive apps.
-    @ViewBuilder private var contextMenuItems: some View {
-        if let onFlag {
-            // onFlag toggles, as the keys do: send only a change.
-            FlagPicker(flag: flag) { newFlag in
-                if newFlag != flag {
-                    onFlag(newFlag)
-                }
-            }
+    /// The image menu: the pill's and the keys' actions, for the pointer and
+    /// assistive apps, and the file's commands.
+    private var contextMenuItems: some View {
+        let file = imagePath.map { ImageFileCommands(path: $0, info: info, settings: settings, gallery: gallery) }
+        var context = file?.context(.viewer) ?? ImageMenuContext(surface: .viewer)
+        context.canCull = onFlag != nil
+        context.flag = flag
+        context.rating = rating
+        return ImageMenuView(sections: ImageMenuModel.sections(for: context), shareItems: file?.shareItems ?? []) { action in
+            command(for: action) ?? file?.command(for: action)
         }
-        if let onRating {
-            RatingPicker(rating: rating, onRate: onRating)
-            Divider()
-        }
-        Button("Close") { onDismiss() }
     }
 
     // MARK: - Zoom & pan
@@ -201,6 +200,16 @@ struct FullSizeImageView: View {
                 showChrome()
             }
             .onEnded { _ in zoom.endPan(in: fit) }
+    }
+
+    private func command(for action: ImageMenuAction) -> (() -> Void)? {
+        switch action {
+        // The menu sends only a change, so onFlag's toggle can't clear the flag chosen.
+        case let .flag(newFlag): onFlag.map { set in { set(newFlag) } }
+        case let .rating(stars): onRating.map { set in { set(stars) } }
+        case .close: onDismiss
+        default: nil
+        }
     }
 
     /// A prev/next arrow. Fullscreen media chrome at `navButtonSize`, not the 28pt standard.

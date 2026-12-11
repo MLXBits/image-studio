@@ -399,6 +399,9 @@
     "Absolute" : {
 
     },
+    "Absolute Path" : {
+      "comment" : "Copy Info submenu: the full path"
+    },
     "Accept Terms on Hugging Face" : {
 
     },
@@ -487,7 +490,7 @@
 
     },
     "Adjust Boxes…" : {
-
+      "comment" : "Image menus: edits an Ideogram image's boxes over it"
     },
     "Advanced" : {
 
@@ -713,10 +716,10 @@
 
     },
     "Close" : {
-
+      "comment" : "Closes what it is on: a sheet, the viewer, or the viewer's menu"
     },
     "Close Compare" : {
-
+      "comment" : "Compare's menu: closes Compare"
     },
     "Close Full Size" : {
 
@@ -794,8 +797,34 @@
     "Copy" : {
 
     },
+    "Copy %lld Images" : {
+      "comment" : "Image menus: copies the selected images",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld Images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Copy Image" : {
-
+      "comment" : "Image menus: copies the image"
+    },
+    "Copy Info" : {
+      "comment" : "Image menus: the submenu that copies a prompt, seed or path"
     },
     "Copy Log" : {
 
@@ -1223,7 +1252,7 @@
 
     },
     "Export…" : {
-
+      "comment" : "Image menus: saves copies of the images elsewhere"
     },
     "Extend the selection" : {
 
@@ -1268,7 +1297,7 @@
 
     },
     "Flag" : {
-
+      "comment" : "Image menus: the pick or reject submenu"
     },
     "Flag as Pick" : {
       "comment" : "Flags images as picks: a command, also its Edit ▸ Undo action name"
@@ -1634,7 +1663,7 @@
 
     },
     "Make Select" : {
-
+      "comment" : "Compare: the candidate becomes the select"
     },
     "Make the candidate the select" : {
 
@@ -1745,6 +1774,9 @@
     "Move Rejected Images to Trash" : {
       "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
     },
+    "Move To" : {
+      "comment" : "Image menus: the folders to move images to"
+    },
     "Move Up" : {
 
     },
@@ -1801,9 +1833,6 @@
     "Move the selection to the Trash" : {
 
     },
-    "Move to" : {
-      "comment" : "Gallery menu: the folders to move images to"
-    },
     "Move to Trash" : {
       "comment" : "Moves images to the Trash: menu item and undo action name"
     },
@@ -1835,7 +1864,7 @@
 
     },
     "New Folder…" : {
-
+      "comment" : "Makes a folder, and moves any selected images into it"
     },
     "New Profile" : {
 
@@ -2141,7 +2170,7 @@
 
     },
     "Prompt" : {
-
+      "comment" : "Copy Info submenu: copies the prompt"
     },
     "Prompt History" : {
 
@@ -2337,7 +2366,7 @@
       }
     },
     "Rating" : {
-
+      "comment" : "Image menus: the star rating submenu"
     },
     "Rating filter: %lld stars and up" : {
 
@@ -2405,6 +2434,9 @@
     "Relative" : {
 
     },
+    "Relative Path" : {
+      "comment" : "Copy Info submenu: the path inside the output folder"
+    },
     "Reload Models" : {
 
     },
@@ -2414,8 +2446,8 @@
     "Remix" : {
       "comment" : "The Remix command, also its Edit ▸ Undo action name"
     },
-    "Remix (new seed)" : {
-
+    "Remix with New Seed" : {
+      "comment" : "Image menus: replays the image's settings with a new seed"
     },
     "Remote routing stays off until all three files are set for this variant." : {
 
@@ -2646,6 +2678,9 @@
     "Run Next" : {
 
     },
+    "Run every failed job again" : {
+
+    },
     "Save" : {
 
     },
@@ -2683,7 +2718,7 @@
 
     },
     "Seed" : {
-
+      "comment" : "Copy Info submenu: copies the seed"
     },
     "SeedVR2" : {
 
@@ -2778,7 +2813,7 @@
 
     },
     "Show Log" : {
-
+      "comment" : "Image menus: shows the generation log"
     },
     "Show Log…" : {
 
@@ -3293,7 +3328,7 @@
 
     },
     "Upscale…" : {
-
+      "comment" : "Image menus: opens the upscale sheet"
     },
     "Upscaling…" : {
 
