@@ -97,4 +97,11 @@ struct GalleryMessagesTests {
         #expect(!gallery.renameBoard("Board", to: "Default", outputDir: root.path))
         #expect(gallery.alert?.message == GalleryMessages.renameToDefault)
     }
+
+    @Test func aRenameToDefaultInAnyCaseIsRefused() {
+        for name in ["default", "DEFAULT"] {
+            #expect(!gallery.renameBoard("Board", to: name, outputDir: root.path))
+            #expect(gallery.alert?.message == GalleryMessages.renameToDefault)
+        }
+    }
 }

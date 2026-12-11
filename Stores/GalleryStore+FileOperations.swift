@@ -116,7 +116,7 @@ extension GalleryStore {
             alert = GalleryMessages.createFailed(problem)
             return false
         }
-        if name == "Default" {
+        if BoardName.isReserved(name) {
             alert = GalleryMessages.createFailed(GalleryMessages.renameToDefault)
             return false
         }
@@ -146,7 +146,7 @@ extension GalleryStore {
             alert = GalleryMessages.renameFailed(problem)
             return false
         }
-        if newName == "Default" {
+        if BoardName.isReserved(newName) {
             alert = GalleryMessages.renameFailed(GalleryMessages.renameToDefault)
             return false
         }

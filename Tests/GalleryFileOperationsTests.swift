@@ -118,7 +118,7 @@ struct GalleryFileOperationsTests {
         let gallery = GalleryStore()
         try fm.createDirectory(at: root.appendingPathComponent("Taken"), withIntermediateDirectories: true)
 
-        for name in ["a/b", ".x", "Default", "Taken", "", "  "] {
+        for name in ["a/b", ".x", "Default", "default", "DEFAULT", "Taken", "", "  "] {
             #expect(!gallery.createBoard(name, outputDir: root.path), "\(name) should be refused")
         }
         let contents = try fm.contentsOfDirectory(atPath: root.path)
