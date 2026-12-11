@@ -271,6 +271,9 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// The images the current run has landed, so the end-of-run reconcile
     /// doesn't land an image the poller or the driver already reported.
     @ObservationIgnored private var landedThisRun: Set<String> = []
+    /// Whether the current run's images carry the generation settings, read once from
+    /// ``AppSettings/embedGenerationSettings`` when the run starts.
+    @ObservationIgnored private var embedsSettings = true
 
     // MARK: - Public
 
@@ -348,6 +351,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
         activeJob = job
         runCount += 1
         landedThisRun = []
+        embedsSettings = settings.embedGenerationSettings
         stoppedProcess = nil
         job.status = .running
         job.startedAt = Date()
@@ -494,7 +498,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             return
         }
 
-        let args = Spec.buildArgs(job: job, ctx: ctx, settings: settings)
+        let args = RunnerSupport.withoutMfluxEmbedding(Spec.buildArgs(job: job, ctx: ctx, settings: settings))
         if let model = RunnerSupport.modelArgument(args) {
             watchWeightFetch(model: model, job: job, settings: settings)
         }
@@ -591,7 +595,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 // Reconcile against the disk (the poller may have been cancelled before
                 // the last image) so the job only ever claims images that actually landed.
                 let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
-                    Spec.writeMetadata(
+                    recordImage(
                         job: job, seed: seed,
                         startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
                     )
@@ -626,7 +630,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 job.outputPath = outputTemplate
                 job.log += "▸ Saved to: \(outputTemplate)  (\(timingLabel)total \(RunnerSupport.formatDuration(totalSecs)))\n"
                 job.thumbnailData = RunnerSupport.loadThumbnail(at: outputTemplate)
-                Spec.writeMetadata(
+                recordImage(
                     job: job, seed: job.resolvedSeed ?? job.seed,
                     startedAt: job.startedAt, generatedAt: Date(), path: outputTemplate
                 )
@@ -737,7 +741,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 return
             }
             let generatedAt = Date()
-            Spec.writeMetadata(
+            recordImage(
                 job: job, seed: seed,
                 startedAt: progress.lastImageAt ?? job.startedAt,
                 generatedAt: generatedAt, path: path
@@ -818,7 +822,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                           RunnerSupport.isPNGComplete(at: item.path) else { continue }
                     found.insert(item.path)
                     let imageGeneratedAt = Date()
-                    Spec.writeMetadata(
+                    recordImage(
                         job: job, seed: item.seed,
                         startedAt: perImageStartTime, generatedAt: imageGeneratedAt, path: item.path
                     )
@@ -864,9 +868,20 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// A batch that ended early, stopped or failed: the seeds saved after the
     /// poller's last pass still need their sidecars and a landing, and the
     /// finish counts them.
+    /// Writes the job's sidecar, then embeds the app's metadata block into the image off the
+    /// main actor. The image is already saved, so landing doesn't wait and a failed embed
+    /// (which ``ImageMetadataWriter`` logs) is not a job failure.
+    private func recordImage(job: Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) {
+        Spec.writeMetadata(job: job, seed: seed, startedAt: startedAt, generatedAt: generatedAt, path: path)
+        let include = embedsSettings
+        Task.detached(priority: .utility) {
+            _ = ImageMetadataWriter.embedFromSidecar(at: path, includeSettings: include)
+        }
+    }
+
     private func landBatchRemainder(_ job: Job, batchPaths: [(seed: Int, path: String)]) {
         let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
-            Spec.writeMetadata(
+            recordImage(
                 job: job, seed: seed,
                 startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
             )
@@ -1085,7 +1100,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 // Stamp the per-image window end only now that this seed's image has landed on disk, so the sidecar records real elapsed
                 // time (run-start -> first landing; previous landing -> next for batches), not ~0s.
                 let imageGeneratedAt = Date()
-                Spec.writeMetadata(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
+                recordImage(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
                 perSeedStartTime = imageGeneratedAt
                 landedPaths.append(local)
                 landedSeeds.append(seed)
