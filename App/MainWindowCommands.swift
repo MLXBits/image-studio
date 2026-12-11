@@ -163,9 +163,9 @@ extension KeyboardShortcutCatalog {
 
     static let imageMenu = Section("Selected Image", [
         Entry("View full size, or close the viewer", viewFullSize),
-        Entry("Reveal in Finder", revealInFinder),
+        Entry("Show in Finder", revealInFinder),
         Entry("Copy its prompt", copyPrompt),
         Entry("Export…", export),
-        Entry("New group (the selected images move into it)", newGroup),
+        Entry("New folder (any selected images move into it)", newGroup),
     ])
 }

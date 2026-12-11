@@ -99,4 +99,29 @@ struct GalleryFileOperationsTests {
         #expect(GalleryStore.pickName(under: board) == nil)
         #expect(GalleryStore.pickName(under: root.appendingPathComponent("Missing")) == nil)
     }
+
+    // MARK: createBoard
+
+    @Test @MainActor func createBoardMakesTheFolder() {
+        defer { try? fm.removeItem(at: root) }
+        let gallery = GalleryStore()
+
+        #expect(gallery.createBoard("Fresh", outputDir: root.path))
+
+        var isDir: ObjCBool = false
+        #expect(fm.fileExists(atPath: root.appendingPathComponent("Fresh").path, isDirectory: &isDir))
+        #expect(isDir.boolValue)
+    }
+
+    @Test @MainActor func createBoardRefusesABadOrTakenName() throws {
+        defer { try? fm.removeItem(at: root) }
+        let gallery = GalleryStore()
+        try fm.createDirectory(at: root.appendingPathComponent("Taken"), withIntermediateDirectories: true)
+
+        for name in ["a/b", ".x", "Default", "Taken", "", "  "] {
+            #expect(!gallery.createBoard(name, outputDir: root.path), "\(name) should be refused")
+        }
+        let contents = try fm.contentsOfDirectory(atPath: root.path)
+        #expect(contents == ["Taken"])
+    }
 }

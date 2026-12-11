@@ -224,7 +224,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
             }
             Divider()
             CopyPathMenu(path: path)
-            Button("Reveal in Finder") {
+            Button("Show in Finder") {
                 NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: "")
             }
         }

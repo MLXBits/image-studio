@@ -107,6 +107,15 @@ nonisolated enum GalleryMessages {
         )
     }
 
+    /// A new folder that was refused or failed: `reason` is a whole sentence.
+    static func createFailed(_ reason: String, folder: URL? = nil) -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Make the Folder", comment: "Alert title"),
+            message: reason,
+            files: folder.map { [$0] } ?? []
+        )
+    }
+
     /// Images that didn't move to another folder, each with its error. Every
     /// distinct reason is given; an image whose settings file stayed behind
     /// did move, so it isn't listed as still in its folder.

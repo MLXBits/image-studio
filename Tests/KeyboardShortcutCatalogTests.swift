@@ -28,6 +28,13 @@ struct KeyboardShortcutCatalogTests {
         }
     }
 
+    /// macOS calls it Show in Finder; the list says the same.
+    @Test func finderEntryUsesTheStandardName() {
+        let actions = Catalog.imageMenu.entries.map(\.action)
+        #expect(actions.contains("Show in Finder"))
+        #expect(!actions.contains("Reveal in Finder"))
+    }
+
     @Test func sectionsAreNonEmptyAndUnambiguous() {
         #expect(Set(Catalog.sections.map(\.title)).count == Catalog.sections.count)
         for section in Catalog.sections {

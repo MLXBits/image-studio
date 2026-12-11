@@ -247,8 +247,8 @@ struct ImageMetadataPanel: View {
             if let fn = onRevealInFinder {
                 Button { fn() } label: { Image(systemName: "folder") }
                     .buttonStyle(.bordered)
-                    .help("Reveal in Finder")
-                    .accessibilityLabel("Reveal in Finder")
+                    .help("Show in Finder")
+                    .accessibilityLabel("Show in Finder")
             }
             if let fn = onShowLog {
                 Button { fn() } label: { Image(systemName: "text.alignleft") }

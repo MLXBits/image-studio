@@ -75,7 +75,7 @@ struct FolderComboBox: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButton)
-                .iconLabel("Clear Group")
+                .iconLabel("Clear Folder")
             }
 
             Button {
@@ -87,7 +87,7 @@ struct FolderComboBox: View {
             }
             .buttonStyle(.iconButton)
             .disabled(options.isEmpty)
-            .iconLabel("Existing Groups", help: "Show existing groups")
+            .iconLabel("Existing Folders", help: "Show existing folders")
         }
     }
 }

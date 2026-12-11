@@ -78,7 +78,7 @@ struct GalleryItemDetailView: View {
                 }
                 Divider()
                 CopyPathMenu(path: item.path)
-                Button("Reveal in Finder") {
+                Button("Show in Finder") {
                     NSWorkspace.shared.selectFile(item.path, inFileViewerRootedAtPath: "")
                 }
             }

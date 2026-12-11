@@ -179,7 +179,7 @@ struct SettingsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button("Change…") { Task { await changeLibraryFolder() } }
                             .disabled(profiles.switchBlockReason != nil)
-                        Button("Reveal") {
+                        Button("Show in Finder") {
                             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: s.outputDir)])
                         }
                         .disabled(s.outputDir.isEmpty || profiles.isLibraryMissing)
@@ -218,7 +218,7 @@ struct SettingsView: View {
                         )
                         .font(.caption).foregroundStyle(.orange)
                     }
-                    LabeledContent("Default group") {
+                    LabeledContent("Default folder") {
                         FolderComboBox(
                             text: $s.defaultBoard,
                             options: gallery.boards.filter { $0 != "Default" },

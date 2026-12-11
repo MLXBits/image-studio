@@ -1168,7 +1168,7 @@ struct GalleryCollectionView: NSViewRepresentable {
                 }
             }
             boardsMenu.addItem(.separator())
-            boardsMenu.addItem(menuItem("New Group…") { [weak self] in self?.parent.onNewGroup(item) })
+            boardsMenu.addItem(menuItem("New Folder…") { [weak self] in self?.parent.onNewGroup(item) })
             let boardsItem = NSMenuItem(title: moveTitle, action: nil, keyEquivalent: "")
             boardsItem.submenu = boardsMenu
             menu.addItem(boardsItem)
@@ -1182,7 +1182,9 @@ struct GalleryCollectionView: NSViewRepresentable {
             let copyPathItem = NSMenuItem(title: pathTitle, action: nil, keyEquivalent: "")
             copyPathItem.submenu = copyPathMenu
             menu.addItem(copyPathItem)
-            let revealTitle = copyCount > 1 ? "Reveal \(copyCount) in Finder" : "Reveal in Finder"
+            let revealTitle = copyCount > 1
+                ? String(localized: "Show \(copyCount) in Finder", comment: "Gallery context menu, several images")
+                : String(localized: "Show in Finder", comment: "Gallery context menu: shows the image in a Finder window")
             menu.addItem(menuItem(revealTitle) { [weak self] in self?.parent.onRevealInFinder(item) })
             let trashTitle = copyCount > 1
                 ? String(localized: "Move \(copyCount) Images to Trash", comment: "Gallery context menu, several images")

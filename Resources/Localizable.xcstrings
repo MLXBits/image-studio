@@ -381,6 +381,9 @@
     "A fixed seed is set — every generation reuses it." : {
 
     },
+    "A folder with that name already exists." : {
+      "comment" : "New folder refused"
+    },
     "A warm model stays loaded between runs, so back-to-back generations skip loading it. Low-RAM runs, FLUX custom checkpoints and edits with no reference image still load the model each time. 0 min keeps it loaded however long the app is idle." : {
 
     },
@@ -679,7 +682,7 @@
     "Clear Fixed Seed" : {
 
     },
-    "Clear Group" : {
+    "Clear Folder" : {
 
     },
     "Clear History" : {
@@ -856,6 +859,9 @@
         }
       }
     },
+    "Couldn't Make the Folder" : {
+      "comment" : "Alert title"
+    },
     "Couldn't Move Some Images" : {
       "comment" : "Alert title"
     },
@@ -950,7 +956,7 @@
     "Default Preset" : {
 
     },
-    "Default group" : {
+    "Default folder" : {
 
     },
     "Default guidance for %@" : {
@@ -1192,7 +1198,7 @@
     "Example Image" : {
 
     },
-    "Existing Groups" : {
+    "Existing Folders" : {
 
     },
     "Expand All Folders" : {
@@ -1381,9 +1387,6 @@
 
     },
     "Great at" : {
-
-    },
-    "Group name" : {
 
     },
     "Guidance" : {
@@ -1789,7 +1792,7 @@
         }
       }
     },
-    "Move the selected images to a group" : {
+    "Move the selected images to a folder" : {
 
     },
     "Move the selected images to the Trash" : {
@@ -1828,10 +1831,10 @@
     "New Element" : {
 
     },
-    "New Group" : {
+    "New Folder" : {
 
     },
-    "New Group…" : {
+    "New Folder…" : {
 
     },
     "New Profile" : {
@@ -1849,10 +1852,10 @@
     "New adds an element, Remove takes one out, Move shifts one, and Keep pins one in place." : {
 
     },
-    "New group" : {
+    "New folder" : {
 
     },
-    "New group (the selected images move into it)" : {
+    "New folder (any selected images move into it)" : {
 
     },
     "Next candidate" : {
@@ -2035,7 +2038,7 @@
     "Outline" : {
 
     },
-    "Output group" : {
+    "Output folder" : {
 
     },
     "Override set in Settings" : {
@@ -2631,12 +2634,6 @@
     "Retry All Failed Jobs" : {
 
     },
-    "Reveal" : {
-
-    },
-    "Reveal in Finder" : {
-
-    },
     "Roll one prompt per image, then queue them" : {
 
     },
@@ -2748,6 +2745,29 @@
     "Shot size, lens & depth of field → writes the camera/lens field (not a bbox)" : {
 
     },
+    "Show %lld in Finder" : {
+      "comment" : "Gallery context menu, several images",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld in Finder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld in Finder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Show Details…" : {
 
     },
@@ -2778,14 +2798,14 @@
     "Show Sidebar" : {
 
     },
-    "Show existing groups" : {
+    "Show existing folders" : {
 
     },
     "Show generation log" : {
 
     },
     "Show in Finder" : {
-
+      "comment" : "Gallery context menu: shows the image in a Finder window"
     },
     "Show less" : {
 
@@ -3053,6 +3073,9 @@
     },
     "The folder kept its name." : {
       "comment" : "Rename failed"
+    },
+    "The folder wasn't made." : {
+      "comment" : "New folder failed"
     },
     "The image can't be opened." : {
 

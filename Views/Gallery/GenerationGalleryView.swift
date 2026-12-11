@@ -357,8 +357,8 @@ struct GenerationGalleryView: View {
                 Image(systemName: "plus").font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
-            .help("New group")
-            .accessibilityLabel("New group")
+            .help("New folder")
+            .accessibilityLabel("New folder")
             .popover(isPresented: $showingNewGroup) { newGroupPopover }
         }
     }
@@ -505,8 +505,8 @@ struct GenerationGalleryView: View {
 
     private var newGroupPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("New Group").font(.headline)
-            TextField("Group name", text: $newGroupName)
+            Text("New Folder").font(.headline)
+            TextField("Folder name", text: $newGroupName)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
@@ -615,7 +615,7 @@ struct GenerationGalleryView: View {
                     Button(board) { batchMove(to: board) }
                 }
                 Divider()
-                Button("New Group…") { showingNewGroup = true }
+                Button("New Folder…") { showingNewGroup = true }
             } label: {
                 Label("Move", systemImage: "folder")
                     .font(.caption).labelStyle(labelStyle)
@@ -623,7 +623,7 @@ struct GenerationGalleryView: View {
                     .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton).fixedSize()
-            .help("Move the selected images to a group")
+            .help("Move the selected images to a folder")
 
             Button {
                 stripMetadata(of: gallery.items.filter { selection.contains($0.id) })
@@ -913,7 +913,10 @@ struct GenerationGalleryView: View {
     private func confirmNewGroup() {
         let name = newGroupName.trimmingCharacters(in: .whitespaces)
         guard isValidNewGroup(name) else { return }
-        if !selection.isEmpty {
+        if selection.isEmpty {
+            // Nothing to move in: just make the empty folder.
+            guard gallery.createBoard(name, outputDir: settings.outputDir) else { return }
+        } else {
             move(gallery.items.filter { selection.contains($0.id) }, to: name)
         }
         onSelectBoard?(name)

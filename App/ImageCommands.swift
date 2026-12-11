@@ -76,7 +76,7 @@ struct ImageCommands: Commands {
             .disabled(!galleryIsFree || gallery == nil)
         ShareLink("Share…", items: gallery?.shareItems ?? []) { SharePreview($0.previewName) }
             .disabled(gallery == nil)
-        Button("Reveal in Finder") { gallery?.revealInFinder() }
+        Button("Show in Finder") { gallery?.revealInFinder() }
             .keyboardShortcut(KeyboardShortcutCatalog.revealInFinder)
             .disabled(gallery == nil)
     }
@@ -106,7 +106,7 @@ struct ImageCommands: Commands {
                 }
             }
             Divider()
-            Button("New Group…") { newGroup?.perform() }
+            Button("New Folder…") { newGroup?.perform() }
                 .disabled(newGroup == nil)
         }
         .disabled(!galleryIsFree || gallery == nil)

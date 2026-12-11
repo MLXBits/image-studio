@@ -107,6 +107,36 @@ extension GalleryStore {
         return trashed
     }
 
+    /// Makes an empty folder (board) in the library. False, with an alert, when the
+    /// name is refused or the folder can't be made.
+    @discardableResult
+    func createBoard(_ name: String, outputDir: String) -> Bool {
+        guard !outputDir.isEmpty, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        if let problem = BoardName.problem(name) {
+            alert = GalleryMessages.createFailed(problem)
+            return false
+        }
+        if name == "Default" {
+            alert = GalleryMessages.createFailed(GalleryMessages.renameToDefault)
+            return false
+        }
+        let dir = URL(fileURLWithPath: outputDir).appendingPathComponent(name)
+        do {
+            // Not intermediate: an existing folder throws, case-insensitively on a
+            // case-insensitive volume, and a taken name must not pass as made.
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+        } catch {
+            let taken = (error as NSError).code == NSFileWriteFileExistsError
+            let reason = taken
+                ? String(localized: "A folder with that name already exists.", comment: "New folder refused")
+                : AppAlert.reason(error) ?? String(localized: "The folder wasn't made.", comment: "New folder failed")
+            alert = GalleryMessages.createFailed(reason, folder: dir)
+            return false
+        }
+        scan(outputDir: outputDir)
+        return true
+    }
+
     /// Whether the folder was renamed; a failure sets ``alert``.
     @discardableResult
     func renameBoard(_ oldName: String, to newName: String, outputDir: String) -> Bool {
