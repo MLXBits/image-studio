@@ -53,4 +53,23 @@ struct ExportNamingTests {
     @Test func uniqueNamesLeaveDistinctNamesAlone() {
         #expect(ExportNaming.uniqueNames(["a", "b"], ext: "jpg", existing: ["a.png"]) == ["a.jpg", "b.jpg"])
     }
+
+    @Test func aLeadingDotOrSpaceNeverMakesAHiddenFile() {
+        let name = ExportNaming.baseName(prompt: "  ..hidden fox", date: date, fallback: "x")
+        #expect(name.hasPrefix("hidden fox – "))
+        #expect(ExportNaming.baseName(prompt: "...", date: date, fallback: "img").hasPrefix("img – "))
+    }
+
+    @Test func aFirstWordOverSixtyCharactersIsCutNotDropped() {
+        let word = String(repeating: "x", count: 80)
+        let name = ExportNaming.baseName(prompt: "\(word) fox", date: date, fallback: "img")
+        #expect(name.hasPrefix(String(repeating: "x", count: 60) + " – "))
+    }
+
+    @Test func aFormatChangeSwapsOnlyAnImageExtension() {
+        #expect(ExportNaming.name("fox.PNG", withExtension: "jpg") == "fox.jpg")
+        #expect(ExportNaming.name("fox.jpeg", withExtension: "heic") == "fox.heic")
+        #expect(ExportNaming.name("v1.2", withExtension: "jpg") == "v1.2.jpg")
+        #expect(ExportNaming.name("fox", withExtension: "png") == "fox.png")
+    }
 }

@@ -50,15 +50,16 @@ enum ExportPanel {
         options.onFormatChange = { [weak panel] format in
             guard let panel else { return }
             panel.allowedContentTypes = [format.utType]
-            let stem = (panel.nameFieldStringValue as NSString).deletingPathExtension
-            panel.nameFieldStringValue = "\(stem).\(format.fileExtension)"
+            panel.nameFieldStringValue = ExportNaming.name(panel.nameFieldStringValue, withExtension: format.fileExtension)
         }
         panel.accessoryView = accessory(options)
         guard await panel.presentForWindow(), let chosen = panel.url else { return [] }
+        // Never write over the image being exported.
+        guard !ImageExporter.isSource(chosen, among: [path]) else { return [chosen] }
         settings.fileAccess.remember(chosen.deletingLastPathComponent())
         let format = options.format
         let include = options.includeSettings
-        let ok = await Task.detached { exportReplacing(path, to: chosen, format: format, includeSettings: include) }.value
+        let ok = await Task.detached { ImageExporter.exportReplacing(path, to: chosen, format: format, includeSettings: include) }.value
         return ok ? [] : [chosen]
     }
 
@@ -89,22 +90,6 @@ enum ExportPanel {
             }
             return failed
         }.value
-    }
-
-    /// The save panel already asked about replacing `url`: write beside it,
-    /// then swap, so a failed export leaves the old file alone.
-    nonisolated private static func exportReplacing(
-        _ path: String, to url: URL, format: ExportFormat, includeSettings: Bool
-    ) -> Bool {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: url.path) else {
-            return ImageExporter.export(path, to: url, format: format, includeSettings: includeSettings)
-        }
-        let temp = url.deletingLastPathComponent()
-            .appendingPathComponent(".\(UUID().uuidString).\(format.fileExtension)")
-        guard ImageExporter.export(path, to: temp, format: format, includeSettings: includeSettings) else { return false }
-        defer { try? fm.removeItem(at: temp) }
-        return (try? fm.replaceItemAt(url, withItemAt: temp)) != nil
     }
 
     private static func accessory(_ options: Options) -> NSView {

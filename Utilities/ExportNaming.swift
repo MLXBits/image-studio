@@ -38,6 +38,7 @@ nonisolated enum ExportFormat: String, CaseIterable, Identifiable {
 nonisolated enum ExportNaming {
     static let maxCharacters = 60
     static let maxWords = 8
+    private static let imageExtensions: Set = ["png", "jpg", "jpeg", "heic"]
 
     /// "red fox in snow – 2026-12-11 10.15": the prompt's first words (at most
     /// 8, at most 60 characters), safe in a file name, then the date. The
@@ -53,9 +54,15 @@ nonisolated enum ExportNaming {
                 cleaned.unicodeScalars.append(" ")
             }
         }
+        // A leading dot would make a hidden file.
+        cleaned = String(cleaned.drop { $0 == "." || $0.isWhitespace })
         var taken: [Substring] = []
         var length = 0
         for word in cleaned.split(whereSeparator: \.isWhitespace) {
+            if taken.isEmpty, word.count > maxCharacters {
+                taken.append(word.prefix(maxCharacters))
+                break
+            }
             let next = length + (taken.isEmpty ? 0 : 1) + word.count
             if taken.count == maxWords || next > maxCharacters {
                 break
@@ -81,6 +88,14 @@ nonisolated enum ExportNaming {
             used.insert(name.lowercased())
             return name
         }
+    }
+
+    /// `name` with the image extension it ends in replaced by `ext`; any other
+    /// ending ("v1.2") is part of the name, so `ext` is appended.
+    static func name(_ name: String, withExtension ext: String) -> String {
+        let nsName = name as NSString
+        guard imageExtensions.contains(nsName.pathExtension.lowercased()) else { return "\(name).\(ext)" }
+        return "\(nsName.deletingPathExtension).\(ext)"
     }
 
     private static func stamp(_ date: Date) -> String {
