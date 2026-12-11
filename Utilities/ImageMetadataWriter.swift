@@ -88,11 +88,18 @@ nonisolated enum ImageMetadataWriter {
     /// take the file's metadata, then swap places with it in one step, so a
     /// reader never sees half a file. False when the file is gone by then: an
     /// image trashed meanwhile is not brought back.
-    static func replaceContents(of path: String, with data: Data) -> Bool {
+    ///
+    /// A volume that cannot swap (exFAT, FAT, most SMB shares) gets a plain
+    /// rename over the file, once the file is seen to be still there. `swap`
+    /// returns 0 or an `errno` code; tests pass one to force that path.
+    static func replaceContents(
+        of path: String, with data: Data,
+        swap: (String, String) -> Int32 = { renamex_np($0, $1, UInt32(RENAME_SWAP)) == 0 ? 0 : errno }
+    ) -> Bool {
         let url = URL(fileURLWithPath: path)
         let temp = url.deletingLastPathComponent()
             .appendingPathComponent(".\(url.lastPathComponent).metadata-\(UUID().uuidString)")
-        // After the swap the sibling holds the old contents.
+        // After a swap the sibling holds the old contents; after a rename, nothing.
         defer { try? FileManager.default.removeItem(at: temp) }
         do {
             try data.write(to: temp, options: .withoutOverwriting)
@@ -101,11 +108,24 @@ nonisolated enum ImageMetadataWriter {
             return false
         }
         // COPYFILE_STAT carries the modification date and mode; COPYFILE_METADATA
-        // the extended attributes and ACL. Both fail when the file is gone, and
-        // so does the swap.
-        guard copyfile(path, temp.path, nil, copyfile_flags_t(COPYFILE_METADATA | COPYFILE_STAT)) == 0,
-              renamex_np(temp.path, path, UInt32(RENAME_SWAP)) == 0 else {
+        // the extended attributes and ACL. It fails when the file is gone, and so
+        // does the swap (ENOENT).
+        guard copyfile(path, temp.path, nil, copyfile_flags_t(COPYFILE_METADATA | COPYFILE_STAT)) == 0 else {
             logger.warning("Left an image as it was: \(String(cString: strerror(errno)))")
+            return false
+        }
+        let swapError = swap(temp.path, path)
+        if swapError == 0 {
+            return true
+        }
+        guard swapError == ENOTSUP || swapError == EINVAL else {
+            logger.warning("Left an image as it was: \(String(cString: strerror(swapError)))")
+            return false
+        }
+        logger.debug("This volume cannot swap files; renaming the rewritten image over the original")
+        // A rename would recreate a file trashed meanwhile, so check it first.
+        guard FileManager.default.fileExists(atPath: path), rename(temp.path, path) == 0 else {
+            logger.warning("Left an image as it was: it is gone, or could not be replaced")
             return false
         }
         return true

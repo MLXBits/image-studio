@@ -73,6 +73,42 @@ extension ImageMetadataWriterTests {
         }
     }
 
+    /// On a volume that cannot swap files (exFAT, SMB), the rewrite renames
+    /// over the image instead, still keeping the file's attributes and still
+    /// refusing to bring back a deleted one.
+    @Test func withoutSwapTheRewriteRenamesAndKeepsTheFile() throws {
+        defer { try? fm.removeItem(at: root) }
+        let noSwap: (String, String) -> Int32 = { _, _ in ENOTSUP }
+        let path = try image("a.png")
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        GalleryCulling.writeFlag(.reject, path: path)
+        GalleryCulling.writeRating(2, path: path)
+        try fm.setAttributes([.posixPermissions: 0o640, .modificationDate: date], ofItemAtPath: path)
+        let new = try PNGChunks.assemble(PNGChunks.inserting(
+            [PNGChunks.textChunk(keyword: "Comment", text: "new")], into: chunks(path)
+        ))
+
+        #expect(ImageMetadataWriter.replaceContents(of: path, with: new, swap: noSwap))
+
+        #expect(try bytes(path) == new)
+        #expect(GalleryCulling.readFlag(path: path) == .reject)
+        #expect(GalleryCulling.readRating(path: path) == 2)
+        #expect(try posixPermissions(path) == 0o640)
+        #expect(try fm.attributesOfItem(atPath: path)[.modificationDate] as? Date == date)
+        #expect(try fm.contentsOfDirectory(atPath: root.path) == ["a.png"]) // no sibling left
+
+        try fm.removeItem(atPath: path)
+        #expect(!ImageMetadataWriter.replaceContents(of: path, with: new, swap: noSwap))
+        #expect(try fm.contentsOfDirectory(atPath: root.path).isEmpty)
+
+        // Any other swap failure is final.
+        let other = try image("b.png")
+        let before = try bytes(other)
+        #expect(!ImageMetadataWriter.replaceContents(of: other, with: new) { _, _ in EIO })
+        #expect(try bytes(other) == before)
+        #expect(try fm.contentsOfDirectory(atPath: root.path) == ["b.png"])
+    }
+
     /// An image trashed while its metadata was being rebuilt stays gone.
     @Test func aFileDeletedBeforeTheWriteIsNotRecreated() throws {
         defer { try? fm.removeItem(at: root) }
