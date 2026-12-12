@@ -869,15 +869,17 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// main actor. The image is already saved, so landing doesn't wait and a failed embed
     /// (which ``ImageMetadataWriter`` logs) is not a job failure. The embed writes only to
     /// the file that landed: if Remove Prompt and Settings (or its undo) has put another
-    /// file in its place first, that file is left as it is.
-    private func recordImage(job: Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) {
+    /// file in its place first, that file is left as it is. Returns the embed, for a
+    /// caller that must wait for it (a ComfyUI image, whose graph holds the prompt).
+    @discardableResult
+    private func recordImage(job: Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) -> Task<Bool, Never>? {
         Spec.writeMetadata(job: job, seed: seed, startedAt: startedAt, generatedAt: generatedAt, path: path)
         let include = embedsSettings
         // Read before the image lands, so before anything in the app can replace it. An SMB
         // server with no file IDs makes inodes from names, and there the check can't tell.
-        guard let landed = GalleryTrash.fileNumber(of: path) else { return }
-        Task.detached(priority: .utility) {
-            _ = ImageMetadataWriter.embedFromSidecar(at: path, includeSettings: include, onlyIfFile: landed)
+        guard let landed = GalleryTrash.fileNumber(of: path) else { return nil }
+        return Task.detached(priority: .utility) {
+            ImageMetadataWriter.embedFromSidecar(at: path, includeSettings: include, onlyIfFile: landed)
         }
     }
 
@@ -1105,7 +1107,12 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 // Stamp the per-image window end only now that this seed's image has landed on disk, so the sidecar records real elapsed
                 // time (run-start -> first landing; previous landing -> next for batches), not ~0s.
                 let imageGeneratedAt = Date()
-                recordImage(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
+                let embed = recordImage(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
+                // With embedding off, ComfyUI's `prompt` and `workflow` chunks go before the
+                // image lands, so nothing can hand it to another app with them.
+                if !embedsSettings, await embed?.value != true {
+                    job.log += "Seed \(seed): could not remove ComfyUI's prompt and workflow from the image\n"
+                }
                 perSeedStartTime = imageGeneratedAt
                 landedPaths.append(local)
                 landedSeeds.append(seed)

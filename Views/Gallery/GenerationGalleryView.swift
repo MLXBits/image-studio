@@ -904,8 +904,10 @@ struct GenerationGalleryView: View {
         return !trimmed.isEmpty && BoardName.problem(trimmed) == nil
     }
 
-    /// Opens the New Folder dialog for `target`.
+    /// Opens the New Folder dialog for `target`. A reselect still waiting on a
+    /// scan is dropped, so it can't change what `.selection` moves in.
     private func askForNewFolder(_ target: NewFolderTarget) {
+        reselectAfterScan = nil
         newFolderTarget = target
         showingNewGroup = true
     }
@@ -932,11 +934,15 @@ struct GenerationGalleryView: View {
         collapsedBoards = Set(settings.galleryCollapsedBoards)
     }
 
-    /// Trashes the selection and selects the nearest image in the anchor's board
-    /// that survives it, never one that was just deleted. Picks and images in use
-    /// as a source are skipped by the store, so they count as survivors.
-    private func deleteSelection() {
-        let toDelete = gallery.items.filter { selection.contains($0.id) }
+    /// Trashes the selection (or `ids`, the images a menu was opened on) and
+    /// selects the nearest image in the anchor's board that survives it, never
+    /// one that was just deleted. Picks and images in use as a source are
+    /// skipped by the store, so they count as survivors.
+    private func deleteSelection(_ ids: Set<UUID>? = nil) {
+        // A reselect still waiting on a scan would undo the selection made below.
+        reselectAfterScan = nil
+        let ids = ids ?? selection
+        let toDelete = gallery.items.filter { ids.contains($0.id) }
         let anchor = gallery.items.first { $0.id == anchorItemId }
         let boardItems = anchor.map { anchor in modelItems.filter { $0.board == anchor.board } } ?? []
         let trashed = gallery.deleteItems(toDelete, outputDir: settings.outputDir)
@@ -1152,8 +1158,9 @@ struct GenerationGalleryView: View {
             moveTo: { move(targets, to: $0) },
             newFolder: { newFolder(for: item, scope: scope) },
             stripMetadata: { stripMetadata(of: targets) },
-            // Several are the selection: it goes, and the preview moves on as ⌫ does.
-            moveToTrash: { targets.count > 1 ? deleteSelection() : trash(item) },
+            // Several are the selection: they go, and the preview moves on as ⌫ does.
+            // The menu's own images, as a scan's reselect may change the selection.
+            moveToTrash: { targets.count > 1 ? deleteSelection(Set(targets.map(\.id))) : trash(item) },
             renameFolder: folder.map { board in { renameFolder(board) } },
             trashFolder: folder.map { board in { trashFolder(board) } }
         )

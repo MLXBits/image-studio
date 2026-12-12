@@ -17,6 +17,19 @@ enum ExportPanel {
         }
     }
 
+    /// What an export's name is made from, read from disk.
+    nonisolated private struct NameFacts {
+        let path: String
+        let sidecar: AnySidecar?
+        let date: Date
+
+        init(path: String) {
+            self.path = path
+            sidecar = AnySidecar.read(forImageAt: path)
+            date = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date) ?? Date()
+        }
+    }
+
     /// Asks where to put the images, then exports them. `.done` when all went
     /// well or the user cancelled; the caller shows
     /// ``GalleryMessages/exportAlert(for:)``. No folder gets a lasting grant:
@@ -25,7 +38,10 @@ enum ExportPanel {
     static func run(paths: [String], settings: AppSettings) async -> ExportOutcome {
         guard !paths.isEmpty else { return .done }
         let options = Options(includeSettings: !settings.removeSettingsWhenSharing)
-        let names = paths.map { baseName(for: $0) }
+        // The sidecars and dates come off the main actor: a large selection on a
+        // slow volume would hold the window before the panel opens.
+        let facts = await Task.detached(priority: .userInitiated) { paths.map { NameFacts(path: $0) } }.value
+        let names = facts.map { baseName(for: $0) }
         if paths.count == 1 {
             return await exportOne(paths[0], base: names[0], options: options)
         }
@@ -33,11 +49,10 @@ enum ExportPanel {
         return failed.isEmpty ? .done : .failed(failed)
     }
 
-    private static func baseName(for path: String) -> String {
-        let prompt = ImageMetadataInfo(sidecar: AnySidecar.read(forImageAt: path), path: path).prompt
-        let date = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date) ?? Date()
-        let fallback = ((path as NSString).lastPathComponent as NSString).deletingPathExtension
-        return ExportNaming.baseName(prompt: prompt, date: date, fallback: fallback)
+    private static func baseName(for facts: NameFacts) -> String {
+        let prompt = ImageMetadataInfo(sidecar: facts.sidecar, path: facts.path).prompt
+        let fallback = ((facts.path as NSString).lastPathComponent as NSString).deletingPathExtension
+        return ExportNaming.baseName(prompt: prompt, date: facts.date, fallback: fallback)
     }
 
     private static func exportOne(_ path: String, base: String, options: Options) async -> ExportOutcome {
@@ -82,7 +97,7 @@ enum ExportPanel {
             var failed: [URL] = []
             for (path, name) in zip(paths, names) {
                 let url = folder.appendingPathComponent(name)
-                if !ImageExporter.export(path, to: url, format: format, includeSettings: include) {
+                if !ImageExporter.exportNew(path, to: url, format: format, includeSettings: include) {
                     failed.append(url)
                 }
             }

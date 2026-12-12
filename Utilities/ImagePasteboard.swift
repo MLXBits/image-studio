@@ -35,8 +35,10 @@ enum ImagePasteboard {
     /// when the pasteboard refuses them (it has been cleared by then). With `removeSettings`, each item is a
     /// clean copy from ``OutgoingImages``; an image that can't be cleaned is skipped.
     ///
-    /// The files are cleaned and read off the main actor, so a large selection
-    /// doesn't stall the app; the pasteboard is written on it. Nil when a later
+    /// With `removeSettings`, the files are cleaned and read off the main actor,
+    /// so a large selection doesn't stall the app; the pasteboard is written on
+    /// it. Without, they are read and written at once, as before cleaning
+    /// existed, so a paste straight after Copy gets these images. Nil when a later
     /// copy to the same pasteboard started meanwhile (that one's images go on it instead),
     /// or anything else wrote to the pasteboard meanwhile (Copy Prompt, text
     /// copied in another app), which the images would otherwise overwrite.
@@ -48,18 +50,22 @@ enum ImagePasteboard {
         latestCopy[pasteboard.name, default: 0] += 1
         let ticket = latestCopy[pasteboard.name]
         let changeCount = pasteboard.changeCount
-        let images = await Task.detached(priority: .userInitiated) {
+        let prepare: @Sendable () -> [CopiedImage] = {
             paths.compactMap { path in
                 OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot)
                     .flatMap { url in pixelRepresentation(of: url).map { CopiedImage(url: url, type: $0.type, data: $0.data) } }
             }
-        }.value
+        }
+        let images = removeSettings ? await Task.detached(priority: .userInitiated, operation: prepare).value : prepare()
         guard ticket == latestCopy[pasteboard.name], pasteboard.changeCount == changeCount else { return nil }
         guard !images.isEmpty else { return 0 }
         let items = images.map { image in
             let item = NSPasteboardItem()
             item.setString(image.url.absoluteString, forType: .fileURL)
             item.setData(image.data, forType: image.type)
+            if removeSettings {
+                item.setString("", forType: OutgoingImages.clipboardCopyType)
+            }
             return item
         }
         pasteboard.clearContents()
@@ -67,14 +73,17 @@ enum ImagePasteboard {
     }
 
     /// The image on `pasteboard` as a path: an image file's own path (extension in
-    /// `extensions`), else raw image data saved to a temp PNG named with `tempPrefix`.
+    /// `extensions`, and still on disk), else raw image data saved to a temp PNG
+    /// named with `tempPrefix`.
     /// `nil` when it holds no image. Throws when the temp PNG can't be written, so
     /// the caller can say so rather than keep a path to a missing file.
     static func pastedImagePath(
         tempPrefix: String, extensions: Set<String>, from pasteboard: NSPasteboard = .general
     ) throws -> String? {
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
-           let url = urls.first(where: { extensions.contains($0.pathExtension.lowercased()) }) {
+           let url = urls.first(where: { url in
+               extensions.contains(url.pathExtension.lowercased()) && FileManager.default.fileExists(atPath: url.path)
+           }) {
             return url.path
         }
         guard let tiff = NSImage(pasteboard: pasteboard)?.tiffRepresentation,

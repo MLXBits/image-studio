@@ -367,4 +367,38 @@ extension ImageExporterTests {
         #expect(sourceType(out.path) == DigitalSourceType.compositeWithTrainedAlgorithmicMedia.uri)
         #expect(TestImages.xmpValue(out.path, "xmp:CreatorTool") == "Other 2")
     }
+
+    /// A name taken in the folder after it was picked is left alone: the export
+    /// fails, and neither the file there nor a staging file is left changed.
+    @Test func exportNewNeverTouchesAFileMadeAtItsName() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try oldMfluxImage("a.png")
+        let folder = root.appendingPathComponent("chosen", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let taken = folder.appendingPathComponent("taken.png")
+        try Data("theirs".utf8).write(to: taken)
+        let fresh = folder.appendingPathComponent("fresh.jpg")
+
+        #expect(!ImageExporter.exportNew(path, to: taken, format: .png, includeSettings: true))
+        #expect(ImageExporter.exportNew(path, to: fresh, format: .jpeg, includeSettings: false))
+
+        #expect(try String(contentsOf: taken, encoding: .utf8) == "theirs")
+        #expect(try Set(fm.contentsOfDirectory(atPath: folder.path)) == ["taken.png", "fresh.jpg"])
+    }
+
+    /// An image reached through a symbolic link exports as the image, not a link.
+    @Test func aLinkedImageExportsAsTheImage() throws {
+        defer { try? fm.removeItem(at: root) }
+        let real = try TestImages.write("real.png", in: root)
+        let link = root.appendingPathComponent("link.png")
+        try fm.createSymbolicLink(atPath: link.path, withDestinationPath: "real.png")
+        let out = root.appendingPathComponent("out", isDirectory: true).appendingPathComponent("link.png")
+        try fm.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        #expect(ImageExporter.export(link.path, to: out, format: .png, includeSettings: true))
+
+        let type = try fm.attributesOfItem(atPath: out.path)[.type] as? FileAttributeType
+        #expect(type == .typeRegular)
+        #expect(try Data(contentsOf: out) == Data(contentsOf: URL(fileURLWithPath: real)))
+    }
 }

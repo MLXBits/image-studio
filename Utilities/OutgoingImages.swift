@@ -19,6 +19,11 @@ nonisolated enum OutgoingImages {
     /// read a drag's types, so it carries a ``dragToken(for:)``, never the path.
     static let privatePathType = NSPasteboard.PasteboardType("com.mlxbits.image-studio.image-path")
 
+    /// Marks a clipboard item whose file is a copy in the cache, so the launch
+    /// purge can tell from the clipboard's types alone (reading its contents
+    /// could ask the user's permission) that it must look for a copy to keep.
+    static let clipboardCopyType = NSPasteboard.PasteboardType("com.mlxbits.image-studio.outgoing-copy")
+
     /// ``privatePathType`` as a `UTType`, exported in Info.plist.
     static let privateUTType = UTType(exportedAs: "com.mlxbits.image-studio.image-path")
 
@@ -79,14 +84,18 @@ nonisolated enum OutgoingImages {
     /// Removes the copies made before `cutoff`: called at launch with the
     /// launch time, in the background, so a copy handed over since (which
     /// another app may be reading) stays. An entry whose creation date can't be
-    /// read stays too.
-    static func purge(cacheRoot: URL = cacheRoot, before cutoff: Date) {
+    /// read stays too, and so does one holding a file in `keeping`: the
+    /// clipboard outlives a quit, and a paste would find its file gone.
+    static func purge(cacheRoot: URL = cacheRoot, before cutoff: Date, keeping: [URL] = []) {
         let fm = FileManager.default
         guard let entries = try? fm.contentsOfDirectory(at: cacheRoot, includingPropertiesForKeys: [.creationDateKey])
         else { return }
+        let kept = keeping.map(\.standardizedFileURL.path)
         for entry in entries {
             guard let created = try? entry.resourceValues(forKeys: [.creationDateKey]).creationDate,
                   created < cutoff else { continue }
+            let folder = entry.standardizedFileURL.path + "/"
+            guard !kept.contains(where: { $0.hasPrefix(folder) }) else { continue }
             do {
                 try fm.removeItem(at: entry)
             } catch {

@@ -55,6 +55,8 @@ struct ImagePasteboardTests {
         let items = try #require(pasteboard.pasteboardItems)
         let url = try #require(items[0].string(forType: .fileURL).flatMap(URL.init(string:)))
         #expect(url.path.hasPrefix(cache.path))
+        // So the launch purge keeps it, from the clipboard's types alone.
+        #expect(items[0].types.contains(OutgoingImages.clipboardCopyType))
         let bytes = try #require(items[0].data(forType: .png))
         let source = try #require(CGImageSourceCreateWithData(bytes as CFData, nil))
         let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
@@ -72,6 +74,7 @@ struct ImagePasteboardTests {
 
         let items = try #require(pasteboard.pasteboardItems)
         #expect(items.count == 2)
+        #expect(!items.contains { $0.types.contains(OutgoingImages.clipboardCopyType) })
         #expect(items.map { $0.string(forType: .fileURL) } == [png.absoluteString, jpeg.absoluteString])
         #expect(items[0].data(forType: .png) == pngBytes)
         #expect(items[1].data(forType: .init("public.jpeg")) == jpegBytes)

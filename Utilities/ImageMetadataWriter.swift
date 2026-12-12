@@ -85,11 +85,12 @@ nonisolated enum ImageMetadataWriter {
 
     /// Copies the file to `destination`, which must not exist, without the
     /// original's lock: a copy of a locked image would be locked too, so it
-    /// could be neither rewritten nor removed. False, with nothing left at
-    /// `destination`, when the copy fails.
+    /// could be neither rewritten nor removed. A symbolic link is followed: the
+    /// copy is the image, not a link that may not resolve where it lands. False,
+    /// with nothing left at `destination`, when the copy fails.
     static func unlockedCopy(of path: String, to destination: URL) -> Bool {
         do {
-            try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: destination)
+            try FileManager.default.copyItem(at: URL(fileURLWithPath: path).resolvingSymlinksInPath(), to: destination)
         } catch {
             logger.warning("Could not copy an image: \(error.localizedDescription)")
             return false
@@ -141,7 +142,8 @@ nonisolated enum ImageMetadataWriter {
     ) -> Bool {
         let url = URL(fileURLWithPath: path)
         let temp = url.deletingLastPathComponent()
-            .appendingPathComponent(".\(url.lastPathComponent).metadata-\(UUID().uuidString)")
+            // Not named after the image: a name near the 255-byte limit would overflow.
+            .appendingPathComponent(".metadata-\(UUID().uuidString)")
         // After a swap the sibling holds the old contents; after a rename, nothing.
         // It may have taken a locked file's flags, which would keep it.
         defer {
@@ -344,8 +346,9 @@ nonisolated enum ImageMetadataWriter {
         }
     }
 
-    /// Every non-empty string in the first image's property dictionaries (EXIF,
-    /// IPTC, GPS, TIFF and the rest) and XMP tags, at any depth, but ImageIO's own.
+    /// Every non-empty string in each image's property dictionaries (EXIF,
+    /// IPTC, GPS, TIFF and the rest) and XMP tags, at any depth, but ImageIO's own:
+    /// a multi-page TIFF can hold text on any page.
     private static func metadataStrings(of source: CGImageSource) -> Set<String> {
         var strings = Set<String>()
         func collect(_ value: Any) {
@@ -356,10 +359,11 @@ nonisolated enum ImageMetadataWriter {
             default: break
             }
         }
-        if let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
-            properties.values.filter { $0 is [AnyHashable: Any] }.forEach { collect($0) }
-        }
-        if let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil) {
+        for index in 0 ..< CGImageSourceGetCount(source) {
+            if let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any] {
+                properties.values.filter { $0 is [AnyHashable: Any] }.forEach { collect($0) }
+            }
+            guard let metadata = CGImageSourceCopyMetadataAtIndex(source, index, nil) else { continue }
             let options = [kCGImageMetadataEnumerateRecursively: true] as CFDictionary
             CGImageMetadataEnumerateTagsUsingBlock(metadata, nil, options) { path, tag in
                 // `iio:` is ImageIO's own bookkeeping (`iio:hasXMP`), not the file's.

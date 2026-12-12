@@ -20,7 +20,10 @@ nonisolated enum ImageExporter {
     private static let lossyQuality = 0.9
 
     /// True when `url` now holds the image. An existing `url` is never replaced;
-    /// the caller picks a fresh name. On failure nothing is left at `url`.
+    /// the caller picks a fresh name. On failure nothing is left at `url`. The
+    /// file is built at `url` itself, so `url` is a staging file: the panel
+    /// goes through ``exportNew(_:to:format:includeSettings:)`` or
+    /// ``exportReplacing(_:to:format:includeSettings:onStaged:)``.
     static func export(_ path: String, to url: URL, format: ExportFormat, includeSettings: Bool) -> Bool {
         guard !FileManager.default.fileExists(atPath: url.path) else {
             logger.warning("Did not export over an existing file")
@@ -122,6 +125,36 @@ nonisolated enum ImageExporter {
     static func exportReplacing(
         _ path: String, to url: URL, format: ExportFormat, includeSettings: Bool, onStaged: (URL) -> Void = { _ in }
     ) -> Bool {
+        staged(path, for: url, format: format, includeSettings: includeSettings) { staged in
+            onStaged(staged)
+            let fm = FileManager.default
+            if fm.fileExists(atPath: url.path) {
+                _ = try fm.replaceItemAt(url, withItemAt: staged)
+            } else {
+                try fm.moveItem(at: staged, to: url)
+            }
+        }
+    }
+
+    /// As ``export(_:to:format:includeSettings:)``, for a name picked inside a
+    /// chosen folder: built in a staging folder, then moved in only while `url`
+    /// is still free. A file something else made at `url` meanwhile is neither
+    /// replaced nor removed.
+    static func exportNew(_ path: String, to url: URL, format: ExportFormat, includeSettings: Bool) -> Bool {
+        staged(path, for: url, format: format, includeSettings: includeSettings) { staged in
+            guard renamex_np(staged.path, url.path, UInt32(RENAME_EXCL)) != 0 else { return }
+            // A volume that can't (FAT, most SMB shares), or staging on another volume:
+            // a move, which copies across volumes and refuses an existing file.
+            guard errno == ENOTSUP || errno == EINVAL || errno == EXDEV else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            try FileManager.default.moveItem(at: staged, to: url)
+        }
+    }
+
+    /// Builds the export in a staging folder on `url`'s volume, then hands the
+    /// finished file to `place`. The staging folder goes either way.
+    private static func staged(
+        _ path: String, for url: URL, format: ExportFormat, includeSettings: Bool, place: (URL) throws -> Void
+    ) -> Bool {
         let fm = FileManager.default
         let staging: URL
         do {
@@ -133,13 +166,8 @@ nonisolated enum ImageExporter {
         defer { try? fm.removeItem(at: staging) }
         let staged = staging.appendingPathComponent(url.lastPathComponent)
         guard export(path, to: staged, format: format, includeSettings: includeSettings) else { return false }
-        onStaged(staged)
         do {
-            if fm.fileExists(atPath: url.path) {
-                _ = try fm.replaceItemAt(url, withItemAt: staged)
-            } else {
-                try fm.moveItem(at: staged, to: url)
-            }
+            try place(staged)
             return true
         } catch {
             logger.warning("Could not put an export in place: \(error.localizedDescription)")

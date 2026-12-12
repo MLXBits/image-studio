@@ -132,6 +132,19 @@ struct OutgoingImagesTests {
         #expect(fm.fileExists(atPath: path))
     }
 
+    /// The clipboard outlives a quit: the copy it holds stays for a paste.
+    @Test func purgeKeepsTheCopyOnTheClipboard() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        let copied = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
+        let other = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
+
+        OutgoingImages.purge(cacheRoot: cache, before: .distantFuture, keeping: [copied])
+
+        #expect(fm.fileExists(atPath: copied.path))
+        #expect(!fm.fileExists(atPath: other.deletingLastPathComponent().path))
+    }
+
     /// The launch purge runs in the background: a copy handed over since the
     /// launch, which another app may be reading, stays.
     @Test func purgeKeepsCopiesMadeSinceTheCutoff() throws {

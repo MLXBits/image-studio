@@ -144,4 +144,38 @@ extension ImageMetadataWriterTests {
         #expect(try properties()[kCGImagePropertyOrientation] as? Int == 6)
         #expect(userComment(url.path)?.contains("a fox") == true)
     }
+
+    /// A TIFF can hold text on any page: a clean that leaves page two's caption
+    /// fails, and one that succeeds has removed it.
+    @Test func aTwoPageTIFFCleanLeavesNoTextFromPageTwo() throws {
+        defer { try? fm.removeItem(at: root) }
+        let url = root.appendingPathComponent("pages.tiff")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let image = try #require(TestImages.bitmap().cgImage)
+        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.tiff" as CFString, 2, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        let secret = "page two secret caption"
+        let page2: [CFString: Any] = [kCGImagePropertyIPTCDictionary: [kCGImagePropertyIPTCCaptionAbstract: secret]]
+        CGImageDestinationAddImage(destination, image, page2 as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+        let before = try bytes(url.path)
+
+        if ImageMetadataWriter.clean(at: url.path) {
+            #expect(try !holds(secret, url.path))
+        } else {
+            #expect(try bytes(url.path) == before)
+        }
+    }
+
+    /// The rewrite's temporary file isn't named after the image, so a name
+    /// near the 255-byte limit still works.
+    @Test func aNameNearTheLimitCanBeRewritten() throws {
+        defer { try? fm.removeItem(at: root) }
+        let name = String(repeating: "a", count: 250) + ".jpg"
+        let path = try TestImages.write(name, in: root, .jpeg)
+
+        #expect(ImageMetadataWriter.embed(block("a fox"), at: path))
+        #expect(ImageMetadataWriter.clean(at: path))
+        #expect(try fm.contentsOfDirectory(atPath: root.path) == [name])
+    }
 }
