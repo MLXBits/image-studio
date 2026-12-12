@@ -255,8 +255,8 @@ nonisolated enum ImageMetadataWriter {
                 || keepComfy && chunk.keyword.map { comfyKeywords.contains($0) } == true
         }
         var added: [PNGChunks.Chunk] = []
-        let orientation = CGImageSourceCreateWithData(data as CFData, nil).flatMap { orientation(of: $0) }
-        if let exif = PNGChunks.exifChunk(userComment: tags?.userComment, orientation: orientation) {
+        let rotation = CGImageSourceCreateWithData(data as CFData, nil).flatMap { orientation(of: $0) }
+        if let exif = PNGChunks.exifChunk(userComment: tags?.userComment, orientation: rotation) {
             added.append(exif)
         }
         if let tags {
@@ -280,10 +280,10 @@ nonisolated enum ImageMetadataWriter {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         // Replacing the metadata drops the orientation tag too, which would turn
         // a camera photo on its side.
-        let orientation = orientation(of: source)
+        let rotation = orientation(of: source)
         func withOrientation(_ metadata: CGMutableImageMetadata) -> CGMutableImageMetadata {
-            if let orientation {
-                CGImageMetadataSetValueWithPath(metadata, nil, "tiff:Orientation" as CFString, "\(orientation)" as CFString)
+            if let rotation {
+                CGImageMetadataSetValueWithPath(metadata, nil, "tiff:Orientation" as CFString, "\(rotation)" as CFString)
             }
             return metadata
         }
