@@ -439,24 +439,40 @@ struct ThumbnailPreview: ViewModifier {
 
     @State private var isShowing = false
     @State private var image: NSImage?
-    /// The path `image` was read from, so a failed read stops the spinner.
+    /// The path `image` was read from: the popover opens only once it matches.
     @State private var loadedPath: String?
+    /// A click that came before the read finished: the popover opens when it does.
+    @State private var showWhenLoaded = false
 
     func body(content: Content) -> some View {
-        Button { isShowing.toggle() } label: { content }
+        Button {
+            if loadedPath == imagePath {
+                isShowing.toggle()
+            } else {
+                showWhenLoaded = true
+            }
+        } label: { content }
             .buttonStyle(.plain)
             .help("Click to see the image larger")
             .accessibilityLabel("Preview \(URL(fileURLWithPath: imagePath).lastPathComponent)")
             .accessibilityHint("Shows the image larger")
+            // Read as soon as the thumbnail shows, not when the popover opens: a
+            // macOS popover keeps the size it opened at, so it must open around
+            // the finished image, never around a placeholder.
+            .task(id: imagePath) {
+                let path = imagePath
+                let read = await Task.detached(priority: .userInitiated) { NSImage(contentsOfFile: path) }.value
+                guard !Task.isCancelled else { return }
+                image = read
+                loadedPath = path
+                if showWhenLoaded {
+                    showWhenLoaded = false
+                    isShowing = true
+                }
+            }
             .popover(isPresented: $isShowing, arrowEdge: .trailing) {
                 Group {
-                    if loadedPath != imagePath {
-                        ProgressView()
-                            .frame(width: 120, height: 120)
-                    } else if let image, image.size.width > 0 {
-                        // A definite size, not a max frame: the popover first opens
-                        // around the spinner, and a max-only frame would let the
-                        // image shrink into that box instead of growing the popover.
+                    if let image, image.size.width > 0 {
                         let size = Self.fittedSize(image.size)
                         Image(nsImage: image)
                             .resizable()
@@ -469,13 +485,6 @@ struct ThumbnailPreview: ViewModifier {
                     }
                 }
                 .padding(8)
-                .task(id: imagePath) {
-                    let path = imagePath
-                    let read = await Task.detached(priority: .userInitiated) { NSImage(contentsOfFile: path) }.value
-                    guard !Task.isCancelled else { return }
-                    image = read
-                    loadedPath = path
-                }
             }
     }
 }
