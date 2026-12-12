@@ -61,11 +61,13 @@ nonisolated enum OutgoingImages {
         }
         let copy = folder.appendingPathComponent(original.lastPathComponent)
         // A format that isn't cleaned in place goes straight to the fresh PNG.
-        if sourceType(of: path).map({ cleansInPlace($0) }) ?? true, cleanCopy(path, copy) {
+        let type = sourceType(of: path)
+        if type.map({ cleansInPlace($0) }) ?? true, cleanCopy(path, copy) {
             return copy
         }
         try? FileManager.default.removeItem(at: copy)
-        guard original.pathExtension.lowercased() != "png", let png = freshPNG(of: original, in: folder) else {
+        // A PNG whose clean failed stays failed; the bytes decide, not the name.
+        guard type != .png, let png = freshPNG(of: original, in: folder) else {
             try? FileManager.default.removeItem(at: folder)
             return nil
         }

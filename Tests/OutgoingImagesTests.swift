@@ -169,4 +169,21 @@ struct OutgoingImagesTests {
         #expect(provider.registeredTypeIdentifiers.contains(UTType.png.identifier))
         #expect(!provider.registeredTypeIdentifiers.contains(UTType.heic.identifier))
     }
+
+    @Test func aHEICNamedPNGStillGoesOutAsAPNG() throws {
+        defer { try? fm.removeItem(at: root) }
+        let png = try image("src.png")
+        let misnamed = root.appendingPathComponent("b.png")
+        let source = try #require(CGImageSourceCreateWithURL(URL(fileURLWithPath: png) as CFURL, nil))
+        let dest = try #require(
+            CGImageDestinationCreateWithURL(misnamed as CFURL, UTType.heic.identifier as CFString, 1, nil)
+        )
+        CGImageDestinationAddImageFromSource(dest, source, 0, nil)
+        #expect(CGImageDestinationFinalize(dest))
+
+        #expect(OutgoingImages.deliveredType(for: misnamed.path, removeSettings: true) == .png)
+        let url = try #require(OutgoingImages.file(for: misnamed.path, removeSettings: true, cacheRoot: cache))
+        let type = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceGetType($0) as String? }
+        #expect(type == UTType.png.identifier)
+    }
 }
