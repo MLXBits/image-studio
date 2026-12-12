@@ -15,7 +15,8 @@ import os
 nonisolated enum ImageMetadataWriter {
     /// Everything a write leaves in the file besides the pixels.
     nonisolated private struct Tags {
-        var sourceType: String
+        /// Nil only for a copy's own tags carried with settings: a comment with no source type.
+        var sourceType: String?
         var creatorTool: String?
         var userComment: String?
     }
@@ -61,10 +62,11 @@ nonisolated enum ImageMetadataWriter {
 
     /// Writes the provenance `original` carries (its source type and creator
     /// tool) into `copy`, a fresh re-encode with no metadata of its own, for an
-    /// image with no sidecar: no copy drops an AI tag. True, with the copy
-    /// unchanged, when the original carries none.
-    static func carryProvenance(from original: String, to copy: String) -> Bool {
-        guard let tags = existingTags(at: original) else { return true }
+    /// image with no sidecar: no copy drops an AI tag. With `includeSettings`,
+    /// the original's EXIF UserComment goes too, as a plain copy of it keeps it.
+    /// True, with the copy unchanged, when the original carries none.
+    static func carryProvenance(from original: String, to copy: String, includeSettings: Bool = false) -> Bool {
+        guard let tags = existingTags(at: original, withComment: includeSettings) else { return true }
         return rewrite(at: copy, tags: tags, keepComfy: false)
     }
 
@@ -154,14 +156,26 @@ nonisolated enum ImageMetadataWriter {
     }
 
     /// The provenance the file already carries: its source type, and its creator
-    /// tool if it has one.
-    private static func existingTags(at path: String) -> Tags? {
-        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
-              let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil),
-              let type = CGImageMetadataCopyStringValueWithPath(metadata, nil, sourceTypePath as CFString) as String?,
-              !type.isEmpty else { return nil }
-        let tool = CGImageMetadataCopyStringValueWithPath(metadata, nil, creatorToolPath as CFString) as String?
-        return Tags(sourceType: type, creatorTool: tool)
+    /// tool if it has one. With `withComment`, its EXIF UserComment too, and then
+    /// a comment alone is enough; otherwise nil when it has no source type.
+    private static func existingTags(at path: String, withComment: Bool = false) -> Tags? {
+        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil) else { return nil }
+        let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil)
+        func value(_ key: String) -> String? {
+            metadata.flatMap { CGImageMetadataCopyStringValueWithPath($0, nil, key as CFString) as String? }
+                .flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let type = value(sourceTypePath)
+        let comment = withComment ? existingComment(of: source) ?? value("exif:UserComment") : nil
+        guard type != nil || comment != nil else { return nil }
+        return Tags(sourceType: type, creatorTool: value(creatorToolPath), userComment: comment)
+    }
+
+    /// The image's EXIF UserComment, or nil when it has none.
+    private static func existingComment(of source: CGImageSource) -> String? {
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let exif = properties?[kCGImagePropertyExifDictionary] as? [CFString: Any]
+        return (exif?[kCGImagePropertyExifUserComment] as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Strips the file's metadata and writes `tags` (nil: nothing) in its place,
@@ -333,7 +347,10 @@ nonisolated enum ImageMetadataWriter {
     /// The XMP packet for `tags`. UserComment is a language alternative, as the
     /// EXIF-in-XMP schema defines it.
     private static func xmpPacket(_ tags: Tags) -> String {
-        var properties = ["<Iptc4xmpExt:DigitalSourceType>\(escaped(tags.sourceType))</Iptc4xmpExt:DigitalSourceType>"]
+        var properties: [String] = []
+        if let type = tags.sourceType {
+            properties.append("<Iptc4xmpExt:DigitalSourceType>\(escaped(type))</Iptc4xmpExt:DigitalSourceType>")
+        }
         if let tool = tags.creatorTool {
             properties.append("<xmp:CreatorTool>\(escaped(tool))</xmp:CreatorTool>")
         }

@@ -286,6 +286,7 @@ extension GalleryStore {
         var failures: [URL] = []
         var result = GalleryStripResult()
         for item in items {
+            let before = GalleryTrash.fileNumber(of: item.path)
             var original: URL?
             if keepingOriginals {
                 guard let copy = try? GalleryTrash.trashCopy(of: item.url) else {
@@ -296,8 +297,10 @@ extension GalleryStore {
             }
             guard stripImageMetadata(atPath: item.path) else {
                 failures.append(item.url)
-                // Nothing was stripped, so the copy in the Trash is just clutter.
-                if let original {
+                // Nothing was stripped, so the copy in the Trash is just clutter, if the image is
+                // still in place. A replace that moved it aside and couldn't put it back leaves the
+                // copy as the only one the user can find, so it stays in the Trash.
+                if let original, before != nil, GalleryTrash.fileNumber(of: item.path) == before {
                     try? FileManager.default.removeItem(at: original)
                 }
                 continue

@@ -164,6 +164,20 @@ struct ImageExporterTests {
         #expect(try !contains(out.path, "fox"))
     }
 
+    @Test func aTickedReencodeWithNoSidecarKeepsTheComment() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try oldMfluxImage("a.png", sidecar: false)
+        let ticked = root.appendingPathComponent("ticked.jpg")
+        let clear = root.appendingPathComponent("clear.jpg")
+
+        #expect(ImageExporter.export(path, to: ticked, format: .jpeg, includeSettings: true))
+        #expect(ImageExporter.export(path, to: clear, format: .jpeg, includeSettings: false))
+
+        #expect(userComment(ticked.path)?.contains("fox") == true)
+        #expect(userComment(clear.path) == nil)
+        #expect(try !contains(clear.path, "fox"))
+    }
+
     @Test func aTickedPNGKeepsComfyChunks() throws {
         defer { try? fm.removeItem(at: root) }
         let path = try oldMfluxImage("a.png")

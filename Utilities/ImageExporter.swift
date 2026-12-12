@@ -87,8 +87,9 @@ nonisolated enum ImageExporter {
         if FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: path).path) {
             return ImageMetadataWriter.embedFromSidecar(at: url.path, sidecarOf: path, includeSettings: includeSettings)
         }
-        // No sidecar, so no block of ours: the original's own provenance, if it has any.
-        return ImageMetadataWriter.carryProvenance(from: path, to: url.path)
+        // No sidecar, so no block of ours: the original's own provenance, if it has any,
+        // and when ticked its UserComment, which a plain PNG copy would keep too.
+        return ImageMetadataWriter.carryProvenance(from: path, to: url.path, includeSettings: includeSettings)
     }
 
     /// `image` drawn over white, or nil when it has no alpha or can't be drawn.
@@ -177,9 +178,27 @@ nonisolated enum ImageExporter {
         defer { close(output) }
         guard fcopyfile(input, output, nil, copyfile_flags_t(COPYFILE_ALL)) == 0 else {
             let error = posixError()
-            unlink(url.path)
+            removeCreated(output, at: url)
             throw error
         }
+    }
+
+    /// Removes the file `fd` was created as, which a failed copy left part
+    /// written. There is no unlink by descriptor, so the name is removed only
+    /// while it is still that file (volume, file number and birth time); a file
+    /// put at `url` since is left alone, and so is the partial one, emptied.
+    private static func removeCreated(_ fd: Int32, at url: URL) {
+        ftruncate(fd, 0)
+        var created = stat()
+        var current = stat()
+        guard fstat(fd, &created) == 0, lstat(url.path, &current) == 0,
+              created.st_dev == current.st_dev, created.st_ino == current.st_ino,
+              created.st_birthtimespec.tv_sec == current.st_birthtimespec.tv_sec,
+              created.st_birthtimespec.tv_nsec == current.st_birthtimespec.tv_nsec else {
+            logger.warning("Left a failed export's file in place: another file may have taken its name")
+            return
+        }
+        unlink(url.path)
     }
 
     private static func posixError() -> POSIXError {

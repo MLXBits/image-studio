@@ -879,17 +879,15 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// main actor. The image is already saved, so landing doesn't wait and a failed embed
     /// (which ``ImageMetadataWriter`` logs) is not a job failure. The embed writes only to
     /// the file that landed: if Remove Prompt and Settings (or its undo) has put another
-    /// file in its place first, that file is left as it is. Returns the embed, for a
-    /// caller that must wait for it (a ComfyUI image, whose graph holds the prompt).
-    @discardableResult
-    private func recordImage(job: Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) -> Task<Bool, Never>? {
+    /// file in its place first, that file is left as it is.
+    private func recordImage(job: Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) {
         Spec.writeMetadata(job: job, seed: seed, startedAt: startedAt, generatedAt: generatedAt, path: path)
         recordedThisRun.insert(path)
         let include = embedsSettings
         // Read before the image lands, so before anything in the app can replace it. An SMB
         // server with no file IDs makes inodes from names, and there the check can't tell.
-        guard let landed = GalleryTrash.fileNumber(of: path) else { return nil }
-        return Task.detached(priority: .utility) {
+        guard let landed = GalleryTrash.fileNumber(of: path) else { return }
+        Task.detached(priority: .utility) {
             ImageMetadataWriter.embedFromSidecar(at: path, includeSettings: include, onlyIfFile: landed)
         }
     }
@@ -1046,17 +1044,39 @@ final class JobRunner<Spec: JobRunnerSpec> {
         return ComfyTarget(client: client, graph: graph)
     }
 
-    /// With embedding off, ComfyUI's `prompt` and `workflow` chunks go before the image lands,
-    /// so nothing can hand it to another app with them. A failed embed falls back to a clean;
-    /// an image that still carries them is removed, and false says it wasn't kept.
-    private func comfyImageIsClean(_ local: String, embed: Task<Bool, Never>?, seed: Int, job: Job) async -> Bool {
-        guard !embedsSettings, await embed?.value != true else { return true }
-        if await Task.detached(priority: .utility, operation: { ImageMetadataWriter.clean(at: local) }).value {
+    /// Downloads `out` to a hidden sibling of `local` only this run knows, makes it ready there
+    /// (``comfyImageIsClean(_:seed:job:)``), then moves it in, unless something else has put a
+    /// file at `local` meanwhile. False, with the reason logged and only the staging file
+    /// removed, when the image didn't land.
+    private func fetchComfyImage(
+        _ out: ComfyOutputFile, from client: ComfyUIClient, to local: String, seed: Int, job: Job
+    ) async -> Bool {
+        let staging = (local as NSString).deletingLastPathComponent + "/.comfy-download-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: staging) }
+        guard await client.downloadOutput(filename: out.filename, subfolder: out.subfolder, type: out.type, to: staging) else {
+            job.log += "Seed \(seed): download failed, skipped\n"
+            return false
+        }
+        guard await comfyImageIsClean(staging, seed: seed, job: job) else { return false }
+        do {
+            try FileManager.default.moveItem(atPath: staging, toPath: local)
+        } catch {
+            job.log += "Seed \(seed): could not save the image (\(error.localizedDescription)), skipped\n"
+            return false
+        }
+        return true
+    }
+
+    /// With embedding off, ComfyUI's `prompt` and `workflow` chunks come out of the download
+    /// while it is still the run's own staging file, so the image never lands with them and
+    /// nothing can hand it to another app with them. False when they can't be removed: the
+    /// image isn't kept.
+    private func comfyImageIsClean(_ staging: String, seed: Int, job: Job) async -> Bool {
+        guard !embedsSettings else { return true }
+        if await Task.detached(priority: .utility, operation: { ImageMetadataWriter.clean(at: staging) }).value {
             return true
         }
         job.log += "Seed \(seed): could not remove ComfyUI's prompt and workflow from the image, so it wasn't kept\n"
-        try? FileManager.default.removeItem(atPath: local)
-        try? FileManager.default.removeItem(at: MetadataSidecar.sidecarURL(for: local))
         return false
     }
 
@@ -1123,17 +1143,12 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 let local = seedsToRun.count == 1
                     ? ctx.outputFile
                     : RunnerSupport.expandedPaths(from: ctx.outputFile, seeds: [seed])[0].path
-                guard await client.downloadOutput(filename: out.filename, subfolder: out.subfolder, type: out.type, to: local)
-                else {
-                    job.log += "Seed \(seed): download failed, skipped\n"
-                    continue
-                }
+                guard await fetchComfyImage(out, from: client, to: local, seed: seed, job: job) else { continue }
 
                 // Stamp the per-image window end only now that this seed's image has landed on disk, so the sidecar records real elapsed
                 // time (run-start -> first landing; previous landing -> next for batches), not ~0s.
                 let imageGeneratedAt = Date()
-                let embed = recordImage(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
-                guard await comfyImageIsClean(local, embed: embed, seed: seed, job: job) else { continue }
+                recordImage(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
                 perSeedStartTime = imageGeneratedAt
                 landedPaths.append(local)
                 landedSeeds.append(seed)
