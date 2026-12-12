@@ -108,6 +108,12 @@ targets:
         LSApplicationCategoryType: public.app-category.graphics-design
         # Shown in macOS's local-network permission prompt.
         NSLocalNetworkUsageDescription: "Image Studio connects to LM Studio or ComfyUI on your local network when you set them up in Settings."
+        # The path of an image dragged out of the app, so a drop back in can use the original.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.mlxbits.image-studio.image-path
+            UTTypeDescription: MLXBits Image Studio image path
+            UTTypeConformsTo:
+              - public.data
         # Only standard HTTPS: skips the export-compliance question on every
         # App Store Connect upload (ignored outside the store).
         ITSAppUsesNonExemptEncryption: false

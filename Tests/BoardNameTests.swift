@@ -12,4 +12,14 @@ struct BoardNameTests {
     func rejectsNamesThatLeaveOneFolder(_ name: String) {
         #expect(BoardName.problem(name) != nil)
     }
+
+    @Test(arguments: ["Default", "default", "DEFAULT", "dEfAuLt"])
+    func reservesDefaultInAnyCase(_ name: String) {
+        #expect(BoardName.isReserved(name))
+    }
+
+    @Test(arguments: ["Defaults", "My Default", "Portraits", ""])
+    func reservesOnlyTheExactName(_ name: String) {
+        #expect(!BoardName.isReserved(name))
+    }
 }

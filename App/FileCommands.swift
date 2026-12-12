@@ -14,7 +14,7 @@ struct FileCommands: Commands {
     var body: some Commands {
         // In place of New Window: the app has one main window (HIG-W2-17).
         CommandGroup(replacing: .newItem) {
-            Button("New Group…") { newGroup?.perform() }
+            Button("New Folder…") { newGroup?.perform() }
                 .keyboardShortcut(KeyboardShortcutCatalog.newGroup)
                 .disabled(newGroup == nil || !windowIsFree)
             Button(String(localized: inputImage?.chooseTitle ?? "Choose Input Image…")) { inputImage?.choose() }

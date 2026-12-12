@@ -15,6 +15,9 @@ private enum PromptLimitedHeightKey: PreferenceKey {
 }
 
 struct ImageMetadataPanel: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(GalleryStore.self) private var gallery
+
     let info: ImageMetadataInfo
     let onApplySettings: (() -> Void)?
     let onRemix: (() -> Void)?
@@ -227,10 +230,14 @@ struct ImageMetadataPanel: View {
                     .accessibilityLabel("Edit bounding boxes")
             }
             if let path = info.filePath {
-                Button { ImagePasteboard.copyImages(atPaths: [path]) } label: { Image(systemName: "doc.on.doc") }
-                    .buttonStyle(.bordered)
-                    .help("Copy image to clipboard")
-                    .accessibilityLabel("Copy image")
+                Button {
+                    ImageFileCommands.copy([path], settings: settings, gallery: gallery)
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
+                .buttonStyle(.bordered)
+                .help("Copy image to clipboard")
+                .accessibilityLabel("Copy image")
             }
             if let fn = onUpscale {
                 Button { fn() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
@@ -241,8 +248,8 @@ struct ImageMetadataPanel: View {
             if let fn = onRevealInFinder {
                 Button { fn() } label: { Image(systemName: "folder") }
                     .buttonStyle(.bordered)
-                    .help("Reveal in Finder")
-                    .accessibilityLabel("Reveal in Finder")
+                    .help("Show in Finder")
+                    .accessibilityLabel("Show in Finder")
             }
             if let fn = onShowLog {
                 Button { fn() } label: { Image(systemName: "text.alignleft") }

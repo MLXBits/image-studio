@@ -49,7 +49,27 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                         listFocused = true
                     }
             }
+            if queue.hasFailedJobs {
+                Divider()
+                footer
+            }
         }
+    }
+
+    /// Retry All Failed acts on every row, so it sits below them, not in a row's menu.
+    private var footer: some View {
+        HStack {
+            Spacer()
+            Button("Retry All Failed") {
+                queue.retryAllFailed()
+                startNext()
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .help(Text("Run every failed job again", comment: "Tooltip: the queue footer's Retry All Failed button"))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
     }
 
     private var header: some View {
@@ -100,7 +120,10 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                     onCancel: isCancellable(job) ? { cancelJob(job) } : nil
                 )
                 .tag(job.id)
-                .queueRowActions(job, in: store, duplicate: duplicate.map { fn in { fn(store, job) } }, start: startNext)
+                .queueRowActions(
+                    job, in: store, duplicate: duplicate.map { fn in { fn(store, job) } },
+                    cancel: isCancellable(job) ? { cancelJob(job) } : nil, start: startNext
+                )
             }
             .onMove { store.movePending(fromOffsets: $0, toOffset: $1) }
         }

@@ -145,6 +145,10 @@ nonisolated enum MfluxProbes {
     /// Nil is a probe that couldn't answer (timed out or failed to start). It isn't kept, so a
     /// cold `import mflux` that outlives the timeout doesn't drop `--base-model` for the session.
     private static let baseModelCache = ProbeCache<Bool?> { $0 != nil }
+    /// Nil as for ``baseModelCache``: a probe that couldn't answer is asked again.
+    private static let noExifCache = ProbeCache<String?> { $0 != nil }
+    /// The names of mflux's metadata opt-out, newest first (``embeddingOptOut(python:)``).
+    static let embeddingOptOuts = ["--no-exif", "--no-metadata"]
 
     /// Drops every cached answer for `python`, so the next probes ask it again:
     /// mflux may have been installed or upgraded there since.
@@ -152,6 +156,7 @@ nonisolated enum MfluxProbes {
         versionCache.remove(python)
         pidDecodeCache.remove(python)
         baseModelCache.remove(python)
+        noExifCache.remove(python)
     }
 
     /// The version of the `mflux` package importable by `python`, or nil when it
@@ -225,6 +230,38 @@ nonisolated enum MfluxProbes {
         return supported.flatMap(\.self) ?? false
     }
 
+    /// The option that stops the mflux importable by `python` embedding its own metadata:
+    /// `--no-exif` (mflux 0.21.0 and later), else `--no-metadata`, the option's first released
+    /// name, which newer releases keep as an alias. Nil when it takes neither: that mflux embeds
+    /// its metadata into the saved image in place, so the runner waits for it to exit before
+    /// embedding the app's block over it (see ``RunnerSupport/withoutMfluxEmbedding(_:optOut:)``).
+    ///
+    /// Inspects the shared output options' parser, as ``supportsBaseModel(python:)`` does, and is
+    /// cached and shared the same way. It imports only mflux's parser module, not MLX, so it
+    /// answers in well under a second.
+    static func embeddingOptOut(python: String?) async -> String? {
+        guard let python else { return nil }
+        let answer = await noExifCache.value(for: python) {
+            runProbe(python: python, code: """
+            import sys
+            flag = "-"
+            try:
+                try:
+                    from mflux.cli.parser.parsers import CommandLineParser
+                except ImportError:
+                    from mflux.ui.cli.parsers import CommandLineParser
+                p = CommandLineParser()
+                p.add_output_arguments()
+                names = {o for a in p._actions for o in (a.option_strings or ())}
+                flag = next((f for f in ("--no-exif", "--no-metadata") if f in names), "-")
+            except BaseException:
+                pass
+            sys.stdout.write(flag)
+            """)
+        }
+        return answer.flatMap(\.self).flatMap { embeddingOptOuts.contains($0) ? $0 : nil }
+    }
+
     /// ``supportsBaseModel(python:)``'s cached answer, or nil until that probe has
     /// answered for `python`. Never spawns a process, so the main actor can ask.
     static func cachedSupportsBaseModel(python: String?) -> Bool? {
@@ -240,6 +277,9 @@ nonisolated enum MfluxProbes {
         guard let python else { return }
         Task.detached(priority: .utility) {
             _ = await supportsBaseModel(python: python)
+        }
+        Task.detached(priority: .utility) {
+            _ = await embeddingOptOut(python: python)
         }
     }
 

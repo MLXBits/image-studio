@@ -179,6 +179,33 @@ struct GalleryTrashTests {
         #expect(left == ["Trash", "a.png"])
     }
 
+    private func isLocked(_ url: URL) -> Bool {
+        var info = stat()
+        return lstat(url.path, &info) == 0 && info.st_flags & UInt32(UF_IMMUTABLE) != 0
+    }
+
+    /// Remove Prompt and Settings on a locked image: the copy in the Trash, and
+    /// the hidden folder it passed through, carry no lock; the image keeps it.
+    @Test func aCopyOfALockedImageIsUnlocked() throws {
+        let image = try write("a.png", in: root, "original")
+        #expect(chflags(image.path, UInt32(UF_IMMUTABLE)) == 0)
+        defer {
+            // Clear every flag a failing run may have left, then the folder.
+            for name in fm.enumerator(atPath: root.path)?.compactMap({ $0 as? String }) ?? [] {
+                _ = lchflags(root.appendingPathComponent(name).path, 0)
+            }
+            try? fm.removeItem(at: root)
+        }
+
+        let copy = try GalleryTrash.trashCopy(of: image, using: fakeTrash)
+
+        #expect(!isLocked(copy))
+        #expect(isLocked(image))
+        #expect(try fm.contentsOfDirectory(atPath: root.path).sorted() == ["Trash", "a.png"])
+        // Nothing stripped: the store removes the copy again, which a lock would refuse.
+        try fm.removeItem(at: copy)
+    }
+
     @Test func aRefusedTrashLeavesNoCopyBehind() throws {
         defer { try? fm.removeItem(at: root) }
         let image = try write("a.png", in: root)

@@ -29,6 +29,15 @@ enum RunnerSupport {
         return secondsSinceGrowth <= weightsGrowthWindow
     }
 
+    /// The arguments with `optOut` (``MfluxProbes/embeddingOptOut(python:)``) added, so mflux
+    /// writes no metadata of its own and the app embeds its one block after the image lands.
+    /// Idempotent. Unchanged when the mflux has no opt-out: the app's block then replaces
+    /// mflux's once the run has exited.
+    static func withoutMfluxEmbedding(_ args: [String], optOut: String?) -> [String] {
+        guard let optOut, !args.contains(where: { MfluxProbes.embeddingOptOuts.contains($0) }) else { return args }
+        return args + [optOut]
+    }
+
     /// The `--model` value in a run's arguments: the repo or folder mflux loads.
     static func modelArgument(_ args: [String]) -> String? {
         guard let flag = args.firstIndex(of: "--model"), args.indices.contains(flag + 1) else { return nil }
@@ -116,18 +125,21 @@ enum RunnerSupport {
     }
 
     /// Re-verifies a finished batch against the filesystem: returns the `(seed, path)`
-    /// pairs whose PNGs actually landed, invoking `writeSidecar` for any that are
-    /// missing a metadata sidecar (the batch poller is asynchronous and may be
-    /// cancelled before it sees the last image, so the disk is the source of truth).
+    /// pairs whose PNGs actually landed, invoking `record` (sidecar and embed) for any
+    /// not in `recorded` (the batch poller is asynchronous and may be cancelled before
+    /// it sees the last image, so the disk is the source of truth). Keyed on what the run
+    /// recorded, not on a sidecar on disk: a sidecar alone doesn't mean the image has had
+    /// its embed.
     static func reconcileBatch(
         _ batchPaths: [(seed: Int, path: String)],
-        writeSidecar: (Int, String) -> Void
+        recorded: Set<String>,
+        record: (Int, String) -> Void
     ) -> [(seed: Int, path: String)] {
         batchPaths.filter { item in
             guard FileManager.default.fileExists(atPath: item.path),
                   isPNGComplete(at: item.path) else { return false }
-            if !FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: item.path).path) {
-                writeSidecar(item.seed, item.path)
+            if !recorded.contains(item.path) {
+                record(item.seed, item.path)
             }
             return true
         }

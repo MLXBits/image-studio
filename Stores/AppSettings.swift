@@ -107,6 +107,9 @@ class AppSettings {
         var comfyCheckpoint: [String: String]?
         /// SeedVR2 upscale defaults (remembered across launches)
         var seedVR2Use7B: Bool?
+        /// Image-file metadata: embed the prompt and settings in new files; strip them from images handed out.
+        var embedGenerationSettings: Bool?
+        var removeSettingsWhenSharing: Bool?
         var seedVR2Quantize: Int?
         var seedVR2Scale: Int?
         var seedVR2Softness: Double?
@@ -380,6 +383,18 @@ class AppSettings {
     var activeComfyURL: String? {
         let url = comfyURL.trimmed()
         return url.isEmpty || !comfyBackendEnabled.values.contains(true) ? nil : url
+    }
+
+    // MARK: - Image files
+
+    /// Whether new image files embed the prompt and settings (global).
+    var embedGenerationSettings: Bool {
+        didSet { save() }
+    }
+
+    /// Whether images copied, shared or dragged out have the prompt and settings removed (global).
+    var removeSettingsWhenSharing: Bool {
+        didSet { save() }
     }
 
     // MARK: - SeedVR2 upscale defaults
@@ -687,6 +702,8 @@ class AppSettings {
         }
         comfyBackendEnabled = backendMap
         seedVR2Use7B = s.seedVR2Use7B ?? false
+        embedGenerationSettings = s.embedGenerationSettings ?? true
+        removeSettingsWhenSharing = s.removeSettingsWhenSharing ?? false
         seedVR2Quantize = s.seedVR2Quantize ?? 8
         seedVR2Scale = s.seedVR2Scale ?? 2
         seedVR2Softness = s.seedVR2Softness ?? 0.0
@@ -927,6 +944,8 @@ class AppSettings {
         s.comfyVae = comfyVae
         s.comfyBackendEnabled = comfyBackendEnabled
         s.seedVR2Use7B = seedVR2Use7B
+        s.embedGenerationSettings = embedGenerationSettings
+        s.removeSettingsWhenSharing = removeSettingsWhenSharing
         s.seedVR2Quantize = seedVR2Quantize
         s.seedVR2Scale = seedVR2Scale
         s.seedVR2Softness = seedVR2Softness

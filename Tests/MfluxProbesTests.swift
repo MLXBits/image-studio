@@ -8,7 +8,7 @@ import Testing
 struct MfluxProbesTests {
     private func interpreter(printing output: String) throws -> String {
         let url = FakeRuntime.tempDirectory("probe").appendingPathComponent("python")
-        try FakeRuntime.writeExecutable("#!/bin/sh\nprintf '\(output)'\n", to: url)
+        try FakeRuntime.writeExecutable("#!/bin/sh\nprintf '%s' '\(output)'\n", to: url)
         return url.path
     }
 
@@ -35,6 +35,13 @@ struct MfluxProbesTests {
         #expect(await MfluxProbes.supportsBaseModel(python: yes))
         #expect(MfluxProbes.supportsPidDecode(python: yes))
         #expect(await !MfluxProbes.supportsBaseModel(python: no))
+        let current = try interpreter(printing: "--no-exif")
+        let legacy = try interpreter(printing: "--no-metadata")
+        let neither = try interpreter(printing: "-")
+        #expect(await MfluxProbes.embeddingOptOut(python: current) == "--no-exif")
+        #expect(await MfluxProbes.embeddingOptOut(python: legacy) == "--no-metadata")
+        #expect(await MfluxProbes.embeddingOptOut(python: neither) == nil)
+        #expect(await MfluxProbes.embeddingOptOut(python: nil) == nil)
     }
 
     /// The Flux argument builder reads the base-model answer from the cache on the

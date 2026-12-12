@@ -129,6 +129,8 @@ extension KeyboardShortcutCatalog {
     /// Kept though the standard table gives ⇧⌘C to the Colors window: the app
     /// has no Format menu, so no Colors window (HIG-W2-08).
     static let copyPrompt = Binding(key: "c", modifiers: [.command, .shift])
+    /// Photos' Export key.
+    static let export = Binding(key: "e", modifiers: [.command, .shift])
     static let deleteRejected = Binding(key: .delete, modifiers: .command)
     /// Finder's Quick Look key.
     static let viewFullSize = Binding(key: "y", modifiers: .command)
@@ -161,8 +163,9 @@ extension KeyboardShortcutCatalog {
 
     static let imageMenu = Section("Selected Image", [
         Entry("View full size, or close the viewer", viewFullSize),
-        Entry("Reveal in Finder", revealInFinder),
+        Entry("Show in Finder", revealInFinder),
         Entry("Copy its prompt", copyPrompt),
-        Entry("New group (the selected images move into it)", newGroup),
+        Entry("Export…", export),
+        Entry("New folder (any selected images move into it)", newGroup),
     ])
 }

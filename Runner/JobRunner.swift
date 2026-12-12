@@ -271,6 +271,12 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// The images the current run has landed, so the end-of-run reconcile
     /// doesn't land an image the poller or the driver already reported.
     @ObservationIgnored private var landedThisRun: Set<String> = []
+    /// The images the current run has written a sidecar for and started embedding, so the
+    /// end-of-run reconcile records only the ones still missing their embed.
+    @ObservationIgnored private var recordedThisRun: Set<String> = []
+    /// Whether the current run's images carry the generation settings, read once from
+    /// ``AppSettings/embedGenerationSettings`` when the run starts.
+    @ObservationIgnored private var embedsSettings = true
 
     // MARK: - Public
 
@@ -348,6 +354,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
         activeJob = job
         runCount += 1
         landedThisRun = []
+        recordedThisRun = []
+        embedsSettings = settings.embedGenerationSettings
         stoppedProcess = nil
         job.status = .running
         job.startedAt = Date()
@@ -488,13 +496,16 @@ final class JobRunner<Spec: JobRunnerSpec> {
         // Capture the awaited answer on the context so buildArgs uses it directly, not a
         // cache that a probe reset during the wait may have invalidated.
         ctx.baseModelSupported = await Spec.prepareArgs(job: job, settings: settings, python: ctx.python)
+        let embeddingOptOut = await MfluxProbes.embeddingOptOut(python: ctx.python)
         // cancel() may have cancelled runTask during an earlier await that ignores it (e.g. a save's output tail).
         if Task.isCancelled {
             finishJob(job, status: .cancelled, stepDir: stepDir)
             return
         }
 
-        let args = Spec.buildArgs(job: job, ctx: ctx, settings: settings)
+        let args = RunnerSupport.withoutMfluxEmbedding(
+            Spec.buildArgs(job: job, ctx: ctx, settings: settings), optOut: embeddingOptOut
+        )
         if let model = RunnerSupport.modelArgument(args) {
             watchWeightFetch(model: model, job: job, settings: settings)
         }
@@ -512,7 +523,10 @@ final class JobRunner<Spec: JobRunnerSpec> {
         let batchPaths: [(seed: Int, path: String)] = isMultiSeed
             ? RunnerSupport.expandedPaths(from: outputTemplate, seeds: job.seeds)
             : []
-        if isMultiSeed {
+        // An mflux with no opt-out embeds its own metadata into each image in place, after the
+        // PNG is already whole, so an embed started when the poller sees it could be written
+        // over. Its images are recorded once the run exits, by the reconcile below.
+        if isMultiSeed, embeddingOptOut != nil {
             startBatchPoller(job: job, paths: batchPaths)
         }
 
@@ -590,8 +604,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
             if isMultiSeed {
                 // Reconcile against the disk (the poller may have been cancelled before
                 // the last image) so the job only ever claims images that actually landed.
-                let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
-                    Spec.writeMetadata(
+                let verified = RunnerSupport.reconcileBatch(batchPaths, recorded: recordedThisRun) { seed, path in
+                    recordImage(
                         job: job, seed: seed,
                         startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
                     )
@@ -626,7 +640,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 job.outputPath = outputTemplate
                 job.log += "▸ Saved to: \(outputTemplate)  (\(timingLabel)total \(RunnerSupport.formatDuration(totalSecs)))\n"
                 job.thumbnailData = RunnerSupport.loadThumbnail(at: outputTemplate)
-                Spec.writeMetadata(
+                recordImage(
                     job: job, seed: job.resolvedSeed ?? job.seed,
                     startedAt: job.startedAt, generatedAt: Date(), path: outputTemplate
                 )
@@ -737,7 +751,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 return
             }
             let generatedAt = Date()
-            Spec.writeMetadata(
+            recordImage(
                 job: job, seed: seed,
                 startedAt: progress.lastImageAt ?? job.startedAt,
                 generatedAt: generatedAt, path: path
@@ -818,7 +832,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                           RunnerSupport.isPNGComplete(at: item.path) else { continue }
                     found.insert(item.path)
                     let imageGeneratedAt = Date()
-                    Spec.writeMetadata(
+                    recordImage(
                         job: job, seed: item.seed,
                         startedAt: perImageStartTime, generatedAt: imageGeneratedAt, path: item.path
                     )
@@ -861,12 +875,29 @@ final class JobRunner<Spec: JobRunnerSpec> {
         }
     }
 
+    /// Writes the job's sidecar, then embeds the app's metadata block into the image off the
+    /// main actor. The image is already saved, so landing doesn't wait and a failed embed
+    /// (which ``ImageMetadataWriter`` logs) is not a job failure. The embed writes only to
+    /// the file that landed: if Remove Prompt and Settings (or its undo) has put another
+    /// file in its place first, that file is left as it is.
+    private func recordImage(job: Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) {
+        Spec.writeMetadata(job: job, seed: seed, startedAt: startedAt, generatedAt: generatedAt, path: path)
+        recordedThisRun.insert(path)
+        let include = embedsSettings
+        // Read before the image lands, so before anything in the app can replace it. An SMB
+        // server with no file IDs makes inodes from names, and there the check can't tell.
+        guard let landed = GalleryTrash.fileNumber(of: path) else { return }
+        Task.detached(priority: .utility) {
+            ImageMetadataWriter.embedFromSidecar(at: path, includeSettings: include, onlyIfFile: landed)
+        }
+    }
+
     /// A batch that ended early, stopped or failed: the seeds saved after the
     /// poller's last pass still need their sidecars and a landing, and the
     /// finish counts them.
     private func landBatchRemainder(_ job: Job, batchPaths: [(seed: Int, path: String)]) {
-        let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
-            Spec.writeMetadata(
+        let verified = RunnerSupport.reconcileBatch(batchPaths, recorded: recordedThisRun) { seed, path in
+            recordImage(
                 job: job, seed: seed,
                 startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
             )
@@ -1013,6 +1044,42 @@ final class JobRunner<Spec: JobRunnerSpec> {
         return ComfyTarget(client: client, graph: graph)
     }
 
+    /// Downloads `out` to a hidden sibling of `local` only this run knows, makes it ready there
+    /// (``comfyImageIsClean(_:seed:job:)``), then moves it in, unless something else has put a
+    /// file at `local` meanwhile. False, with the reason logged and only the staging file
+    /// removed, when the image didn't land.
+    private func fetchComfyImage(
+        _ out: ComfyOutputFile, from client: ComfyUIClient, to local: String, seed: Int, job: Job
+    ) async -> Bool {
+        let staging = (local as NSString).deletingLastPathComponent + "/.comfy-download-\(UUID().uuidString)"
+        defer { try? FileManager.default.removeItem(atPath: staging) }
+        guard await client.downloadOutput(filename: out.filename, subfolder: out.subfolder, type: out.type, to: staging) else {
+            job.log += "Seed \(seed): download failed, skipped\n"
+            return false
+        }
+        guard await comfyImageIsClean(staging, seed: seed, job: job) else { return false }
+        do {
+            try FileManager.default.moveItem(atPath: staging, toPath: local)
+        } catch {
+            job.log += "Seed \(seed): could not save the image (\(error.localizedDescription)), skipped\n"
+            return false
+        }
+        return true
+    }
+
+    /// With embedding off, ComfyUI's `prompt` and `workflow` chunks come out of the download
+    /// while it is still the run's own staging file, so the image never lands with them and
+    /// nothing can hand it to another app with them. False when they can't be removed: the
+    /// image isn't kept.
+    private func comfyImageIsClean(_ staging: String, seed: Int, job: Job) async -> Bool {
+        guard !embedsSettings else { return true }
+        if await Task.detached(priority: .utility, operation: { ImageMetadataWriter.clean(at: staging) }).value {
+            return true
+        }
+        job.log += "Seed \(seed): could not remove ComfyUI's prompt and workflow from the image, so it wasn't kept\n"
+        return false
+    }
+
     /// Execute a job on the remote server and land its image(s) exactly like a local run. For multi-seed jobs, one workflow is
     /// submitted per seed (each with that seed), landing at the canonical `_seed_{N}` path; single-seed jobs submit once and land at
     /// `ctx.outputFile`. ComfyUI's SaveImage node takes no subfolder input — server-side output routing is controlled by the server's own
@@ -1076,16 +1143,12 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 let local = seedsToRun.count == 1
                     ? ctx.outputFile
                     : RunnerSupport.expandedPaths(from: ctx.outputFile, seeds: [seed])[0].path
-                guard await client.downloadOutput(filename: out.filename, subfolder: out.subfolder, type: out.type, to: local)
-                else {
-                    job.log += "Seed \(seed): download failed, skipped\n"
-                    continue
-                }
+                guard await fetchComfyImage(out, from: client, to: local, seed: seed, job: job) else { continue }
 
                 // Stamp the per-image window end only now that this seed's image has landed on disk, so the sidecar records real elapsed
                 // time (run-start -> first landing; previous landing -> next for batches), not ~0s.
                 let imageGeneratedAt = Date()
-                Spec.writeMetadata(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
+                recordImage(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
                 perSeedStartTime = imageGeneratedAt
                 landedPaths.append(local)
                 landedSeeds.append(seed)

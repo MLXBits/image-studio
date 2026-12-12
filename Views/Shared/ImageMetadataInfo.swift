@@ -332,14 +332,18 @@ extension ImageMetadataInfo {
     /// The info for a gallery image, from whichever family's sidecar it has; an
     /// image without one shows only what the file itself says.
     init(galleryItem item: GalleryItem) {
-        self = switch item.sidecar {
-        case let .flux(meta): ImageMetadataInfo(flux: meta, path: item.path)
-        case let .ideogram4(meta): ImageMetadataInfo(ideogram4: meta, path: item.path)
-        case let .krea2(meta): ImageMetadataInfo(krea2: meta, path: item.path)
-        case let .zimage(meta): ImageMetadataInfo(zimage: meta, path: item.path)
-        case let .qwen21(meta): ImageMetadataInfo(qwen21: meta, path: item.path)
-        case let .seedVR2(meta): ImageMetadataInfo(seedVR2: meta, path: item.path)
-        case nil: ImageMetadataInfo(path: item.path)
+        self.init(sidecar: item.sidecar, path: item.path)
+    }
+
+    init(sidecar: AnySidecar?, path: String) {
+        self = switch sidecar {
+        case let .flux(meta): ImageMetadataInfo(flux: meta, path: path)
+        case let .ideogram4(meta): ImageMetadataInfo(ideogram4: meta, path: path)
+        case let .krea2(meta): ImageMetadataInfo(krea2: meta, path: path)
+        case let .zimage(meta): ImageMetadataInfo(zimage: meta, path: path)
+        case let .qwen21(meta): ImageMetadataInfo(qwen21: meta, path: path)
+        case let .seedVR2(meta): ImageMetadataInfo(seedVR2: meta, path: path)
+        case nil: ImageMetadataInfo(path: path)
         }
     }
 }

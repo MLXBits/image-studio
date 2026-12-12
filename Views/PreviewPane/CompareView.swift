@@ -22,8 +22,9 @@ struct CompareView: View {
     /// redraw on every zoom and pan step, and reading a sidecar can touch the file.
     let descriptions: (select: String, candidate: String)
     /// 1-based position of the candidate among its siblings, and the sibling count,
-    /// for the "3 / 12" readout. `count <= 1` hides the cycle affordance.
-    var candidatePosition: Int = 1
+    /// for the "3 / 12" readout. `count <= 1` hides the cycle affordance; a nil
+    /// position (a candidate from another folder) hides the readout only.
+    var candidatePosition: Int? = 1
     var candidateCount: Int = 1
     let onDismiss: () -> Void
     let onCycleCandidate: (Int) -> Void
@@ -31,6 +32,8 @@ struct CompareView: View {
     let onFlagCandidate: (PickFlag?) -> Void
     let onRateCandidate: (Int) -> Void
 
+    @Environment(AppSettings.self) private var settings
+    @Environment(GalleryStore.self) private var gallery
     @State private var selectImage: NSImage?
     @State private var candidateImage: NSImage?
     @State private var zoom = ImageZoomState()
@@ -130,8 +133,10 @@ struct CompareView: View {
                     Button { cycle(-1) } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Previous candidate")
-                    Text("\(candidatePosition) / \(candidateCount)")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    if let candidatePosition {
+                        Text("\(candidatePosition) / \(candidateCount)")
+                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
                     Button { cycle(1) } label: { Image(systemName: "chevron.right") }
                         .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Next candidate")
@@ -195,6 +200,8 @@ struct CompareView: View {
                             .padding(Self.imagePadding)
                             .scaleEffect(zoom.scale, anchor: .center)
                             .offset(zoom.offset)
+                            // Drag out only at fit: zoomed, a drag pans both panes, and the two would fight.
+                            .dragsOut(path: item.path, removeSettings: settings.removeSettingsWhenSharing, enabled: !zoom.isZoomed)
                     } else {
                         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -252,20 +259,29 @@ struct CompareView: View {
         .font(.caption2)
     }
 
-    /// The keys' actions for the pointer (HIG-W7-12). Flags and stars go to the
-    /// candidate, as the keys do, so only its pane offers them.
-    @ViewBuilder private func paneMenu(isCandidate: Bool) -> some View {
-        if isCandidate {
-            FlagPicker(flag: candidateItem.flag) { newFlag in
-                if newFlag != candidateItem.flag {
-                    onFlagCandidate(newFlag)
-                }
-            }
-            RatingPicker(rating: candidateItem.rating, onRate: onRateCandidate)
-            Divider()
-            Button("Make Select") { onSwap() }
+    /// The keys' actions for the pointer (HIG-W7-12), and the image's file
+    /// commands. Flags and stars go to the candidate, as the keys do, so only its
+    /// pane offers them.
+    private func paneMenu(isCandidate: Bool) -> some View {
+        let item = isCandidate ? candidateItem : selectItem
+        let file = ImageFileCommands(path: item.path, info: nil, settings: settings, gallery: gallery)
+        var context = file.context(isCandidate ? .compareCandidate : .compareSelect)
+        context.flag = item.flag
+        context.rating = item.rating
+        return ImageMenuView(sections: ImageMenuModel.sections(for: context), shareItems: file.shareItems) { action in
+            command(for: action) ?? file.command(for: action)
         }
-        Button("Close Compare") { onDismiss() }
+    }
+
+    private func command(for action: ImageMenuAction) -> (() -> Void)? {
+        switch action {
+        // The menu sends only a change, so the toggle can't clear the flag chosen.
+        case let .flag(newFlag): { onFlagCandidate(newFlag) }
+        case let .rating(stars): { onRateCandidate(stars) }
+        case .makeSelect: onSwap
+        case .close: onDismiss
+        default: nil
+        }
     }
 
     // MARK: - Actions

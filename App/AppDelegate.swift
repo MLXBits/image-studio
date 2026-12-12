@@ -33,6 +33,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UNUserNotificationCenter.current().delegate = clicks
     }
 
+    func applicationDidFinishLaunching(_: Notification) {
+        guard !TestHost.isActive else { return }
+        // Copies handed to other apps last session; nothing is reading them now,
+        // but the clipboard may still hold one. One handed over since launch may be
+        // read, and the purge runs in the background.
+        let launch = NSRunningApplication.current.launchDate ?? Date()
+        // Only a clipboard holding one of the app's copies is read: reading another
+        // app's contents can ask the user's permission.
+        let general = NSPasteboard.general
+        let holdsACopy = general.types?.contains(OutgoingImages.clipboardCopyType) == true
+        let onClipboard = holdsACopy
+            ? general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+            : []
+        Task.detached(priority: .utility) { OutgoingImages.purge(before: launch, keeping: onClipboard) }
+    }
+
     /// Closing the main window doesn't quit: queued jobs and model downloads keep
     /// running, and Window ▸ MLXBits Image Studio reopens it (App Review, guideline 4).
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {

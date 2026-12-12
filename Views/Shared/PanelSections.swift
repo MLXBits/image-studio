@@ -96,7 +96,7 @@ struct FolderSection: View {
                 options: gallery.boards.filter { $0 != "Default" },
                 placeholder: "Default"
             )
-            .accessibilityLabel("Output group")
+            .accessibilityLabel("Output folder")
             .accessibilityHint("Subfolder name for organizing generated images")
         }
     }

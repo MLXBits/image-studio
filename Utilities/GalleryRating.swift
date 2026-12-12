@@ -59,23 +59,29 @@ nonisolated enum GalleryCulling {
     }
 
     /// Returns `false` (and logs) when the attribute could not be written; call sites may ignore it.
+    /// Waits for a metadata rewrite of the file to finish (``ImageFileLock``), so the swap can't drop it.
     @discardableResult
     nonisolated static func writeFlag(_ flag: PickFlag?, path: String) -> Bool {
-        if let flag {
-            writeXattr(flagAttr, value: flag.rawValue, path: path)
-        } else {
-            removeXattr(flagAttr, path: path)
+        let value = flag?.rawValue
+        return ImageFileLock.withLock(path: path) {
+            if let value {
+                writeXattr(flagAttr, value: value, path: path)
+            } else {
+                removeXattr(flagAttr, path: path)
+            }
         }
     }
 
     /// Returns `false` (and logs) when the attribute could not be written; call sites may ignore it.
+    /// Waits for a metadata rewrite of the file to finish (``ImageFileLock``), so the swap can't drop it.
     @discardableResult
     nonisolated static func writeRating(_ rating: Int, path: String) -> Bool {
         let clamped = min(5, max(0, rating))
-        if clamped == 0 {
-            return removeXattr(ratingAttr, path: path)
+        return ImageFileLock.withLock(path: path) {
+            clamped == 0
+                ? removeXattr(ratingAttr, path: path)
+                : writeXattr(ratingAttr, value: String(clamped), path: path)
         }
-        return writeXattr(ratingAttr, value: String(clamped), path: path)
     }
 
     // MARK: - xattr primitives
