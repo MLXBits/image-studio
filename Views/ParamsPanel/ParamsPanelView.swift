@@ -425,7 +425,16 @@ extension View {
 /// A reference thumbnail's larger preview. It opens on a click (or Space), not
 /// on hover: a popover appears when asked for, and never covers the panel as
 /// the pointer passes (HIG-W4-21). The image is read off the main thread.
-private struct ThumbnailPreview: ViewModifier {
+struct ThumbnailPreview: ViewModifier {
+    /// `size` scaled to fit within `limit` points on its longer side, keeping
+    /// its aspect ratio. A smaller image keeps its own size.
+    nonisolated static func fittedSize(_ size: CGSize, limit: CGFloat = 360) -> CGSize {
+        let longer = max(size.width, size.height)
+        guard longer > 0 else { return .zero }
+        let scale = min(1, limit / longer)
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
     let imagePath: String
 
     @State private var isShowing = false
@@ -445,10 +454,13 @@ private struct ThumbnailPreview: ViewModifier {
                         ProgressView()
                             .frame(width: 120, height: 120)
                     } else if let image, image.size.width > 0 {
+                        // A definite size, not a max frame: the popover first opens
+                        // around the spinner, and a max-only frame would let the
+                        // image shrink into that box instead of growing the popover.
+                        let size = Self.fittedSize(image.size)
                         Image(nsImage: image)
                             .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 360, maxHeight: 360)
+                            .frame(width: size.width, height: size.height)
                             .accessibilityHidden(true)
                     } else {
                         Text("The image can't be opened.")
