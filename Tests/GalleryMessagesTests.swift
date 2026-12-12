@@ -38,6 +38,18 @@ struct GalleryMessagesTests {
         #expect(!two.message.contains("/tmp"))
     }
 
+    /// Copy says so when it copied fewer images than asked; copying them all says nothing.
+    @Test func aCopyThatLeavesImagesOutSaysHowMany() throws {
+        #expect(GalleryMessages.copyFailed(asked: 3, copied: 3) == nil)
+        let none = try #require(GalleryMessages.copyFailed(asked: 3, copied: 0))
+        #expect(none.title.contains("3"))
+        #expect(none.message.contains("still holds"))
+        let some = try #require(GalleryMessages.copyFailed(asked: 3, copied: 2))
+        #expect(some.title.contains("1"))
+        #expect(some.message.contains("2"))
+        #expect(!some.message.contains("still holds"))
+    }
+
     /// Refusing to write over the image being exported has its own message,
     /// not the folder-permissions one.
     @Test func anExportOverItsSourceSaysWhy() throws {

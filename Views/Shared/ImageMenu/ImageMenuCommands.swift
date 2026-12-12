@@ -65,11 +65,22 @@ struct ImageFileCommands {
         }
     }
 
+    /// Copy for `paths`, cleaned off the main actor when the sharing toggle
+    /// is on, with the gallery's alert when some or all couldn't be copied.
+    static func copy(_ paths: [String], settings: AppSettings, gallery: GalleryStore) {
+        let removeSettings = settings.removeSettingsWhenSharing
+        Task {
+            guard let copied = await ImagePasteboard.copyImages(atPaths: paths, removeSettings: removeSettings),
+                  let alert = GalleryMessages.copyFailed(asked: paths.count, copied: copied) else { return }
+            gallery.alert = alert
+        }
+    }
+
     let path: String
     /// Where Copy Info's prompt and seed come from; nil when the image has none.
     let info: ImageMetadataInfo?
     let settings: AppSettings
-    /// Shows an export that failed.
+    /// Shows an export or a copy that failed.
     let gallery: GalleryStore
 
     var shareItems: [OutgoingImage] {
@@ -80,7 +91,7 @@ struct ImageFileCommands {
     func command(for action: ImageMenuAction) -> (() -> Void)? {
         switch action {
         case .copyImage:
-            { ImagePasteboard.copyImages(atPaths: [path], removeSettings: settings.removeSettingsWhenSharing) }
+            { Self.copy([path], settings: settings, gallery: gallery) }
         case .copyPrompt:
             info.flatMap { info in info.prompt.isEmpty ? nil : { PathCopy.copy(info.prompt) } }
         case .copySeed:

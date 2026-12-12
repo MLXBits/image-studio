@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 @testable import MLXBits_Image_Studio
 import Testing
 import UniformTypeIdentifiers
@@ -59,7 +60,8 @@ struct GalleryDragPayloadTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let path = try image()
         let item = GalleryDragPayload.item(for: path, removeSettings: false, cacheRoot: cache)
-        #expect(item.string(forType: OutgoingImages.privatePathType) == path)
+        let token = try #require(item.string(forType: OutgoingImages.privatePathType))
+        #expect(OutgoingImages.dragPath(forToken: token) == path)
         #expect(item.string(forType: .fileURL) == URL(fileURLWithPath: path).absoluteString)
         // The pixels are lazy: declared on the item, read when a receiver asks.
         let png = NSPasteboard.PasteboardType(UTType.png.identifier)
@@ -74,8 +76,46 @@ struct GalleryDragPayloadTests {
         let item = NSPasteboardItem()
         let cached = URL(fileURLWithPath: "/Users/me/Library/Caches/com.mlxbits.image-studio/Outgoing/x/a.png")
         item.setString(cached.absoluteString, forType: .fileURL)
-        item.setString("/Users/me/original.png", forType: OutgoingImages.privatePathType)
+        item.setString(OutgoingImages.dragToken(for: "/Users/me/original.png"), forType: OutgoingImages.privatePathType)
         #expect(GalleryDragPayload.path(from: item) == "/Users/me/original.png")
+
+        // A token this run never issued (another app's, or an old one): the file URL.
+        let stranger = NSPasteboardItem()
+        stranger.setString(cached.absoluteString, forType: .fileURL)
+        stranger.setString(UUID().uuidString, forType: OutgoingImages.privatePathType)
+        #expect(GalleryDragPayload.path(from: stranger) == cached.path)
+    }
+
+    /// Any app can read a drag's types: the private one carries a token, never
+    /// the path and its user name.
+    @Test func thePrivateTypeNeverCarriesAPath() async throws {
+        let path = try image("fox in snow.png")
+        let item = GalleryDragPayload.item(for: path, removeSettings: false, cacheRoot: cache)
+        let token = try #require(item.string(forType: OutgoingImages.privatePathType))
+        #expect(!token.contains("/"))
+        #expect(!token.contains("fox"))
+        #expect(token != GalleryDragPayload.item(for: path, removeSettings: false, cacheRoot: cache)
+            .string(forType: OutgoingImages.privatePathType))
+
+        let provider = OutgoingImages.itemProvider(for: path, removeSettings: false)
+        let data: Data? = await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: OutgoingImages.privateUTType.identifier) { data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+        let carried = try #require(data.flatMap { String(data: $0, encoding: .utf8) })
+        #expect(!carried.contains("/"))
+        #expect(OutgoingImages.dragPath(forToken: carried) == path)
+    }
+
+    @Test func theTokenTableKeepsOnlyTheNewestEntries() {
+        var table = DragTokenTable(capacity: 2)
+        let first = table.token(for: "/a.png")
+        let second = table.token(for: "/b.png")
+        let third = table.token(for: "/c.png")
+        #expect(table.path(for: first) == nil)
+        #expect(table.path(for: second) == "/b.png")
+        #expect(table.path(for: third) == "/c.png")
     }
 
     @Test func removingSettingsDoesNotPutTheOriginalOnFileURLEagerly() throws {
@@ -89,7 +129,7 @@ struct GalleryDragPayloadTests {
             #expect(resolved.path.hasPrefix(cache.path))
             #expect(resolved.path != path)
             // In the app the drop still resolves to the original.
-            #expect(written.string(forType: OutgoingImages.privatePathType) == path)
+            #expect(GalleryDragPayload.path(from: written) == path)
         }
     }
 
@@ -139,11 +179,80 @@ struct GalleryDragPayloadTests {
     }
 
     @Test func aProviderWithThePrivateTypeResolvesToTheOriginal() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
         let path = try image()
-        let provider = OutgoingImages.itemProvider(for: path, removeSettings: true)
-        let resolved: [String] = await withCheckedContinuation { continuation in
-            ImageDropResolver.resolve(providers: [provider]) { continuation.resume(returning: $0) }
+        let provider = OutgoingImages.itemProvider(for: path, removeSettings: true, cacheRoot: cache)
+        // A private type that resolves to nothing falls back to the file URL.
+        let stranger = NSItemProvider()
+        stranger.registerDataRepresentation(
+            forTypeIdentifier: OutgoingImages.privateUTType.identifier, visibility: .all
+        ) { completion in
+            completion(Data(UUID().uuidString.utf8), nil)
+            return nil
         }
-        #expect(resolved == [path])
+        stranger.registerDataRepresentation(forTypeIdentifier: UTType.fileURL.identifier, visibility: .all) { completion in
+            completion(URL(fileURLWithPath: "/Volumes/Other/b.png").dataRepresentation, nil)
+            return nil
+        }
+        let resolved: [String] = await withCheckedContinuation { continuation in
+            ImageDropResolver.resolve(providers: [provider, stranger]) { continuation.resume(returning: $0) }
+        }
+        #expect(resolved == [path, "/Volumes/Other/b.png"])
+    }
+
+    /// A 1×1 lossy WebP: a clean copy of one is always the fallback PNG.
+    private func webp() throws -> String {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let url = root.appendingPathComponent("w.webp")
+        try #require(Data(base64Encoded: "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA="))
+            .write(to: url)
+        return url.path
+    }
+
+    @Test func aCleanWebPDragDeclaresThePNGItDelivers() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let path = try webp()
+        let png = NSPasteboard.PasteboardType(UTType.png.identifier)
+        let item = GalleryDragPayload.item(for: path, removeSettings: true, cacheRoot: cache)
+        #expect(item.types.contains(png))
+        #expect(!item.types.contains(.tiff))
+        try readBack(item) { written in
+            let data = try #require(written.data(forType: png))
+            #expect(data.prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+        }
+        // With the toggle off the original goes as it is, its pixels as TIFF.
+        #expect(GalleryDragPayload.item(for: path, removeSettings: false, cacheRoot: cache).types.contains(.tiff))
+    }
+
+    @Test func aCleanWebPProviderDeclaresThePNGItDelivers() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let path = try webp()
+        let provider = OutgoingImages.itemProvider(for: path, removeSettings: true, cacheRoot: cache)
+        let declared = provider.registeredTypeIdentifiers.filter { $0 != OutgoingImages.privateUTType.identifier }
+        #expect(declared == [UTType.png.identifier])
+        let delivered: String? = await withCheckedContinuation { continuation in
+            _ = provider.loadFileRepresentation(forTypeIdentifier: UTType.png.identifier) { url, _ in
+                continuation.resume(returning: url.flatMap {
+                    CGImageSourceCreateWithURL($0 as CFURL, nil).flatMap { CGImageSourceGetType($0) as String? }
+                })
+            }
+        }
+        #expect(delivered == UTType.png.identifier)
+        let original = OutgoingImages.itemProvider(for: path, removeSettings: false, cacheRoot: cache)
+        #expect(original.registeredTypeIdentifiers.contains(UTType.webP.identifier))
+    }
+
+    /// A receiver that reads the file URL and the pixels gets one clean copy.
+    @Test func oneDropMakesOneCleanCopy() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let path = try image()
+        let png = NSPasteboard.PasteboardType(UTType.png.identifier)
+        let item = GalleryDragPayload.item(for: path, removeSettings: true, cacheRoot: cache)
+        try readBack(item) { written in
+            let raw = try #require(written.string(forType: .fileURL))
+            #expect(written.data(forType: png) != nil)
+            #expect(written.string(forType: .fileURL) == raw)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: cache.path).count == 1)
     }
 }

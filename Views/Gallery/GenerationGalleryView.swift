@@ -1049,7 +1049,7 @@ struct GenerationGalleryView: View {
     }
 
     private func copyImages(_ items: [GalleryItem]) {
-        ImagePasteboard.copyImages(atPaths: items.map(\.path), removeSettings: settings.removeSettingsWhenSharing)
+        ImageFileCommands.copy(items.map(\.path), settings: settings, gallery: gallery)
     }
 
     // MARK: - Selection commands (the context menu and the Image menu)

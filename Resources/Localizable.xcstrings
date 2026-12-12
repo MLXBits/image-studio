@@ -498,6 +498,9 @@
     "Already in the prompt" : {
 
     },
+    "An image is left out when it can't be read, or when its prompt and settings can't be removed." : {
+      "comment" : "Copy failed: why an image is left out"
+    },
     "Any depth of field" : {
 
     },
@@ -864,6 +867,29 @@
     },
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
+    },
+    "Couldn't Copy %lld Images" : {
+      "comment" : "Alert title. The argument is how many images weren't copied.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Copy %lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Copy %lld Images"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Couldn't Export %lld Images" : {
       "comment" : "Alert title. The argument is a count.",
@@ -3056,6 +3082,9 @@
     "The clipboard is empty." : {
       "comment" : "Paste JSON failed"
     },
+    "The clipboard still holds what it held before." : {
+      "comment" : "Copy failed: nothing was copied"
+    },
     "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
 
     },
@@ -3178,6 +3207,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "The originals of %lld images can't go to the Trash on this volume, so this can't be undone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The other %lld images are on the clipboard." : {
+      "comment" : "Copy failed for some images. The argument is how many were copied.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The other %lld image is on the clipboard."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The other %lld images are on the clipboard."
                 }
               }
             }

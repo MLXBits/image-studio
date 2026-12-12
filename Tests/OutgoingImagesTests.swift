@@ -119,9 +119,26 @@ struct OutgoingImagesTests {
         let path = try image("a.png")
         _ = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
 
-        OutgoingImages.purge(cacheRoot: cache)
+        OutgoingImages.purge(cacheRoot: cache, before: .distantFuture)
 
         #expect((try? fm.contentsOfDirectory(atPath: cache.path))?.isEmpty ?? true)
         #expect(fm.fileExists(atPath: path))
+    }
+
+    /// The launch purge runs in the background: a copy handed over since the
+    /// launch, which another app may be reading, stays.
+    @Test func purgeKeepsCopiesMadeSinceTheCutoff() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        let old = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
+        let new = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
+        let oldFolder = old.deletingLastPathComponent()
+        try fm.setAttributes([.creationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: oldFolder.path)
+
+        OutgoingImages.purge(cacheRoot: cache, before: Date(timeIntervalSinceNow: -60))
+
+        #expect(!fm.fileExists(atPath: oldFolder.path))
+        #expect(fm.fileExists(atPath: new.path))
+        #expect(fm.fileExists(atPath: cache.path))
     }
 }

@@ -216,6 +216,32 @@ nonisolated enum GalleryMessages {
         }
     }
 
+    /// Copy put fewer images on the clipboard than it was asked to, or nil when
+    /// it put them all. With none, the clipboard still holds what it held.
+    static func copyFailed(asked: Int, copied: Int) -> AppAlert? {
+        let missing = asked - copied
+        guard missing > 0 else { return nil }
+        let held = copied == 0
+            ? String(localized: "The clipboard still holds what it held before.", comment: "Copy failed: nothing was copied")
+            : String(
+                localized: "The other \(copied) images are on the clipboard.",
+                comment: "Copy failed for some images. The argument is how many were copied."
+            )
+        return AppAlert(
+            title: String(
+                localized: "Couldn't Copy \(missing) Images",
+                comment: "Alert title. The argument is how many images weren't copied."
+            ),
+            message: AppAlert.sentences(
+                held,
+                String(
+                    localized: "An image is left out when it can't be read, or when its prompt and settings can't be removed.",
+                    comment: "Copy failed: why an image is left out"
+                )
+            )
+        )
+    }
+
     /// Cleaned images whose originals an undo couldn't put back.
     static func unstripFailed(_ names: [String]) -> AppAlert {
         AppAlert(

@@ -36,7 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         guard !TestHost.isActive else { return }
         // Copies handed to other apps last session; nothing is reading them now.
-        Task.detached(priority: .utility) { OutgoingImages.purge() }
+        // One handed over since launch may be, and the purge runs in the background.
+        let launch = NSRunningApplication.current.launchDate ?? Date()
+        Task.detached(priority: .utility) { OutgoingImages.purge(before: launch) }
     }
 
     /// Closing the main window doesn't quit: queued jobs and model downloads keep

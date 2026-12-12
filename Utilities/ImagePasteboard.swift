@@ -10,6 +10,9 @@ import UniformTypeIdentifiers
 /// the pasteboard whatever is on it; the pixels let them take the first instead
 /// of nothing.
 enum ImagePasteboard {
+    /// The copy in flight: an earlier one that finishes later doesn't write.
+    private static var latestCopy = 0
+
     /// The alert for a pasted image that couldn't be saved to a file.
     static func pasteFailed(_ error: Error) -> AppAlert {
         AppAlert(
@@ -29,16 +32,31 @@ enum ImagePasteboard {
     /// pasteboard is left as it was. Returns the number of images written, or 0
     /// when the pasteboard refuses them. With `removeSettings`, each item is a
     /// clean copy from ``OutgoingImages``; an image that can't be cleaned is skipped.
+    ///
+    /// The files are cleaned and read off the main actor, so a large selection
+    /// doesn't stall the app; the pasteboard is written on it. Nil when a later
+    /// copy started meanwhile: that one's images go on the pasteboard instead.
     @discardableResult
     static func copyImages(
         atPaths paths: [String], removeSettings: Bool,
         cacheRoot: URL = OutgoingImages.cacheRoot, to pasteboard: NSPasteboard = .general
-    ) -> Int {
-        let items = paths.compactMap { path in
-            OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot)
-                .flatMap { item(forPath: $0.path) }
+    ) async -> Int? {
+        latestCopy += 1
+        let ticket = latestCopy
+        let images = await Task.detached(priority: .userInitiated) {
+            paths.compactMap { path in
+                OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot)
+                    .flatMap { url in pixelRepresentation(of: url).map { CopiedImage(url: url, type: $0.type, data: $0.data) } }
+            }
+        }.value
+        guard ticket == latestCopy else { return nil }
+        guard !images.isEmpty else { return 0 }
+        let items = images.map { image in
+            let item = NSPasteboardItem()
+            item.setString(image.url.absoluteString, forType: .fileURL)
+            item.setData(image.data, forType: image.type)
+            return item
         }
-        guard !items.isEmpty else { return 0 }
         pasteboard.clearContents()
         return pasteboard.writeObjects(items) ? items.count : 0
     }
@@ -71,12 +89,14 @@ enum ImagePasteboard {
               let type = UTType(identifier) else { return nil }
         // The type comes from the file's header, not its extension, so a
         // mislabelled file is declared as what it is.
-        if type.conforms(to: .png) || type.conforms(to: .jpeg) {
-            return NSPasteboard.PasteboardType(type.identifier)
-        }
-        // WebP and other formats many apps can't read go as TIFF, the type
-        // `NSImage` itself writes to the pasteboard.
-        return .tiff
+        return pixelType(for: type)
+    }
+
+    /// The pasteboard type an image file of `type` goes on as: PNG and JPEG as
+    /// themselves; WebP and other formats many apps can't read as TIFF, the
+    /// type `NSImage` itself writes to the pasteboard.
+    nonisolated static func pixelType(for type: UTType) -> NSPasteboard.PasteboardType {
+        type.conforms(to: .png) || type.conforms(to: .jpeg) ? NSPasteboard.PasteboardType(type.identifier) : .tiff
     }
 
     /// The pasteboard type and bytes that carry the image at `url` as pixels: PNG and
@@ -92,13 +112,11 @@ enum ImagePasteboard {
         // go on as-is, with no decode.
         return (type, data)
     }
+}
 
-    private static func item(forPath path: String) -> NSPasteboardItem? {
-        let url = URL(fileURLWithPath: path)
-        guard let pixels = pixelRepresentation(of: url) else { return nil }
-        let item = NSPasteboardItem()
-        item.setString(url.absoluteString, forType: .fileURL)
-        item.setData(pixels.data, forType: pixels.type)
-        return item
-    }
+/// One image read for the pasteboard: the file handed over and its pixels.
+nonisolated private struct CopiedImage: Sendable {
+    let url: URL
+    let type: NSPasteboard.PasteboardType
+    let data: Data
 }

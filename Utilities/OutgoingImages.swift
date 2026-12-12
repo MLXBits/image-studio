@@ -1,7 +1,7 @@
 import AppKit
 import CoreTransferable
 import ImageIO
-import OSLog
+import os
 import UniformTypeIdentifiers
 
 /// What an image handed to another app is: the original as it is, or a clean copy.
@@ -9,17 +9,21 @@ import UniformTypeIdentifiers
 /// Copy, Share and drag-out all ask here, so they agree. With the setting off the
 /// recipient gets the original file. With it on, the recipient gets a copy in the
 /// cache with the prompt and settings removed, and the original stays as it is.
-/// Copies are removed at the next launch (``purge(cacheRoot:)``); until then the
+/// Copies are removed at the next launch (``purge(cacheRoot:before:)``); until then the
 /// receiving app may still be reading them.
 nonisolated enum OutgoingImages {
     private static let logger = Logger(subsystem: "com.mlxbits.image-studio", category: "OutgoingImages")
 
-    /// The pasteboard type that carries the original's path inside this app, so a
-    /// drop back onto the app can use the original and not the copy.
+    /// The pasteboard type that carries the original inside this app, so a drop
+    /// back onto the app can use the original and not the copy. Any app can
+    /// read a drag's types, so it carries a ``dragToken(for:)``, never the path.
     static let privatePathType = NSPasteboard.PasteboardType("com.mlxbits.image-studio.image-path")
 
     /// ``privatePathType`` as a `UTType`, exported in Info.plist.
     static let privateUTType = UTType(exportedAs: "com.mlxbits.image-studio.image-path")
+
+    /// The tokens this run has put on drags, and the paths they stand for.
+    private static let dragTokens = OSAllocatedUnfairLock(initialState: DragTokenTable(capacity: DragTokenTable.defaultCapacity))
 
     static var cacheRoot: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -65,31 +69,69 @@ nonisolated enum OutgoingImages {
         return png
     }
 
-    /// Removes every copy. Called once at launch, when nothing is reading them.
-    static func purge(cacheRoot: URL = cacheRoot) {
-        guard FileManager.default.fileExists(atPath: cacheRoot.path) else { return }
-        do {
-            try FileManager.default.removeItem(at: cacheRoot)
-        } catch {
-            logger.warning("Could not empty the outgoing cache: \(error.localizedDescription)")
+    /// Removes the copies made before `cutoff`: called at launch with the
+    /// launch time, in the background, so a copy handed over since (which
+    /// another app may be reading) stays. An entry whose creation date can't be
+    /// read stays too.
+    static func purge(cacheRoot: URL = cacheRoot, before cutoff: Date) {
+        let fm = FileManager.default
+        guard let entries = try? fm.contentsOfDirectory(at: cacheRoot, includingPropertiesForKeys: [.creationDateKey])
+        else { return }
+        for entry in entries {
+            guard let created = try? entry.resourceValues(forKeys: [.creationDateKey]).creationDate,
+                  created < cutoff else { continue }
+            do {
+                try fm.removeItem(at: entry)
+            } catch {
+                logger.warning("Could not remove an outgoing copy: \(error.localizedDescription)")
+            }
         }
     }
 
+    /// An opaque token for `path`, for ``privatePathType``: a drag's types can be
+    /// read by any app, and a path carries the user name.
+    static func dragToken(for path: String) -> String {
+        dragTokens.withLock { $0.token(for: path) }
+    }
+
+    /// The path a ``dragToken(for:)`` stands for. Nil for a token this run
+    /// never issued, or one old enough to be forgotten.
+    static func dragPath(forToken token: String) -> String? {
+        dragTokens.withLock { $0.path(for: token) }
+    }
+
+    /// The type of the file ``file(for:removeSettings:cacheRoot:)`` hands over,
+    /// from the original's header: a clean copy of a format ImageIO can't write
+    /// (WebP) is always the fallback PNG. Nil when the file is not an image.
+    static func deliveredType(for path: String, removeSettings: Bool) -> UTType? {
+        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+              CGImageSourceGetCount(source) > 0,
+              let identifier = CGImageSourceGetType(source) as String? else { return nil }
+        let writable = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
+        if removeSettings, !writable.contains(identifier) {
+            return .png
+        }
+        return UTType(identifier)
+    }
+
     /// An item provider for dragging or sharing the image at `path`. The file is
-    /// made when the receiver asks for it, so a drag that goes nowhere makes no copy.
-    static func itemProvider(for path: String, removeSettings: Bool) -> NSItemProvider {
+    /// made when the receiver asks for it, so a drag that goes nowhere makes no
+    /// copy. It is declared as the type it will be (``deliveredType(for:removeSettings:)``).
+    static func itemProvider(for path: String, removeSettings: Bool, cacheRoot: URL = cacheRoot) -> NSItemProvider {
         let provider = NSItemProvider()
+        let token = dragToken(for: path)
         provider.registerDataRepresentation(
             forTypeIdentifier: privateUTType.identifier, visibility: .ownProcess
         ) { completion in
-            completion(Data(path.utf8), nil)
+            completion(Data(token.utf8), nil)
             return nil
         }
-        let type = UTType(filenameExtension: URL(fileURLWithPath: path).pathExtension) ?? .image
+        let type = deliveredType(for: path, removeSettings: removeSettings)
+            ?? UTType(filenameExtension: URL(fileURLWithPath: path).pathExtension) ?? .image
         provider.registerFileRepresentation(
             forTypeIdentifier: type.identifier, fileOptions: [], visibility: .all
         ) { completion in
-            if let url = file(for: path, removeSettings: removeSettings) {
+            if let url = file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot) {
                 completion(url, false, nil)
             } else {
                 completion(nil, false, CocoaError(.fileReadUnknown))
@@ -118,6 +160,36 @@ nonisolated enum OutgoingImages {
             return nil
         }
         return destination
+    }
+}
+
+/// Drag tokens and the paths they stand for, oldest first. Bounded: a token
+/// older than the newest `capacity` is forgotten, and a drop of it falls back
+/// to the drag's file URL.
+nonisolated struct DragTokenTable {
+    /// Enough for the largest multi-image drag a gallery makes in practice.
+    static let defaultCapacity = 4096
+
+    let capacity: Int
+    private var paths: [String: String] = [:]
+    private var order: [String] = []
+
+    init(capacity: Int) {
+        self.capacity = capacity
+    }
+
+    mutating func token(for path: String) -> String {
+        let token = UUID().uuidString
+        paths[token] = path
+        order.append(token)
+        if order.count > capacity {
+            paths[order.removeFirst()] = nil
+        }
+        return token
+    }
+
+    func path(for token: String) -> String? {
+        paths[token]
     }
 }
 

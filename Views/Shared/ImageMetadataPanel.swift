@@ -16,6 +16,7 @@ private enum PromptLimitedHeightKey: PreferenceKey {
 
 struct ImageMetadataPanel: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(GalleryStore.self) private var gallery
 
     let info: ImageMetadataInfo
     let onApplySettings: (() -> Void)?
@@ -230,7 +231,7 @@ struct ImageMetadataPanel: View {
             }
             if let path = info.filePath {
                 Button {
-                    ImagePasteboard.copyImages(atPaths: [path], removeSettings: settings.removeSettingsWhenSharing)
+                    ImageFileCommands.copy([path], settings: settings, gallery: gallery)
                 } label: {
                     Image(systemName: "doc.on.doc")
                 }
