@@ -147,12 +147,6 @@ struct FullSizeImageView: View {
             scheduleHide()
         }
         .onChange(of: image) { _, new in imageSize = new.pixelSize }
-        // The key monitor keeps the view it was installed with: a job image the
-        // gallery takes in while shown gains its culling keys only on a reinstall.
-        .onChange(of: onFlag != nil || onRating != nil) {
-            monitors.removeAll()
-            installMonitors()
-        }
         .onDisappear {
             monitors.removeAll()
             hideTask?.cancel()

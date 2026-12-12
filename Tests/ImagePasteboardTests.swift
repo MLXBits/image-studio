@@ -117,6 +117,25 @@ struct ImagePasteboardTests {
         #expect(pasteboard.pasteboardItems?.map { $0.string(forType: .fileURL) } == [png.absoluteString])
     }
 
+    /// A clean copy goes when the clipboard moves on, so pasting one in the app
+    /// saves its pixels to a file of the paste's own.
+    @Test func pastingACleanCopyKeepsItsPixelsNotItsPath() async throws {
+        let png = try file("a.png", image(.png))
+        let cache = root.appendingPathComponent("cache", isDirectory: true)
+        #expect(await ImagePasteboard.copyImages(
+            atPaths: [png.path], removeSettings: true, cacheRoot: cache, to: pasteboard
+        ) == 1)
+        let prefix = "ImagePasteboardTests-\(UUID().uuidString)"
+
+        let pasted = try #require(try ImagePasteboard.pastedImagePath(
+            tempPrefix: prefix, extensions: ["png"], from: pasteboard, cacheRoot: cache
+        ))
+        defer { try? FileManager.default.removeItem(atPath: pasted) }
+
+        #expect(!pasted.hasPrefix(cache.path))
+        #expect((pasted as NSString).lastPathComponent.hasPrefix(prefix))
+    }
+
     /// Pasting raw pixels twice in one second keeps both images: the second
     /// paste must not overwrite the file the first one's path points at.
     @Test func twoPastedImagesInOneSecondGetTheirOwnFiles() throws {

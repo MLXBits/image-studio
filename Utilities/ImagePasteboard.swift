@@ -74,15 +74,20 @@ enum ImagePasteboard {
 
     /// The image on `pasteboard` as a path: an image file's own path (extension in
     /// `extensions`, and still on disk), else raw image data saved to a temp PNG
-    /// named with `tempPrefix`.
+    /// named with `tempPrefix`. A clean copy from ``OutgoingImages`` counts as
+    /// raw data: the launch purge removes it once the clipboard moves on, and a
+    /// source image must outlive that.
     /// `nil` when it holds no image. Throws when the temp PNG can't be written, so
     /// the caller can say so rather than keep a path to a missing file.
     static func pastedImagePath(
-        tempPrefix: String, extensions: Set<String>, from pasteboard: NSPasteboard = .general
+        tempPrefix: String, extensions: Set<String>, from pasteboard: NSPasteboard = .general,
+        cacheRoot: URL = OutgoingImages.cacheRoot
     ) throws -> String? {
+        let cache = cacheRoot.standardizedFileURL.path + "/"
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
            let url = urls.first(where: { url in
                extensions.contains(url.pathExtension.lowercased()) && FileManager.default.fileExists(atPath: url.path)
+                   && !url.standardizedFileURL.path.hasPrefix(cache)
            }) {
             return url.path
         }
