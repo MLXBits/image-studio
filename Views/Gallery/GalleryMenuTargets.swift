@@ -35,3 +35,25 @@ nonisolated enum NewFolderTarget: Equatable {
         }
     }
 }
+
+/// The image Compare pairs with the one it opens on.
+enum GalleryCompare {
+    /// Another selected image, from any folder, when `anchor` is one of two or
+    /// more selected and `scope` takes the selection (the grid, the Image menu,
+    /// the C key). Otherwise `anchor`'s next image in its folder, or the previous
+    /// one at the folder's end. `shown` is the grid's images, in grid order.
+    static func candidate(
+        for anchor: GalleryItem, selection: Set<UUID>, scope: GalleryMenuScope, shown: [GalleryItem]
+    ) -> GalleryItem? {
+        if selection.count >= 2, scope.takesSelection(anchor.id, selection: selection),
+           let other = shown.first(where: { selection.contains($0.id) && $0.id != anchor.id }) {
+            return other
+        }
+        let folder = shown.filter { $0.board == anchor.board }
+        guard let index = folder.firstIndex(where: { $0.id == anchor.id }) else { return nil }
+        if index + 1 < folder.count {
+            return folder[index + 1]
+        }
+        return index > 0 ? folder[index - 1] : nil
+    }
+}

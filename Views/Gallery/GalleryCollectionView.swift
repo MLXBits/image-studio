@@ -1080,8 +1080,6 @@ struct GalleryCollectionView: NSViewRepresentable {
                 command: { [weak self] action in
                     switch action {
                     case .viewFullSize: { self?.open(item) }
-                    // The clicked image and its neighbour, as VoiceOver's Compare.
-                    case .compare: { self?.parent.onCompareItem(item) }
                     default: actions.command(for: action)
                     }
                 }

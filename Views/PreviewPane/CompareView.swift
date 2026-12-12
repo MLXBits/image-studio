@@ -22,8 +22,9 @@ struct CompareView: View {
     /// redraw on every zoom and pan step, and reading a sidecar can touch the file.
     let descriptions: (select: String, candidate: String)
     /// 1-based position of the candidate among its siblings, and the sibling count,
-    /// for the "3 / 12" readout. `count <= 1` hides the cycle affordance.
-    var candidatePosition: Int = 1
+    /// for the "3 / 12" readout. `count <= 1` hides the cycle affordance; a nil
+    /// position (a candidate from another folder) hides the readout only.
+    var candidatePosition: Int? = 1
     var candidateCount: Int = 1
     let onDismiss: () -> Void
     let onCycleCandidate: (Int) -> Void
@@ -132,8 +133,10 @@ struct CompareView: View {
                     Button { cycle(-1) } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Previous candidate")
-                    Text("\(candidatePosition) / \(candidateCount)")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    if let candidatePosition {
+                        Text("\(candidatePosition) / \(candidateCount)")
+                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
                     Button { cycle(1) } label: { Image(systemName: "chevron.right") }
                         .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Next candidate")

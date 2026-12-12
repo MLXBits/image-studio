@@ -47,7 +47,11 @@ extension ComparePair {
     func cyclingCandidate(by delta: Int, through siblings: [GalleryItem]) -> ComparePair? {
         let others = siblings.filter { $0.id != selectId }
         guard !others.isEmpty else { return nil }
-        let current = others.firstIndex { $0.id == candidateId } ?? 0
+        // A candidate from another folder enters this one at its first image going
+        // forward, or its last going back.
+        guard let current = others.firstIndex(where: { $0.id == candidateId }) else {
+            return ComparePair(selectId: selectId, candidateId: others[delta > 0 ? 0 : others.count - 1].id)
+        }
         let next = ((current + delta) % others.count + others.count) % others.count
         return ComparePair(selectId: selectId, candidateId: others[next].id)
     }

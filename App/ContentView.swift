@@ -651,7 +651,8 @@ struct ContentView: View {
                         ImageMetadataInfo(galleryItem: select).imageDescription,
                         ImageMetadataInfo(galleryItem: candidate).imageDescription
                     ),
-                    candidatePosition: (siblings.firstIndex { $0.id == candidate.id }.map { $0 + 1 }) ?? 1,
+                    // Nil for a candidate from another folder (two selected across folders).
+                    candidatePosition: siblings.firstIndex { $0.id == candidate.id }.map { $0 + 1 },
                     candidateCount: siblings.count,
                     onDismiss: { withAnimation(.easeInOut(duration: 0.2)) { comparePair = nil } },
                     onCycleCandidate: { delta in cycleCompareCandidate(delta) },

@@ -73,6 +73,13 @@ struct GalleryCullTests {
         #expect(next?.selectId == b.id)
     }
 
+    @Test func aCandidateFromAnotherFolderEntersAtEitherEnd() {
+        let pair = ComparePair(selectId: b.id, candidateId: otherBoard.id)
+        let siblings = GalleryCull.siblings(of: b, in: items, family: .flux)
+        #expect(pair.cyclingCandidate(by: 1, through: siblings)?.candidateId == a.id)
+        #expect(pair.cyclingCandidate(by: -1, through: siblings)?.candidateId == c.id)
+    }
+
     @Test func aSelectWithNoSiblingsCannotCycle() {
         let pair = ComparePair(selectId: a.id, candidateId: a.id)
         #expect(pair.cyclingCandidate(by: 1, through: [a]) == nil)

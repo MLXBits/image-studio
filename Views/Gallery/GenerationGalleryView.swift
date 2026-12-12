@@ -1119,7 +1119,7 @@ struct GenerationGalleryView: View {
         let folder = item.board == "Default" ? nil : item.board
         let info = ImageMetadataInfo(galleryItem: item)
         let sidecar = item.replaySidecar
-        let candidate = scope == .item ? siblingCandidate(for: item) : compareCandidate(for: item)
+        let candidate = GalleryCompare.candidate(for: item, selection: selection, scope: scope, shown: modelItems)
         return GalleryMenuActions(
             item: item,
             targetCount: targets.count,
@@ -1167,37 +1167,22 @@ struct GenerationGalleryView: View {
 
     // MARK: - Compare
 
-    /// Opens Compare from the anchor: pins it as the select, and picks the candidate —
-    /// the other selected image if two-plus are selected, otherwise the next sibling.
+    /// Opens Compare from the anchor (the C key): pins it as the select, and pairs
+    /// it as the Image menu does (``GalleryCompare``).
     private func startCompare() {
         guard let id = anchorItemId, let anchor = gallery.items.first(where: { $0.id == id }),
-              let candidate = compareCandidate(for: anchor) else { return }
+              let candidate = GalleryCompare.candidate(
+                  for: anchor, selection: selection, scope: .selection, shown: modelItems
+              ) else { return }
         onCompare?(anchor, candidate)
     }
 
-    /// The other selected image when two or more are selected, otherwise the
-    /// anchor's next sibling, or its previous one at the board's end.
-    private func compareCandidate(for anchor: GalleryItem) -> GalleryItem? {
-        let boardItems = modelItems.filter { $0.board == anchor.board }
-        if selection.count >= 2 {
-            return boardItems.first { selection.contains($0.id) && $0.id != anchor.id }
-        }
-        guard let idx = boardItems.firstIndex(where: { $0.id == anchor.id }) else { return nil }
-        return idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
-    }
-
-    /// Opens Compare from the context menu: the clicked item is the select, its next
-    /// sibling the candidate.
+    /// VoiceOver's Compare on one image: the image and its neighbour, whatever is
+    /// selected, since VoiceOver acts on the image it is on.
     private func compareItem(_ item: GalleryItem) {
-        guard let candidate = siblingCandidate(for: item) else { return }
+        guard let candidate = GalleryCompare.candidate(for: item, selection: [], scope: .item, shown: modelItems)
+        else { return }
         onCompare?(item, candidate)
-    }
-
-    /// `item`'s next sibling, or its previous one at the board's end.
-    private func siblingCandidate(for item: GalleryItem) -> GalleryItem? {
-        let boardItems = modelItems.filter { $0.board == item.board }
-        guard let idx = boardItems.firstIndex(where: { $0.id == item.id }) else { return nil }
-        return idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
     }
 
     /// Moves the anchor (and the previewed item) to the next image after a cull, using the
