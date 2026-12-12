@@ -217,12 +217,14 @@ nonisolated enum GalleryMessages {
     }
 
     /// Copy put fewer images on the clipboard than it was asked to, or nil when
-    /// it put them all. With none, the clipboard still holds what it held.
+    /// it put them all. With none, the clipboard may hold what it held before,
+    /// or nothing (the pasteboard refused the images after it was cleared), so
+    /// the message claims neither.
     static func copyFailed(asked: Int, copied: Int) -> AppAlert? {
         let missing = asked - copied
         guard missing > 0 else { return nil }
         let held = copied == 0
-            ? String(localized: "The clipboard still holds what it held before.", comment: "Copy failed: nothing was copied")
+            ? String(localized: "Nothing was copied to the clipboard.", comment: "Copy failed: nothing was copied")
             : String(
                 localized: "The other \(copied) images are on the clipboard.",
                 comment: "Copy failed for some images. The argument is how many were copied."

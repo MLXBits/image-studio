@@ -153,4 +153,23 @@ struct ImagePasteboardTests {
         #expect(earlier == nil)
         #expect(pasteboard.pasteboardItems?.map { $0.string(forType: .fileURL) } == [jpeg.absoluteString])
     }
+
+    /// Anything written to the pasteboard while a copy cleans (Copy Prompt,
+    /// text copied in another app) stays: the copy gives way, with no alert.
+    @Test func aWriteDuringTheCleanIsKept() async throws {
+        let png = try file("a.png", image(.png))
+        let cache = root.appendingPathComponent("cache", isDirectory: true)
+        let board = pasteboard
+        let copy = Task { @MainActor in
+            await ImagePasteboard.copyImages(atPaths: [png.path], removeSettings: true, cacheRoot: cache, to: board)
+        }
+        // The copy starts, and is cleaning off the main actor, before the write.
+        await Task.yield()
+        pasteboard.clearContents()
+        pasteboard.setString("a prompt", forType: .string)
+
+        #expect(await copy.value == nil)
+        #expect(pasteboard.string(forType: .string) == "a prompt")
+        #expect(pasteboard.string(forType: .fileURL) == nil)
+    }
 }

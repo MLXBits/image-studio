@@ -43,11 +43,13 @@ struct GalleryMessagesTests {
         #expect(GalleryMessages.copyFailed(asked: 3, copied: 3) == nil)
         let none = try #require(GalleryMessages.copyFailed(asked: 3, copied: 0))
         #expect(none.title.contains("3"))
-        #expect(none.message.contains("still holds"))
+        // The pasteboard may have been cleared before it refused: claim nothing about it.
+        #expect(none.message.contains("Nothing was copied"))
+        #expect(!none.message.contains("still holds"))
         let some = try #require(GalleryMessages.copyFailed(asked: 3, copied: 2))
         #expect(some.title.contains("1"))
         #expect(some.message.contains("2"))
-        #expect(!some.message.contains("still holds"))
+        #expect(!some.message.contains("Nothing"))
     }
 
     /// Refusing to write over the image being exported has its own message,

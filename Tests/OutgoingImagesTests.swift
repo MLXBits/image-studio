@@ -2,6 +2,7 @@ import AppKit
 import ImageIO
 @testable import MLXBits_Image_Studio
 import Testing
+import UniformTypeIdentifiers
 
 /// What leaves the app: the original as it is, or a clean copy in the cache.
 /// Every test passes its own cache root, so the real Caches folder is never touched.
@@ -140,5 +141,32 @@ struct OutgoingImagesTests {
         #expect(!fm.fileExists(atPath: oldFolder.path))
         #expect(fm.fileExists(atPath: new.path))
         #expect(fm.fileExists(atPath: cache.path))
+    }
+
+    /// A HEIC with the toggle on is handed over as a fresh PNG, and declared
+    /// as one: ImageIO can't always take every block out of a HEIC.
+    @Test func aCleanHEICIsDeclaredAndDeliveredAsPNG() throws {
+        defer { try? fm.removeItem(at: root) }
+        let png = try image("src.png")
+        let heic = root.appendingPathComponent("a.heic")
+        let source = try #require(CGImageSourceCreateWithURL(URL(fileURLWithPath: png) as CFURL, nil))
+        let dest = try #require(CGImageDestinationCreateWithURL(heic as CFURL, UTType.heic.identifier as CFString, 1, nil))
+        CGImageDestinationAddImageFromSource(dest, source, 0, nil)
+        #expect(CGImageDestinationFinalize(dest))
+        let block = EmbeddedMetadata(
+            userComment: #"{"prompt":"a fox"}"#, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 1"
+        )
+        #expect(ImageMetadataWriter.embed(block, at: heic.path))
+
+        #expect(OutgoingImages.deliveredType(for: heic.path, removeSettings: false) == .heic)
+        #expect(OutgoingImages.deliveredType(for: heic.path, removeSettings: true) == .png)
+        let url = try #require(OutgoingImages.file(for: heic.path, removeSettings: true, cacheRoot: cache))
+        let type = CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceGetType($0) as String? }
+        #expect(type == UTType.png.identifier)
+        #expect(url.lastPathComponent == "a.png")
+        #expect(userComment(url.path) == nil)
+        let provider = OutgoingImages.itemProvider(for: heic.path, removeSettings: true, cacheRoot: cache)
+        #expect(provider.registeredTypeIdentifiers.contains(UTType.png.identifier))
+        #expect(!provider.registeredTypeIdentifiers.contains(UTType.heic.identifier))
     }
 }

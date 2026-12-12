@@ -30,12 +30,14 @@ enum ImagePasteboard {
     /// Replaces the pasteboard's contents with the images at `paths`, in order.
     /// Paths that cannot be read as images are skipped; when none can be, the
     /// pasteboard is left as it was. Returns the number of images written, or 0
-    /// when the pasteboard refuses them. With `removeSettings`, each item is a
+    /// when the pasteboard refuses them (it has been cleared by then). With `removeSettings`, each item is a
     /// clean copy from ``OutgoingImages``; an image that can't be cleaned is skipped.
     ///
     /// The files are cleaned and read off the main actor, so a large selection
     /// doesn't stall the app; the pasteboard is written on it. Nil when a later
-    /// copy started meanwhile: that one's images go on the pasteboard instead.
+    /// copy started meanwhile (that one's images go on the pasteboard instead),
+    /// or anything else wrote to the pasteboard meanwhile (Copy Prompt, text
+    /// copied in another app), which the images would otherwise overwrite.
     @discardableResult
     static func copyImages(
         atPaths paths: [String], removeSettings: Bool,
@@ -43,13 +45,14 @@ enum ImagePasteboard {
     ) async -> Int? {
         latestCopy += 1
         let ticket = latestCopy
+        let changeCount = pasteboard.changeCount
         let images = await Task.detached(priority: .userInitiated) {
             paths.compactMap { path in
                 OutgoingImages.file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot)
                     .flatMap { url in pixelRepresentation(of: url).map { CopiedImage(url: url, type: $0.type, data: $0.data) } }
             }
         }.value
-        guard ticket == latestCopy else { return nil }
+        guard ticket == latestCopy, pasteboard.changeCount == changeCount else { return nil }
         guard !images.isEmpty else { return 0 }
         let items = images.map { image in
             let item = NSPasteboardItem()

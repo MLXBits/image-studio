@@ -35,9 +35,11 @@ nonisolated enum OutgoingImages {
     /// `removeSettings` is false; otherwise a clean copy at
     /// `<cacheRoot>/<uuid>/<original name>`. Nil when no clean copy could be made.
     ///
-    /// A copy that can't be cleaned in place (a HEIC or TIFF whose metadata
-    /// ImageIO can't remove) becomes a fresh PNG of the same pixels, named
-    /// `<original base name>.png`.
+    /// Only a PNG or JPEG is cleaned in place. Any other format (HEIC, TIFF,
+    /// whose metadata ImageIO can't always remove; WebP, which it can't write)
+    /// becomes a fresh PNG of the same pixels, named `<original base name>.png`,
+    /// as does a JPEG whose clean fails. So the type is known before the copy
+    /// is made (``deliveredType(for:removeSettings:)``).
     static func file(for path: String, removeSettings: Bool, cacheRoot: URL = cacheRoot) -> URL? {
         file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot, cleanCopy: ImageMetadataWriter.cleanCopy)
     }
@@ -58,7 +60,8 @@ nonisolated enum OutgoingImages {
             return nil
         }
         let copy = folder.appendingPathComponent(original.lastPathComponent)
-        if cleanCopy(path, copy) {
+        // A format that isn't cleaned in place goes straight to the fresh PNG.
+        if sourceType(of: path).map({ cleansInPlace($0) }) ?? true, cleanCopy(path, copy) {
             return copy
         }
         try? FileManager.default.removeItem(at: copy)
@@ -101,17 +104,27 @@ nonisolated enum OutgoingImages {
     }
 
     /// The type of the file ``file(for:removeSettings:cacheRoot:)`` hands over,
-    /// from the original's header: a clean copy of a format ImageIO can't write
-    /// (WebP) is always the fallback PNG. Nil when the file is not an image.
+    /// from the original's header: with `removeSettings`, a PNG or JPEG keeps its
+    /// type and anything else is the fresh PNG. Nil when the file is not an image.
     static func deliveredType(for path: String, removeSettings: Bool) -> UTType? {
+        guard let type = sourceType(of: path) else { return nil }
+        return removeSettings && !cleansInPlace(type) ? .png : type
+    }
+
+    /// The image's type from its header, whatever its name says. Nil when the
+    /// file is not an image.
+    private static func sourceType(of path: String) -> UTType? {
         guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
               CGImageSourceGetCount(source) > 0,
               let identifier = CGImageSourceGetType(source) as String? else { return nil }
-        let writable = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
-        if removeSettings, !writable.contains(identifier) {
-            return .png
-        }
         return UTType(identifier)
+    }
+
+    /// Whether a clean copy of an image of `type` keeps that type: ImageIO
+    /// removes every block from a PNG or JPEG, but not always from a HEIC or
+    /// TIFF, and can't write a WebP.
+    private static func cleansInPlace(_ type: UTType) -> Bool {
+        type.conforms(to: .png) || type.conforms(to: .jpeg)
     }
 
     /// An item provider for dragging or sharing the image at `path`. The file is

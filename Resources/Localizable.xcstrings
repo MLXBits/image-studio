@@ -2006,6 +2006,9 @@
     "Nothing here yet — switch to Edit and jot down some prompt notes." : {
 
     },
+    "Nothing was copied to the clipboard." : {
+      "comment" : "Copy failed: nothing was copied"
+    },
     "Notification Settings…" : {
 
     },
@@ -3081,9 +3084,6 @@
     },
     "The clipboard is empty." : {
       "comment" : "Paste JSON failed"
-    },
-    "The clipboard still holds what it held before." : {
-      "comment" : "Copy failed: nothing was copied"
     },
     "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
 
