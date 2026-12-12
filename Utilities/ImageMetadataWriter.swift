@@ -62,17 +62,42 @@ nonisolated enum ImageMetadataWriter {
     /// flag, rating and Finder tags from it: the copy is for other apps. On
     /// failure nothing is left at `destination`.
     static func cleanCopy(of path: String, to destination: URL) -> Bool {
-        do {
-            try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: destination)
-        } catch {
-            logger.warning("Could not copy an image to clean: \(error.localizedDescription)")
-            return false
-        }
+        guard unlockedCopy(of: path, to: destination) else { return false }
         guard clean(at: destination.path, sidecarOf: path), removePrivateAttributes(at: destination.path) else {
             try? FileManager.default.removeItem(at: destination)
             return false
         }
         return true
+    }
+
+    /// Copies the file to `destination`, which must not exist, without the
+    /// original's lock: a copy of a locked image would be locked too, so it
+    /// could be neither rewritten nor removed. False, with nothing left at
+    /// `destination`, when the copy fails.
+    static func unlockedCopy(of path: String, to destination: URL) -> Bool {
+        do {
+            try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: destination)
+        } catch {
+            logger.warning("Could not copy an image: \(error.localizedDescription)")
+            return false
+        }
+        guard clearLock(at: destination.path) else {
+            logger.warning("Could not unlock a copied image: \(String(cString: strerror(errno)))")
+            try? FileManager.default.removeItem(at: destination)
+            return false
+        }
+        return true
+    }
+
+    /// Clears the user and system immutable and append-only flags (Finder's
+    /// Locked is `uchg`) on the file itself, not a link's target. Only for a
+    /// file this app just made: never the user's own.
+    static func clearLock(at path: String) -> Bool {
+        let lockFlags = UInt32(UF_IMMUTABLE | UF_APPEND | SF_IMMUTABLE | SF_APPEND)
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return false }
+        guard info.st_flags & lockFlags != 0 else { return true }
+        return lchflags(path, info.st_flags & ~lockFlags) == 0
     }
 
     /// Embeds the block built from the sidecar beside `source` (default: `path`)
@@ -103,7 +128,11 @@ nonisolated enum ImageMetadataWriter {
         let temp = url.deletingLastPathComponent()
             .appendingPathComponent(".\(url.lastPathComponent).metadata-\(UUID().uuidString)")
         // After a swap the sibling holds the old contents; after a rename, nothing.
-        defer { try? FileManager.default.removeItem(at: temp) }
+        // It may have taken a locked file's flags, which would keep it.
+        defer {
+            _ = clearLock(at: temp.path)
+            try? FileManager.default.removeItem(at: temp)
+        }
         do {
             try data.write(to: temp, options: .withoutOverwriting)
         } catch {
@@ -114,6 +143,12 @@ nonisolated enum ImageMetadataWriter {
         // the extended attributes and ACL. It fails when the file is gone, and so
         // does the swap (ENOENT).
         guard copyfile(path, temp.path, nil, copyfile_flags_t(COPYFILE_METADATA | COPYFILE_STAT)) == 0 else {
+            logger.warning("Left an image as it was: \(String(cString: strerror(errno)))")
+            return false
+        }
+        // COPYFILE_STAT carries a locked file's flags too. A locked original
+        // stays locked, and the swap below fails on it, as it should.
+        guard clearLock(at: temp.path) else {
             logger.warning("Left an image as it was: \(String(cString: strerror(errno)))")
             return false
         }

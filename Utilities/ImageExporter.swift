@@ -30,12 +30,7 @@ nonisolated enum ImageExporter {
         guard includeSettings else {
             return ImageMetadataWriter.cleanCopy(of: path, to: url)
         }
-        do {
-            try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: url)
-        } catch {
-            logger.warning("Could not copy an image to export: \(error.localizedDescription)")
-            return false
-        }
+        guard ImageMetadataWriter.unlockedCopy(of: path, to: url) else { return false }
         // The copy is for other apps: no cull flag, rating or Finder tags.
         guard ImageMetadataWriter.removePrivateAttributes(at: url.path) else { return false }
         // An image with no sidecar has no block of ours to write: a plain copy.

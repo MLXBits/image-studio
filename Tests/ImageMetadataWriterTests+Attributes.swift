@@ -149,3 +149,108 @@ extension ImageMetadataWriterTests {
         #expect(GalleryCulling.readRating(path: path) == 3)
     }
 }
+
+/// A locked image (Finder's Locked, the `uchg` flag): a rewrite in place fails
+/// and leaves no temp file behind, and a copy made from it is not locked. Every
+/// test clears the flags it set before removing its temp folder.
+struct LockedFileTests {
+    let root = FakeRuntime.tempDirectory("LockedFileTests")
+    let fm = FileManager.default
+
+    /// A 4×4 PNG carrying a prompt, beside a sidecar.
+    func image(_ name: String) throws -> String {
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let rep = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        let url = root.appendingPathComponent(name)
+        try #require(rep.representation(using: .png, properties: [:])).write(to: url)
+        let block = EmbeddedMetadata(
+            userComment: #"{"prompt":"a fox"}"#, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 1"
+        )
+        #expect(ImageMetadataWriter.embed(block, at: url.path))
+        try Data(#"{"prompt":"a fox"}"#.utf8).write(to: MetadataSidecar.sidecarURL(for: url.path))
+        return url.path
+    }
+
+    func lock(_ path: String) {
+        #expect(chflags(path, UInt32(UF_IMMUTABLE)) == 0)
+    }
+
+    func isLocked(_ path: String) -> Bool {
+        var info = stat()
+        return lstat(path, &info) == 0 && info.st_flags & UInt32(UF_IMMUTABLE) != 0
+    }
+
+    /// Clears every flag under `root`, then removes it: a locked file left by a
+    /// failing run would otherwise keep the folder.
+    func cleanUp() {
+        if let files = fm.enumerator(atPath: root.path) {
+            for case let name as String in files {
+                _ = lchflags(root.appendingPathComponent(name).path, 0)
+            }
+        }
+        try? fm.removeItem(at: root)
+    }
+
+    func listing(_ folder: URL) throws -> Set<String> {
+        try Set(fm.contentsOfDirectory(atPath: folder.path))
+    }
+
+    @Test func aLockedOriginalFailsCleanlyAndLeavesNoTemp() throws {
+        defer { cleanUp() }
+        let path = try image("a.png")
+        let before = try Data(contentsOf: URL(fileURLWithPath: path))
+        let files = try listing(root)
+        lock(path)
+        defer { _ = chflags(path, 0) }
+        let block = EmbeddedMetadata(userComment: nil, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 2")
+
+        #expect(!ImageMetadataWriter.clean(at: path))
+        #expect(!ImageMetadataWriter.embed(block, at: path))
+
+        #expect(try Data(contentsOf: URL(fileURLWithPath: path)) == before)
+        #expect(isLocked(path))
+        #expect(try listing(root) == files)
+    }
+
+    @Test func aCleanCopyOfALockedSourceIsUnlocked() throws {
+        defer { cleanUp() }
+        let path = try image("a.png")
+        lock(path)
+        defer { _ = chflags(path, 0) }
+        let out = root.appendingPathComponent("out", isDirectory: true)
+        try fm.createDirectory(at: out, withIntermediateDirectories: true)
+        let copy = out.appendingPathComponent("a.png")
+
+        #expect(ImageMetadataWriter.cleanCopy(of: path, to: copy))
+
+        #expect(!isLocked(copy.path))
+        #expect(try listing(out) == ["a.png"])
+        #expect(isLocked(path))
+    }
+
+    @Test func exportingALockedSourceLeavesAnUnlockedFile() throws {
+        defer { cleanUp() }
+        let path = try image("a.png")
+        lock(path)
+        defer { _ = chflags(path, 0) }
+        let out = root.appendingPathComponent("out", isDirectory: true)
+        try fm.createDirectory(at: out, withIntermediateDirectories: true)
+        let cache = root.appendingPathComponent("cache", isDirectory: true)
+        for (name, include) in [("ticked.png", true), ("clear.png", false)] {
+            let url = out.appendingPathComponent(name)
+
+            #expect(ImageExporter.export(path, to: url, format: .png, includeSettings: include), "\(name)")
+
+            #expect(fm.fileExists(atPath: url.path) && !isLocked(url.path), "\(name)")
+        }
+        #expect(try listing(out) == ["ticked.png", "clear.png"])
+
+        let outgoing = try #require(OutgoingImages.file(for: path, removeSettings: true, cacheRoot: cache))
+        #expect(!isLocked(outgoing.path))
+        #expect(isLocked(path))
+    }
+}
