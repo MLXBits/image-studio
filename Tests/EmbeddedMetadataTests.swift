@@ -30,6 +30,23 @@ struct EmbeddedMetadataTests {
         #expect(out["url"] as? String == "https://example.com/a")
     }
 
+    /// A sidecar made on another machine names folders this Mac doesn't have.
+    @Test func pathsFromAnotherMachineAreRedactedToo() throws {
+        let json: [String: Any] = [
+            "imagePath": "/home/u/My Pictures/in.png", "customModelRepo": "/mnt/models/My Model",
+            "loras": [["path": "~me/x.safetensors"]], "note": "/opt/x/y.png",
+            "prompt": "/imagine a fox", "style": "/r", "repo": "mflux-community/flux2",
+        ]
+        let out = try #require(EmbeddedMetadata.redactingPaths(json) as? [String: Any])
+        #expect(out["imagePath"] as? String == "in.png")
+        #expect(out["customModelRepo"] as? String == "My Model")
+        #expect((out["loras"] as? [[String: Any]])?.first?["path"] as? String == "x.safetensors")
+        #expect(out["note"] as? String == "y.png")
+        #expect(out["prompt"] as? String == "/imagine a fox")
+        #expect(out["style"] as? String == "/r")
+        #expect(out["repo"] as? String == "mflux-community/flux2")
+    }
+
     @Test func sourceTypeIsCompositeWhenTheJobTookAnImage() {
         #expect(EmbeddedMetadata.sourceType(of: ["prompt": "x"]) == .trainedAlgorithmicMedia)
         #expect(EmbeddedMetadata.sourceType(of: ["imagePath": ""]) == .trainedAlgorithmicMedia)

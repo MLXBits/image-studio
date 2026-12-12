@@ -50,31 +50,48 @@ nonisolated extension EmbeddedMetadata {
     /// Replaces every path string, at any depth, with its file name, so the block
     /// never carries a user's folder layout, and drops the `log` key (the job's
     /// subprocess log: free text full of paths, not a generation setting).
-    /// A string is a path when it starts with `~/`, or with `/` followed by an
-    /// existing top-level directory (so a prompt like "/imagine a fox" is kept).
+    ///
+    /// A string is a path when it starts with `/` or `~` under a key whose name
+    /// holds "path" or "repo" (`imagePath`, `editImagePaths`, a LoRA's `path`,
+    /// a local `customModelRepo`), whatever machine made the sidecar. Elsewhere
+    /// it is a path when it starts with `~/`, or with `/` and either has no
+    /// spaces and more than one component, or starts with a top-level folder of
+    /// this Mac. So a prompt such as "/imagine a fox" is kept.
     static func redactingPaths(_ json: Any) -> Any {
+        redactingPaths(json, underPathKey: false)
+    }
+
+    private static func redactingPaths(_ json: Any, underPathKey: Bool) -> Any {
         switch json {
         case let string as String:
-            isPath(string) ? (string as NSString).lastPathComponent : string
+            isPath(string, underPathKey: underPathKey) ? (string as NSString).lastPathComponent : string
         case let dict as [String: Any]:
-            dict.filter { $0.key != "log" }.mapValues { redactingPaths($0) }
+            Dictionary(uniqueKeysWithValues: dict.filter { $0.key != "log" }.map { key, value in
+                let pathKey = key.localizedCaseInsensitiveContains("path") || key.localizedCaseInsensitiveContains("repo")
+                return (key, redactingPaths(value, underPathKey: pathKey))
+            })
         case let array as [Any]:
-            array.map { redactingPaths($0) }
+            array.map { redactingPaths($0, underPathKey: underPathKey) }
         default:
             json
         }
     }
 
-    private static func isPath(_ string: String) -> Bool {
+    private static func isPath(_ string: String, underPathKey: Bool) -> Bool {
+        if underPathKey, string.hasPrefix("/") || string.hasPrefix("~") {
+            return true
+        }
         if string.hasPrefix("~/") {
             return true
         }
         guard string.hasPrefix("/") else { return false }
-        let first = string.dropFirst().prefix { $0 != "/" }
+        let components = string.split(separator: "/")
+        if components.count > 1, !string.contains(where: \.isWhitespace) {
+            return true
+        }
+        guard let first = components.first else { return false }
         var isDirectory: ObjCBool = false
-        return !first.isEmpty
-            && FileManager.default.fileExists(atPath: "/" + first, isDirectory: &isDirectory)
-            && isDirectory.boolValue
+        return FileManager.default.fileExists(atPath: "/" + first, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
     /// Composite when the job took an image in: img2img, edit references, or an upscale.

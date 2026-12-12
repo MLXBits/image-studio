@@ -47,16 +47,11 @@ nonisolated enum ExportNaming {
 
     /// "red fox in snow – 2026-12-11 10.15": the prompt's first words (at most
     /// 8, at most 60 characters), safe in a file name on any volume, then the
-    /// date. The `fallback` stands in for an empty or missing prompt. Make the
-    /// file name with ``fileName(_:counter:ext:)``, which keeps it in 255 bytes.
+    /// date. The `fallback` (made safe the same way) stands in for an empty or
+    /// missing prompt. Make the file name with ``fileName(_:counter:ext:)``,
+    /// which keeps it in 255 bytes.
     static func baseName(prompt: String?, date: Date, fallback: String) -> String {
-        var cleaned = ""
-        for scalar in (prompt ?? "").unicodeScalars {
-            let unsafe = refused.contains(scalar) || CharacterSet.controlCharacters.contains(scalar)
-            cleaned.unicodeScalars.append(unsafe ? " " : scalar)
-        }
-        // A leading dot would make a hidden file.
-        cleaned = String(cleaned.drop { $0 == "." || $0.isWhitespace })
+        let cleaned = safe(prompt ?? "")
         var taken: [Substring] = []
         var length = 0
         for word in cleaned.split(whereSeparator: \.isWhitespace) {
@@ -71,16 +66,32 @@ nonisolated enum ExportNaming {
             taken.append(word)
             length = next
         }
-        let head = taken.isEmpty ? fallback : taken.joined(separator: " ")
+        let safeFallback = safe(fallback).trimmingCharacters(in: .whitespaces)
+        let unnamed = String(localized: "Image", comment: "Export: file name for an image whose own name is unusable")
+        let head = taken.isEmpty ? (safeFallback.isEmpty ? unnamed : safeFallback) : taken.joined(separator: " ")
         return "\(head)\(separator)\(stamp(date))"
+    }
+
+    /// `text` with the characters other volumes refuse, and control characters,
+    /// as spaces, and no leading dot or space: a leading dot makes a hidden file.
+    private static func safe(_ text: String) -> String {
+        var cleaned = ""
+        for scalar in text.unicodeScalars {
+            let unsafe = refused.contains(scalar) || CharacterSet.controlCharacters.contains(scalar)
+            cleaned.unicodeScalars.append(unsafe ? " " : scalar)
+        }
+        return String(cleaned.drop { $0 == "." || $0.isWhitespace })
     }
 
     /// `base`, a " 2"-style number when `counter` is above 1, and `ext`, in at
     /// most ``maxNameBytes`` UTF-8 bytes: the words before the date give way a
-    /// whole character at a time, so the date, number and extension stay.
+    /// whole character at a time, so the date, number and extension stay. A
+    /// name with no date (one typed in the save panel) gives way as a whole.
     static func fileName(_ base: String, counter: Int = 1, ext: String) -> String {
         let tail = (counter > 1 ? " \(counter)" : "") + ".\(ext)"
-        let cut = base.range(of: separator, options: .backwards)?.lowerBound ?? base.endIndex
+        let cut = base.range(of: separator, options: .backwards).flatMap { found in
+            base[found.upperBound...].wholeMatch(of: /\d{4}-\d{2}-\d{2} \d{2}\.\d{2}/) == nil ? nil : found.lowerBound
+        } ?? base.endIndex
         var head = Substring(base[..<cut])
         let stamp = base[cut...]
         while !head.isEmpty, head.utf8.count + stamp.utf8.count + tail.utf8.count > maxNameBytes {

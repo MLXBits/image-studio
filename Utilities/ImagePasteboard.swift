@@ -10,8 +10,10 @@ import UniformTypeIdentifiers
 /// the pasteboard whatever is on it; the pixels let them take the first instead
 /// of nothing.
 enum ImagePasteboard {
-    /// The copy in flight: an earlier one that finishes later doesn't write.
-    private static var latestCopy = 0
+    /// The latest copy to each pasteboard, by name: an earlier one to the same
+    /// pasteboard that finishes later doesn't write. Set before a copy's first
+    /// suspension, so tests can see that a copy has started.
+    private(set) static var latestCopy: [NSPasteboard.Name: Int] = [:]
 
     /// The alert for a pasted image that couldn't be saved to a file.
     static func pasteFailed(_ error: Error) -> AppAlert {
@@ -35,7 +37,7 @@ enum ImagePasteboard {
     ///
     /// The files are cleaned and read off the main actor, so a large selection
     /// doesn't stall the app; the pasteboard is written on it. Nil when a later
-    /// copy started meanwhile (that one's images go on the pasteboard instead),
+    /// copy to the same pasteboard started meanwhile (that one's images go on it instead),
     /// or anything else wrote to the pasteboard meanwhile (Copy Prompt, text
     /// copied in another app), which the images would otherwise overwrite.
     @discardableResult
@@ -43,8 +45,8 @@ enum ImagePasteboard {
         atPaths paths: [String], removeSettings: Bool,
         cacheRoot: URL = OutgoingImages.cacheRoot, to pasteboard: NSPasteboard = .general
     ) async -> Int? {
-        latestCopy += 1
-        let ticket = latestCopy
+        latestCopy[pasteboard.name, default: 0] += 1
+        let ticket = latestCopy[pasteboard.name]
         let changeCount = pasteboard.changeCount
         let images = await Task.detached(priority: .userInitiated) {
             paths.compactMap { path in
@@ -52,7 +54,7 @@ enum ImagePasteboard {
                     .flatMap { url in pixelRepresentation(of: url).map { CopiedImage(url: url, type: $0.type, data: $0.data) } }
             }
         }.value
-        guard ticket == latestCopy, pasteboard.changeCount == changeCount else { return nil }
+        guard ticket == latestCopy[pasteboard.name], pasteboard.changeCount == changeCount else { return nil }
         guard !images.isEmpty else { return 0 }
         let items = images.map { image in
             let item = NSPasteboardItem()

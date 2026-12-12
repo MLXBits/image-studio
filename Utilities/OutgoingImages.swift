@@ -37,15 +37,16 @@ nonisolated enum OutgoingImages {
     ///
     /// Only a PNG or JPEG is cleaned in place. Any other format (HEIC, TIFF,
     /// whose metadata ImageIO can't always remove; WebP, which it can't write)
-    /// becomes a fresh PNG of the same pixels, named `<original base name>.png`,
-    /// as does a JPEG whose clean fails. So the type is known before the copy
-    /// is made (``deliveredType(for:removeSettings:)``).
+    /// becomes a fresh PNG of the same pixels, named `<original base name>.png`.
+    /// So the type is known before the copy is made
+    /// (``deliveredType(for:removeSettings:)``), and a PNG or JPEG whose clean
+    /// fails gives nil rather than a file of another type.
     static func file(for path: String, removeSettings: Bool, cacheRoot: URL = cacheRoot) -> URL? {
         file(for: path, removeSettings: removeSettings, cacheRoot: cacheRoot, cleanCopy: ImageMetadataWriter.cleanCopy)
     }
 
     /// ``file(for:removeSettings:cacheRoot:)`` with the cleaner passed in, so a
-    /// test can force the PNG fallback.
+    /// test can make a clean fail.
     static func file(
         for path: String, removeSettings: Bool, cacheRoot: URL,
         cleanCopy: (String, URL) -> Bool
@@ -66,8 +67,9 @@ nonisolated enum OutgoingImages {
             return copy
         }
         try? FileManager.default.removeItem(at: copy)
-        // A PNG whose clean failed stays failed; the bytes decide, not the name.
-        guard type != .png, let png = freshPNG(of: original, in: folder) else {
+        // A PNG or JPEG whose clean failed stays failed: it was declared as its
+        // own type. The bytes decide, not the name.
+        guard let type, !cleansInPlace(type), let png = freshPNG(of: original, in: folder) else {
             try? FileManager.default.removeItem(at: folder)
             return nil
         }
@@ -156,8 +158,9 @@ nonisolated enum OutgoingImages {
         return provider
     }
 
-    /// The pixels of `original` as a PNG in `folder`, with provenance from the
-    /// original's sidecar when it has one and nothing else.
+    /// The pixels of `original` as a PNG in `folder`, with its orientation and
+    /// provenance and nothing else. Provenance comes from the original's
+    /// sidecar, or without one from the original's own tags.
     private static func freshPNG(of original: URL, in folder: URL) -> URL? {
         let destination = folder.appendingPathComponent(
             original.deletingPathExtension().lastPathComponent + ".png"
@@ -167,10 +170,17 @@ nonisolated enum OutgoingImages {
               let target = CGImageDestinationCreateWithURL(
                   destination as CFURL, UTType.png.identifier as CFString, 1, nil
               ) else { return nil }
-        CGImageDestinationAddImage(target, image, nil)
+        // The decoded pixels are unrotated: keep the source's orientation.
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let orientation = properties?[kCGImagePropertyOrientation].map { [kCGImagePropertyOrientation: $0] }
+        CGImageDestinationAddImage(target, image, orientation as CFDictionary?)
         guard CGImageDestinationFinalize(target) else { return nil }
-        if FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: original.path).path),
-           !ImageMetadataWriter.embedFromSidecar(at: destination.path, sidecarOf: original.path, includeSettings: false) {
+        let tagged = if FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: original.path).path) {
+            ImageMetadataWriter.embedFromSidecar(at: destination.path, sidecarOf: original.path, includeSettings: false)
+        } else {
+            ImageMetadataWriter.carryProvenance(from: original.path, to: destination.path)
+        }
+        guard tagged else {
             try? FileManager.default.removeItem(at: destination)
             return nil
         }

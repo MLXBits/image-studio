@@ -159,20 +159,10 @@ struct LockedFileTests {
 
     /// A 4×4 PNG carrying a prompt, beside a sidecar.
     func image(_ name: String) throws -> String {
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        let url = root.appendingPathComponent(name)
-        try #require(rep.representation(using: .png, properties: [:])).write(to: url)
-        let block = EmbeddedMetadata(
-            userComment: #"{"prompt":"a fox"}"#, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 1"
-        )
-        #expect(ImageMetadataWriter.embed(block, at: url.path))
-        try Data(#"{"prompt":"a fox"}"#.utf8).write(to: MetadataSidecar.sidecarURL(for: url.path))
-        return url.path
+        let path = try TestImages.write(name, in: root)
+        #expect(ImageMetadataWriter.embed(TestImages.foxBlock, at: path))
+        try Data(#"{"prompt":"a fox"}"#.utf8).write(to: MetadataSidecar.sidecarURL(for: path))
+        return path
     }
 
     func lock(_ path: String) {

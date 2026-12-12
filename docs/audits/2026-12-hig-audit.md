@@ -87,8 +87,9 @@ B12a fixes HIG-W6-05, -06, -07, -08, -09, -17, -21 and HIG-W9-10:
   with `--no-exif`), plus the provenance tags (IPTC DigitalSourceType trainedAlgorithmicMedia, or
   composite for source-image jobs) on app-made images. Settings ▸ "Embed prompt and settings" is on by default.
 - **Sharing:** Settings ▸ "Remove prompt and settings when sharing" is off by default. Copy, Share
-  and drag-out follow it; a cleaned copy keeps the provenance tag. The app's own flag, rating and
-  Finder-tag attributes never travel.
+  and drag-out follow it; a cleaned copy keeps the provenance tag. A cleaned copy and every export
+  drop the app's flag, rating and Finder-tag attributes; with the setting off, the original goes as
+  it is, attributes included.
 - **Remove Prompt and Settings** is Strip Metadata renamed. It keeps the provenance tags and is in place.
 - **Export… (⇧⌘E):** PNG, JPEG or HEIC, with an "Include prompt and settings" checkbox. Names are
   prompt-based, and it never overwrites anything.
@@ -1006,7 +1007,7 @@ Use a scratch profile with a throwaway library for every step that moves, rename
    - Repeat with Keep Model Warm on, and compare.
    - Expected now: the prompt, settings and the provenance tag (DigitalSourceType trainedAlgorithmicMedia; composite for a source-image job) are in the file on both paths, because the app writes them itself.
    - Turn off Settings ▸ "Embed prompt and settings" and generate again. Expected: only the provenance tag, with no prompt or settings.
-   - Then run Remove Prompt and Settings (formerly Strip Metadata), and confirm the prompt and settings are gone but the provenance tag remains.
+   - Then run Remove Prompt and Settings (formerly Strip Metadata) on an image from the first step, one that carries its prompt. Check that the prompt is there first, then confirm the prompt and settings are gone but the provenance tag remains.
 5. **Remote LLM labels (HIG-W9-09).** Settings → Prompt LLM → OpenAI-compatible endpoint. Open the caption editor and Scenario panel.
    - Pass: the labels don't claim Gemma, and the UI says the text is sent to the server.
 6. **Retest: fixed in #152.** **Undo after Use (HIG-W9-13).** Type a prompt, open the Scenario Generator, Generate, then click Use. Press ⌘Z in the prompt field.

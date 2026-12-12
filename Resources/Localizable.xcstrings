@@ -1502,7 +1502,7 @@
 
     },
     "Image" : {
-
+      "comment" : "Export: file name for an image whose own name is unusable"
     },
     "Image Files" : {
 

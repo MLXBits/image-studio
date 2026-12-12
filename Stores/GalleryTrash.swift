@@ -158,11 +158,15 @@ nonisolated enum GalleryTrash {
         return (restored, failures)
     }
 
-    /// `FileManager.trashItem`, returning where the item landed.
+    /// `FileManager.trashItem`, returning where the item landed. Waits for a
+    /// metadata rewrite of the file to finish (``ImageFileLock``), which would
+    /// otherwise put it back.
     static func systemTrash(_ url: URL) throws -> URL {
-        var resulting: NSURL?
-        try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
-        return (resulting as URL?) ?? url
+        try ImageFileLock.withLock(path: url.path) {
+            var resulting: NSURL?
+            try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
+            return (resulting as URL?) ?? url
+        }
     }
 
     private static func move(_ from: URL, to dest: URL, fm: FileManager) -> Bool {

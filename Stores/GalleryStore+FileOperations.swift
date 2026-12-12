@@ -383,7 +383,10 @@ extension GalleryStore {
             throw GalleryMoveError.nameTaken(destJson.lastPathComponent)
         }
         try fm.createDirectory(at: destDir, withIntermediateDirectories: true)
-        try fm.moveItem(at: image, to: dest)
+        // Waits for a metadata rewrite of the image (``ImageFileLock``), which would leave a copy behind.
+        try ImageFileLock.withLock(path: image.path) {
+            try FileManager.default.moveItem(at: image, to: dest)
+        }
         guard hasSidecar else { return }
         do {
             try fm.moveItem(at: srcJson, to: destJson)

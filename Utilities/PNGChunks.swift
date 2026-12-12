@@ -125,23 +125,39 @@ nonisolated enum PNGChunks {
         make(type: "iTXt", payload: Data(xmpKeyword.utf8) + Data([0, 0, 0, 0, 0]) + Data(packet.utf8))
     }
 
-    /// An `eXIf` chunk whose only entry is the EXIF UserComment.
-    static func exifChunk(userComment: String) -> Chunk {
-        make(type: "eXIf", payload: exifPayload(userComment: userComment))
+    /// An `eXIf` chunk with the EXIF UserComment and the image's orientation,
+    /// each when given. Orientation 1, the default, is left out. Nil when that
+    /// leaves nothing to write.
+    static func exifChunk(userComment: String?, orientation: Int? = nil) -> Chunk? {
+        let orientation = orientation.flatMap { (2 ... 8).contains($0) ? $0 : nil }
+        guard userComment != nil || orientation != nil else { return nil }
+        return make(type: "eXIf", payload: exifPayload(userComment: userComment, orientation: orientation))
     }
 
-    /// A little-endian TIFF block: IFD0 with one entry pointing at the Exif IFD,
-    /// and an Exif IFD with ExifVersion 2.32 and UserComment (UNDEFINED), the
-    /// comment encoded as mflux writes it: the `ASCII\0\0\0` character code,
-    /// then the UTF-8 text.
-    static func exifPayload(userComment: String) -> Data {
-        let comment = Data("ASCII".utf8) + Data([0, 0, 0]) + Data(userComment.utf8)
+    /// A little-endian TIFF block. IFD0 holds the Orientation (SHORT) when
+    /// given, and a pointer to the Exif IFD when there is a comment. The Exif
+    /// IFD holds ExifVersion 2.32 and UserComment (UNDEFINED), the comment
+    /// encoded as mflux writes it: the `ASCII\0\0\0` character code, then the
+    /// UTF-8 text.
+    static func exifPayload(userComment: String?, orientation: Int?) -> Data {
         // Each IFD: a 2-byte count, 12 bytes an entry, a 4-byte next-IFD offset.
-        let ifd0 = 8, exifIFD = ifd0 + 2 + 12 + 4, commentOffset = exifIFD + 2 + 2 * 12 + 4
+        let ifd0 = 8
+        let ifd0Entries = (orientation == nil ? 0 : 1) + (userComment == nil ? 0 : 1)
+        let exifIFD = ifd0 + 2 + 12 * ifd0Entries + 4
+        var entries: [IFDEntry] = [] // sorted by tag
+        if let orientation {
+            entries.append(IFDEntry(tag: 0x0112, type: 3, count: 1, value: UInt32(orientation))) // inline
+        }
+        if userComment != nil {
+            entries.append(IFDEntry(tag: 0x8769, type: 4, count: 1, value: UInt32(exifIFD))) // Exif IFD, LONG
+        }
         var out = Data("II".utf8)
         appendLittleEndian(UInt16(42), to: &out)
         appendLittleEndian(UInt32(ifd0), to: &out)
-        appendIFD([IFDEntry(tag: 0x8769, type: 4, count: 1, value: UInt32(exifIFD))], to: &out) // Exif IFD, LONG
+        appendIFD(entries, to: &out)
+        guard let userComment else { return out }
+        let comment = Data("ASCII".utf8) + Data([0, 0, 0]) + Data(userComment.utf8)
+        let commentOffset = exifIFD + 2 + 2 * 12 + 4
         appendIFD([ // sorted by tag
             IFDEntry(tag: 0x9000, type: 7, count: 4, value: Data("0232".utf8)), // ExifVersion, inline
             IFDEntry(tag: 0x9286, type: 7, count: UInt32(comment.count), value: UInt32(commentOffset)),

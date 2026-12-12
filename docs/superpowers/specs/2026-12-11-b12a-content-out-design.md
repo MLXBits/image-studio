@@ -179,7 +179,11 @@ library files (option A) over writing only provenance into originals (option B).
   - **Toggle off (the default):** the originals, as they are. No copy is made.
   - **Toggle on:** clean copies in
     `Caches/com.mlxbits.image-studio/Outgoing/<uuid>/<original name>`. The folder
-    is emptied at launch.
+    is emptied at launch. Only a PNG or JPEG keeps its format and name. Any
+    other source (HEIC, TIFF, WebP) goes out as a new PNG of the same pixels,
+    named `<original base name>.png`, with its orientation and provenance, so
+    the type is known before the copy is made. A PNG or JPEG whose clean fails
+    is not handed over.
 - **Copy** (`ImagePasteboard.copyImages`) puts those files' URLs and bytes on the
   pasteboard, as it does today for originals.
 - **Share:**

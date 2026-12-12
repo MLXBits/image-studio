@@ -107,7 +107,84 @@ struct GenerationGalleryView: View {
         showingNewGroup || showingRenameAlert || showingBoardDeleteConfirm || !unkeptStrip.isEmpty
     }
 
+    /// Remove Prompt and Settings' no-undo dialog is up while it has targets.
+    private var unkeptStripShown: Binding<Bool> {
+        Binding(get: { !unkeptStrip.isEmpty }, set: {
+            if !$0 {
+                unkeptStrip = []
+            }
+        })
+    }
+
     var body: some View {
+        // Two expressions, so the type checker takes the dialogs apart from the gallery.
+        galleryContent
+            .alert("Rename Folder", isPresented: $showingRenameAlert) {
+                TextField("Folder name", text: $renameNameDraft)
+                Button("Rename") {
+                    let trimmed = renameNameDraft.trimmingCharacters(in: .whitespaces)
+                    if let old = renamingBoard,
+                       gallery.renameBoard(old, to: trimmed, outputDir: settings.outputDir),
+                       collapsedBoards.contains(old) {
+                        collapsedBoards.remove(old)
+                        collapsedBoards.insert(trimmed)
+                    }
+                    renamingBoard = nil
+                }
+                .disabled(!isValidRename(renameNameDraft))
+                Button("Cancel", role: .cancel) { renamingBoard = nil }
+            } message: {
+                Text("Enter a new name for \"\(renamingBoard ?? "")\".")
+            }
+            // Images go to the Trash at once and ⌘Z brings them back, as in Finder. A
+            // folder can hold many images out of sight, so it still asks first.
+            .confirmationDialog(
+                "Move “\(deletingBoard ?? "")” to the Trash?",
+                isPresented: $showingBoardDeleteConfirm,
+                titleVisibility: .visible
+            ) {
+                Button("Move to Trash") {
+                    if let board = deletingBoard {
+                        if collapsedBoards.contains(board) {
+                            collapsedBoards.remove(board)
+                        }
+                        registerTrashUndo(
+                            gallery.deleteBoard(board, outputDir: settings.outputDir),
+                            name: String(localized: "Move Folder to Trash", comment: "Edit ▸ Undo action name for a folder trashed")
+                        )
+                    }
+                    deletingBoard = nil
+                }
+                Button("Cancel", role: .cancel) { deletingBoard = nil }
+            } message: {
+                let count = boardImageCount(deletingBoard)
+                if count == 0 {
+                    Text("The empty folder moves to the Trash. You can undo this with ⌘Z.")
+                } else {
+                    // One literal, so it stays one localizable key.
+                    Text("""
+                    The folder and its \(count) images, with their settings files, move to the Trash. \
+                    You can undo this with ⌘Z.
+                    """)
+                }
+            }
+            .confirmationDialog(
+                "Remove the prompt and settings without keeping the originals?",
+                isPresented: unkeptStripShown,
+                titleVisibility: .visible
+            ) {
+                Button("Remove Prompt and Settings", role: .destructive) {
+                    let targets = unkeptStrip
+                    unkeptStrip = []
+                    stripMetadata(of: targets, keepingOriginals: false)
+                }
+                Button("Cancel", role: .cancel) { unkeptStrip = [] }
+            } message: {
+                Text("The originals of \(unkeptStrip.count) images can't go to the Trash on this volume, so this can't be undone.")
+            }
+    }
+
+    private var galleryContent: some View {
         let sections = gallerySections
         return VStack(spacing: 0) {
             headerRow
@@ -260,73 +337,6 @@ struct GenerationGalleryView: View {
             guard let refusal else { return }
             showStatus(refusal, warning: true)
             gallery.refusal = nil
-        }
-        .alert("Rename Folder", isPresented: $showingRenameAlert) {
-            TextField("Folder name", text: $renameNameDraft)
-            Button("Rename") {
-                let trimmed = renameNameDraft.trimmingCharacters(in: .whitespaces)
-                if let old = renamingBoard,
-                   gallery.renameBoard(old, to: trimmed, outputDir: settings.outputDir),
-                   collapsedBoards.contains(old) {
-                    collapsedBoards.remove(old)
-                    collapsedBoards.insert(trimmed)
-                }
-                renamingBoard = nil
-            }
-            .disabled(!isValidRename(renameNameDraft))
-            Button("Cancel", role: .cancel) { renamingBoard = nil }
-        } message: {
-            Text("Enter a new name for \"\(renamingBoard ?? "")\".")
-        }
-        // Images go to the Trash at once and ⌘Z brings them back, as in Finder. A
-        // folder can hold many images out of sight, so it still asks first.
-        .confirmationDialog(
-            "Move “\(deletingBoard ?? "")” to the Trash?",
-            isPresented: $showingBoardDeleteConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Move to Trash") {
-                if let board = deletingBoard {
-                    if collapsedBoards.contains(board) {
-                        collapsedBoards.remove(board)
-                    }
-                    registerTrashUndo(
-                        gallery.deleteBoard(board, outputDir: settings.outputDir),
-                        name: String(localized: "Move Folder to Trash", comment: "Edit ▸ Undo action name for a folder trashed")
-                    )
-                }
-                deletingBoard = nil
-            }
-            Button("Cancel", role: .cancel) { deletingBoard = nil }
-        } message: {
-            let count = boardImageCount(deletingBoard)
-            if count == 0 {
-                Text("The empty folder moves to the Trash. You can undo this with ⌘Z.")
-            } else {
-                // One literal, so it stays one localizable key.
-                Text("""
-                The folder and its \(count) images, with their settings files, move to the Trash. \
-                You can undo this with ⌘Z.
-                """)
-            }
-        }
-        .confirmationDialog(
-            "Remove the prompt and settings without keeping the originals?",
-            isPresented: Binding(get: { !unkeptStrip.isEmpty }, set: {
-                if !$0 {
-                    unkeptStrip = []
-                }
-            }),
-            titleVisibility: .visible
-        ) {
-            Button("Remove Prompt and Settings", role: .destructive) {
-                let targets = unkeptStrip
-                unkeptStrip = []
-                stripMetadata(of: targets, keepingOriginals: false)
-            }
-            Button("Cancel", role: .cancel) { unkeptStrip = [] }
-        } message: {
-            Text("The originals of \(unkeptStrip.count) images can't go to the Trash on this volume, so this can't be undone.")
         }
     }
 

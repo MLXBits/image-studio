@@ -272,11 +272,11 @@ git commit -m "B12a: one writer embeds and cleans image metadata, keeping proven
 **Interfaces:**
 - Consumes: `ImageMetadataWriter.cleanCopy(of:to:)`.
 - Produces (`nonisolated enum OutgoingImages`):
-  - `static let privatePathType = NSPasteboard.PasteboardType("com.mlxbits.image-studio.image-path")` (and `UTType` `com.mlxbits.image-studio.image-path`, exported in `Info.plist` through `project.yml`'s `info.properties` → `UTExportedTypeDeclarations`; run `xcodegen generate` and commit the `.pbxproj`/plist change)
+  - `static let privatePathType = NSPasteboard.PasteboardType("com.mlxbits.image-studio.image-path")`, carrying a drag token, not the path (as built; and `UTType` `com.mlxbits.image-studio.image-path`, exported in `Info.plist` through `project.yml`'s `info.properties` → `UTExportedTypeDeclarations`; run `xcodegen generate` and commit the `.pbxproj`/plist change)
   - `static var cacheRoot: URL` (`Caches/com.mlxbits.image-studio/Outgoing`)
   - `static func file(for path: String, removeSettings: Bool, cacheRoot: URL = cacheRoot) -> URL?`: the original's URL when `removeSettings == false`; otherwise a clean copy at `<cacheRoot>/<uuid>/<original name>`, or nil if the copy failed
   - `static func purge(cacheRoot: URL = cacheRoot)`
-  - `static func itemProvider(for path: String, removeSettings: Bool) -> NSItemProvider`: registers `privatePathType` (the original path, UTF-8) and a lazy file representation (`registerFileRepresentation(forTypeIdentifier: <the file's UTType>, visibility: .all)`) whose load handler calls `file(for:removeSettings:)`
+  - `static func itemProvider(for path: String, removeSettings: Bool) -> NSItemProvider`: registers `privatePathType` (a drag token for the original, UTF-8) and a lazy file representation (`registerFileRepresentation(forTypeIdentifier: <the file's UTType>, visibility: .all)`) whose load handler calls `file(for:removeSettings:)`
   - `struct OutgoingImage: Transferable { let path: String; let removeSettings: Bool }`: `FileRepresentation(exportedContentType: .image) { SentTransferredFile(file(for:...)!) }` (throw `CocoaError(.fileReadUnknown)` when nil)
 
 - [ ] **Step 1: Failing tests:**
@@ -317,8 +317,9 @@ Name rules (`baseName`):
 - Use `fallback` (the file's name without its extension) when the prompt is empty or nil.
 
 `ImageExporter.export` behaviour:
-- **PNG, settings ticked:** copy the file, then `embedFromSidecar(at: copy, sidecarOf: original, includeSettings: true)`. With no sidecar, it's a plain byte copy.
-- **PNG, settings clear:** `cleanCopy` (provenance read from the original's sidecar).
+- **PNG from a PNG source, settings ticked:** copy the file, then `embedFromSidecar(at: copy, sidecarOf: original, includeSettings: true)`. With no sidecar, it's a plain byte copy.
+- **PNG from a PNG source, settings clear:** `cleanCopy` (provenance read from the original's sidecar).
+- **PNG from any other source:** re-encoded as PNG like JPEG and HEIC below, then the same embed or clean step. (As built: the bytes decide, so a misnamed file is re-encoded too.)
 - **JPEG or HEIC:** decode with `CGImageSource`, write with `CGImageDestination` at `kCGImageDestinationLossyCompressionQuality: 0.9`, then the same embed or clean step on the result.
 - **ComfyUI chunks:** carried over on a ticked PNG export, since the copy keeps them and `embed` keeps them with settings included. JPEG/HEIC can't hold `tEXt`, so they are dropped.
 
@@ -368,7 +369,7 @@ Name rules (`baseName`):
 ### Task 9: Drag out from every image surface
 
 **Files:**
-- Modify: `Views/Gallery/GalleryDragPayload.swift`. `item(for:removeSettings:)` writes `OutgoingImages.privatePathType` (the original path). For `.fileURL` it writes the original's URL plus the file bytes for PNG/JPEG (the types `ImagePasteboard` writes; factor `ImagePasteboard.item(forPath:)`'s typing into a shared function rather than copy it) when `removeSettings == false`. When `removeSettings == true`, an `NSPasteboardItemDataProvider` supplies `.fileURL` lazily from `OutgoingImages.file(for:removeSettings: true)`. `path(from:)` reads `privatePathType` first, then `.fileURL`.
+- Modify: `Views/Gallery/GalleryDragPayload.swift`. `item(for:removeSettings:)` writes `OutgoingImages.privatePathType` with an opaque token from `OutgoingImages.dragToken(for:)`, never the path: any app can read a drag's types. The app's drop targets turn it back into the original with `OutgoingImages.dragPath(forToken:)`, whatever the toggle. For `.fileURL` it writes the original's URL plus the file bytes for PNG/JPEG (the types `ImagePasteboard` writes; factor `ImagePasteboard.item(forPath:)`'s typing into a shared function rather than copy it) when `removeSettings == false`. When `removeSettings == true`, an `NSPasteboardItemDataProvider` supplies `.fileURL` lazily from `OutgoingImages.file(for:removeSettings: true)`. `path(from:)` reads `privatePathType` first, then `.fileURL`.
 - Modify: `Views/Gallery/GalleryCollectionView.swift:911` (pass the setting), `:1265` (`registerForDraggedTypes([.fileURL, OutgoingImages.privatePathType])`)
 - Modify: `Views/Shared/ImageDropTarget.swift`: `onDrop(of:)` adds the private `UTType`, and `ImageDropResolver.path(from:)` checks it first
 - Modify, adding `.onDrag { OutgoingImages.itemProvider(for: path, removeSettings: settings.removeSettingsWhenSharing) }`:

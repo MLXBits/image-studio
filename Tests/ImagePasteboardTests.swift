@@ -30,6 +30,15 @@ struct ImagePasteboardTests {
         return try #require(rep.representation(using: format, properties: [:]))
     }
 
+    /// Returns once a copy to `board` has started: it has its ticket and the
+    /// change count, and is cleaning off the main actor. The test then runs on,
+    /// without suspending, until its next `await`, so the copy can't finish first.
+    private func untilACopyStarts(on board: NSPasteboard) async {
+        while ImagePasteboard.latestCopy[board.name] == nil {
+            await Task.yield()
+        }
+    }
+
     @Test func removingSettingsPutsTheCleanCopyOnThePasteboard() async throws {
         let block = EmbeddedMetadata(
             userComment: #"{"prompt":"a fox"}"#, sourceType: .trainedAlgorithmicMedia, creatorTool: "T 1"
@@ -144,14 +153,29 @@ struct ImagePasteboardTests {
                 atPaths: [png.path, png.path, png.path], removeSettings: true, cacheRoot: cache, to: board
             )
         }
-        // The first copy starts, and is cleaning off the main actor, before the second.
-        await Task.yield()
+        await untilACopyStarts(on: board)
         let second = await ImagePasteboard.copyImages(atPaths: [jpeg.path], removeSettings: false, to: pasteboard)
         let earlier = await first.value
 
         #expect(second == 1)
         #expect(earlier == nil)
         #expect(pasteboard.pasteboardItems?.map { $0.string(forType: .fileURL) } == [jpeg.absoluteString])
+    }
+
+    /// A copy to another pasteboard (a drag, a share) doesn't stop this one.
+    @Test func aCopyToAnotherPasteboardLeavesThisOneAlone() async throws {
+        let png = try file("a.png", image(.png))
+        let cache = root.appendingPathComponent("cache", isDirectory: true)
+        let other = NSPasteboard(name: .init("ImagePasteboardTests-other-\(UUID().uuidString)"))
+        defer { other.releaseGlobally() }
+        let board = pasteboard
+        let copy = Task { @MainActor in
+            await ImagePasteboard.copyImages(atPaths: [png.path], removeSettings: true, cacheRoot: cache, to: board)
+        }
+        await untilACopyStarts(on: board)
+
+        #expect(await ImagePasteboard.copyImages(atPaths: [png.path], removeSettings: false, to: other) == 1)
+        #expect(await copy.value == 1)
     }
 
     /// Anything written to the pasteboard while a copy cleans (Copy Prompt,
@@ -163,8 +187,7 @@ struct ImagePasteboardTests {
         let copy = Task { @MainActor in
             await ImagePasteboard.copyImages(atPaths: [png.path], removeSettings: true, cacheRoot: cache, to: board)
         }
-        // The copy starts, and is cleaning off the main actor, before the write.
-        await Task.yield()
+        await untilACopyStarts(on: board)
         pasteboard.clearContents()
         pasteboard.setString("a prompt", forType: .string)
 

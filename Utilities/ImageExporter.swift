@@ -79,13 +79,13 @@ nonisolated enum ImageExporter {
         CGImageDestinationAddImage(destination, flattened, options as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return false }
         // The re-encode carries no source metadata; now the block, or provenance only.
-        if includeSettings, FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: path).path) {
-            return ImageMetadataWriter.embedFromSidecar(at: url.path, sidecarOf: path, includeSettings: true)
+        // The writer's `clean` reads the sidecar beside the file it cleans, so a copy
+        // uses the sidecar-aware embed with settings off.
+        if FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: path).path) {
+            return ImageMetadataWriter.embedFromSidecar(at: url.path, sidecarOf: path, includeSettings: includeSettings)
         }
-        if includeSettings {
-            return true
-        }
-        return cleanReencoded(at: url.path, sidecarOf: path)
+        // No sidecar, so no block of ours: the original's own provenance, if it has any.
+        return ImageMetadataWriter.carryProvenance(from: path, to: url.path)
     }
 
     /// `image` drawn over white, or nil when it has no alpha or can't be drawn.
@@ -145,15 +145,5 @@ nonisolated enum ImageExporter {
             logger.warning("Could not put an export in place: \(error.localizedDescription)")
             return false
         }
-    }
-
-    /// Provenance for a re-encoded copy: from the original's sidecar. The
-    /// writer's `clean` reads the sidecar beside the file it cleans, so a copy
-    /// uses the sidecar-aware embed with settings off.
-    private static func cleanReencoded(at copy: String, sidecarOf original: String) -> Bool {
-        if FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: original).path) {
-            return ImageMetadataWriter.embedFromSidecar(at: copy, sidecarOf: original, includeSettings: false)
-        }
-        return ImageMetadataWriter.clean(at: copy)
     }
 }

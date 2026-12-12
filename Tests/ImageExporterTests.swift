@@ -14,18 +14,9 @@ struct ImageExporterTests {
 
     /// A PNG carrying mflux's old EXIF block (an absolute path in its UserComment).
     func oldMfluxImage(_ name: String, sidecar: Bool = true) throws -> String {
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
         let url = root.appendingPathComponent(name)
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        let cg = try #require(rep.cgImage)
-        let dest = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
         let props: [CFString: Any] = [kCGImagePropertyExifDictionary: [kCGImagePropertyExifUserComment: Self.oldComment]]
-        CGImageDestinationAddImage(dest, cg, props as CFDictionary)
-        #expect(CGImageDestinationFinalize(dest))
+        try TestImages.write(TestImages.bitmap(), to: url, type: UTType.png.identifier, properties: props)
         if sidecar {
             try Data(#"{"prompt":"a fox","imagePath":"/Users/x/in.png"}"#.utf8)
                 .write(to: MetadataSidecar.sidecarURL(for: url.path))
@@ -34,18 +25,11 @@ struct ImageExporterTests {
     }
 
     func userComment(_ path: String) -> String? {
-        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] else { return nil }
-        return exif[kCGImagePropertyExifUserComment] as? String
+        TestImages.userComment(path)
     }
 
     func sourceType(_ path: String) -> String? {
-        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
-              let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil) else { return nil }
-        return CGImageMetadataCopyStringValueWithPath(
-            metadata, nil, "Iptc4xmpExt:DigitalSourceType" as CFString
-        ) as String?
+        TestImages.xmpValue(path, "Iptc4xmpExt:DigitalSourceType")
     }
 
     func contains(_ path: String, _ text: String) throws -> Bool {
@@ -116,13 +100,8 @@ struct ImageExporterTests {
 
     /// A 4×4 image with an alpha channel, fully transparent unless `opaque`.
     func alphaPNG(_ name: String, opaque: Bool = false, orientation: Int? = nil) throws -> String {
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
         let url = root.appendingPathComponent(name)
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 2, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
+        let rep = try TestImages.bitmap(height: 2)
         if opaque {
             for x in 0 ..< 4 {
                 for y in 0 ..< 2 {
@@ -130,14 +109,11 @@ struct ImageExporterTests {
                 }
             }
         }
-        let cg = try #require(rep.cgImage)
-        let dest = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
         var props: [CFString: Any] = [:]
         if let orientation {
             props[kCGImagePropertyOrientation] = orientation
         }
-        CGImageDestinationAddImage(dest, cg, props as CFDictionary)
-        #expect(CGImageDestinationFinalize(dest))
+        try TestImages.write(rep, to: url, type: UTType.png.identifier, properties: props)
         return url.path
     }
 
@@ -374,5 +350,21 @@ extension ImageExporterTests {
             #expect(staged.map { !fm.fileExists(atPath: $0.deletingLastPathComponent().path) } == true)
         }
         #expect(try Data(contentsOf: existing).prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+    }
+
+    /// An image another tool tagged, with no sidecar of ours: a re-encode keeps
+    /// its AI tag whichever way the box is set.
+    @Test(arguments: [true, false])
+    func aReencodeOfAnImageWithNoSidecarKeepsItsAITag(includeSettings: Bool) throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try TestImages.write("tagged.png", in: root)
+        let tag = EmbeddedMetadata(userComment: nil, sourceType: .compositeWithTrainedAlgorithmicMedia, creatorTool: "Other 2")
+        #expect(ImageMetadataWriter.embed(tag, at: path))
+        let out = root.appendingPathComponent("out.jpg")
+
+        #expect(ImageExporter.export(path, to: out, format: .jpeg, includeSettings: includeSettings))
+
+        #expect(sourceType(out.path) == DigitalSourceType.compositeWithTrainedAlgorithmicMedia.uri)
+        #expect(TestImages.xmpValue(out.path, "xmp:CreatorTool") == "Other 2")
     }
 }

@@ -9,23 +9,14 @@ extension ImageMetadataWriterTests {
 
     /// A 4×4 `type` image carrying an IPTC caption and, optionally, an EXIF comment.
     private func seeded(_ name: String, _ type: String, exifComment: String? = nil) throws -> String {
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
         let url = root.appendingPathComponent(name)
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        let cgImage = try #require(rep.cgImage)
         var properties: [CFString: Any] = [
             kCGImagePropertyIPTCDictionary: [kCGImagePropertyIPTCCaptionAbstract: Self.caption],
         ]
         if let exifComment {
             properties[kCGImagePropertyExifDictionary] = [kCGImagePropertyExifUserComment: exifComment]
         }
-        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, type as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, cgImage, properties as CFDictionary)
-        #expect(CGImageDestinationFinalize(destination))
+        try TestImages.write(TestImages.bitmap(), to: url, type: type, properties: properties)
         #expect(iptcCaption(url.path) == Self.caption)
         return url.path
     }
@@ -130,28 +121,27 @@ extension ImageMetadataWriterTests {
         }
     }
 
-    @Test func cleanKeepsAJPEGsOrientation() throws {
+    /// A PNG keeps its orientation in the `eXIf` chunk the rewrite replaces.
+    @Test(arguments: [("rotated.jpg", "public.jpeg"), ("rotated.png", "public.png")])
+    func cleanAndEmbedKeepTheOrientation(name: String, type: String) throws {
         defer { try? fm.removeItem(at: root) }
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
-        let url = root.appendingPathComponent("rotated.jpg")
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 2, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        let cgImage = try #require(rep.cgImage)
-        let destination = try #require(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
+        let url = root.appendingPathComponent(name)
         let gps: [CFString: Any] = [kCGImagePropertyGPSLatitude: 51.0, kCGImagePropertyGPSLatitudeRef: "N"]
-        CGImageDestinationAddImage(destination, cgImage, [
+        try TestImages.write(TestImages.bitmap(height: 2), to: url, type: type, properties: [
             kCGImagePropertyOrientation: 6, kCGImagePropertyGPSDictionary: gps,
-        ] as CFDictionary)
-        #expect(CGImageDestinationFinalize(destination))
+        ])
+        func properties() throws -> [CFString: Any] {
+            let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+            return try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        }
+        #expect(try properties()[kCGImagePropertyOrientation] as? Int == 6)
 
         #expect(ImageMetadataWriter.clean(at: url.path))
+        #expect(try properties()[kCGImagePropertyOrientation] as? Int == 6)
+        #expect(try properties()[kCGImagePropertyGPSDictionary] == nil)
 
-        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
-        let props = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
-        #expect(props[kCGImagePropertyOrientation] as? Int == 6)
-        #expect(props[kCGImagePropertyGPSDictionary] == nil)
+        #expect(ImageMetadataWriter.embed(block("a fox"), at: url.path))
+        #expect(try properties()[kCGImagePropertyOrientation] as? Int == 6)
+        #expect(userComment(url.path)?.contains("a fox") == true)
     }
 }

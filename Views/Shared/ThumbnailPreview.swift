@@ -20,8 +20,9 @@ struct ThumbnailPreview: ViewModifier {
     @State private var image: NSImage?
     /// The path `image` was read from: the popover opens only once it matches.
     @State private var loadedPath: String?
-    /// A click that came before the read finished: the popover opens when it does.
-    @State private var showWhenLoaded = false
+    /// The image clicked before its read finished: the popover opens when that
+    /// read does, and not for another image that has taken its place.
+    @State private var showWhenLoaded: String?
 
     func body(content: Content) -> some View {
         // Read here, in the body, and passed into the popover as a value: read only
@@ -32,7 +33,7 @@ struct ThumbnailPreview: ViewModifier {
             if loadedPath == imagePath {
                 isShowing.toggle()
             } else {
-                showWhenLoaded = true
+                showWhenLoaded = imagePath
             }
         } label: { content }
             .buttonStyle(.plain)
@@ -48,10 +49,10 @@ struct ThumbnailPreview: ViewModifier {
                 guard !Task.isCancelled else { return }
                 image = read
                 loadedPath = path
-                if showWhenLoaded {
-                    showWhenLoaded = false
+                if showWhenLoaded == path {
                     isShowing = true
                 }
+                showWhenLoaded = nil
             }
             .popover(isPresented: $isShowing, arrowEdge: .trailing) {
                 ThumbnailPreviewContent(image: loaded)

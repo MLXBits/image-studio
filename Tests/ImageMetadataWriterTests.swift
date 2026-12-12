@@ -21,13 +21,7 @@ struct ImageMetadataWriterTests {
 
     /// A real 4×4 image in `format`, written as `name`.
     func image(_ name: String, _ format: NSBitmapImageRep.FileType = .png) throws -> String {
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        let data = try #require(rep.representation(using: format, properties: [:]))
-        return try write(name, data)
+        try TestImages.write(name, in: root, format)
     }
 
     func write(_ name: String, _ data: Data) throws -> String {
@@ -63,16 +57,11 @@ struct ImageMetadataWriterTests {
     }
 
     func userComment(_ path: String) -> String? {
-        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let exif = props[kCGImagePropertyExifDictionary] as? [CFString: Any] else { return nil }
-        return exif[kCGImagePropertyExifUserComment] as? String
+        TestImages.userComment(path)
     }
 
     func xmpValue(_ path: String, _ key: String) -> String? {
-        guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
-              let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil) else { return nil }
-        return CGImageMetadataCopyStringValueWithPath(metadata, nil, key as CFString) as String?
+        TestImages.xmpValue(path, key)
     }
 
     func sourceType(_ path: String) -> String? {
@@ -304,6 +293,25 @@ struct ImageMetadataWriterTests {
         #expect(ImageMetadataWriter.existingSourceType(at: path) == nil)
 
         #expect(try fm.contentsOfDirectory(atPath: root.path).isEmpty)
+    }
+
+    /// A run's embed is queued when its image lands. If another file has taken
+    /// the path since (Remove Prompt and Settings puts one there), it is left alone.
+    @Test func anEmbedForAFileSinceReplacedLeavesTheNewOneAlone() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        let landed = try #require(GalleryTrash.fileNumber(of: path))
+        let other = try image("b.png")
+        try fm.removeItem(atPath: path)
+        try fm.moveItem(atPath: other, toPath: path)
+        // A sidecar, so only the file check can stop the embed.
+        try sidecar(for: path, #"{"prompt":"a fox"}"#)
+        let before = try bytes(path)
+
+        #expect(!ImageMetadataWriter.embedFromSidecar(at: path, includeSettings: true, onlyIfFile: landed))
+        #expect(!ImageMetadataWriter.embed(block("a fox"), at: path, onlyIfFile: landed))
+        #expect(try bytes(path) == before)
+        #expect(ImageMetadataWriter.embed(block("a fox"), at: path, onlyIfFile: GalleryTrash.fileNumber(of: path)))
     }
 
     @Test func truncatedPNGIsLeftAsItIs() throws {

@@ -25,7 +25,7 @@ enum ExportPanel {
     static func run(paths: [String], settings: AppSettings) async -> ExportOutcome {
         guard !paths.isEmpty else { return .done }
         let options = Options(includeSettings: !settings.removeSettingsWhenSharing)
-        let names = paths.map(baseName)
+        let names = paths.map { baseName(for: $0) }
         if paths.count == 1 {
             return await exportOne(paths[0], base: names[0], options: options)
         }

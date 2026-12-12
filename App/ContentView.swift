@@ -85,6 +85,9 @@ struct ContentView: View {
     @State private var fullSizePath: String?
     /// What VoiceOver says for `fullSizeImage`.
     @State private var fullSizeDescription: String?
+    /// The settings of `fullSizeImage`, read when it opened: Copy Info's prompt and seed
+    /// while the gallery has yet to list the image (a job's image, before the rescan).
+    @State private var fullSizeInfo: ImageMetadataInfo?
     @State private var fullSizeLoadTask: Task<Void, Never>?
     /// Takes the window into real full-screen while the viewer or Compare is up,
     /// so the overlay owns the whole screen and leaves no titlebar to drag.
@@ -284,6 +287,7 @@ struct ContentView: View {
             onShowFullSize: { img, description, path in
                 fullSizeDescription = description
                 fullSizePath = path
+                fullSizeInfo = path.map { ImageMetadataInfo(sidecar: AnySidecar.read(forImageAt: $0), path: $0) }
                 withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
             },
             onSetGalleryFlag: { flag in updatePreviewItem { gallery.setFlag(flag, for: [$0], undoManager: undoManager) } },
@@ -627,7 +631,7 @@ struct ContentView: View {
                     image: img,
                     imagePath: fullSizePath,
                     imageDescription: fullSizeDescription,
-                    info: cullItem.map { ImageMetadataInfo(galleryItem: $0) },
+                    info: cullItem.map { ImageMetadataInfo(galleryItem: $0) } ?? fullSizeInfo,
                     onDismiss: { closeFullSize() },
                     hasPrev: galleryNavInfo.hasPrev,
                     hasNext: galleryNavInfo.hasNext,
@@ -1458,7 +1462,9 @@ struct ContentView: View {
             fullSizeLoadTask = nil
             // Compare, opened meanwhile, would cover the viewer.
             guard selectedGalleryItem?.id == item.id, comparePair == nil, let img else { return }
-            fullSizeDescription = ImageMetadataInfo(galleryItem: item).imageDescription
+            let info = ImageMetadataInfo(galleryItem: item)
+            fullSizeDescription = info.imageDescription
+            fullSizeInfo = info
             fullSizePath = item.path
             if fullSizeImage == nil {
                 withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = img }
@@ -1473,6 +1479,7 @@ struct ContentView: View {
         fullSizeLoadTask = nil
         withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = nil }
         fullSizePath = nil
+        fullSizeInfo = nil
     }
 
     /// Closes the viewer and Compare, which would cover the queue inspector.

@@ -14,15 +14,7 @@ struct GalleryDragPayloadTests {
 
     /// A real 4×4 PNG in the temp folder.
     private func image(_ name: String = "a.png") throws -> String {
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8,
-            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
-        let url = root.appendingPathComponent(name)
-        try #require(rep.representation(using: .png, properties: [:])).write(to: url)
-        return url.path
+        try TestImages.write(name, in: root)
     }
 
     @Test func carriesTheImageAsAFileURL() throws {

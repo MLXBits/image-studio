@@ -11,7 +11,8 @@ struct ExportNamingTests {
         parts.day = 11
         parts.hour = 10
         parts.minute = 15
-        return Calendar.current.date(from: parts) ?? Date()
+        // Gregorian whatever the Mac's calendar: the names use Gregorian dates.
+        return Calendar(identifier: .gregorian).date(from: parts) ?? Date()
     }
 
     @Test func baseNameTakesThePromptsFirstWordsAndTheDate() {
@@ -42,6 +43,22 @@ struct ExportNamingTests {
     @Test func baseNameFallsBackToTheFileName() {
         #expect(ExportNaming.baseName(prompt: nil, date: date, fallback: "img").hasPrefix("img – "))
         #expect(ExportNaming.baseName(prompt: " \n ", date: date, fallback: "img").hasPrefix("img – "))
+    }
+
+    /// A file's own name can hold what other volumes refuse, or start with a dot.
+    @Test func theFallbackIsMadeSafeToo() {
+        #expect(ExportNaming.baseName(prompt: nil, date: date, fallback: ".a:b?c").hasPrefix("a b c – "))
+        #expect(ExportNaming.baseName(prompt: nil, date: date, fallback: "..").hasPrefix("Image – "))
+    }
+
+    /// A typed name with " – " but no date after it is cut as a whole, not kept
+    /// past 255 bytes as if it were the date.
+    @Test func aNameWithNoDateIsCutAsAWhole() {
+        let typed = String(repeating: "x", count: 100) + " – " + String(repeating: "y", count: 200)
+        let name = ExportNaming.name(typed + ".png", withExtension: "jpg")
+        #expect(name.utf8.count <= 255)
+        #expect(name.hasPrefix(String(repeating: "x", count: 100)))
+        #expect(name.hasSuffix("y.jpg"))
     }
 
     /// Review Focus 3: no export overwrites a file, or another export.

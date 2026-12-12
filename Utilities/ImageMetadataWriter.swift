@@ -36,11 +36,15 @@ nonisolated enum ImageMetadataWriter {
     /// `prompt` and `workflow` chunks are kept when `block` carries settings, and
     /// removed when it carries provenance only. False when the file is missing,
     /// unreadable, or not a whole image; the file is then unchanged.
-    static func embed(_ block: EmbeddedMetadata, at path: String) -> Bool {
+    ///
+    /// With `fileNumber`, the write happens only if the file at `path` is still
+    /// that one (its inode): a run's image is embedded after it lands, and
+    /// Remove Prompt and Settings, done in the meantime, puts a new file there.
+    static func embed(_ block: EmbeddedMetadata, at path: String, onlyIfFile fileNumber: Int? = nil) -> Bool {
         let tags = Tags(
             sourceType: block.sourceType.uri, creatorTool: block.creatorTool, userComment: block.userComment
         )
-        return rewrite(at: path, tags: tags, keepComfy: block.userComment != nil)
+        return rewrite(at: path, tags: tags, keepComfy: block.userComment != nil, onlyIfFile: fileNumber)
     }
 
     /// Removes every metadata block, ComfyUI's included, then writes provenance
@@ -49,6 +53,15 @@ nonisolated enum ImageMetadataWriter {
     /// neither gains no tag.
     static func clean(at path: String) -> Bool {
         clean(at: path, sidecarOf: path)
+    }
+
+    /// Writes the provenance `original` carries (its source type and creator
+    /// tool) into `copy`, a fresh re-encode with no metadata of its own, for an
+    /// image with no sidecar: no copy drops an AI tag. True, with the copy
+    /// unchanged, when the original carries none.
+    static func carryProvenance(from original: String, to copy: String) -> Bool {
+        guard let tags = existingTags(at: original) else { return true }
+        return rewrite(at: copy, tags: tags, keepComfy: false)
     }
 
     /// The file's `Iptc4xmpExt:DigitalSourceType` URI, as written: it may be a
@@ -102,13 +115,15 @@ nonisolated enum ImageMetadataWriter {
 
     /// Embeds the block built from the sidecar beside `source` (default: `path`)
     /// into `path`. False, with the file unchanged, when there is no readable
-    /// sidecar.
-    static func embedFromSidecar(at path: String, sidecarOf source: String? = nil, includeSettings: Bool) -> Bool {
+    /// sidecar. `fileNumber` as in ``embed(_:at:onlyIfFile:)``.
+    static func embedFromSidecar(
+        at path: String, sidecarOf source: String? = nil, includeSettings: Bool, onlyIfFile fileNumber: Int? = nil
+    ) -> Bool {
         guard let block = sidecarBlock(of: source ?? path, includeSettings: includeSettings) else {
             logger.warning("Left an image as it was: no readable sidecar to embed")
             return false
         }
-        return embed(block, at: path)
+        return embed(block, at: path, onlyIfFile: fileNumber)
     }
 
     /// Puts `data` in place of the file's contents, keeping the file's extended
@@ -202,26 +217,35 @@ nonisolated enum ImageMetadataWriter {
         return Tags(sourceType: type, creatorTool: tool)
     }
 
-    /// Strips the file's metadata and writes `tags` (nil: nothing) in its place.
-    private static func rewrite(at path: String, tags: Tags?, keepComfy: Bool) -> Bool {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
-            logger.warning("Left an image as it was: could not read it")
-            return false
+    /// Strips the file's metadata and writes `tags` (nil: nothing) in its place,
+    /// under ``ImageFileLock`` from the read to the swap. With `fileNumber`, only
+    /// if the file at `path` is still that one.
+    private static func rewrite(at path: String, tags: Tags?, keepComfy: Bool, onlyIfFile fileNumber: Int? = nil) -> Bool {
+        ImageFileLock.withLock(path: path) {
+            if let fileNumber, GalleryTrash.fileNumber(of: path) != fileNumber {
+                logger.debug("Left an image as it was: another file has taken its place")
+                return false
+            }
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)) else {
+                logger.warning("Left an image as it was: could not read it")
+                return false
+            }
+            let rewritten = PNGChunks.isPNG(data)
+                ? rewrittenPNG(data, tags: tags, keepComfy: keepComfy)
+                : rewrittenViaImageIO(data, tags: tags)
+            guard let rewritten else {
+                logger.warning("Left an image's metadata as it was: not a whole image ImageIO can rewrite")
+                return false
+            }
+            guard rewritten != data else { return true }
+            return replaceContents(of: path, with: rewritten)
         }
-        let rewritten = PNGChunks.isPNG(data)
-            ? rewrittenPNG(data, tags: tags, keepComfy: keepComfy)
-            : rewrittenViaImageIO(data, tags: tags)
-        guard let rewritten else {
-            logger.warning("Left an image's metadata as it was: not a whole image ImageIO can rewrite")
-            return false
-        }
-        guard rewritten != data else { return true }
-        return replaceContents(of: path, with: rewritten)
     }
 
     /// The PNG with every text and `eXIf` chunk removed (ComfyUI's kept when
-    /// `keepComfy`) and the block's chunks placed before the pixels. Nil when
-    /// the file is not a whole PNG.
+    /// `keepComfy`) and the block's chunks placed before the pixels. The
+    /// image's orientation, which lives in the `eXIf` chunk, is written back.
+    /// Nil when the file is not a whole PNG.
     private static func rewrittenPNG(_ data: Data, tags: Tags?, keepComfy: Bool) -> Data? {
         guard let chunks = PNGChunks.parse(data) else { return nil }
         let kept = chunks.filter { chunk in
@@ -229,13 +253,20 @@ nonisolated enum ImageMetadataWriter {
                 || keepComfy && chunk.keyword.map { comfyKeywords.contains($0) } == true
         }
         var added: [PNGChunks.Chunk] = []
+        let orientation = CGImageSourceCreateWithData(data as CFData, nil).flatMap { orientation(of: $0) }
+        if let exif = PNGChunks.exifChunk(userComment: tags?.userComment, orientation: orientation) {
+            added.append(exif)
+        }
         if let tags {
-            if let comment = tags.userComment {
-                added.append(PNGChunks.exifChunk(userComment: comment))
-            }
             added.append(PNGChunks.xmpChunk(xmpPacket(tags)))
         }
         return PNGChunks.assemble(PNGChunks.inserting(added, into: kept))
+    }
+
+    /// The image's EXIF orientation, or nil when it is the default (1) or unset.
+    private static func orientation(of source: CGImageSource) -> Int? {
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        return (properties?[kCGImagePropertyOrientation] as? Int).flatMap { $0 == 1 ? nil : $0 }
     }
 
     /// The image re-emitted with only `tags` (and its orientation) as metadata,
@@ -247,8 +278,7 @@ nonisolated enum ImageMetadataWriter {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         // Replacing the metadata drops the orientation tag too, which would turn
         // a camera photo on its side.
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let orientation = (properties?[kCGImagePropertyOrientation] as? Int).flatMap { $0 == 1 ? nil : $0 }
+        let orientation = orientation(of: source)
         func withOrientation(_ metadata: CGMutableImageMetadata) -> CGMutableImageMetadata {
             if let orientation {
                 CGImageMetadataSetValueWithPath(metadata, nil, "tiff:Orientation" as CFString, "\(orientation)" as CFString)
