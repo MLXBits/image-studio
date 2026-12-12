@@ -60,17 +60,23 @@
         }
       }
     },
-    "%@ stayed as stripped. The original is no longer in the Trash, or the image was moved or replaced since." : {
-      "comment" : "Undo Strip Metadata failed. The argument is a list of image file names."
+    "%@ still has its prompt and settings. Check that the file isn't locked and that you can change its folder." : {
+      "comment" : "Remove failed. The argument is a file name."
     },
-    "%@ still has its metadata. Check that the file isn't locked and that you can change its folder." : {
-      "comment" : "Strip failed. The argument is a file name."
+    "%@ still have no prompt and settings. The original is no longer in the Trash, or the image was moved or replaced since." : {
+      "comment" : "Undo of Remove Prompt and Settings failed. The argument is a list of image file names."
     },
-    "%@ still have their metadata. Check that the files aren't locked and that you can change their folder." : {
-      "comment" : "Strip failed. The argument is a list of file names."
+    "%@ still have their prompt and settings. Check that the files aren't locked and that you can change their folder." : {
+      "comment" : "Remove failed. The argument is a list of file names."
     },
     "%@ strength" : {
 
+    },
+    "%@ wasn't exported. Check that you can write to the folder you chose." : {
+      "comment" : "Export failed. The argument is a file name."
+    },
+    "%@ weren't exported. Check that you can write to the folder you chose." : {
+      "comment" : "Export failed. The argument is a list of file names."
     },
     "%@ · %@" : {
       "comment" : "Download progress: bytes landed, then the time taken",
@@ -375,6 +381,9 @@
     "A fixed seed is set — every generation reuses it." : {
 
     },
+    "A folder with that name already exists." : {
+      "comment" : "New folder refused"
+    },
     "A warm model stays loaded between runs, so back-to-back generations skip loading it. Low-RAM runs, FLUX custom checkpoints and edits with no reference image still load the model each time. 0 min keeps it loaded however long the app is idle." : {
 
     },
@@ -389,6 +398,9 @@
     },
     "Absolute" : {
 
+    },
+    "Absolute Path" : {
+      "comment" : "Copy Info submenu: the full path"
     },
     "Accept Terms on Hugging Face" : {
 
@@ -478,13 +490,16 @@
 
     },
     "Adjust Boxes…" : {
-
+      "comment" : "Image menus: edits an Ideogram image's boxes over it"
     },
     "Advanced" : {
 
     },
     "Already in the prompt" : {
 
+    },
+    "An image is left out when it can't be read, or when its prompt and settings can't be removed." : {
+      "comment" : "Copy failed: why an image is left out"
     },
     "Any depth of field" : {
 
@@ -673,7 +688,7 @@
     "Clear Fixed Seed" : {
 
     },
-    "Clear Group" : {
+    "Clear Folder" : {
 
     },
     "Clear History" : {
@@ -704,10 +719,10 @@
 
     },
     "Close" : {
-
+      "comment" : "Closes what it is on: a sheet, the viewer, or the viewer's menu"
     },
     "Close Compare" : {
-
+      "comment" : "Compare's menu: closes Compare"
     },
     "Close Full Size" : {
 
@@ -749,7 +764,7 @@
 
     },
     "Compare" : {
-      "comment" : "VoiceOver action: open Compare on a gallery image"
+      "comment" : "Opens Compare on an image: menu item and VoiceOver action"
     },
     "Compare two images side by side (c)" : {
 
@@ -785,8 +800,34 @@
     "Copy" : {
 
     },
+    "Copy %lld Images" : {
+      "comment" : "Image menus: copies the selected images",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Copy %lld Images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Copy Image" : {
-
+      "comment" : "Image menus: copies the image"
+    },
+    "Copy Info" : {
+      "comment" : "Image menus: the submenu that copies a prompt, seed or path"
     },
     "Copy Log" : {
 
@@ -827,6 +868,58 @@
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
     },
+    "Couldn't Copy %lld Images" : {
+      "comment" : "Alert title. The argument is how many images weren't copied.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Copy %lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Copy %lld Images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Couldn't Export %lld Images" : {
+      "comment" : "Alert title. The argument is a count.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Export %lld Image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Couldn't Export %lld Images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Couldn't Export the Image" : {
+      "comment" : "Alert title"
+    },
+    "Couldn't Make the Folder" : {
+      "comment" : "Alert title"
+    },
     "Couldn't Move Some Images" : {
       "comment" : "Alert title"
     },
@@ -846,7 +939,10 @@
       "comment" : "Alert title: undo of a delete failed"
     },
     "Couldn't Put Back the Originals" : {
-      "comment" : "Alert title: undo of Strip Metadata failed"
+      "comment" : "Alert title: undo of Remove Prompt and Settings failed"
+    },
+    "Couldn't Remove Prompt and Settings" : {
+      "comment" : "Alert title"
     },
     "Couldn't Rename the Folder" : {
       "comment" : "Alert title"
@@ -864,9 +960,6 @@
       "comment" : "Alert title"
     },
     "Couldn't Save the Queue" : {
-      "comment" : "Alert title"
-    },
-    "Couldn't Strip Metadata" : {
       "comment" : "Alert title"
     },
     "Couldn't check for updates" : {
@@ -921,7 +1014,7 @@
     "Default Preset" : {
 
     },
-    "Default group" : {
+    "Default folder" : {
 
     },
     "Default guidance for %@" : {
@@ -1114,6 +1207,9 @@
     "Elements" : {
 
     },
+    "Embed prompt and settings in image files" : {
+
+    },
     "Emit {a|b|c} wildcard variations" : {
 
     },
@@ -1160,7 +1256,7 @@
     "Example Image" : {
 
     },
-    "Existing Groups" : {
+    "Existing Folders" : {
 
     },
     "Expand All Folders" : {
@@ -1171,6 +1267,21 @@
     },
     "Expanded" : {
 
+    },
+    "Export" : {
+      "comment" : "Export panel button"
+    },
+    "Export Image" : {
+      "comment" : "Export panel title"
+    },
+    "Export Images" : {
+      "comment" : "Export panel title"
+    },
+    "Export the selected images" : {
+
+    },
+    "Export…" : {
+      "comment" : "Image menus: saves copies of the images elsewhere"
     },
     "Extend the selection" : {
 
@@ -1215,7 +1326,7 @@
 
     },
     "Flag" : {
-
+      "comment" : "Image menus: the pick or reject submenu"
     },
     "Flag as Pick" : {
       "comment" : "Flags images as picks: a command, also its Edit ▸ Undo action name"
@@ -1239,6 +1350,9 @@
 
     },
     "Force Stop All" : {
+
+    },
+    "Format" : {
 
     },
     "Found a Hugging Face model cache. Use it?" : {
@@ -1333,9 +1447,6 @@
     "Great at" : {
 
     },
-    "Group name" : {
-
-    },
     "Guidance" : {
 
     },
@@ -1391,6 +1502,9 @@
 
     },
     "Image" : {
+      "comment" : "Export: file name for an image whose own name is unusable"
+    },
+    "Image Files" : {
 
     },
     "Image action · 3B/7B · BF16/Q8/Q4" : {
@@ -1406,6 +1520,9 @@
 
     },
     "Images you make with this model appear here." : {
+
+    },
+    "Include prompt and settings" : {
 
     },
     "Inference backend" : {
@@ -1575,7 +1692,7 @@
 
     },
     "Make Select" : {
-
+      "comment" : "Compare: the candidate becomes the select"
     },
     "Make the candidate the select" : {
 
@@ -1686,6 +1803,9 @@
     "Move Rejected Images to Trash" : {
       "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
     },
+    "Move To" : {
+      "comment" : "Image menus: the folders to move images to"
+    },
     "Move Up" : {
 
     },
@@ -1733,7 +1853,7 @@
         }
       }
     },
-    "Move the selected images to a group" : {
+    "Move the selected images to a folder" : {
 
     },
     "Move the selected images to the Trash" : {
@@ -1741,9 +1861,6 @@
     },
     "Move the selection to the Trash" : {
 
-    },
-    "Move to" : {
-      "comment" : "Gallery menu: the folders to move images to"
     },
     "Move to Trash" : {
       "comment" : "Moves images to the Trash: menu item and undo action name"
@@ -1772,11 +1889,11 @@
     "New Element" : {
 
     },
-    "New Group" : {
+    "New Folder" : {
 
     },
-    "New Group…" : {
-
+    "New Folder…" : {
+      "comment" : "Makes a folder; from a menu on images, they move into it"
     },
     "New Profile" : {
 
@@ -1793,10 +1910,10 @@
     "New adds an element, Remove takes one out, Move shifts one, and Keep pins one in place." : {
 
     },
-    "New group" : {
+    "New folder" : {
 
     },
-    "New group (the selected images move into it)" : {
+    "New folder (any selected images move into it)" : {
 
     },
     "Next candidate" : {
@@ -1889,6 +2006,9 @@
     "Nothing here yet — switch to Edit and jot down some prompt notes." : {
 
     },
+    "Nothing was copied to the clipboard." : {
+      "comment" : "Copy failed: nothing was copied"
+    },
     "Notification Settings…" : {
 
     },
@@ -1979,7 +2099,7 @@
     "Outline" : {
 
     },
-    "Output group" : {
+    "Output folder" : {
 
     },
     "Override set in Settings" : {
@@ -2028,7 +2148,7 @@
 
     },
     "Pick" : {
-      "comment" : "VoiceOver action: flag a gallery image as a pick"
+      "comment" : "Flags an image as a pick: menu item and VoiceOver action"
     },
     "Pick (P)" : {
 
@@ -2082,7 +2202,7 @@
 
     },
     "Prompt" : {
-
+      "comment" : "Copy Info submenu: copies the prompt"
     },
     "Prompt History" : {
 
@@ -2278,7 +2398,7 @@
       }
     },
     "Rating" : {
-
+      "comment" : "Image menus: the star rating submenu"
     },
     "Rating filter: %lld stars and up" : {
 
@@ -2346,6 +2466,9 @@
     "Relative" : {
 
     },
+    "Relative Path" : {
+      "comment" : "Copy Info submenu: the path inside the output folder"
+    },
     "Reload Models" : {
 
     },
@@ -2355,8 +2478,8 @@
     "Remix" : {
       "comment" : "The Remix command, also its Edit ▸ Undo action name"
     },
-    "Remix (new seed)" : {
-
+    "Remix with New Seed" : {
+      "comment" : "Image menus: replays the image's settings with a new seed"
     },
     "Remote routing stays off until all three files are set for this variant." : {
 
@@ -2391,6 +2514,9 @@
     "Remove Profile" : {
 
     },
+    "Remove Prompt and Settings" : {
+      "comment" : "Undo action name, and the gallery command"
+    },
     "Remove Rating" : {
       "comment" : "VoiceOver action on a gallery image"
     },
@@ -2421,6 +2547,9 @@
     "Remove image" : {
 
     },
+    "Remove prompt and settings when sharing" : {
+
+    },
     "Remove reference image" : {
 
     },
@@ -2431,6 +2560,12 @@
 
     },
     "Remove the flag" : {
+
+    },
+    "Remove the prompt and settings from the selected images. The AI-generated tag stays." : {
+
+    },
+    "Remove the prompt and settings without keeping the originals?" : {
 
     },
     "Remove the selected box" : {
@@ -2444,6 +2579,52 @@
     },
     "Remove “%@”…" : {
 
+    },
+    "Removed the prompt and settings from %lld images." : {
+      "comment" : "Toast after Remove Prompt and Settings when the originals could not be kept",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld image."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld images."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Removed the prompt and settings from %lld images. The originals are in the Trash." : {
+      "comment" : "Toast after Remove Prompt and Settings",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld image. The original is in the Trash."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed the prompt and settings from %lld images. The originals are in the Trash."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Rename" : {
 
@@ -2517,12 +2698,6 @@
     "Retry All Failed Jobs" : {
 
     },
-    "Reveal" : {
-
-    },
-    "Reveal in Finder" : {
-
-    },
     "Roll one prompt per image, then queue them" : {
 
     },
@@ -2534,6 +2709,9 @@
     },
     "Run Next" : {
 
+    },
+    "Run every failed job again" : {
+      "comment" : "Tooltip: the queue footer's Retry All Failed button"
     },
     "Save" : {
 
@@ -2572,7 +2750,7 @@
 
     },
     "Seed" : {
-
+      "comment" : "Copy Info submenu: copies the seed"
     },
     "SeedVR2" : {
 
@@ -2619,11 +2797,43 @@
     "Settings copied" : {
 
     },
+    "Share" : {
+      "comment" : "Menu item that shares the selected images"
+    },
+    "Share the selected images" : {
+
+    },
+    "Share…" : {
+
+    },
     "Shot size" : {
 
     },
     "Shot size, lens & depth of field → writes the camera/lens field (not a bbox)" : {
 
+    },
+    "Show %lld in Finder" : {
+      "comment" : "Gallery context menu, several images",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld in Finder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld in Finder"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Show Details…" : {
 
@@ -2635,7 +2845,7 @@
 
     },
     "Show Log" : {
-
+      "comment" : "Image menus: shows the generation log"
     },
     "Show Log…" : {
 
@@ -2655,14 +2865,14 @@
     "Show Sidebar" : {
 
     },
-    "Show existing groups" : {
+    "Show existing folders" : {
 
     },
     "Show generation log" : {
 
     },
     "Show in Finder" : {
-
+      "comment" : "Gallery context menu: shows the image in a Finder window"
     },
     "Show less" : {
 
@@ -2778,64 +2988,6 @@
     },
     "Strength" : {
 
-    },
-    "Strip Metadata" : {
-      "comment" : "Undo action name, and the gallery command"
-    },
-    "Strip embedded metadata (prompt, parameters) from the selected images" : {
-
-    },
-    "Strip metadata" : {
-
-    },
-    "Strip metadata without keeping the originals?" : {
-
-    },
-    "Stripped metadata from %lld images." : {
-      "comment" : "Toast after Strip Metadata when the originals could not be kept",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld image."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld images."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Stripped metadata from %lld images. The originals are in the Trash." : {
-      "comment" : "Toast after Strip Metadata",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld image. The original is in the Trash."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Stripped metadata from %lld images. The originals are in the Trash."
-                }
-              }
-            }
-          }
-        }
-      }
     },
     "Style Kind" : {
 
@@ -2989,6 +3141,9 @@
     "The folder kept its name." : {
       "comment" : "Rename failed"
     },
+    "The folder wasn't made." : {
+      "comment" : "New folder failed"
+    },
     "The image can't be opened." : {
 
     },
@@ -3052,6 +3207,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "The originals of %lld images can't go to the Trash on this volume, so this can't be undone."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The other %lld images are on the clipboard." : {
+      "comment" : "Copy failed for some images. The argument is how many were copied.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The other %lld image is on the clipboard."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The other %lld images are on the clipboard."
                 }
               }
             }
@@ -3205,7 +3383,7 @@
 
     },
     "Upscale…" : {
-
+      "comment" : "Image menus: opens the upscale sheet"
     },
     "Upscaling…" : {
 
@@ -3292,6 +3470,9 @@
     "Where this profile's generated images, their settings and the gallery's folders are saved. Avoid ~/Desktop and ~/Documents if iCloud Drive syncs them and you don't want generated images uploaded." : {
       "comment" : "Settings: the library folder's info popover"
     },
+    "While “Remove prompt and settings when sharing” is off, images you copy, share or drag out carry whatever the file holds. Older images can include folder paths." : {
+
+    },
     "Write a description to generate." : {
 
     },
@@ -3315,6 +3496,9 @@
     },
     "You can switch to it once the queue is empty. %@" : {
 
+    },
+    "You can't replace an image you're exporting. Choose another name or folder." : {
+      "comment" : "Export refused: the chosen file is the image being exported"
     },
     "You're up to date" : {
 

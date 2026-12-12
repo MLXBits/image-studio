@@ -42,7 +42,7 @@ struct PreviewPaneView: View {
     let onClear: () -> Void
     var onEditBoxesOverImage: ((Ideogram4Metadata, NSImage) -> Void)?
     /// Opens the viewer on the image, with what VoiceOver says for it.
-    var onShowFullSize: ((NSImage, String) -> Void)?
+    var onShowFullSize: ((NSImage, String, String?) -> Void)?
     var onSetGalleryFlag: ((PickFlag?) -> Void)?
     var onSetGalleryRating: ((Int) -> Void)?
     var onUpscale: ((String) -> Void)?

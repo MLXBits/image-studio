@@ -107,6 +107,36 @@ extension GalleryStore {
         return trashed
     }
 
+    /// Makes an empty folder (board) in the library. False, with an alert, when the
+    /// name is refused or the folder can't be made.
+    @discardableResult
+    func createBoard(_ name: String, outputDir: String) -> Bool {
+        guard !outputDir.isEmpty, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        if let problem = BoardName.problem(name) {
+            alert = GalleryMessages.createFailed(problem)
+            return false
+        }
+        if BoardName.isReserved(name) {
+            alert = GalleryMessages.createFailed(GalleryMessages.renameToDefault)
+            return false
+        }
+        let dir = URL(fileURLWithPath: outputDir).appendingPathComponent(name)
+        do {
+            // Not intermediate: an existing folder throws, case-insensitively on a
+            // case-insensitive volume, and a taken name must not pass as made.
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+        } catch {
+            let taken = (error as NSError).code == NSFileWriteFileExistsError
+            let reason = taken
+                ? String(localized: "A folder with that name already exists.", comment: "New folder refused")
+                : AppAlert.reason(error) ?? String(localized: "The folder wasn't made.", comment: "New folder failed")
+            alert = GalleryMessages.createFailed(reason, folder: dir)
+            return false
+        }
+        scan(outputDir: outputDir)
+        return true
+    }
+
     /// Whether the folder was renamed; a failure sets ``alert``.
     @discardableResult
     func renameBoard(_ oldName: String, to newName: String, outputDir: String) -> Bool {
@@ -116,7 +146,7 @@ extension GalleryStore {
             alert = GalleryMessages.renameFailed(problem)
             return false
         }
-        if newName == "Default" {
+        if BoardName.isReserved(newName) {
             alert = GalleryMessages.renameFailed(GalleryMessages.renameToDefault)
             return false
         }
@@ -239,15 +269,15 @@ extension GalleryStore {
         return trashed
     }
 
-    /// Removes embedded metadata (EXIF/IPTC/XMP, including mflux's prompt and
-    /// generation-parameter comments) from the image files in place. The pixel
-    /// data and the app's sidecar `.json` are left untouched, so Remix / Apply
-    /// Settings still work — only the shareable file is sanitized. The file's
-    /// modification date is preserved so gallery ordering does not shift.
+    /// Removes the prompt and settings embedded in the image files, in place,
+    /// and keeps the AI-generated tag. The pixel data and the app's sidecar
+    /// `.json` are left untouched, so Remix / Apply Settings still work — only
+    /// the shareable file is sanitized. The file's modification date is
+    /// preserved so gallery ordering does not shift.
     /// With `keepingOriginals`, a copy of each original goes to the Trash first,
     /// and an image whose copy can't go there (a volume without a Trash) is left
-    /// as it is and listed in `unkept`, for the caller to offer a strip without
-    /// undo. Returns the images stripped, for undo. Failures set ``alert``.
+    /// as it is and listed in `unkept`, for the caller to offer the removal without
+    /// undo. Returns the images cleaned, for undo. Failures set ``alert``.
     @discardableResult
     func stripMetadata(from items: [GalleryItem], keepingOriginals: Bool = true) -> GalleryStripResult {
         var failures: [URL] = []
@@ -353,7 +383,10 @@ extension GalleryStore {
             throw GalleryMoveError.nameTaken(destJson.lastPathComponent)
         }
         try fm.createDirectory(at: destDir, withIntermediateDirectories: true)
-        try fm.moveItem(at: image, to: dest)
+        // Waits for a metadata rewrite of the image (``ImageFileLock``), which would leave a copy behind.
+        try ImageFileLock.withLock(path: image.path) {
+            try FileManager.default.moveItem(at: image, to: dest)
+        }
         guard hasSidecar else { return }
         do {
             try fm.moveItem(at: srcJson, to: destJson)

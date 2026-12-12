@@ -107,6 +107,15 @@ nonisolated enum GalleryMessages {
         )
     }
 
+    /// A new folder that was refused or failed: `reason` is a whole sentence.
+    static func createFailed(_ reason: String, folder: URL? = nil) -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Make the Folder", comment: "Alert title"),
+            message: reason,
+            files: folder.map { [$0] } ?? []
+        )
+    }
+
     /// Images that didn't move to another folder, each with its error. Every
     /// distinct reason is given; an image whose settings file stayed behind
     /// did move, so it isn't listed as still in its folder.
@@ -143,35 +152,108 @@ nonisolated enum GalleryMessages {
         return AppAlert(title: title, message: message, files: files)
     }
 
-    /// Images Strip Metadata couldn't rewrite.
+    /// Images Remove Prompt and Settings couldn't rewrite.
     static func stripFailed(_ files: [URL]) -> AppAlert {
         let names = list(files.map(\.lastPathComponent))
         let message = files.count == 1
             ? String(
-                localized: "\(names) still has its metadata. Check that the file isn't locked and that you can change its folder.",
-                comment: "Strip failed. The argument is a file name."
+                localized: """
+                \(names) still has its prompt and settings. Check that the file isn't locked \
+                and that you can change its folder.
+                """,
+                comment: "Remove failed. The argument is a file name."
             )
             : String(
-                localized: "\(names) still have their metadata. Check that the files aren't locked and that you can change their folder.",
-                comment: "Strip failed. The argument is a list of file names."
+                localized: """
+                \(names) still have their prompt and settings. Check that the files aren't locked \
+                and that you can change their folder.
+                """,
+                comment: "Remove failed. The argument is a list of file names."
             )
         return AppAlert(
-            title: String(localized: "Couldn't Strip Metadata", comment: "Alert title"),
+            title: String(localized: "Couldn't Remove Prompt and Settings", comment: "Alert title"),
             message: message,
             files: files
         )
     }
 
-    /// Stripped images whose originals an undo couldn't put back.
+    /// Images Export… couldn't write.
+    static func exportFailed(_ files: [URL]) -> AppAlert {
+        let count = files.count
+        let names = list(files.map(\.lastPathComponent))
+        let message = count == 1
+            ? String(
+                localized: "\(names) wasn't exported. Check that you can write to the folder you chose.",
+                comment: "Export failed. The argument is a file name."
+            )
+            : String(
+                localized: "\(names) weren't exported. Check that you can write to the folder you chose.",
+                comment: "Export failed. The argument is a list of file names."
+            )
+        return AppAlert(
+            title: String(localized: "Couldn't Export \(count) Images", comment: "Alert title. The argument is a count."),
+            message: message,
+            files: files
+        )
+    }
+
+    /// The alert after Export…, or nil when there is nothing to say.
+    static func exportAlert(for outcome: ExportOutcome) -> AppAlert? {
+        switch outcome {
+        case .done:
+            nil
+        case let .failed(files):
+            exportFailed(files)
+        case let .overSource(file):
+            AppAlert(
+                title: String(localized: "Couldn't Export the Image", comment: "Alert title"),
+                message: String(
+                    localized: "You can't replace an image you're exporting. Choose another name or folder.",
+                    comment: "Export refused: the chosen file is the image being exported"
+                ),
+                files: [file]
+            )
+        }
+    }
+
+    /// Copy put fewer images on the clipboard than it was asked to, or nil when
+    /// it put them all. With none, the clipboard may hold what it held before,
+    /// or nothing (the pasteboard refused the images after it was cleared), so
+    /// the message claims neither.
+    static func copyFailed(asked: Int, copied: Int) -> AppAlert? {
+        let missing = asked - copied
+        guard missing > 0 else { return nil }
+        let held = copied == 0
+            ? String(localized: "Nothing was copied to the clipboard.", comment: "Copy failed: nothing was copied")
+            : String(
+                localized: "The other \(copied) images are on the clipboard.",
+                comment: "Copy failed for some images. The argument is how many were copied."
+            )
+        return AppAlert(
+            title: String(
+                localized: "Couldn't Copy \(missing) Images",
+                comment: "Alert title. The argument is how many images weren't copied."
+            ),
+            message: AppAlert.sentences(
+                held,
+                String(
+                    localized: "An image is left out when it can't be read, or when its prompt and settings can't be removed.",
+                    comment: "Copy failed: why an image is left out"
+                )
+            )
+        )
+    }
+
+    /// Cleaned images whose originals an undo couldn't put back.
     static func unstripFailed(_ names: [String]) -> AppAlert {
         AppAlert(
-            title: String(localized: "Couldn't Put Back the Originals", comment: "Alert title: undo of Strip Metadata failed"),
+            title: String(localized: "Couldn't Put Back the Originals", comment: "Alert title: undo of Remove Prompt and Settings failed"),
             message: String(
                 localized: """
-                \(list(names)) stayed as stripped. The original is no longer in the Trash, \
+                \(list(names)) still have no prompt and settings. The original is no longer in the Trash, \
                 or the image was moved or replaced since.
                 """,
-                comment: "Undo Strip Metadata failed. The argument is a list of image file names."
+                comment: "Undo of Remove Prompt and Settings failed. The argument is a list of image file names."
             )
         )
     }

@@ -29,6 +29,8 @@ struct GenerationGalleryView: View {
     @State private var deletingBoard: String?
     @State private var showingBoardDeleteConfirm: Bool = false
     @State private var showingNewGroup: Bool = false
+    /// What the New Folder dialog does with the folder: set as it opens.
+    @State private var newFolderTarget = NewFolderTarget.selection
     @State private var newGroupName: String = ""
     // Inverted: we store collapsed boards. New boards are not in the set → auto-expanded.
     @State private var collapsedBoards: Set<String> = []
@@ -45,13 +47,13 @@ struct GenerationGalleryView: View {
     /// and those in folders), or images a move just took to their new paths. A
     /// selection made by hand before the rescan lands cancels it.
     @State private var reselectAfterScan: TrashedPaths?
-    /// Images whose originals couldn't go to the Trash, so Strip Metadata asks
-    /// before stripping them with no undo.
+    /// Images whose originals couldn't go to the Trash, so Remove Prompt and
+    /// Settings asks before cleaning them with no undo.
     @State private var unkeptStrip: [GalleryItem] = []
     /// Scrolls the grid to images an undo put back.
     @State private var scrollRequest: GalleryScrollRequest?
-    // Transient toast: a confirmation (after stripping metadata), or a warning
-    // when the store left images alone on purpose (HIG-W4-14).
+    // Transient toast: a confirmation (after removing the prompt and settings),
+    // or a warning when the store left images alone on purpose (HIG-W4-14).
     @State private var statusMessage: String?
     @State private var statusIsWarning = false
     @State private var statusDismissTask: Task<Void, Never>?
@@ -99,13 +101,90 @@ struct GenerationGalleryView: View {
         GallerySearch.sections(modelItems, boards: gallery.boards, collapsed: collapsedBoards)
     }
 
-    /// The New Group popover, a folder alert or dialog, or Strip Metadata's
+    /// The New Group popover, a folder alert or dialog, or Remove Prompt and Settings'
     /// no-undo dialog is up.
     private var isAskingSomething: Bool {
         showingNewGroup || showingRenameAlert || showingBoardDeleteConfirm || !unkeptStrip.isEmpty
     }
 
+    /// Remove Prompt and Settings' no-undo dialog is up while it has targets.
+    private var unkeptStripShown: Binding<Bool> {
+        Binding(get: { !unkeptStrip.isEmpty }, set: {
+            if !$0 {
+                unkeptStrip = []
+            }
+        })
+    }
+
     var body: some View {
+        // Two expressions, so the type checker takes the dialogs apart from the gallery.
+        galleryContent
+            .alert("Rename Folder", isPresented: $showingRenameAlert) {
+                TextField("Folder name", text: $renameNameDraft)
+                Button("Rename") {
+                    let trimmed = renameNameDraft.trimmingCharacters(in: .whitespaces)
+                    if let old = renamingBoard,
+                       gallery.renameBoard(old, to: trimmed, outputDir: settings.outputDir),
+                       collapsedBoards.contains(old) {
+                        collapsedBoards.remove(old)
+                        collapsedBoards.insert(trimmed)
+                    }
+                    renamingBoard = nil
+                }
+                .disabled(!isValidRename(renameNameDraft))
+                Button("Cancel", role: .cancel) { renamingBoard = nil }
+            } message: {
+                Text("Enter a new name for \"\(renamingBoard ?? "")\".")
+            }
+            // Images go to the Trash at once and ⌘Z brings them back, as in Finder. A
+            // folder can hold many images out of sight, so it still asks first.
+            .confirmationDialog(
+                "Move “\(deletingBoard ?? "")” to the Trash?",
+                isPresented: $showingBoardDeleteConfirm,
+                titleVisibility: .visible
+            ) {
+                Button("Move to Trash") {
+                    if let board = deletingBoard {
+                        if collapsedBoards.contains(board) {
+                            collapsedBoards.remove(board)
+                        }
+                        registerTrashUndo(
+                            gallery.deleteBoard(board, outputDir: settings.outputDir),
+                            name: String(localized: "Move Folder to Trash", comment: "Edit ▸ Undo action name for a folder trashed")
+                        )
+                    }
+                    deletingBoard = nil
+                }
+                Button("Cancel", role: .cancel) { deletingBoard = nil }
+            } message: {
+                let count = boardImageCount(deletingBoard)
+                if count == 0 {
+                    Text("The empty folder moves to the Trash. You can undo this with ⌘Z.")
+                } else {
+                    // One literal, so it stays one localizable key.
+                    Text("""
+                    The folder and its \(count) images, with their settings files, move to the Trash. \
+                    You can undo this with ⌘Z.
+                    """)
+                }
+            }
+            .confirmationDialog(
+                "Remove the prompt and settings without keeping the originals?",
+                isPresented: unkeptStripShown,
+                titleVisibility: .visible
+            ) {
+                Button("Remove Prompt and Settings", role: .destructive) {
+                    let targets = unkeptStrip
+                    unkeptStrip = []
+                    stripMetadata(of: targets, keepingOriginals: false)
+                }
+                Button("Cancel", role: .cancel) { unkeptStrip = [] }
+            } message: {
+                Text("The originals of \(unkeptStrip.count) images can't go to the Trash on this volume, so this can't be undone.")
+            }
+    }
+
+    private var galleryContent: some View {
         let sections = gallerySections
         return VStack(spacing: 0) {
             headerRow
@@ -139,6 +218,7 @@ struct GenerationGalleryView: View {
                     anchorItemId: anchorItemId,
                     rangeEndId: lastRange?.targetId,
                     scrollRequest: scrollRequest,
+                    removeSettings: settings.removeSettingsWhenSharing,
                     onSelect: { item in
                         reselectAfterScan = nil
                         lastRange = nil
@@ -179,9 +259,7 @@ struct GenerationGalleryView: View {
                     onOpen: { item in onOpenFullSize?(item) },
                     onItemAppear: { item in gallery.loadThumbnail(for: item) },
                     onDeleteRequest: { requestDelete($0) },
-                    onCopyPath: { copyPaths(of: $0, relative: $1) },
                     onDeleteSelection: { deleteSelection() },
-                    onCopyItem: { copyImages(selectionTargets(for: $0)) },
                     onCopySelection: { copyImages(selectionInGridOrder()) },
                     onCullFlag: { flag in cullCurrent(flag: flag) },
                     onCullRating: { rating in cullCurrent(rating: rating) },
@@ -189,29 +267,10 @@ struct GenerationGalleryView: View {
                     onCompareItem: { item in compareItem(item) },
                     onSetFlagItem: { item, flag in setMenuFlag(flag, on: item) },
                     onSetRatingItem: { item, rating in setMenuRating(rating, on: item) },
-                    onReplay: onReplay,
-                    sourceImage: sourceImage,
-                    onUpscale: { path in
-                        if let item = gallery.items.first(where: { $0.path == path }) {
-                            upscale(from: item)
-                        } else {
-                            onUpscale?([path])
-                        }
-                    },
+                    menuActions: { item in menuActions(for: item, scope: .selection, boards: sections.map(\.board)) },
                     onMoveToBoard: { moveToBoard($0, $1) },
                     onMoveItems: { items, board in move(items, to: board) },
-                    onNewGroup: { item in
-                        // Ensure the right-clicked item is the move target, then reuse
-                        // the shared new-group popover (confirmNewGroup moves the selection).
-                        if !selection.contains(item.id) {
-                            selection = [item.id]
-                            anchorItemId = item.id
-                            selectedItem = item
-                        }
-                        showingNewGroup = true
-                    },
-                    onStripMetadata: { stripMetadata(of: selectionTargets(for: $0)) },
-                    onRevealInFinder: { revealInFinder($0) },
+                    onNewFolder: { askForNewFolder(.empty) },
                     onToggleSection: { board, all in
                         let expand = collapsedBoards.contains(board)
                         if all {
@@ -243,7 +302,10 @@ struct GenerationGalleryView: View {
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
         .focusedSceneValue(\.galleryMenu, menuActions(boards: sections.map(\.board)))
-        .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { showingNewGroup = true })
+        .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { askForNewFolder(.selection) })
+        .focusedSceneValue(\.galleryItemMenu, isAskingSomething ? nil : GalleryItemMenu { item in
+            menuActions(for: item, scope: .item, boards: sections.map(\.board))
+        })
         .onAppear { loadCollapsedBoards() }
         .onChange(of: selectedItem?.id) { _, newId in
             guard let id = newId else {
@@ -276,73 +338,6 @@ struct GenerationGalleryView: View {
             showStatus(refusal, warning: true)
             gallery.refusal = nil
         }
-        .alert("Rename Folder", isPresented: $showingRenameAlert) {
-            TextField("Folder name", text: $renameNameDraft)
-            Button("Rename") {
-                let trimmed = renameNameDraft.trimmingCharacters(in: .whitespaces)
-                if let old = renamingBoard,
-                   gallery.renameBoard(old, to: trimmed, outputDir: settings.outputDir),
-                   collapsedBoards.contains(old) {
-                    collapsedBoards.remove(old)
-                    collapsedBoards.insert(trimmed)
-                }
-                renamingBoard = nil
-            }
-            .disabled(!isValidRename(renameNameDraft))
-            Button("Cancel", role: .cancel) { renamingBoard = nil }
-        } message: {
-            Text("Enter a new name for \"\(renamingBoard ?? "")\".")
-        }
-        // Images go to the Trash at once and ⌘Z brings them back, as in Finder. A
-        // folder can hold many images out of sight, so it still asks first.
-        .confirmationDialog(
-            "Move “\(deletingBoard ?? "")” to the Trash?",
-            isPresented: $showingBoardDeleteConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("Move to Trash") {
-                if let board = deletingBoard {
-                    if collapsedBoards.contains(board) {
-                        collapsedBoards.remove(board)
-                    }
-                    registerTrashUndo(
-                        gallery.deleteBoard(board, outputDir: settings.outputDir),
-                        name: String(localized: "Move Folder to Trash", comment: "Edit ▸ Undo action name for a folder trashed")
-                    )
-                }
-                deletingBoard = nil
-            }
-            Button("Cancel", role: .cancel) { deletingBoard = nil }
-        } message: {
-            let count = boardImageCount(deletingBoard)
-            if count == 0 {
-                Text("The empty folder moves to the Trash. You can undo this with ⌘Z.")
-            } else {
-                // One literal, so it stays one localizable key.
-                Text("""
-                The folder and its \(count) images, with their settings files, move to the Trash. \
-                You can undo this with ⌘Z.
-                """)
-            }
-        }
-        .confirmationDialog(
-            "Strip metadata without keeping the originals?",
-            isPresented: Binding(get: { !unkeptStrip.isEmpty }, set: {
-                if !$0 {
-                    unkeptStrip = []
-                }
-            }),
-            titleVisibility: .visible
-        ) {
-            Button("Strip Metadata", role: .destructive) {
-                let targets = unkeptStrip
-                unkeptStrip = []
-                stripMetadata(of: targets, keepingOriginals: false)
-            }
-            Button("Cancel", role: .cancel) { unkeptStrip = [] }
-        } message: {
-            Text("The originals of \(unkeptStrip.count) images can't go to the Trash on this volume, so this can't be undone.")
-        }
     }
 
     // MARK: - Header
@@ -352,12 +347,12 @@ struct GenerationGalleryView: View {
             Text("Gallery")
                 .font(.caption).fontWeight(.medium).foregroundStyle(.secondary)
             Spacer()
-            Button { showingNewGroup = true } label: {
+            Button { askForNewFolder(.selection) } label: {
                 Image(systemName: "plus").font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
-            .help("New group")
-            .accessibilityLabel("New group")
+            .help("New folder")
+            .accessibilityLabel("New folder")
             .popover(isPresented: $showingNewGroup) { newGroupPopover }
         }
     }
@@ -504,8 +499,8 @@ struct GenerationGalleryView: View {
 
     private var newGroupPopover: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("New Group").font(.headline)
-            TextField("Group name", text: $newGroupName)
+            Text("New Folder").font(.headline)
+            TextField("Folder name", text: $newGroupName)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
@@ -614,7 +609,7 @@ struct GenerationGalleryView: View {
                     Button(board) { batchMove(to: board) }
                 }
                 Divider()
-                Button("New Group…") { showingNewGroup = true }
+                Button("New Folder…") { askForNewFolder(.selection) }
             } label: {
                 Label("Move", systemImage: "folder")
                     .font(.caption).labelStyle(labelStyle)
@@ -622,7 +617,7 @@ struct GenerationGalleryView: View {
                     .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton).fixedSize()
-            .help("Move the selected images to a group")
+            .help("Move the selected images to a folder")
 
             Button {
                 stripMetadata(of: gallery.items.filter { selection.contains($0.id) })
@@ -630,8 +625,26 @@ struct GenerationGalleryView: View {
                 Image(systemName: "tag.slash").font(.caption)
             }
             .buttonStyle(.iconButton).foregroundStyle(.secondary)
-            .help("Strip embedded metadata (prompt, parameters) from the selected images")
-            .accessibilityLabel("Strip metadata")
+            .iconLabel(
+                "Remove Prompt and Settings",
+                help: "Remove the prompt and settings from the selected images. The AI-generated tag stays."
+            )
+
+            Button {
+                exportImages(gallery.items.filter { selection.contains($0.id) })
+            } label: {
+                Image(systemName: "square.and.arrow.up.on.square").font(.caption)
+            }
+            .buttonStyle(.iconButton).foregroundStyle(.secondary)
+            .iconLabel("Export", help: "Export the selected images")
+
+            ShareLink(items: shareItems(of: gallery.items.filter { selection.contains($0.id) })) {
+                SharePreview($0.previewName)
+            } label: {
+                Image(systemName: "square.and.arrow.up").font(.caption)
+            }
+            .buttonStyle(.iconButton).foregroundStyle(.secondary)
+            .iconLabel("Share", help: "Share the selected images")
 
             Button(role: .destructive) { deleteSelection() } label: {
                 Image(systemName: "trash").font(.caption)
@@ -736,25 +749,25 @@ struct GenerationGalleryView: View {
         // Failures surface in the gallery's alert; confirm success with a toast.
         if !result.stripped.isEmpty {
             showStatus(String(
-                localized: "Stripped metadata from \(result.stripped.count) images. The originals are in the Trash.",
-                comment: "Toast after Strip Metadata"
+                localized: "Removed the prompt and settings from \(result.stripped.count) images. The originals are in the Trash.",
+                comment: "Toast after Remove Prompt and Settings"
             ))
         } else if result.strippedCount > 0 {
             showStatus(String(
-                localized: "Stripped metadata from \(result.strippedCount) images.",
-                comment: "Toast after Strip Metadata when the originals could not be kept"
+                localized: "Removed the prompt and settings from \(result.strippedCount) images.",
+                comment: "Toast after Remove Prompt and Settings when the originals could not be kept"
             ))
         }
-        // A volume without a Trash: ask before stripping with no way back.
+        // A volume without a Trash: ask before cleaning with no way back.
         unkeptStrip = result.unkept
     }
 
-    /// Lets Edit ▸ Undo put the originals back from the Trash, and Redo strip
+    /// Lets Edit ▸ Undo put the originals back from the Trash, and Redo clean
     /// them again.
     private func registerStripUndo(_ stripped: [StrippedImage]) {
         guard !stripped.isEmpty, let undoManager else { return }
         let outputDir = settings.outputDir
-        let name = String(localized: "Strip Metadata", comment: "Undo action name, and the gallery command")
+        let name = String(localized: "Remove Prompt and Settings", comment: "Undo action name, and the gallery command")
         // Weak: the manager owns these actions, so a strong capture is a cycle.
         undoManager.registerUndo(withTarget: gallery) { [weak undoManager] gallery in
             let restored = gallery.unstrip(stripped, outputDir: outputDir)
@@ -891,11 +904,23 @@ struct GenerationGalleryView: View {
         return !trimmed.isEmpty && BoardName.problem(trimmed) == nil
     }
 
+    /// Opens the New Folder dialog for `target`. A reselect still waiting on a
+    /// scan is dropped, so it can't change what `.selection` moves in.
+    private func askForNewFolder(_ target: NewFolderTarget) {
+        reselectAfterScan = nil
+        newFolderTarget = target
+        showingNewGroup = true
+    }
+
     private func confirmNewGroup() {
         let name = newGroupName.trimmingCharacters(in: .whitespaces)
         guard isValidNewGroup(name) else { return }
-        if !selection.isEmpty {
-            move(gallery.items.filter { selection.contains($0.id) }, to: name)
+        let moving = newFolderTarget.imagesToMove(selection: selection)
+        if moving.isEmpty {
+            // Nothing to move in: just make the empty folder.
+            guard gallery.createBoard(name, outputDir: settings.outputDir) else { return }
+        } else {
+            move(gallery.items.filter { moving.contains($0.id) }, to: name)
         }
         onSelectBoard?(name)
         showingNewGroup = false
@@ -909,11 +934,15 @@ struct GenerationGalleryView: View {
         collapsedBoards = Set(settings.galleryCollapsedBoards)
     }
 
-    /// Trashes the selection and selects the nearest image in the anchor's board
-    /// that survives it, never one that was just deleted. Picks and images in use
-    /// as a source are skipped by the store, so they count as survivors.
-    private func deleteSelection() {
-        let toDelete = gallery.items.filter { selection.contains($0.id) }
+    /// Trashes the selection (or `ids`, the images a menu was opened on) and
+    /// selects the nearest image in the anchor's board that survives it, never
+    /// one that was just deleted. Picks and images in use as a source are
+    /// skipped by the store, so they count as survivors.
+    private func deleteSelection(_ ids: Set<UUID>? = nil) {
+        // A reselect still waiting on a scan would undo the selection made below.
+        reselectAfterScan = nil
+        let ids = ids ?? selection
+        let toDelete = gallery.items.filter { ids.contains($0.id) }
         let anchor = gallery.items.first { $0.id == anchorItemId }
         let boardItems = anchor.map { anchor in modelItems.filter { $0.board == anchor.board } } ?? []
         let trashed = gallery.deleteItems(toDelete, outputDir: settings.outputDir)
@@ -1027,31 +1056,36 @@ struct GenerationGalleryView: View {
         return (boards + unlisted).flatMap { byBoard[$0] ?? [] }
     }
 
+    private func exportImages(_ items: [GalleryItem]) {
+        ImageFileCommands.export(items.map(\.path), settings: settings, gallery: gallery)
+    }
+
+    private func shareItems(of items: [GalleryItem]) -> [OutgoingImage] {
+        items.map { OutgoingImage(path: $0.path, removeSettings: settings.removeSettingsWhenSharing) }
+    }
+
     private func copyImages(_ items: [GalleryItem]) {
-        ImagePasteboard.copyImages(atPaths: items.map(\.path))
+        ImageFileCommands.copy(items.map(\.path), settings: settings, gallery: gallery)
     }
 
     // MARK: - Selection commands (the context menu and the Image menu)
 
-    /// What a command on `item` acts on: the whole selection when `item` is in
-    /// it, in grid order, otherwise `item` alone (HIG-W6-04).
-    private func selectionTargets(for item: GalleryItem) -> [GalleryItem] {
-        selection.contains(item.id) ? selectionInGridOrder() : [item]
+    /// What a command on `item` acts on: in `.selection` scope the whole
+    /// selection when `item` is in it, in grid order, otherwise `item` alone
+    /// (HIG-W6-04).
+    private func targets(of item: GalleryItem, scope: GalleryMenuScope) -> [GalleryItem] {
+        scope.takesSelection(item.id, selection: selection) ? selectionInGridOrder() : [item]
     }
 
     /// One path per line.
-    private func copyPaths(of item: GalleryItem, relative: Bool) {
-        PathCopy.copy(selectionTargets(for: item).map {
+    private func copyPaths(of items: [GalleryItem], relative: Bool) {
+        PathCopy.copy(items.map {
             relative ? PathCopy.relative($0.path, to: settings.outputDir) : $0.path
         }.joined(separator: "\n"))
     }
 
-    private func revealInFinder(_ item: GalleryItem) {
-        NSWorkspace.shared.activateFileViewerSelecting(selectionTargets(for: item).map { URL(fileURLWithPath: $0.path) })
-    }
-
-    private func upscale(from item: GalleryItem) {
-        onUpscale?(selectionTargets(for: item).map(\.path))
+    private func revealInFinder(_ items: [GalleryItem]) {
+        NSWorkspace.shared.activateFileViewerSelecting(items.map { URL(fileURLWithPath: $0.path) })
     }
 
     private func moveToBoard(_ item: GalleryItem, _ board: String) {
@@ -1089,61 +1123,82 @@ struct GenerationGalleryView: View {
     private func menuActions(boards: [String]) -> GalleryMenuActions? {
         guard !isAskingSomething, let id = anchorItemId, selection.contains(id),
               let item = gallery.items.first(where: { $0.id == id }) else { return nil }
+        return menuActions(for: item, scope: .selection, boards: boards)
+    }
+
+    /// The commands on `item`, for the Image menu and the context menus. In
+    /// `.selection` scope they act on the whole selection when `item` is in it
+    /// (the grid and the Image menu); in `.item` scope on `item` alone (the detail
+    /// pane).
+    private func menuActions(for item: GalleryItem, scope: GalleryMenuScope, boards: [String]) -> GalleryMenuActions {
+        let targets = targets(of: item, scope: scope)
         let folder = item.board == "Default" ? nil : item.board
         let info = ImageMetadataInfo(galleryItem: item)
         let sidecar = item.replaySidecar
+        let candidate = GalleryCompare.candidate(for: item, selection: selection, scope: scope, shown: modelItems)
         return GalleryMenuActions(
             item: item,
-            setFlag: { setMenuFlag($0, on: item) },
-            setRating: { setMenuRating($0, on: item) },
-            compare: compareCandidate(for: item) == nil ? nil : { startCompare() },
-            copyImages: { copyImages(selectionTargets(for: item)) },
+            targetCount: targets.count,
+            setFlag: { gallery.setFlag($0, for: targets, undoManager: undoManager) },
+            setRating: { gallery.setRating($0, for: targets, undoManager: undoManager) },
+            compare: candidate.map { candidate in { onCompare?(item, candidate) } },
+            copyImages: { copyImages(targets) },
             copyPrompt: info.prompt.isEmpty ? nil : { PathCopy.copy(info.prompt) },
             copySeed: info.seed.map { seed in { PathCopy.copy(String(seed)) } },
-            copyPaths: { copyPaths(of: item, relative: $0) },
-            revealInFinder: { revealInFinder(item) },
+            copyPaths: { copyPaths(of: targets, relative: $0) },
+            export: { exportImages(targets) },
+            shareItems: shareItems(of: targets),
+            revealInFinder: { revealInFinder(targets) },
             applySettings: sidecar.map { sidecar in { onReplay(sidecar, .applySettings) } },
             remix: sidecar.map { sidecar in { onReplay(sidecar, .remix) } },
             sourceImage: sourceImage,
-            upscale: { upscale(from: item) },
+            upscale: { onUpscale?(targets.map(\.path)) },
             boards: ["Default"] + boards.filter { $0 != "Default" },
-            selectedBoards: Set(gallery.items.lazy.filter { selection.contains($0.id) }.map(\.board)),
-            moveTo: { moveToBoard(item, $0) },
-            stripMetadata: { stripMetadata(of: selectionTargets(for: item)) },
-            moveToTrash: { requestDelete(item) },
+            selectedBoards: Set(targets.map(\.board)),
+            moveTo: { move(targets, to: $0) },
+            newFolder: { newFolder(for: item, scope: scope) },
+            stripMetadata: { stripMetadata(of: targets) },
+            // Several are the selection: they go, and the preview moves on as ⌫ does.
+            // The menu's own images, as a scan's reselect may change the selection.
+            moveToTrash: { targets.count > 1 ? deleteSelection(Set(targets.map(\.id))) : trash(item) },
             renameFolder: folder.map { board in { renameFolder(board) } },
             trashFolder: folder.map { board in { trashFolder(board) } }
         )
     }
 
+    /// Move To ▸ New Folder… on `item`. In `.selection` scope the clicked image
+    /// becomes the selection unless it is in it, and the selection moves in; in
+    /// `.item` scope the image alone moves in.
+    private func newFolder(for item: GalleryItem, scope: GalleryMenuScope) {
+        guard scope == .selection else {
+            askForNewFolder(.images([item.id]))
+            return
+        }
+        if !selection.contains(item.id) {
+            selection = [item.id]
+            anchorItemId = item.id
+            selectedItem = item
+        }
+        askForNewFolder(.selection)
+    }
+
     // MARK: - Compare
 
-    /// Opens Compare from the anchor: pins it as the select, and picks the candidate —
-    /// the other selected image if two-plus are selected, otherwise the next sibling.
+    /// Opens Compare from the anchor (the C key): pins it as the select, and pairs
+    /// it as the Image menu does (``GalleryCompare``).
     private func startCompare() {
         guard let id = anchorItemId, let anchor = gallery.items.first(where: { $0.id == id }),
-              let candidate = compareCandidate(for: anchor) else { return }
+              let candidate = GalleryCompare.candidate(
+                  for: anchor, selection: selection, scope: .selection, shown: modelItems
+              ) else { return }
         onCompare?(anchor, candidate)
     }
 
-    /// The other selected image when two or more are selected, otherwise the
-    /// anchor's next sibling, or its previous one at the board's end.
-    private func compareCandidate(for anchor: GalleryItem) -> GalleryItem? {
-        let boardItems = modelItems.filter { $0.board == anchor.board }
-        if selection.count >= 2 {
-            return boardItems.first { selection.contains($0.id) && $0.id != anchor.id }
-        }
-        guard let idx = boardItems.firstIndex(where: { $0.id == anchor.id }) else { return nil }
-        return idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
-    }
-
-    /// Opens Compare from the context menu: the clicked item is the select, its next
-    /// sibling the candidate.
+    /// VoiceOver's Compare on one image: the image and its neighbour, whatever is
+    /// selected, since VoiceOver acts on the image it is on.
     private func compareItem(_ item: GalleryItem) {
-        let boardItems = modelItems.filter { $0.board == item.board }
-        guard let idx = boardItems.firstIndex(where: { $0.id == item.id }) else { return }
-        let candidate = idx + 1 < boardItems.count ? boardItems[idx + 1] : (idx > 0 ? boardItems[idx - 1] : nil)
-        guard let candidate else { return }
+        guard let candidate = GalleryCompare.candidate(for: item, selection: [], scope: .item, shown: modelItems)
+        else { return }
         onCompare?(item, candidate)
     }
 

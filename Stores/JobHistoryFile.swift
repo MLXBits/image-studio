@@ -200,6 +200,14 @@ extension ProfileScopedJobStore where PersistedJob: QueueListedJob {
         save()
     }
 
+    /// The row menu's Remove: takes one finished job off the list. A job still
+    /// waiting or running stays; Cancel is its command.
+    func remove(_ job: PersistedJob) {
+        guard job.status.isTerminal else { return }
+        jobs.removeAll { $0.id == job.id }
+        save()
+    }
+
     func restart(_ job: PersistedJob) {
         job.status = .pending
         job.log = ""

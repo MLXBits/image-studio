@@ -16,6 +16,18 @@ struct AppSettingsProfileTests {
         try JSONDecoder().decode(AppSettings.ProfileStored.self, from: Data(contentsOf: url)).notepadText
     }
 
+    @Test func imageFileTogglesDefaultAndRoundTrip() {
+        let fresh = AppSettings(stored: .init())
+        #expect(fresh.embedGenerationSettings == true)
+        #expect(fresh.removeSettingsWhenSharing == false)
+
+        fresh.embedGenerationSettings = false
+        fresh.removeSettingsWhenSharing = true
+        let reloaded = AppSettings(stored: fresh.storedSnapshot())
+        #expect(reloaded.embedGenerationSettings == false)
+        #expect(reloaded.removeSettingsWhenSharing == true)
+    }
+
     @Test func editsMadeBeforeASwitchStayInTheirProfile() throws {
         let fileA = profileFile()
         let fileB = profileFile()

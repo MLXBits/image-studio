@@ -22,6 +22,48 @@ struct GalleryMessagesTests {
         return url
     }
 
+    @Test func removeFailureAlertsNameTheActionNotStripping() {
+        let failed = GalleryMessages.stripFailed([URL(fileURLWithPath: "/tmp/a.png")])
+        #expect(failed.title == "Couldn't Remove Prompt and Settings")
+        #expect(!failed.message.localizedCaseInsensitiveContains("strip"))
+        let undone = GalleryMessages.unstripFailed(["a.png"])
+        #expect(!undone.message.localizedCaseInsensitiveContains("strip"))
+    }
+
+    @Test func anExportFailureCountsTheImages() {
+        let one = GalleryMessages.exportFailed([URL(fileURLWithPath: "/tmp/a.png")])
+        #expect(one.title.contains("1"))
+        let two = GalleryMessages.exportFailed(["a", "b"].map { URL(fileURLWithPath: "/tmp/\($0).png") })
+        #expect(two.title.contains("2"))
+        #expect(!two.message.contains("/tmp"))
+    }
+
+    /// Copy says so when it copied fewer images than asked; copying them all says nothing.
+    @Test func aCopyThatLeavesImagesOutSaysHowMany() throws {
+        #expect(GalleryMessages.copyFailed(asked: 3, copied: 3) == nil)
+        let none = try #require(GalleryMessages.copyFailed(asked: 3, copied: 0))
+        #expect(none.title.contains("3"))
+        // The pasteboard may have been cleared before it refused: claim nothing about it.
+        #expect(none.message.contains("Nothing was copied"))
+        #expect(!none.message.contains("still holds"))
+        let some = try #require(GalleryMessages.copyFailed(asked: 3, copied: 2))
+        #expect(some.title.contains("1"))
+        #expect(some.message.contains("2"))
+        #expect(!some.message.contains("Nothing"))
+    }
+
+    /// Refusing to write over the image being exported has its own message,
+    /// not the folder-permissions one.
+    @Test func anExportOverItsSourceSaysWhy() throws {
+        let url = URL(fileURLWithPath: "/tmp/a.png")
+        #expect(GalleryMessages.exportAlert(for: .done) == nil)
+        let refused = try #require(GalleryMessages.exportAlert(for: .overSource(url)))
+        #expect(refused.message.contains("can't replace"))
+        #expect(!refused.message.contains("write to the folder"))
+        let failed = try #require(GalleryMessages.exportAlert(for: .failed([url])))
+        #expect(failed == GalleryMessages.exportFailed([url]))
+    }
+
     @Test func aBatchThatKeepsNothingSaysNothing() {
         #expect(GalleryMessages.kept(inDropArea: 0, picks: 0) == nil)
     }
@@ -80,5 +122,12 @@ struct GalleryMessagesTests {
     @Test func aRenameToDefaultSaysWhatToDo() {
         #expect(!gallery.renameBoard("Board", to: "Default", outputDir: root.path))
         #expect(gallery.alert?.message == GalleryMessages.renameToDefault)
+    }
+
+    @Test func aRenameToDefaultInAnyCaseIsRefused() {
+        for name in ["default", "DEFAULT"] {
+            #expect(!gallery.renameBoard("Board", to: name, outputDir: root.path))
+            #expect(gallery.alert?.message == GalleryMessages.renameToDefault)
+        }
     }
 }

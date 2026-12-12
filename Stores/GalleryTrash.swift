@@ -80,7 +80,9 @@ nonisolated enum GalleryTrash {
 
     /// Puts a copy of `file` in the Trash under the file's own name and leaves
     /// `file` where it is. Returns where the copy landed. The copy is made in a
-    /// hidden folder next to the file, so it goes to that volume's Trash.
+    /// hidden folder next to the file, so it goes to that volume's Trash. The
+    /// copy doesn't take a locked file's lock, which would keep it in the hidden
+    /// folder or the Trash; `file` itself stays as it is.
     static func trashCopy(of file: URL, using trash: Mover = systemTrash) throws -> URL {
         let fm = FileManager.default
         let holder = file.deletingLastPathComponent()
@@ -89,6 +91,9 @@ nonisolated enum GalleryTrash {
         defer { try? fm.removeItem(at: holder) }
         let copy = holder.appendingPathComponent(file.lastPathComponent)
         try fm.copyItem(at: file, to: copy)
+        guard ImageMetadataWriter.clearLock(at: copy.path) else {
+            throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: copy.path])
+        }
         return try trash(copy)
     }
 
@@ -153,11 +158,15 @@ nonisolated enum GalleryTrash {
         return (restored, failures)
     }
 
-    /// `FileManager.trashItem`, returning where the item landed.
+    /// `FileManager.trashItem`, returning where the item landed. Waits for a
+    /// metadata rewrite of the file to finish (``ImageFileLock``), which would
+    /// otherwise put it back.
     static func systemTrash(_ url: URL) throws -> URL {
-        var resulting: NSURL?
-        try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
-        return (resulting as URL?) ?? url
+        try ImageFileLock.withLock(path: url.path) {
+            var resulting: NSURL?
+            try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
+            return (resulting as URL?) ?? url
+        }
     }
 
     private static func move(_ from: URL, to dest: URL, fm: FileManager) -> Bool {

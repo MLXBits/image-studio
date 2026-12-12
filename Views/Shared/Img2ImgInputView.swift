@@ -104,6 +104,7 @@ struct Img2ImgInputView: View {
                     .frame(width: 48, height: 48)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .thumbnailPreview(imagePath: imagePath)
+                    .dragsOut(path: imagePath, removeSettings: settings.removeSettingsWhenSharing)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(URL(fileURLWithPath: imagePath).lastPathComponent)

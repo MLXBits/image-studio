@@ -146,6 +146,9 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
 /// panel, and whichever actions the family supports. (In practice the preview
 /// flips to the gallery item on completion; this is the queue-reselect path.)
 struct JobCompletedPreviewView<Job: GeneratedJob>: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(GalleryStore.self) private var gallery
+
     let job: Job
     /// The job's settings for replay (nil when it has none), and its
     /// metadata-panel contents.
@@ -153,8 +156,8 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
     let infoOf: (Job) -> ImageMetadataInfo
     var onReplay: ((AnySidecar, ReplayMode) -> Void)?
     var sourceImage: SourceImageAction?
-    /// Opens the viewer on the image, with what VoiceOver says for it.
-    var onShowFullSize: ((NSImage, String) -> Void)?
+    /// Opens the viewer on the image, with what VoiceOver says for it and its file.
+    var onShowFullSize: ((NSImage, String, String?) -> Void)?
     var onUpscale: ((String) -> Void)?
     var logTitle: LocalizedStringKey = "Generation Log"
 
@@ -170,6 +173,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 if let img = image {
                     Image(nsImage: img).resizable().scaledToFit()
                         .accessibilityLabel(infoOf(job).imageDescription)
+                        .dragsOut(path: job.outputPath, removeSettings: settings.removeSettingsWhenSharing)
                 } else {
                     ProgressView()
                 }
@@ -179,7 +183,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
             .padding()
             .onTapGesture(count: 2) {
                 if let image {
-                    onShowFullSize?(image, infoOf(job).imageDescription)
+                    onShowFullSize?(image, infoOf(job).imageDescription, job.outputPath)
                 }
             }
             .contextMenu { contextMenu }
@@ -201,32 +205,28 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         .sheet(isPresented: $showingLog) { LogSheet(title: logTitle, text: job.log) }
     }
 
-    @ViewBuilder private var contextMenu: some View {
-        if let path = job.outputPath {
-            Button("Copy Image") { ImagePasteboard.copyImages(atPaths: [path]) }
-            Divider()
+    /// The image menu. Apply Settings, Remix with New Seed and Show Log need no
+    /// file; the rest wait for the job's output image.
+    private var contextMenu: some View {
+        let file = job.outputPath.map { ImageFileCommands(path: $0, info: infoOf(job), settings: settings, gallery: gallery) }
+        var context = file?.context(.jobPreview) ?? ImageMenuContext(surface: .jobPreview)
+        context.canReplay = replay(.applySettings) != nil
+        context.sourceTitle = sourceImage?.input.title
+        context.hasLog = !job.log.isEmpty
+        return ImageMenuView(sections: ImageMenuModel.sections(for: context), shareItems: file?.shareItems ?? []) { action in
+            command(for: action) ?? file?.command(for: action)
         }
-        if let apply = replay(.applySettings) {
-            Button("Apply Settings", action: apply)
-        }
-        if let remix = replay(.remix) {
-            Button("Remix (new seed)", action: remix)
-        }
-        if let path = job.outputPath {
-            if let sourceImage {
-                Button(sourceImage.input.title) { sourceImage.use(path) }
-            }
-            if let onUpscale {
-                Button("Upscale…") { onUpscale(path) }
-            }
-            Divider()
-            CopyPathMenu(path: path)
-            Button("Reveal in Finder") {
-                NSWorkspace.shared.selectFile(path, inFileViewerRootedAtPath: "")
-            }
-        }
-        if !job.log.isEmpty {
-            Button("Show Log") { showingLog = true }
+    }
+
+    /// The job's own commands; those on its output wait for it.
+    private func command(for action: ImageMenuAction) -> (() -> Void)? {
+        switch action {
+        case .applySettings: replay(.applySettings)
+        case .remix: replay(.remix)
+        case .useAsSource: withOutput(sourceImage?.use)
+        case .upscale: withOutput(onUpscale)
+        case .showLog: job.log.isEmpty ? nil : { showingLog = true }
+        default: nil
         }
     }
 

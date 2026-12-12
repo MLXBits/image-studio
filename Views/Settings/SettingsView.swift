@@ -152,6 +152,21 @@ struct SettingsView: View {
                     Text("Iteration")
                 }
 
+                Section {
+                    Toggle("Embed prompt and settings in image files", isOn: $s.embedGenerationSettings)
+                    Toggle("Remove prompt and settings when sharing", isOn: $s.removeSettingsWhenSharing)
+                } header: {
+                    Text("Image Files")
+                } footer: {
+                    Text(
+                        """
+                        While “Remove prompt and settings when sharing” is off, images you copy, share \
+                        or drag out carry whatever the file holds. Older images can include folder paths.
+                        """
+                    )
+                    .font(.caption).foregroundStyle(.tertiary)
+                }
+
                 NotificationSettingsSection()
 
                 Section {
@@ -164,7 +179,7 @@ struct SettingsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Button("Change…") { Task { await changeLibraryFolder() } }
                             .disabled(profiles.switchBlockReason != nil)
-                        Button("Reveal") {
+                        Button("Show in Finder") {
                             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: s.outputDir)])
                         }
                         .disabled(s.outputDir.isEmpty || profiles.isLibraryMissing)
@@ -203,7 +218,7 @@ struct SettingsView: View {
                         )
                         .font(.caption).foregroundStyle(.orange)
                     }
-                    LabeledContent("Default group") {
+                    LabeledContent("Default folder") {
                         FolderComboBox(
                             text: $s.defaultBoard,
                             options: gallery.boards.filter { $0 != "Default" },

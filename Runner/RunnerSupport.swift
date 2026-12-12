@@ -29,6 +29,12 @@ enum RunnerSupport {
         return secondsSinceGrowth <= weightsGrowthWindow
     }
 
+    /// The arguments with `--no-exif` added, so mflux writes no metadata of its own and the
+    /// app embeds its one block after the image lands. Idempotent.
+    static func withoutMfluxEmbedding(_ args: [String]) -> [String] {
+        args.contains("--no-exif") ? args : args + ["--no-exif"]
+    }
+
     /// The `--model` value in a run's arguments: the repo or folder mflux loads.
     static func modelArgument(_ args: [String]) -> String? {
         guard let flag = args.firstIndex(of: "--model"), args.indices.contains(flag + 1) else { return nil }

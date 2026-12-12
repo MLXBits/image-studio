@@ -5,6 +5,14 @@ import Testing
 struct RunnerSupportTests {
     private static let stepDir = "/Caches/stepwise/job"
 
+    // MARK: - withoutMfluxEmbedding
+
+    @Test func noExifIsAppendedOnce() {
+        let once = RunnerSupport.withoutMfluxEmbedding(["--prompt", "x"])
+        #expect(once == ["--prompt", "x", "--no-exif"])
+        #expect(RunnerSupport.withoutMfluxEmbedding(once) == once)
+    }
+
     // MARK: - commandLine
 
     @Test func aMultiLinePromptKeepsTheCommandOnOneLine() {

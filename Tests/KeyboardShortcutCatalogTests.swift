@@ -21,11 +21,18 @@ struct KeyboardShortcutCatalogTests {
             Catalog.showNotepad, Catalog.revealInFinder, Catalog.copyPrompt, Catalog.showHelp,
             Catalog.viewFullSize, Catalog.findInGallery, Catalog.zoomIn, Catalog.zoomOut, Catalog.actualSize,
             Catalog.zoomToFit, Catalog.showModels, Catalog.newGroup, Catalog.chooseInputImage,
-            Catalog.showScenarioGenerator, Catalog.toggleSidebar,
+            Catalog.showScenarioGenerator, Catalog.toggleSidebar, Catalog.export,
         ]
         for binding in bindings {
             #expect(listed.contains(binding.keycaps), "\(binding.symbols) is bound but not listed")
         }
+    }
+
+    /// macOS calls it Show in Finder; the list says the same.
+    @Test func finderEntryUsesTheStandardName() {
+        let actions = Catalog.imageMenu.entries.map(\.action)
+        #expect(actions.contains("Show in Finder"))
+        #expect(!actions.contains("Reveal in Finder"))
     }
 
     @Test func sectionsAreNonEmptyAndUnambiguous() {

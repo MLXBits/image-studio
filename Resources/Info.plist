@@ -39,5 +39,18 @@
 	<string>NSApplication</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>MLXBits Image Studio image path</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.mlxbits.image-studio.image-path</string>
+		</dict>
+	</array>
 </dict>
 </plist>
