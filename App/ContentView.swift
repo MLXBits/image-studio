@@ -1471,6 +1471,7 @@ struct ContentView: View {
         fullSizeLoadTask?.cancel()
         fullSizeLoadTask = nil
         withAnimation(.easeInOut(duration: 0.2)) { fullSizeImage = nil }
+        fullSizePath = nil
     }
 
     /// Closes the viewer and Compare, which would cover the queue inspector.

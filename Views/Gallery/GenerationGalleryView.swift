@@ -47,13 +47,13 @@ struct GenerationGalleryView: View {
     /// and those in folders), or images a move just took to their new paths. A
     /// selection made by hand before the rescan lands cancels it.
     @State private var reselectAfterScan: TrashedPaths?
-    /// Images whose originals couldn't go to the Trash, so Remove Prompt and Settings asks
-    /// before cleaning them with no undo.
+    /// Images whose originals couldn't go to the Trash, so Remove Prompt and
+    /// Settings asks before cleaning them with no undo.
     @State private var unkeptStrip: [GalleryItem] = []
     /// Scrolls the grid to images an undo put back.
     @State private var scrollRequest: GalleryScrollRequest?
-    // Transient toast: a confirmation (after removing the prompt and settings), or a warning
-    // when the store left images alone on purpose (HIG-W4-14).
+    // Transient toast: a confirmation (after removing the prompt and settings),
+    // or a warning when the store left images alone on purpose (HIG-W4-14).
     @State private var statusMessage: String?
     @State private var statusIsWarning = false
     @State private var statusDismissTask: Task<Void, Never>?

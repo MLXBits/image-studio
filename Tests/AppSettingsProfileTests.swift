@@ -16,7 +16,7 @@ struct AppSettingsProfileTests {
         try JSONDecoder().decode(AppSettings.ProfileStored.self, from: Data(contentsOf: url)).notepadText
     }
 
-    @Test func imageFileTogglesDefaultAndPersist() {
+    @Test func imageFileTogglesDefaultAndRoundTrip() {
         let fresh = AppSettings(stored: .init())
         #expect(fresh.embedGenerationSettings == true)
         #expect(fresh.removeSettingsWhenSharing == false)

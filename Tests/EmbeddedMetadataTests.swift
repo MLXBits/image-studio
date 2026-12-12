@@ -49,16 +49,19 @@ struct EmbeddedMetadataTests {
 
     @Test func userCommentIsRedactedSortedJSONAndKeepsUnicode() throws {
         let prompt = "狐狸 🦊 « café » \"quoted\" a/b: c"
-        let data = try JSONSerialization.data(
-            withJSONObject: ["prompt": prompt, "imagePath": "/Users/me/x.png", "a": 1, "z": 2]
-        )
+        // Ten keys: an unsorted encoder matches sorted order by chance about once in 3.6 million.
+        let data = try JSONSerialization.data(withJSONObject: [
+            "prompt": prompt, "imagePath": "/Users/me/x.png", "a": 1, "z": 2, "m": 3,
+            "b": 4, "y": 5, "c": 6, "x": 7, "k": 8,
+        ])
         let block = try #require(EmbeddedMetadata.fromSidecar(data, includeSettings: true, creatorTool: "T"))
         let comment = try #require(block.userComment)
         #expect(!comment.contains("/Users/"))
         let back = try #require(JSONSerialization.jsonObject(with: Data(comment.utf8)) as? [String: Any])
         #expect(back["prompt"] as? String == prompt)
         #expect(!comment.contains("\\/"))
-        let keys = ["\"a\"", "\"imagePath\"", "\"prompt\"", "\"z\""]
+        #expect(comment.contains("a/b"))
+        let keys = ["a", "b", "c", "imagePath", "k", "m", "prompt", "x", "y", "z"].map { "\"\($0)\":" }
         let positions = keys.compactMap { comment.range(of: $0)?.lowerBound }
         #expect(positions.count == keys.count && positions == positions.sorted())
     }

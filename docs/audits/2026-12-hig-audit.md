@@ -63,10 +63,11 @@ PR #152 finishes B2 with 5 more fixed (all S, about 2.5 days) and 1 partly fixed
   Images to Trash. Undo history has no step limit; a profile or library switch clears it.
 
 Since #152, each batch has landed as its own PR: B3 in #153, B4 in #154, B5 in #155, B6 in
-#156, B7 in #157, B8 in #159, B9 in #161, B10 in #163 and #164, and B11 in #165. The
-[remediation batches](#remediation-batches) table marks each batch done, and is the record to
-trust. Finding rows carry a bold "Fixed in" prefix for #151, #152 and B10 onwards; B3 to B9
-marked their rows only in that table, so an unprefixed row in those batches is still fixed.
+#156, B7 in #157, B8 in #159, B9 in #161, B10 in #163 and #164, B11 in #165, and B12a in
+#B12A_PR. The [remediation batches](#remediation-batches) table marks each batch done, and is
+the record to trust. Finding rows carry a bold "Fixed in" prefix for #151, #152 and B10
+onwards; B3 to B9 marked their rows only in that table, so an unprefixed row in those batches
+is still fixed.
 
 B11 (#165) kept the viewer's forced full screen (HIG-W1-09, Intentional), sent Compare full
 screen the same way, made a double-click close both overlays, added a zoom readout, and made
@@ -160,7 +161,7 @@ These are defects, not HIG questions. Fix them whatever triage decides.
 | 1. Must-fix | B1 App Review & privacy, B2 destructive actions & data-safety bugs, B3 accessibility semantics, B4 gallery accessibility | ~29 (done in #151–#154, but for HIG-W2-09's box edits and unconfirmed removals) | 8 of the 9 Violations (HIG-W3-03 lands in phase 2 with the menu bar), the selection, delete, folder-path and token bugs, and what the next App Store submission needs. Strip Metadata rewriting originals in place (HIG-W6-08) waited for Export, which B12a (#B12A_PR) delivered; since #152 each original goes to the Trash first, and ⌘Z puts it back (on a volume without a Trash, the strip asks first and has no undo). |
 | 2. Cheap, high reach | B5 menu bar, B6 progress, B7 errors, B8 notifications | ~28 (B5 done in #155, B6 in #156, B7 in #157, B8 in #159) | Mostly S rows. Visible every session. No design decisions except two small ones. |
 | 3. Structure (decide first) | B9 modality, B10 main window & toolbar, B11 viewer | ~45 (B9 done in #161, B10 in #163 and #164, B11 in #165) | The big moves. Do B10 before B13/B14, because moving the control bar into the toolbar changes those rows. |
-| 4. Content & settings | B12a content out (done), B12b content in, B13 controls, B14a colour & contrast, B14b type, symbols, icon & wording, B15 settings | ~41 (B12a, 8 days, done in #B12A_PR) | Share/Export, drag and drop, search, polish. Do B13 before B14a: B13 rebuilds the chips, so B14a's colour sweep audits the code that stays. |
+| 4. Content & settings | B12a content out (done), B12b content in, B13 controls, B14a colour & contrast, B14b type, symbols, icon & wording, B15 settings | ~41 left (B12a's 8 days done in #B12A_PR) | Share/Export, drag and drop, search, polish. Do B13 before B14a: B13 rebuilds the chips, so B14a's colour sweep audits the code that stays. |
 | 5. Optional | B16 bounding-box canvas, B17 localization | ~12 | Large, narrow audience. Localization here means readiness only, not translation. |
 
 ## Scope and method
@@ -293,7 +294,7 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 
 V, D and P count each batch's findings by their class now: a finding kept as Intentional counts under Findings only. The summary and the workstream table keep the classes as audited.
 
-**Sum of estimates: 162.5 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5). About 156.5 remain after #151.
+**Sum of estimates: 162.5 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5). About 53 remain after #B12A_PR: B12b to B17, as the open-after note in the summary gives.
 
 ### B14a plan: colour and contrast
 
