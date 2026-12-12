@@ -74,7 +74,7 @@ nonisolated enum GalleryTrash {
     }
 
     /// Moves a whole folder to the Trash.
-    static func trashFolder(_ folder: URL, using trash: Mover = systemTrash) throws -> TrashedItem {
+    static func trashFolder(_ folder: URL, using trash: Mover = systemTrashFolder) throws -> TrashedItem {
         try TrashedItem(original: folder, trashed: trash(folder), isFolder: true)
     }
 
@@ -163,6 +163,18 @@ nonisolated enum GalleryTrash {
     /// otherwise put it back.
     static func systemTrash(_ url: URL) throws -> URL {
         try ImageFileLock.withLock(path: url.path) {
+            var resulting: NSURL?
+            try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
+            return (resulting as URL?) ?? url
+        }
+    }
+
+    /// `FileManager.trashItem` for a folder, holding every file's lock
+    /// (``ImageFileLock/withAllLocks(_:)``): a rewrite of an image inside it
+    /// stages its new contents beside the image, and that copy must not go to the
+    /// Trash with the folder, to come back with it on a restore.
+    static func systemTrashFolder(_ url: URL) throws -> URL {
+        try ImageFileLock.withAllLocks {
             var resulting: NSURL?
             try FileManager.default.trashItem(at: url, resultingItemURL: &resulting)
             return (resulting as URL?) ?? url

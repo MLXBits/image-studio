@@ -110,10 +110,25 @@ nonisolated enum ImageExporter {
     }
 
     /// True when `url` is one of the `sources`: an export must never be written
-    /// over an image it is exporting. Compared as resolved paths.
+    /// over an image it is exporting. Compared as resolved paths, and, when `url`
+    /// exists, as files: on a case-insensitive volume `fox.png` is `Fox.png`.
     static func isSource(_ url: URL, among sources: [String]) -> Bool {
-        let target = url.resolvingSymlinksInPath().standardizedFileURL.path
-        return sources.contains { URL(fileURLWithPath: $0).resolvingSymlinksInPath().standardizedFileURL.path == target }
+        let target = url.resolvingSymlinksInPath().standardizedFileURL
+        let targetID = fileIdentity(target)
+        return sources.contains { source in
+            let resolved = URL(fileURLWithPath: source).resolvingSymlinksInPath().standardizedFileURL
+            if resolved.path == target.path {
+                return true
+            }
+            return targetID.map { $0 == fileIdentity(resolved) } ?? false
+        }
+    }
+
+    /// The volume and file number of the file at `url`, or nil when there is none.
+    private static func fileIdentity(_ url: URL) -> String? {
+        var info = stat()
+        guard stat(url.path, &info) == 0 else { return nil }
+        return "\(info.st_dev):\(info.st_ino)"
     }
 
     /// As ``export(_:to:format:includeSettings:)``, but `url` may exist (the
@@ -144,10 +159,31 @@ nonisolated enum ImageExporter {
         staged(path, for: url, format: format, includeSettings: includeSettings) { staged in
             guard renamex_np(staged.path, url.path, UInt32(RENAME_EXCL)) != 0 else { return }
             // A volume that can't (FAT, most SMB shares), or staging on another volume:
-            // a move, which copies across volumes and refuses an existing file.
-            guard errno == ENOTSUP || errno == EINVAL || errno == EXDEV else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-            try FileManager.default.moveItem(at: staged, to: url)
+            // a copy into a file created only if the name is still free.
+            guard errno == ENOTSUP || errno == EINVAL || errno == EXDEV else { throw posixError() }
+            try copyExclusively(staged, to: url)
         }
+    }
+
+    /// Copies `source` into a new file at `url`. The create is the check
+    /// (`O_EXCL`), so a file made at `url` meanwhile is refused, not replaced;
+    /// a copy that fails part way removes only the file it created.
+    private static func copyExclusively(_ source: URL, to url: URL) throws {
+        let input = open(source.path, O_RDONLY | O_CLOEXEC)
+        guard input >= 0 else { throw posixError() }
+        defer { close(input) }
+        let output = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o644)
+        guard output >= 0 else { throw posixError() }
+        defer { close(output) }
+        guard fcopyfile(input, output, nil, copyfile_flags_t(COPYFILE_ALL)) == 0 else {
+            let error = posixError()
+            unlink(url.path)
+            throw error
+        }
+    }
+
+    private static func posixError() -> POSIXError {
+        POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
 
     /// Builds the export in a staging folder on `url`'s volume, then hands the

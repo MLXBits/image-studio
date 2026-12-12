@@ -51,8 +51,9 @@ nonisolated enum PNGChunks {
 
     static let signature = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
     static let textTypes: Set = ["tEXt", "zTXt", "iTXt"]
-    /// Chunks that carry text or metadata: XMP, IPTC, EXIF and free text.
-    static let metadataTypes = textTypes.union(["eXIf"])
+    /// Chunks that carry text or metadata: XMP, IPTC, EXIF, free text, and a
+    /// C2PA manifest (`caBX`), which can hold the prompt too.
+    static let metadataTypes = textTypes.union(["eXIf", "caBX"])
     /// The keyword of the `iTXt` chunk that holds an XMP packet.
     static let xmpKeyword = "XML:com.adobe.xmp"
 

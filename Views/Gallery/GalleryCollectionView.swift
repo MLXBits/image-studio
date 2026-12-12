@@ -1076,7 +1076,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             let removeSettings = parent.removeSettings
             return ImageMenuNSMenu.menu(
                 ImageMenuModel.sections(for: ImageMenuContext(.grid, gallery: actions)),
-                share: { ImageShare.menuItem(for: actions.shareItems.map(\.path), removeSettings: removeSettings) },
+                share: { ImageShare.menuItem(for: actions.shareItems().map(\.path), removeSettings: removeSettings) },
                 command: { [weak self] action in
                     switch action {
                     case .viewFullSize: { self?.open(item) }

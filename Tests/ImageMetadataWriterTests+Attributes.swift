@@ -121,6 +121,54 @@ extension ImageMetadataWriterTests {
         #expect(try fm.contentsOfDirectory(atPath: root.path).isEmpty)
     }
 
+    /// A write meant for one file never lands in another that has taken its
+    /// name, on a volume that swaps and on one that can't.
+    @Test func aWriteForAReplacedFileLeavesItAlone() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        let before = try bytes(path)
+        let new = try PNGChunks.assemble(PNGChunks.inserting(
+            [PNGChunks.textChunk(keyword: "Comment", text: "new")], into: chunks(path)
+        ))
+        let other = try #require(GalleryTrash.fileNumber(of: path)) + 1
+        let noSwap: (String, String) -> Int32 = { _, _ in ENOTSUP }
+        let swap: (String, String) -> Int32 = { renamex_np($0, $1, UInt32(RENAME_SWAP)) == 0 ? 0 : errno }
+        for mover in [swap, noSwap] {
+            #expect(!ImageMetadataWriter.replaceContents(of: path, with: new, expecting: other, swap: mover))
+            #expect(try bytes(path) == before)
+            #expect(try fm.contentsOfDirectory(atPath: root.path) == ["a.png"])
+        }
+    }
+
+    /// Remove Prompt and Settings always leaves a new file, even for an image
+    /// clean already, so a run's embed still pending for it writes nothing.
+    @Test func aStripTurnsAwayAPendingEmbed() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        #expect(ImageMetadataWriter.clean(at: path))
+        let landed = try #require(GalleryTrash.fileNumber(of: path))
+        #expect(ImageMetadataWriter.clean(at: path))
+        #expect(GalleryTrash.fileNumber(of: path) == landed) // nothing to change: not rewritten
+
+        #expect(stripImageMetadata(atPath: path))
+        #expect(GalleryTrash.fileNumber(of: path) != landed)
+        #expect(!ImageMetadataWriter.embed(block("a fox"), at: path, onlyIfFile: landed))
+        #expect(try chunks(path, "eXIf").isEmpty)
+    }
+
+    /// A C2PA manifest can carry the prompt: a clean removes it.
+    @Test func aCleanRemovesAC2PAManifest() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try image("a.png")
+        let manifest = PNGChunks.make(type: "caBX", payload: Data("jumbf: a fox in the snow".utf8))
+        try PNGChunks.assemble(PNGChunks.inserting([manifest], into: chunks(path)))
+            .write(to: URL(fileURLWithPath: path))
+
+        #expect(ImageMetadataWriter.clean(at: path))
+
+        #expect(try chunks(path, "caBX").isEmpty)
+    }
+
     @Test func writesKeepTheModificationDate() throws {
         defer { try? fm.removeItem(at: root) }
         let png = try image("a.png")

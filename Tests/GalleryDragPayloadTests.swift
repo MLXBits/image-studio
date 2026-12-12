@@ -64,6 +64,20 @@ struct GalleryDragPayloadTests {
         }
     }
 
+    /// A drag of a clean copy dropped on another folder finds the original, read back
+    /// as the drop reads it, without making the copy.
+    @Test func aCleanCopyDragDropsAsTheOriginal() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let path = try image()
+        for removeSettings in [true, false] {
+            let item = GalleryDragPayload.item(for: path, removeSettings: removeSettings, cacheRoot: cache)
+            try readBack(item) { written in
+                #expect(GalleryDragPayload.path(from: written) == path)
+            }
+        }
+        #expect(!FileManager.default.fileExists(atPath: cache.path))
+    }
+
     @Test func dragReadsThePrivatePathFirst() {
         let item = NSPasteboardItem()
         let cached = URL(fileURLWithPath: "/Users/me/Library/Caches/com.mlxbits.image-studio/Outgoing/x/a.png")

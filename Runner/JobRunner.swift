@@ -271,6 +271,9 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// The images the current run has landed, so the end-of-run reconcile
     /// doesn't land an image the poller or the driver already reported.
     @ObservationIgnored private var landedThisRun: Set<String> = []
+    /// The images the current run has written a sidecar for and started embedding, so the
+    /// end-of-run reconcile records only the ones still missing their embed.
+    @ObservationIgnored private var recordedThisRun: Set<String> = []
     /// Whether the current run's images carry the generation settings, read once from
     /// ``AppSettings/embedGenerationSettings`` when the run starts.
     @ObservationIgnored private var embedsSettings = true
@@ -351,6 +354,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
         activeJob = job
         runCount += 1
         landedThisRun = []
+        recordedThisRun = []
         embedsSettings = settings.embedGenerationSettings
         stoppedProcess = nil
         job.status = .running
@@ -492,13 +496,16 @@ final class JobRunner<Spec: JobRunnerSpec> {
         // Capture the awaited answer on the context so buildArgs uses it directly, not a
         // cache that a probe reset during the wait may have invalidated.
         ctx.baseModelSupported = await Spec.prepareArgs(job: job, settings: settings, python: ctx.python)
+        let embeddingOptOut = await MfluxProbes.embeddingOptOut(python: ctx.python)
         // cancel() may have cancelled runTask during an earlier await that ignores it (e.g. a save's output tail).
         if Task.isCancelled {
             finishJob(job, status: .cancelled, stepDir: stepDir)
             return
         }
 
-        let args = RunnerSupport.withoutMfluxEmbedding(Spec.buildArgs(job: job, ctx: ctx, settings: settings))
+        let args = RunnerSupport.withoutMfluxEmbedding(
+            Spec.buildArgs(job: job, ctx: ctx, settings: settings), optOut: embeddingOptOut
+        )
         if let model = RunnerSupport.modelArgument(args) {
             watchWeightFetch(model: model, job: job, settings: settings)
         }
@@ -516,7 +523,10 @@ final class JobRunner<Spec: JobRunnerSpec> {
         let batchPaths: [(seed: Int, path: String)] = isMultiSeed
             ? RunnerSupport.expandedPaths(from: outputTemplate, seeds: job.seeds)
             : []
-        if isMultiSeed {
+        // An mflux with no opt-out embeds its own metadata into each image in place, after the
+        // PNG is already whole, so an embed started when the poller sees it could be written
+        // over. Its images are recorded once the run exits, by the reconcile below.
+        if isMultiSeed, embeddingOptOut != nil {
             startBatchPoller(job: job, paths: batchPaths)
         }
 
@@ -594,7 +604,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             if isMultiSeed {
                 // Reconcile against the disk (the poller may have been cancelled before
                 // the last image) so the job only ever claims images that actually landed.
-                let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
+                let verified = RunnerSupport.reconcileBatch(batchPaths, recorded: recordedThisRun) { seed, path in
                     recordImage(
                         job: job, seed: seed,
                         startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
@@ -874,6 +884,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
     @discardableResult
     private func recordImage(job: Job, seed: Int, startedAt: Date?, generatedAt: Date, path: String) -> Task<Bool, Never>? {
         Spec.writeMetadata(job: job, seed: seed, startedAt: startedAt, generatedAt: generatedAt, path: path)
+        recordedThisRun.insert(path)
         let include = embedsSettings
         // Read before the image lands, so before anything in the app can replace it. An SMB
         // server with no file IDs makes inodes from names, and there the check can't tell.
@@ -887,7 +898,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
     /// poller's last pass still need their sidecars and a landing, and the
     /// finish counts them.
     private func landBatchRemainder(_ job: Job, batchPaths: [(seed: Int, path: String)]) {
-        let verified = RunnerSupport.reconcileBatch(batchPaths) { seed, path in
+        let verified = RunnerSupport.reconcileBatch(batchPaths, recorded: recordedThisRun) { seed, path in
             recordImage(
                 job: job, seed: seed,
                 startedAt: job.startedAt ?? Date(), generatedAt: Date(), path: path
@@ -1035,6 +1046,20 @@ final class JobRunner<Spec: JobRunnerSpec> {
         return ComfyTarget(client: client, graph: graph)
     }
 
+    /// With embedding off, ComfyUI's `prompt` and `workflow` chunks go before the image lands,
+    /// so nothing can hand it to another app with them. A failed embed falls back to a clean;
+    /// an image that still carries them is removed, and false says it wasn't kept.
+    private func comfyImageIsClean(_ local: String, embed: Task<Bool, Never>?, seed: Int, job: Job) async -> Bool {
+        guard !embedsSettings, await embed?.value != true else { return true }
+        if await Task.detached(priority: .utility, operation: { ImageMetadataWriter.clean(at: local) }).value {
+            return true
+        }
+        job.log += "Seed \(seed): could not remove ComfyUI's prompt and workflow from the image, so it wasn't kept\n"
+        try? FileManager.default.removeItem(atPath: local)
+        try? FileManager.default.removeItem(at: MetadataSidecar.sidecarURL(for: local))
+        return false
+    }
+
     /// Execute a job on the remote server and land its image(s) exactly like a local run. For multi-seed jobs, one workflow is
     /// submitted per seed (each with that seed), landing at the canonical `_seed_{N}` path; single-seed jobs submit once and land at
     /// `ctx.outputFile`. ComfyUI's SaveImage node takes no subfolder input — server-side output routing is controlled by the server's own
@@ -1108,11 +1133,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
                 // time (run-start -> first landing; previous landing -> next for batches), not ~0s.
                 let imageGeneratedAt = Date()
                 let embed = recordImage(job: job, seed: seed, startedAt: perSeedStartTime, generatedAt: imageGeneratedAt, path: local)
-                // With embedding off, ComfyUI's `prompt` and `workflow` chunks go before the
-                // image lands, so nothing can hand it to another app with them.
-                if !embedsSettings, await embed?.value != true {
-                    job.log += "Seed \(seed): could not remove ComfyUI's prompt and workflow from the image\n"
-                }
+                guard await comfyImageIsClean(local, embed: embed, seed: seed, job: job) else { continue }
                 perSeedStartTime = imageGeneratedAt
                 landedPaths.append(local)
                 landedSeeds.append(seed)

@@ -220,6 +220,16 @@ struct ImageExporterTests {
         #expect(!ImageExporter.isSource(root.appendingPathComponent("b.png"), among: [path]))
     }
 
+    /// On a case-insensitive volume the save panel can return another spelling of the source.
+    @Test func anotherSpellingOfTheSourceIsTheSource() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try oldMfluxImage("Fox.png")
+        let other = root.appendingPathComponent("fox.png")
+        // The variant names the same file only where the volume ignores case.
+        guard fm.fileExists(atPath: other.path) else { return }
+        #expect(ImageExporter.isSource(other, among: [path]))
+    }
+
     @Test func aJPEGExportPutsTransparentPixelsOnWhite() throws {
         defer { try? fm.removeItem(at: root) }
         let path = try alphaPNG("t.png")

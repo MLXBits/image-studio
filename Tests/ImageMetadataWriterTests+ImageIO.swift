@@ -162,6 +162,9 @@ extension ImageMetadataWriterTests {
 
         if ImageMetadataWriter.clean(at: url.path) {
             #expect(try !holds(secret, url.path))
+            // Dropping page two would also lose its caption: both pages must survive.
+            let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+            #expect(CGImageSourceGetCount(source) == 2)
         } else {
             #expect(try bytes(url.path) == before)
         }

@@ -83,6 +83,18 @@ struct EmbeddedMetadataTests {
         #expect(out["url"] as? String == "https://example.com/a")
     }
 
+    @Test func pathFieldsAreRedactedButALeadingSlashPromptIsKept() throws {
+        let json: [String: Any] = [
+            "imagePath": "/home/u/My Pictures/in.png", "customModelRepo": "/mnt/models/My Model",
+            "loras": [["path": "~me/x.safetensors"]], "prompt": "/imagine a fox",
+        ]
+        let out = try #require(EmbeddedMetadata.redactingPaths(json) as? [String: Any])
+        #expect(out["imagePath"] as? String == "in.png")
+        #expect(out["customModelRepo"] as? String == "My Model")
+        #expect((out["loras"] as? [[String: Any]])?.first?["path"] as? String == "x.safetensors")
+        #expect(out["prompt"] as? String == "/imagine a fox")   // free text: round-trips
+    }
+
     @Test func sourceTypeIsCompositeWhenTheJobTookAnImage() {
         #expect(EmbeddedMetadata.sourceType(of: ["prompt": "x"]) == .trainedAlgorithmicMedia)
         #expect(EmbeddedMetadata.sourceType(of: ["imagePath": ""]) == .trainedAlgorithmicMedia)
@@ -125,8 +137,8 @@ Run the suite `EmbeddedMetadataTests`. Expected: build failure, `EmbeddedMetadat
 - [ ] **Step 3: Implement `Utilities/EmbeddedMetadata.swift`**
 
 Rules the tests don't fully pin:
-- A string is a path when it starts with `/` or `~/`; it becomes `(s as NSString).lastPathComponent`.
-- Recurse through dictionaries and arrays.
+- Redaction goes by field, not by string shape alone. Under a key whose name holds "path" or "repo" (`imagePath`, `editImagePaths`, a LoRA's `path`, a local `customModelRepo`, at any depth), a string starting with `/` or `~` is a path. Under any other key (free text such as `prompt`), a string is a path only when it starts with `~/`, or starts with `/` and either has no whitespace and more than one component, or starts with a top-level folder of this Mac. So `"/imagine a fox"` stays as it is. A path becomes `(s as NSString).lastPathComponent`.
+- Recurse through dictionaries and arrays, carrying the path-key context into arrays. Drop the `log` key.
 - `userComment` is `JSONSerialization` with `[.sortedKeys, .withoutEscapingSlashes]`, as UTF-8.
 - Composite when the top level has a non-empty `imagePath` string, a non-empty `editImagePaths` array, a non-empty `sourcePath`, or `family == "seedvr2"`.
 

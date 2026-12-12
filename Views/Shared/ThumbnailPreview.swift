@@ -44,6 +44,10 @@ struct ThumbnailPreview: ViewModifier {
             // macOS popover keeps the size it opened at, so it must open around
             // the finished image, never around a placeholder.
             .task(id: imagePath) {
+                // A new image closes the old one's popover, which would otherwise
+                // stay up showing the can't-be-opened note until the new read ends.
+                isShowing = false
+                showWhenLoaded = nil
                 let path = imagePath
                 let read = await Task.detached(priority: .userInitiated) { NSImage(contentsOfFile: path) }.value
                 guard !Task.isCancelled else { return }

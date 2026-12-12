@@ -161,7 +161,10 @@ extension GalleryStore {
         }
         defer { scan(outputDir: outputDir) }
         do {
-            try FileManager.default.moveItem(at: oldDir, to: newDir)
+            // Holding every file's lock, as a folder's trash does (``GalleryTrash/systemTrashFolder(_:)``).
+            try ImageFileLock.withAllLocks {
+                try FileManager.default.moveItem(at: oldDir, to: newDir)
+            }
         } catch {
             alert = GalleryMessages.renameFailed(
                 AppAlert.reason(error) ?? String(localized: "The folder kept its name.", comment: "Rename failed"),

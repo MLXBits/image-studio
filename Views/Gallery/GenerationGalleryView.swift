@@ -559,18 +559,20 @@ struct GenerationGalleryView: View {
     /// list arrives from `body` as `sections.map(\.board)`, so the bar doesn't
     /// trigger another filtered `modelItems` pass.
     private func batchActionBar(boards: [String]) -> some View {
+        // One set of share items for both layouts.
+        let shared = shareItems(of: gallery.items.filter { selection.contains($0.id) })
         // Prefer the labelled layout; fall back to icon-only when the pane is too
         // narrow to fit the labels without wrapping.
-        ViewThatFits(in: .horizontal) {
-            batchActionBarContent(showLabels: true, boards: boards)
-            batchActionBarContent(showLabels: false, boards: boards)
+        return ViewThatFits(in: .horizontal) {
+            batchActionBarContent(showLabels: true, boards: boards, shareItems: shared)
+            batchActionBarContent(showLabels: false, boards: boards, shareItems: shared)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(Color.accentColor.opacity(0.06))
     }
 
-    private func batchActionBarContent(showLabels: Bool, boards: [String]) -> some View {
+    private func batchActionBarContent(showLabels: Bool, boards: [String], shareItems: [OutgoingImage]) -> some View {
         let labelStyle = AdaptiveLabelStyle(showTitle: showLabels)
 
         // AdaptiveLabelStyle drops the titles when the bar is narrow, turning these into
@@ -638,7 +640,7 @@ struct GenerationGalleryView: View {
             .buttonStyle(.iconButton).foregroundStyle(.secondary)
             .iconLabel("Export", help: "Export the selected images")
 
-            ShareLink(items: shareItems(of: gallery.items.filter { selection.contains($0.id) })) {
+            ShareLink(items: shareItems) {
                 SharePreview($0.previewName)
             } label: {
                 Image(systemName: "square.and.arrow.up").font(.caption)
@@ -1050,7 +1052,12 @@ struct GenerationGalleryView: View {
     /// `gallerySections` lays them out, so a paste lands in the order you see.
     /// Covers selected images in collapsed boards and ones the filters now hide.
     private func selectionInGridOrder() -> [GalleryItem] {
-        let byBoard = Dictionary(grouping: gallery.items.filter { selection.contains($0.id) }, by: \.board)
+        inGridOrder(gallery.items.filter { selection.contains($0.id) })
+    }
+
+    /// `items` board by board, as `gallerySections` lays them out.
+    private func inGridOrder(_ items: [GalleryItem]) -> [GalleryItem] {
+        let byBoard = Dictionary(grouping: items, by: \.board)
         let boards = GallerySearch.orderedBoards(for: gallery.items, boards: gallery.boards)
         let unlisted = byBoard.keys.filter { !boards.contains($0) }.sorted(using: .localizedStandard)
         return (boards + unlisted).flatMap { byBoard[$0] ?? [] }
@@ -1069,13 +1076,6 @@ struct GenerationGalleryView: View {
     }
 
     // MARK: - Selection commands (the context menu and the Image menu)
-
-    /// What a command on `item` acts on: in `.selection` scope the whole
-    /// selection when `item` is in it, in grid order, otherwise `item` alone
-    /// (HIG-W6-04).
-    private func targets(of item: GalleryItem, scope: GalleryMenuScope) -> [GalleryItem] {
-        scope.takesSelection(item.id, selection: selection) ? selectionInGridOrder() : [item]
-    }
 
     /// One path per line.
     private func copyPaths(of items: [GalleryItem], relative: Bool) {
@@ -1131,36 +1131,42 @@ struct GenerationGalleryView: View {
     /// (the grid and the Image menu); in `.item` scope on `item` alone (the detail
     /// pane).
     private func menuActions(for item: GalleryItem, scope: GalleryMenuScope, boards: [String]) -> GalleryMenuActions {
-        let targets = targets(of: item, scope: scope)
+        // What the commands act on: in `.selection` scope the whole selection when
+        // `item` is in it, otherwise `item` alone (HIG-W6-04). Taken now, as a
+        // scan's reselect may change the selection before a command runs; put in
+        // grid order, and made into share items, only when one does.
+        let takesSelection = scope.takesSelection(item.id, selection: selection)
+        let picked = takesSelection ? gallery.items.filter { selection.contains($0.id) } : [item]
+        let targets = { takesSelection ? inGridOrder(picked) : picked }
         let folder = item.board == "Default" ? nil : item.board
         let info = ImageMetadataInfo(galleryItem: item)
         let sidecar = item.replaySidecar
         let candidate = GalleryCompare.candidate(for: item, selection: selection, scope: scope, shown: modelItems)
         return GalleryMenuActions(
             item: item,
-            targetCount: targets.count,
-            setFlag: { gallery.setFlag($0, for: targets, undoManager: undoManager) },
-            setRating: { gallery.setRating($0, for: targets, undoManager: undoManager) },
+            targetCount: picked.count,
+            setFlag: { gallery.setFlag($0, for: picked, undoManager: undoManager) },
+            setRating: { gallery.setRating($0, for: picked, undoManager: undoManager) },
             compare: candidate.map { candidate in { onCompare?(item, candidate) } },
-            copyImages: { copyImages(targets) },
+            copyImages: { copyImages(targets()) },
             copyPrompt: info.prompt.isEmpty ? nil : { PathCopy.copy(info.prompt) },
             copySeed: info.seed.map { seed in { PathCopy.copy(String(seed)) } },
-            copyPaths: { copyPaths(of: targets, relative: $0) },
-            export: { exportImages(targets) },
-            shareItems: shareItems(of: targets),
-            revealInFinder: { revealInFinder(targets) },
+            copyPaths: { copyPaths(of: targets(), relative: $0) },
+            export: { exportImages(targets()) },
+            shareItems: { shareItems(of: targets()) },
+            revealInFinder: { revealInFinder(targets()) },
             applySettings: sidecar.map { sidecar in { onReplay(sidecar, .applySettings) } },
             remix: sidecar.map { sidecar in { onReplay(sidecar, .remix) } },
             sourceImage: sourceImage,
-            upscale: { onUpscale?(targets.map(\.path)) },
+            upscale: { onUpscale?(targets().map(\.path)) },
             boards: ["Default"] + boards.filter { $0 != "Default" },
-            selectedBoards: Set(targets.map(\.board)),
-            moveTo: { move(targets, to: $0) },
+            selectedBoards: Set(picked.map(\.board)),
+            moveTo: { move(targets(), to: $0) },
             newFolder: { newFolder(for: item, scope: scope) },
-            stripMetadata: { stripMetadata(of: targets) },
+            stripMetadata: { stripMetadata(of: targets()) },
             // Several are the selection: they go, and the preview moves on as ⌫ does.
             // The menu's own images, as a scan's reselect may change the selection.
-            moveToTrash: { targets.count > 1 ? deleteSelection(Set(targets.map(\.id))) : trash(item) },
+            moveToTrash: { picked.count > 1 ? deleteSelection(Set(picked.map(\.id))) : trash(item) },
             renameFolder: folder.map { board in { renameFolder(board) } },
             trashFolder: folder.map { board in { trashFolder(board) } }
         )

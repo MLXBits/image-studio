@@ -7,10 +7,40 @@ struct RunnerSupportTests {
 
     // MARK: - withoutMfluxEmbedding
 
-    @Test func noExifIsAppendedOnce() {
-        let once = RunnerSupport.withoutMfluxEmbedding(["--prompt", "x"])
+    @Test func theOptOutIsAppendedOnce() {
+        let once = RunnerSupport.withoutMfluxEmbedding(["--prompt", "x"], optOut: "--no-exif")
         #expect(once == ["--prompt", "x", "--no-exif"])
-        #expect(RunnerSupport.withoutMfluxEmbedding(once) == once)
+        #expect(RunnerSupport.withoutMfluxEmbedding(once, optOut: "--no-exif") == once)
+        // An mflux before 0.21.0 knows the option by its first name only.
+        let legacy = RunnerSupport.withoutMfluxEmbedding(["--prompt", "x"], optOut: "--no-metadata")
+        #expect(legacy == ["--prompt", "x", "--no-metadata"])
+        #expect(RunnerSupport.withoutMfluxEmbedding(legacy, optOut: "--no-exif") == legacy)
+    }
+
+    /// An mflux with neither name rejects both with exit 2, so neither is sent there.
+    @Test func noOptOutIsSentToAnMfluxWithoutOne() {
+        #expect(RunnerSupport.withoutMfluxEmbedding(["--prompt", "x"], optOut: nil) == ["--prompt", "x"])
+    }
+
+    // MARK: - reconcileBatch
+
+    /// The reconcile records what the run hasn't, whether or not a sidecar is on disk.
+    @Test func reconcileRecordsWhatTheRunHasNot() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("reconcile-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var png = [UInt8](repeating: 0, count: 12)
+        png[8] = 0xAE; png[9] = 0x42; png[10] = 0x60; png[11] = 0x82
+        let paths = [1: "a.png", 2: "b.png", 3: "missing.png"].sorted { $0.key < $1.key }
+            .map { (seed: $0.key, path: dir.appendingPathComponent($0.value).path) }
+        for item in paths.prefix(2) {
+            try Data(png).write(to: URL(fileURLWithPath: item.path))
+            try Data("{}".utf8).write(to: MetadataSidecar.sidecarURL(for: item.path))
+        }
+        var recorded: [Int] = []
+        let verified = RunnerSupport.reconcileBatch(paths, recorded: [paths[0].path]) { seed, _ in recorded.append(seed) }
+        #expect(verified.map(\.seed) == [1, 2])
+        #expect(recorded == [2])
     }
 
     // MARK: - commandLine

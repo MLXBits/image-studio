@@ -51,8 +51,12 @@ nonisolated enum ImageMetadataWriter {
     /// back only when the image has a sidecar (its source type comes from there)
     /// or the file already carried a source type (kept as it was). A photo with
     /// neither gains no tag.
-    static func clean(at path: String) -> Bool {
-        clean(at: path, sidecarOf: path)
+    ///
+    /// With `newFile`, the cleaned image is always a new file (inode), even when
+    /// it was clean already, so an embed of the landed image still pending
+    /// (``embed(_:at:onlyIfFile:)``) finds another file there and leaves it alone.
+    static func clean(at path: String, newFile: Bool = false) -> Bool {
+        clean(at: path, sidecarOf: path, newFile: newFile)
     }
 
     /// Writes the provenance `original` carries (its source type and creator
@@ -127,65 +131,6 @@ nonisolated enum ImageMetadataWriter {
         return embed(block, at: path, onlyIfFile: fileNumber)
     }
 
-    /// Puts `data` in place of the file's contents, keeping the file's extended
-    /// attributes, permissions and dates. The new bytes go to a hidden sibling,
-    /// take the file's metadata, then swap places with it in one step, so a
-    /// reader never sees half a file. False when the file is gone by then: an
-    /// image trashed meanwhile is not brought back.
-    ///
-    /// A volume that cannot swap (exFAT, FAT, most SMB shares) gets a plain
-    /// rename over the file, once the file is seen to be still there. `swap`
-    /// returns 0 or an `errno` code; tests pass one to force that path.
-    static func replaceContents(
-        of path: String, with data: Data,
-        swap: (String, String) -> Int32 = { renamex_np($0, $1, UInt32(RENAME_SWAP)) == 0 ? 0 : errno }
-    ) -> Bool {
-        let url = URL(fileURLWithPath: path)
-        let temp = url.deletingLastPathComponent()
-            // Not named after the image: a name near the 255-byte limit would overflow.
-            .appendingPathComponent(".metadata-\(UUID().uuidString)")
-        // After a swap the sibling holds the old contents; after a rename, nothing.
-        // It may have taken a locked file's flags, which would keep it.
-        defer {
-            _ = clearLock(at: temp.path)
-            try? FileManager.default.removeItem(at: temp)
-        }
-        do {
-            try data.write(to: temp, options: .withoutOverwriting)
-        } catch {
-            logger.warning("Could not write an image's new metadata: \(error.localizedDescription)")
-            return false
-        }
-        // COPYFILE_STAT carries the modification date and mode; COPYFILE_METADATA
-        // the extended attributes and ACL. It fails when the file is gone, and so
-        // does the swap (ENOENT).
-        guard copyfile(path, temp.path, nil, copyfile_flags_t(COPYFILE_METADATA | COPYFILE_STAT)) == 0 else {
-            logger.warning("Left an image as it was: \(String(cString: strerror(errno)))")
-            return false
-        }
-        // COPYFILE_STAT carries a locked file's flags too. A locked original
-        // stays locked, and the swap below fails on it, as it should.
-        guard clearLock(at: temp.path) else {
-            logger.warning("Left an image as it was: \(String(cString: strerror(errno)))")
-            return false
-        }
-        let swapError = swap(temp.path, path)
-        if swapError == 0 {
-            return true
-        }
-        guard swapError == ENOTSUP || swapError == EINVAL else {
-            logger.warning("Left an image as it was: \(String(cString: strerror(swapError)))")
-            return false
-        }
-        logger.debug("This volume cannot swap files; renaming the rewritten image over the original")
-        // A rename would recreate a file trashed meanwhile, so check it first.
-        guard FileManager.default.fileExists(atPath: path), rename(temp.path, path) == 0 else {
-            logger.warning("Left an image as it was: it is gone, or could not be replaced")
-            return false
-        }
-        return true
-    }
-
     /// Removes ``privateAttributes`` from the file itself (not a link's target).
     /// An attribute that is not there is not a failure.
     static func removePrivateAttributes(at path: String) -> Bool {
@@ -194,11 +139,11 @@ nonisolated enum ImageMetadataWriter {
         }
     }
 
-    private static func clean(at path: String, sidecarOf source: String) -> Bool {
+    private static func clean(at path: String, sidecarOf source: String, newFile: Bool = false) -> Bool {
         let tags = sidecarBlock(of: source, includeSettings: false)
             .map { Tags(sourceType: $0.sourceType.uri, creatorTool: $0.creatorTool) }
             ?? existingTags(at: path)
-        return rewrite(at: path, tags: tags, keepComfy: false)
+        return rewrite(at: path, tags: tags, keepComfy: false, newFile: newFile)
     }
 
     private static func sidecarBlock(of image: String, includeSettings: Bool) -> EmbeddedMetadata? {
@@ -221,10 +166,17 @@ nonisolated enum ImageMetadataWriter {
 
     /// Strips the file's metadata and writes `tags` (nil: nothing) in its place,
     /// under ``ImageFileLock`` from the read to the swap. With `fileNumber`, only
-    /// if the file at `path` is still that one.
-    private static func rewrite(at path: String, tags: Tags?, keepComfy: Bool, onlyIfFile fileNumber: Int? = nil) -> Bool {
+    /// if the file at `path` is still that one. With `newFile`, the result is a new
+    /// file even when nothing changed (see ``clean(at:newFile:)``).
+    private static func rewrite(
+        at path: String, tags: Tags?, keepComfy: Bool, onlyIfFile fileNumber: Int? = nil, newFile: Bool = false
+    ) -> Bool {
         ImageFileLock.withLock(path: path) {
-            if let fileNumber, GalleryTrash.fileNumber(of: path) != fileNumber {
+            guard let current = GalleryTrash.fileNumber(of: path) else {
+                logger.warning("Left an image as it was: it is gone")
+                return false
+            }
+            if let fileNumber, current != fileNumber {
                 logger.debug("Left an image as it was: another file has taken its place")
                 return false
             }
@@ -239,8 +191,8 @@ nonisolated enum ImageMetadataWriter {
                 logger.warning("Left an image's metadata as it was: not a whole image ImageIO can rewrite")
                 return false
             }
-            guard rewritten != data else { return true }
-            return replaceContents(of: path, with: rewritten)
+            guard rewritten != data || newFile else { return true }
+            return replaceContents(of: path, with: rewritten, expecting: current)
         }
     }
 
@@ -333,7 +285,9 @@ nonisolated enum ImageMetadataWriter {
     private static func keepsForeignText(of original: CGImageSource, in output: Data, besides tags: Tags?) -> Bool {
         let ours = [tags?.sourceType, tags?.creatorTool, tags?.userComment].compactMap(\.self)
         let foreign = metadataStrings(of: original).filter { text in
-            Double(text) == nil && !ours.contains { $0.contains(text) }
+            // A short number is a value the copy carries itself (a pixel size, the
+            // orientation); a longer one may be a comment, and is looked for.
+            (Double(text) == nil || text.utf8.count >= 8) && !ours.contains { $0.contains(text) }
         }
         guard !foreign.isEmpty else { return false }
         guard let result = CGImageSourceCreateWithData(output as CFData, nil) else { return true }
