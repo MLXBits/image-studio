@@ -17,18 +17,20 @@ enum ExportPanel {
         }
     }
 
-    /// Asks where to put the images, then exports them. Returns the files that
-    /// could not be written (empty when all went well or the user cancelled);
-    /// the caller shows ``GalleryMessages/exportFailed(_:)``.
+    /// Asks where to put the images, then exports them. `.done` when all went
+    /// well or the user cancelled; the caller shows
+    /// ``GalleryMessages/exportAlert(for:)``. No folder gets a lasting grant:
+    /// the panel's own grant covers the export (spec §3).
     @discardableResult
-    static func run(paths: [String], settings: AppSettings) async -> [URL] {
-        guard !paths.isEmpty else { return [] }
+    static func run(paths: [String], settings: AppSettings) async -> ExportOutcome {
+        guard !paths.isEmpty else { return .done }
         let options = Options(includeSettings: !settings.removeSettingsWhenSharing)
         let names = paths.map(baseName)
         if paths.count == 1 {
-            return await exportOne(paths[0], base: names[0], options: options, settings: settings)
+            return await exportOne(paths[0], base: names[0], options: options)
         }
-        return await exportMany(paths, bases: names, options: options, settings: settings)
+        let failed = await exportMany(paths, bases: names, options: options)
+        return failed.isEmpty ? .done : .failed(failed)
     }
 
     private static func baseName(for path: String) -> String {
@@ -38,34 +40,31 @@ enum ExportPanel {
         return ExportNaming.baseName(prompt: prompt, date: date, fallback: fallback)
     }
 
-    private static func exportOne(
-        _ path: String, base: String, options: Options, settings: AppSettings
-    ) async -> [URL] {
+    private static func exportOne(_ path: String, base: String, options: Options) async -> ExportOutcome {
         let panel = NSSavePanel()
         panel.title = String(localized: "Export Image", comment: "Export panel title")
         panel.prompt = String(localized: "Export", comment: "Export panel button")
         panel.canCreateDirectories = true
         panel.allowedContentTypes = [options.format.utType]
-        panel.nameFieldStringValue = "\(base).\(options.format.fileExtension)"
+        panel.nameFieldStringValue = ExportNaming.fileName(base, ext: options.format.fileExtension)
         options.onFormatChange = { [weak panel] format in
             guard let panel else { return }
             panel.allowedContentTypes = [format.utType]
             panel.nameFieldStringValue = ExportNaming.name(panel.nameFieldStringValue, withExtension: format.fileExtension)
         }
         panel.accessoryView = accessory(options)
-        guard await panel.presentForWindow(), let chosen = panel.url else { return [] }
+        guard await panel.presentForWindow(), let chosen = panel.url else { return .done }
         // Never write over the image being exported.
-        guard !ImageExporter.isSource(chosen, among: [path]) else { return [chosen] }
-        settings.fileAccess.remember(chosen.deletingLastPathComponent())
+        guard !ImageExporter.isSource(chosen, among: [path]) else { return .overSource(chosen) }
         let format = options.format
         let include = options.includeSettings
         let ok = await Task.detached { ImageExporter.exportReplacing(path, to: chosen, format: format, includeSettings: include) }.value
-        return ok ? [] : [chosen]
+        return ok ? .done : .failed([chosen])
     }
 
-    private static func exportMany(
-        _ paths: [String], bases: [String], options: Options, settings: AppSettings
-    ) async -> [URL] {
+    /// The open panel grants the folder for this session, so the exports are
+    /// written and rewritten in place there.
+    private static func exportMany(_ paths: [String], bases: [String], options: Options) async -> [URL] {
         let panel = NSOpenPanel()
         panel.title = String(localized: "Export Images", comment: "Export panel title")
         panel.prompt = String(localized: "Export", comment: "Export panel button")
@@ -75,7 +74,6 @@ enum ExportPanel {
         panel.allowsMultipleSelection = false
         panel.accessoryView = accessory(options)
         guard await panel.presentForWindow(), let folder = panel.url else { return [] }
-        settings.fileAccess.remember(folder)
         let format = options.format
         let include = options.includeSettings
         return await Task.detached {

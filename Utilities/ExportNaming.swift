@@ -38,21 +38,22 @@ nonisolated enum ExportFormat: String, CaseIterable, Identifiable {
 nonisolated enum ExportNaming {
     static let maxCharacters = 60
     static let maxWords = 8
+    /// The longest file name APFS, HFS+ and most other volumes take, in UTF-8 bytes.
+    static let maxNameBytes = 255
     private static let imageExtensions: Set = ["png", "jpg", "jpeg", "heic"]
+    /// Characters FAT, exFAT and SMB volumes refuse in a name, with `/` and `:`.
+    private static let refused: Set<Unicode.Scalar> = ["/", ":", "\"", "?", "*", "<", ">", "|", "\\"]
+    private static let separator = " – "
 
     /// "red fox in snow – 2026-12-11 10.15": the prompt's first words (at most
-    /// 8, at most 60 characters), safe in a file name, then the date. The
-    /// `fallback` stands in for an empty or missing prompt.
+    /// 8, at most 60 characters), safe in a file name on any volume, then the
+    /// date. The `fallback` stands in for an empty or missing prompt. Make the
+    /// file name with ``fileName(_:counter:ext:)``, which keeps it in 255 bytes.
     static func baseName(prompt: String?, date: Date, fallback: String) -> String {
         var cleaned = ""
         for scalar in (prompt ?? "").unicodeScalars {
-            if scalar == "/" || scalar == ":" {
-                cleaned.unicodeScalars.append(" ")
-            } else if !CharacterSet.controlCharacters.contains(scalar), scalar != "\n", scalar != "\r", scalar != "\t" {
-                cleaned.unicodeScalars.append(scalar)
-            } else {
-                cleaned.unicodeScalars.append(" ")
-            }
+            let unsafe = refused.contains(scalar) || CharacterSet.controlCharacters.contains(scalar)
+            cleaned.unicodeScalars.append(unsafe ? " " : scalar)
         }
         // A leading dot would make a hidden file.
         cleaned = String(cleaned.drop { $0 == "." || $0.isWhitespace })
@@ -71,7 +72,24 @@ nonisolated enum ExportNaming {
             length = next
         }
         let head = taken.isEmpty ? fallback : taken.joined(separator: " ")
-        return "\(head) – \(stamp(date))"
+        return "\(head)\(separator)\(stamp(date))"
+    }
+
+    /// `base`, a " 2"-style number when `counter` is above 1, and `ext`, in at
+    /// most ``maxNameBytes`` UTF-8 bytes: the words before the date give way a
+    /// whole character at a time, so the date, number and extension stay.
+    static func fileName(_ base: String, counter: Int = 1, ext: String) -> String {
+        let tail = (counter > 1 ? " \(counter)" : "") + ".\(ext)"
+        let cut = base.range(of: separator, options: .backwards)?.lowerBound ?? base.endIndex
+        var head = Substring(base[..<cut])
+        let stamp = base[cut...]
+        while !head.isEmpty, head.utf8.count + stamp.utf8.count + tail.utf8.count > maxNameBytes {
+            head.removeLast()
+        }
+        while head.last?.isWhitespace == true {
+            head.removeLast()
+        }
+        return "\(head)\(stamp)\(tail)"
     }
 
     /// `bases` as file names with `ext`, numbering repeats (" 2", " 3") and
@@ -79,11 +97,11 @@ nonisolated enum ExportNaming {
     static func uniqueNames(_ bases: [String], ext: String, existing: Set<String>) -> [String] {
         var used = Set(existing.map { $0.lowercased() })
         return bases.map { base in
-            var name = "\(base).\(ext)"
+            var name = fileName(base, ext: ext)
             var counter = 1
             while used.contains(name.lowercased()) {
                 counter += 1
-                name = "\(base) \(counter).\(ext)"
+                name = fileName(base, counter: counter, ext: ext)
             }
             used.insert(name.lowercased())
             return name
@@ -94,8 +112,8 @@ nonisolated enum ExportNaming {
     /// ending ("v1.2") is part of the name, so `ext` is appended.
     static func name(_ name: String, withExtension ext: String) -> String {
         let nsName = name as NSString
-        guard imageExtensions.contains(nsName.pathExtension.lowercased()) else { return "\(name).\(ext)" }
-        return "\(nsName.deletingPathExtension).\(ext)"
+        guard imageExtensions.contains(nsName.pathExtension.lowercased()) else { return fileName(name, ext: ext) }
+        return fileName(nsName.deletingPathExtension, ext: ext)
     }
 
     private static func stamp(_ date: Date) -> String {

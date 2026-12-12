@@ -38,6 +38,18 @@ struct GalleryMessagesTests {
         #expect(!two.message.contains("/tmp"))
     }
 
+    /// Refusing to write over the image being exported has its own message,
+    /// not the folder-permissions one.
+    @Test func anExportOverItsSourceSaysWhy() throws {
+        let url = URL(fileURLWithPath: "/tmp/a.png")
+        #expect(GalleryMessages.exportAlert(for: .done) == nil)
+        let refused = try #require(GalleryMessages.exportAlert(for: .overSource(url)))
+        #expect(refused.message.contains("can't replace"))
+        #expect(!refused.message.contains("write to the folder"))
+        let failed = try #require(GalleryMessages.exportAlert(for: .failed([url])))
+        #expect(failed == GalleryMessages.exportFailed([url]))
+    }
+
     @Test func aBatchThatKeepsNothingSaysNothing() {
         #expect(GalleryMessages.kept(inDropArea: 0, picks: 0) == nil)
     }

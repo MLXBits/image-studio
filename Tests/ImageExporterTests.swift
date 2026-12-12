@@ -278,3 +278,101 @@ struct ImageExporterTests {
         #expect(!fm.fileExists(atPath: out.path))
     }
 }
+
+/// Export as PNG of a source that is not a PNG, the HEIC re-encode, and where
+/// a single export is built before it lands.
+extension ImageExporterTests {
+    /// A 1×1 lossy WebP: ImageIO reads WebP but cannot write it.
+    static let webp = Data(base64Encoded: "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=")
+
+    func type(_ url: URL) -> String? {
+        CGImageSourceCreateWithURL(url as CFURL, nil).flatMap { CGImageSourceGetType($0) as String? }
+    }
+
+    /// A JPEG with mflux's old block, beside a sidecar.
+    func oldMfluxJPEG(_ name: String) throws -> String {
+        let png = try oldMfluxImage("src-\(name).png", sidecar: false)
+        let url = root.appendingPathComponent(name)
+        #expect(ImageExporter.export(png, to: url, format: .jpeg, includeSettings: true))
+        try Data(#"{"prompt":"a fox","imagePath":"/Users/x/in.png"}"#.utf8)
+            .write(to: MetadataSidecar.sidecarURL(for: url.path))
+        return url.path
+    }
+
+    @Test func aJPEGExportedAsPNGIsAPNG() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try oldMfluxJPEG("a.jpg")
+        #expect(type(URL(fileURLWithPath: path)) == UTType.jpeg.identifier)
+        for include in [true, false] {
+            let out = root.appendingPathComponent("out-\(include).png")
+
+            #expect(ImageExporter.export(path, to: out, format: .png, includeSettings: include))
+
+            #expect(type(out) == UTType.png.identifier, "ticked: \(include)")
+            #expect(try !contains(out.path, "/Users/x"))
+            #expect((userComment(out.path)?.contains("fox") == true) == include)
+            #expect(sourceType(out.path) != nil)
+        }
+    }
+
+    @Test func aWebPExportedAsPNGIsAPNG() throws {
+        defer { try? fm.removeItem(at: root) }
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let webp = root.appendingPathComponent("a.webp")
+        try #require(Self.webp).write(to: webp)
+        let withSidecar = root.appendingPathComponent("b.webp")
+        try #require(Self.webp).write(to: withSidecar)
+        try Data(#"{"prompt":"a fox"}"#.utf8).write(to: MetadataSidecar.sidecarURL(for: withSidecar.path))
+        let cases: [(source: URL, include: Bool)] = [(webp, true), (webp, false), (withSidecar, true), (withSidecar, false)]
+        for (index, (source, include)) in cases.enumerated() {
+            let out = root.appendingPathComponent("out-\(index).png")
+
+            #expect(ImageExporter.export(source.path, to: out, format: .png, includeSettings: include), "case \(index)")
+
+            #expect(type(out) == UTType.png.identifier, "case \(index)")
+        }
+    }
+
+    /// A HEIC with the box clear and no sidecar: a fresh encode, no prompt.
+    @Test func aClearHEICExportWithNoSidecarHasNoPrompt() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try oldMfluxImage("a.png", sidecar: false)
+        let out = root.appendingPathComponent("out.heic")
+
+        #expect(ImageExporter.export(path, to: out, format: .heic, includeSettings: false))
+
+        #expect(type(out) == UTType.heic.identifier)
+        #expect(userComment(out.path) == nil)
+        #expect(try !contains(out.path, "fox"))
+        #expect(try !contains(out.path, "/Users/x"))
+    }
+
+    /// A save panel grants the chosen file only: the export is built and
+    /// rewritten elsewhere, and only the finished file lands in the folder.
+    @Test func exportStagesOutsideTheDestinationFolder() throws {
+        defer { try? fm.removeItem(at: root) }
+        let path = try oldMfluxImage("a.png")
+        let folder = root.appendingPathComponent("chosen", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let existing = folder.appendingPathComponent("old.png")
+        try Data("old".utf8).write(to: existing)
+        for (name, format) in [("new.png", ExportFormat.png), ("old.png", .png), ("new.jpg", .jpeg)] {
+            let out = folder.appendingPathComponent(name)
+            let before = try Set(fm.contentsOfDirectory(atPath: folder.path))
+            var staged: URL?
+
+            let done = ImageExporter.exportReplacing(path, to: out, format: format, includeSettings: true) { file in
+                staged = file
+                // Built in full, the export still isn't in the folder, and nothing else is.
+                #expect(file.deletingLastPathComponent().standardizedFileURL != folder.standardizedFileURL)
+                #expect((try? Set(fm.contentsOfDirectory(atPath: folder.path))) == before)
+            }
+
+            #expect(done, "\(name)")
+            #expect(staged != nil)
+            #expect(try Set(fm.contentsOfDirectory(atPath: folder.path)) == before.union([name]))
+            #expect(staged.map { !fm.fileExists(atPath: $0.deletingLastPathComponent().path) } == true)
+        }
+        #expect(try Data(contentsOf: existing).prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
+    }
+}

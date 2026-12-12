@@ -197,6 +197,25 @@ nonisolated enum GalleryMessages {
         )
     }
 
+    /// The alert after Export…, or nil when there is nothing to say.
+    static func exportAlert(for outcome: ExportOutcome) -> AppAlert? {
+        switch outcome {
+        case .done:
+            nil
+        case let .failed(files):
+            exportFailed(files)
+        case let .overSource(file):
+            AppAlert(
+                title: String(localized: "Couldn't Export the Image", comment: "Alert title"),
+                message: String(
+                    localized: "You can't replace an image you're exporting. Choose another name or folder.",
+                    comment: "Export refused: the chosen file is the image being exported"
+                ),
+                files: [file]
+            )
+        }
+    }
+
     /// Cleaned images whose originals an undo couldn't put back.
     static func unstripFailed(_ names: [String]) -> AppAlert {
         AppAlert(

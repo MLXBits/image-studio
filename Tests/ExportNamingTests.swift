@@ -72,4 +72,32 @@ struct ExportNamingTests {
         #expect(ExportNaming.name("v1.2", withExtension: "jpg") == "v1.2.jpg")
         #expect(ExportNaming.name("fox", withExtension: "png") == "fox.png")
     }
+
+    /// FAT, exFAT and SMB volumes refuse these; macOS would take them.
+    @Test func charactersOtherVolumesRefuseBecomeSpaces() {
+        let name = ExportNaming.baseName(prompt: #"a "b" c?d*e<f>g|h\i"# + "\u{1}j", date: date, fallback: "x")
+        for refused in [#"""#, "?", "*", "<", ">", "|", #"\"#] {
+            #expect(!name.contains(refused), "\(refused)")
+        }
+        #expect(!name.unicodeScalars.contains { $0.value < 0x20 })
+        #expect(name.hasPrefix("a b c d e f g h – "))
+    }
+
+    /// 60 flags with no spaces: 480 bytes of head. The whole name, extension
+    /// and number included, fits in 255 UTF-8 bytes and ends on a whole flag.
+    @Test func aLongRunOfEmojiFitsInAFileName() throws {
+        let flag = "🇫🇷"
+        let base = ExportNaming.baseName(prompt: String(repeating: flag, count: 60), date: date, fallback: "x")
+        let names = [ExportNaming.fileName(base, ext: "heic")]
+            + ExportNaming.uniqueNames([base, base], ext: "heic", existing: [])
+        for name in names {
+            #expect(name.utf8.count <= 255, "\(name.utf8.count) bytes")
+            #expect(name.hasSuffix(".heic"))
+            #expect(name.contains(" – 2026-12-11 10.15"))
+            let head = try #require(name.components(separatedBy: " – ").first)
+            #expect(!head.isEmpty)
+            #expect(head.allSatisfy { String($0) == flag })
+        }
+        #expect(names[2].hasSuffix(" 2.heic"))
+    }
 }

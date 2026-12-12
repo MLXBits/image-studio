@@ -58,9 +58,9 @@ struct ImageFileCommands {
     /// Export… for `paths`, with the gallery's alert for any that failed.
     static func export(_ paths: [String], settings: AppSettings, gallery: GalleryStore) {
         Task {
-            let failed = await ExportPanel.run(paths: paths, settings: settings)
-            if !failed.isEmpty {
-                gallery.alert = GalleryMessages.exportFailed(failed)
+            let outcome = await ExportPanel.run(paths: paths, settings: settings)
+            if let alert = GalleryMessages.exportAlert(for: outcome) {
+                gallery.alert = alert
             }
         }
     }

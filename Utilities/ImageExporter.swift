@@ -2,6 +2,16 @@ import Foundation
 import ImageIO
 import os
 
+/// How an Export… went, for the alert that follows it.
+nonisolated enum ExportOutcome: Equatable {
+    /// Written, or cancelled: nothing to say.
+    case done
+    /// These files could not be written.
+    case failed([URL])
+    /// The chosen file is the image being exported, so it was left alone.
+    case overSource(URL)
+}
+
 /// Writes one image to a chosen place in a chosen format, with or without the
 /// prompt and settings. Fails closed: a file that may carry the prompt when the
 /// box is clear is removed, never kept.
@@ -16,9 +26,11 @@ nonisolated enum ImageExporter {
             logger.warning("Did not export over an existing file")
             return false
         }
-        let done = switch format {
-        case .png: exportPNG(path, to: url, includeSettings: includeSettings)
-        case .jpeg, .heic: exportReencoded(path, to: url, format: format, includeSettings: includeSettings)
+        // A copy keeps the source's bytes, so only a PNG is copied to a PNG.
+        let done = if format == .png, isPNG(path) {
+            exportPNG(path, to: url, includeSettings: includeSettings)
+        } else {
+            exportReencoded(path, to: url, format: format, includeSettings: includeSettings)
         }
         if !done {
             try? FileManager.default.removeItem(at: url)
@@ -36,6 +48,13 @@ nonisolated enum ImageExporter {
         // An image with no sidecar has no block of ours to write: a plain copy.
         guard FileManager.default.fileExists(atPath: MetadataSidecar.sidecarURL(for: path).path) else { return true }
         return ImageMetadataWriter.embedFromSidecar(at: url.path, sidecarOf: path, includeSettings: true)
+    }
+
+    /// Whether the file's header is a PNG's, whatever its name says.
+    private static func isPNG(_ path: String) -> Bool {
+        guard let handle = FileHandle(forReadingAtPath: path) else { return false }
+        defer { try? handle.close() }
+        return (try? handle.read(upToCount: 8)).map { PNGChunks.isPNG($0) } ?? false
     }
 
     private static func exportReencoded(
@@ -95,18 +114,37 @@ nonisolated enum ImageExporter {
     }
 
     /// As ``export(_:to:format:includeSettings:)``, but `url` may exist (the
-    /// save panel asked about replacing it): the export goes to a hidden sibling
-    /// first, then swaps in, so a failure leaves the old file as it was.
-    static func exportReplacing(_ path: String, to url: URL, format: ExportFormat, includeSettings: Bool) -> Bool {
+    /// save panel asked about replacing it). The export is built and rewritten
+    /// in a staging folder on `url`'s volume, then moved onto `url`, or swapped
+    /// in over it: a save panel grants the chosen file only, not the hidden
+    /// siblings a rewrite beside it would need. A failure leaves an old file as
+    /// it was. `onStaged` sees the finished file before it moves; tests use it.
+    static func exportReplacing(
+        _ path: String, to url: URL, format: ExportFormat, includeSettings: Bool, onStaged: (URL) -> Void = { _ in }
+    ) -> Bool {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: url.path) else {
-            return export(path, to: url, format: format, includeSettings: includeSettings)
+        let staging: URL
+        do {
+            staging = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+        } catch {
+            logger.warning("Could not make a folder to build an export in: \(error.localizedDescription)")
+            return false
         }
-        let temp = url.deletingLastPathComponent()
-            .appendingPathComponent(".\(UUID().uuidString).\(format.fileExtension)")
-        defer { try? fm.removeItem(at: temp) }
-        guard export(path, to: temp, format: format, includeSettings: includeSettings) else { return false }
-        return (try? fm.replaceItemAt(url, withItemAt: temp)) != nil
+        defer { try? fm.removeItem(at: staging) }
+        let staged = staging.appendingPathComponent(url.lastPathComponent)
+        guard export(path, to: staged, format: format, includeSettings: includeSettings) else { return false }
+        onStaged(staged)
+        do {
+            if fm.fileExists(atPath: url.path) {
+                _ = try fm.replaceItemAt(url, withItemAt: staged)
+            } else {
+                try fm.moveItem(at: staged, to: url)
+            }
+            return true
+        } catch {
+            logger.warning("Could not put an export in place: \(error.localizedDescription)")
+            return false
+        }
     }
 
     /// Provenance for a re-encoded copy: from the original's sidecar. The
