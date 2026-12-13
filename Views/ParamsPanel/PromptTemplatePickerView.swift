@@ -452,17 +452,13 @@ struct TemplateEditSheet: View {
     }
 
     private func browseExampleImage() async {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = []
-        panel.allowsOtherFileTypes = true
-        panel.title = "Choose Example Image"
-        panel.message = "Select an image that represents this style"
-        panel.startInLibrary(libraryPath)
-        if await panel.presentForWindow(), let url = panel.url {
-            let ext = url.pathExtension.lowercased()
-            if ["png", "jpg", "jpeg", "webp"].contains(ext) {
-                exampleImagePath = settings.adoptSourceImage(url.path)
-            }
-        }
+        let urls = await SourceImagePanel.choose(
+            message: String(localized: "Choose an image that shows this style.", comment: "Open panel message: template example image"),
+            prompt: String(localized: "Choose", comment: "Open panel button"),
+            library: libraryPath
+        )
+        guard let url = urls.first,
+              let usable = try? SourceImageFormat.usablePath(for: url.path, tempPrefix: "template-example") else { return }
+        exampleImagePath = settings.adoptSourceImage(usable)
     }
 }

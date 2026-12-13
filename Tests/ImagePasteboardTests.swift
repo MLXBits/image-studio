@@ -128,7 +128,7 @@ struct ImagePasteboardTests {
         let prefix = "ImagePasteboardTests-\(UUID().uuidString)"
 
         let pasted = try #require(try ImagePasteboard.pastedImagePath(
-            tempPrefix: prefix, extensions: ["png"], from: pasteboard, cacheRoot: cache
+            tempPrefix: prefix, from: pasteboard, cacheRoot: cache
         ))
         defer { try? FileManager.default.removeItem(atPath: pasted) }
 
@@ -138,12 +138,23 @@ struct ImagePasteboardTests {
 
     /// Pasting raw pixels twice in one second keeps both images: the second
     /// paste must not overwrite the file the first one's path points at.
+    /// A copied TIFF (or HEIC) file pastes as a PNG mflux can read (HIG-W6-10).
+    @Test func pastedTIFFFileBecomesPNG() throws {
+        let tiff = try TestImages.write("copied.tiff", in: root, .tiff)
+        pasteboard.clearContents()
+        pasteboard.writeObjects([URL(fileURLWithPath: tiff) as NSURL])
+        let pasted = try #require(try ImagePasteboard.pastedImagePath(tempPrefix: "ImagePasteboardTests", from: pasteboard))
+        defer { try? FileManager.default.removeItem(atPath: pasted) }
+        #expect(pasted != tiff)
+        #expect(pasted.hasSuffix(".png"))
+    }
+
     @Test func twoPastedImagesInOneSecondGetTheirOwnFiles() throws {
         pasteboard.clearContents()
         try pasteboard.setData(image(.png), forType: .png)
         let prefix = "ImagePasteboardTests-\(UUID().uuidString)"
         func paste() throws -> String {
-            try #require(try ImagePasteboard.pastedImagePath(tempPrefix: prefix, extensions: ["png"], from: pasteboard))
+            try #require(try ImagePasteboard.pastedImagePath(tempPrefix: prefix, from: pasteboard))
         }
         let first = try paste()
         let second = try paste()

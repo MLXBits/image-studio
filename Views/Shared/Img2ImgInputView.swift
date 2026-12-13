@@ -5,7 +5,6 @@ import SwiftUI
 /// dropping or pasting, and the strength the output keeps it with. Shared by the
 /// Flux, Krea 2 and Z-Image panels. Every path goes through `settings.adoptSourceImage(_:)`.
 struct Img2ImgInputView: View {
-    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp"]
     private static let info = "Optional reference image for image-to-image generation. Drag an image "
         + "here or click to browse. Higher strength = closer to the original image. "
         + "Lower strength = more creative, prompt dominates."
@@ -50,7 +49,7 @@ struct Img2ImgInputView: View {
                 pickedImage
             }
         }
-        .imageDropTarget(extensions: Self.imageExtensions, isTargeted: $isDropTargeted) { paths in
+        .imageDropTarget(extensions: SourceImageFormat.nativeExtensions, isTargeted: $isDropTargeted) { paths in
             guard let path = paths.first else { return }
             onAdopt(path)
         }
@@ -132,7 +131,7 @@ struct Img2ImgInputView: View {
 
     private func pasteImage() {
         do {
-            if let path = try ImagePasteboard.pastedImagePath(tempPrefix: pastePrefix, extensions: Self.imageExtensions) {
+            if let path = try ImagePasteboard.pastedImagePath(tempPrefix: pastePrefix) {
                 onAdopt(path)
             }
         } catch {
@@ -141,15 +140,18 @@ struct Img2ImgInputView: View {
     }
 
     private func browseImage() async {
-        let panel = NSOpenPanel()
-        panel.allowsOtherFileTypes = true
-        panel.title = "Select Reference Image"
-        panel.startInLibrary(settings.outputDir)
-        if await panel.presentForWindow(), let url = panel.url {
-            let ext = url.pathExtension.lowercased()
-            if Self.imageExtensions.contains(ext) {
-                imagePath = settings.adoptSourceImage(url.path)
+        let urls = await SourceImagePanel.choose(
+            message: String(localized: "Choose an image to start from.", comment: "Open panel message: img2img source"),
+            prompt: String(localized: "Choose", comment: "Open panel button"),
+            library: settings.outputDir
+        )
+        guard let url = urls.first else { return }
+        do {
+            if let usable = try SourceImageFormat.usablePath(for: url.path, tempPrefix: pastePrefix) {
+                imagePath = settings.adoptSourceImage(usable)
             }
+        } catch {
+            pasteError = ImagePasteboard.addFailed(error)
         }
     }
 }

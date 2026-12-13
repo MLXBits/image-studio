@@ -7,8 +7,6 @@ import SwiftUI
 /// FLUX.2 and Qwen-Image 2.1 panels. Every path goes through
 /// `settings.adoptSourceImage(_:)`.
 struct EditImageListView: View {
-    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "webp"]
-
     /// The one adopt-dedupe-cap path for an edit-reference list. Capacity is checked before
     /// each adoption: in the App Store build, adoption copies the file into the library, and
     /// a copy that is then discarded would be wasted. Duplicates (by adopted path) are skipped.
@@ -77,7 +75,7 @@ struct EditImageListView: View {
                 addButtons
             }
         }
-        .imageDropTarget(extensions: Self.imageExtensions, isTargeted: $isDropTargeted, allowsMultiple: true) { dropped in
+        .imageDropTarget(extensions: SourceImageFormat.nativeExtensions, isTargeted: $isDropTargeted, allowsMultiple: true) { dropped in
             append(dropped)
         }
         .dropHighlight(isDropTargeted)
@@ -181,20 +179,22 @@ struct EditImageListView: View {
     }
 
     private func browse() async {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = []
-        panel.allowsOtherFileTypes = true
-        panel.allowsMultipleSelection = true
-        panel.title = "Select Images"
-        panel.startInLibrary(settings.outputDir)
-        if await panel.presentForWindow() {
-            append(panel.urls.filter { Self.imageExtensions.contains($0.pathExtension.lowercased()) }.map(\.path))
+        let urls = await SourceImagePanel.choose(
+            message: String(localized: "Add reference images for Edit mode.", comment: "Open panel message: Edit references"),
+            prompt: String(localized: "Add", comment: "Open panel button"),
+            allowsMultiple: true,
+            library: settings.outputDir
+        )
+        do {
+            try append(urls.compactMap { try SourceImageFormat.usablePath(for: $0.path, tempPrefix: pastePrefix) })
+        } catch {
+            pasteError = ImagePasteboard.addFailed(error)
         }
     }
 
     private func paste() {
         do {
-            if let path = try ImagePasteboard.pastedImagePath(tempPrefix: pastePrefix, extensions: Self.imageExtensions) {
+            if let path = try ImagePasteboard.pastedImagePath(tempPrefix: pastePrefix) {
                 append([path])
             }
         } catch {

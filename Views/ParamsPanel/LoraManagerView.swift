@@ -232,7 +232,8 @@ struct LoraManagerView: View {
 
     private func browseLocalFile() async {
         if let path = await GrantingPanel.chooseFile(
-            title: "Select LoRA", message: "Choose a .safetensors LoRA file", access: settings.fileAccess
+            title: "Select LoRA", message: "Choose a .safetensors LoRA file", allowedContentTypes: [.safetensors],
+            access: settings.fileAccess
         ) {
             newPath = path
         }
@@ -248,7 +249,8 @@ struct LoraManagerView: View {
         let old = URL(fileURLWithPath: lora.path)
         guard let path = await GrantingPanel.chooseFile(
             title: "Locate LoRA", message: "Choose \(old.lastPathComponent) again.",
-            startingAt: old.deletingLastPathComponent(), access: settings.fileAccess
+            startingAt: old.deletingLastPathComponent(), allowedContentTypes: [.safetensors],
+            access: settings.fileAccess
         ) else { return }
         if let entry = library?.libraryEntry(path: old.path) {
             library?.relocate(entry.id, to: path)

@@ -26,15 +26,10 @@ final class ClipboardImageMonitor: ObservableObject {
 
     @Published private(set) var hasImage = false
 
-    private let imageExtensions: Set<String>
     private var activationObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
     private var pollTimer: Timer?
     private var lastChangeCount: Int?
-
-    init(imageExtensions: Set<String>) {
-        self.imageExtensions = imageExtensions
-    }
 
     func start() {
         refresh()
@@ -97,7 +92,7 @@ final class ClipboardImageMonitor: ObservableObject {
         let value = pb.canReadObject(forClasses: [NSImage.self], options: nil)
             || pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])?
             .compactMap { $0 as? URL }
-            .first { imageExtensions.contains($0.pathExtension.lowercased()) } != nil
+            .first { SourceImageFormat.isAcceptable($0) } != nil
         if value != hasImage {
             hasImage = value
         }

@@ -157,7 +157,8 @@ struct LoraLibraryEditorView: View {
         let old = URL(fileURLWithPath: entry.path)
         if let path = await GrantingPanel.chooseFile(
             title: "Locate LoRA", message: "Choose \(old.lastPathComponent) again.",
-            startingAt: old.deletingLastPathComponent(), access: settings.fileAccess
+            startingAt: old.deletingLastPathComponent(), allowedContentTypes: [.safetensors],
+            access: settings.fileAccess
         ) {
             libraryStore.relocate(entry.id, to: path)
         }
@@ -266,7 +267,8 @@ private struct LibraryLoraEditSheet: View {
 
     private func browse() async {
         if let path = await GrantingPanel.chooseFile(
-            title: "Select LoRA", message: "Choose a .safetensors LoRA file", access: settings.fileAccess
+            title: "Select LoRA", message: "Choose a .safetensors LoRA file", allowedContentTypes: [.safetensors],
+            access: settings.fileAccess
         ) {
             draft.path = path
         }

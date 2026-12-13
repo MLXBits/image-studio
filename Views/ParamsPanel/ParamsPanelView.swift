@@ -28,7 +28,7 @@ struct ParamsPanelView: View {
     @State private var pendingTemplateEdit: TemplateEditRequest?
     @State private var templateEdit: TemplateEditRequest?
     @StateObject private var clipboardMonitor =
-        ClipboardImageMonitor(imageExtensions: ["png", "jpg", "jpeg", "webp"])
+        ClipboardImageMonitor()
 
     /// Learned-time estimate for the current Flux configuration. Keyed by
     /// model/quantize/low-RAM; the per-step term is fitted against megapixels.
