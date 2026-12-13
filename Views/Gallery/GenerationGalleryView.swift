@@ -345,8 +345,10 @@ struct GenerationGalleryView: View {
 
     private var headerRow: some View {
         HStack {
-            Text("Gallery")
+            // The gallery and its search cover only the active model (HIG-W6-16).
+            Text("\(modelFilter.displayName) Gallery")
                 .font(.caption).fontWeight(.medium).foregroundStyle(.secondary)
+                .lineLimit(1)
             Spacer()
             Button { askForNewFolder(.selection) } label: {
                 Image(systemName: "plus").font(.caption)
@@ -363,7 +365,7 @@ struct GenerationGalleryView: View {
     private var filterBar: some View {
         HStack(spacing: 6) {
             SearchField(
-                String(localized: "Prompt, LoRA, seed…", comment: "Gallery search placeholder"),
+                String(localized: "Search \(modelFilter.displayName) images", comment: "Gallery search placeholder: the model's name"),
                 text: $searchText, isFocused: $searchFocused, recentsAutosaveName: "GallerySearch"
             )
 
