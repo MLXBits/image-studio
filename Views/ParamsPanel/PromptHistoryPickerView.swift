@@ -13,10 +13,9 @@ struct PromptHistoryPickerView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var searchText: String = ""
-    /// The tallest the list has been. The list asks for it as its height, so the
-    /// popover grows back after a Clear is undone instead of keeping the empty
-    /// state's height, and doesn't shrink as a search narrows the list.
-    @State private var listHeight: CGFloat = 0
+    /// The row ↑/↓ and Return act on.
+    @State private var selection: PromptHistoryEntry.ID?
+    @FocusState private var listFocused: Bool
 
     private var displayedEntries: [PromptHistoryEntry] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
@@ -69,9 +68,15 @@ struct PromptHistoryPickerView: View {
                 }
             }
             if !settings.promptHistory.isEmpty {
-                TextField("Search prompts…", text: $searchText)
-                    .textFieldStyle(.roundedBorder)
-                    .controlSize(.small)
+                SearchField(
+                    String(localized: "Search prompts…", comment: "Prompt History search placeholder"),
+                    text: $searchText, controlSize: .small,
+                    onSubmit: { (selection ?? displayedEntries.first?.id).map { choose($0) } },
+                    onMoveDown: {
+                        selection = displayedEntries.first?.id
+                        listFocused = true
+                    }
+                )
             }
         }
         .padding(.horizontal, 12)
@@ -105,23 +110,50 @@ struct PromptHistoryPickerView: View {
     }
 
     private var entryList: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(displayedEntries) { entry in
-                    entryRow(entry)
-                }
-                if displayedEntries.isEmpty {
-                    Text("No prompts match “\(searchText)”")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(12)
-                        .frame(maxWidth: .infinity)
-                }
+        PickerList(selection: $selection, isFocused: $listFocused, onChoose: choose, onDelete: remove) { id in
+            if let entry = settings.promptHistory.first(where: { $0.id == id }) {
+                Button("Use Prompt") { choose(id) }
+                Button(entry.pinned ? "Unpin" : "Pin") { togglePin(entry) }
+                Divider()
+                Button("Remove from History") { remove(id) }
             }
-            .padding(.vertical, 4)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = max(listHeight, $0) }
+        } content: {
+            ForEach(displayedEntries) { entry in
+                entryRow(entry)
+                    .tag(entry.id)
+                    .listRowInsets(EdgeInsets())
+            }
+            if displayedEntries.isEmpty {
+                Text("No prompts match “\(searchText)”")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(12)
+                    .frame(maxWidth: .infinity)
+                    .selectionDisabled()
+            }
         }
-        .frame(minHeight: min(listHeight, 420), maxHeight: 420)
+        // A list has no height of its own in a popover: about a row's height per
+        // prompt, up to the old cap. It doesn't shrink as a search narrows the list.
+        .frame(height: min(CGFloat(max(settings.promptHistory.count, 2)) * 56, 360))
+    }
+
+    private func choose(_ id: PromptHistoryEntry.ID) {
+        guard let entry = settings.promptHistory.first(where: { $0.id == id }) else { return }
+        onSelect(entry.prompt)
+        dismiss()
+    }
+
+    private func remove(_ id: PromptHistoryEntry.ID) {
+        // The selection moves to the next row, so Delete can go on down the list.
+        if selection == id {
+            let ids = displayedEntries.map(\.id)
+            selection = ids.firstIndex(of: id).flatMap { index in
+                ids.indices.contains(index + 1) ? ids[index + 1] : (index > 0 ? ids[index - 1] : nil)
+            }
+        }
+        removeEntries(named: String(localized: "Remove from History", comment: "Undo action name: one prompt")) {
+            $0.id == id
+        }
     }
 
     private func entryRow(_ entry: PromptHistoryEntry) -> some View {
@@ -180,9 +212,7 @@ struct PromptHistoryPickerView: View {
             .accessibilitySelected(entry.pinned)
 
             Button {
-                removeEntries(named: String(localized: "Remove from History", comment: "Undo action name: one prompt")) {
-                    $0.id == entry.id
-                }
+                remove(entry.id)
             } label: {
                 Image(systemName: "trash")
                     .font(.caption)

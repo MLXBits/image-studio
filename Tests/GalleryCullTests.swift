@@ -89,4 +89,14 @@ struct GalleryCullTests {
         let pair = ComparePair(selectId: a.id, candidateId: b.id)
         #expect(pair.swapped == ComparePair(selectId: b.id, candidateId: a.id))
     }
+
+    /// The viewer pages in the grid's order, not the store's (HIG-W6-19).
+    @Test func stepFollowsSortOrder() {
+        let zed = Self.item("flux_z")
+        let em = Self.item("flux_m")
+        let items = [zed, em]
+        #expect(GalleryCull.step(from: em, by: 1, in: items, family: .flux) == nil)
+        #expect(GalleryCull.step(from: em, by: 1, in: items, family: .flux, order: .name)?.id == zed.id)
+        #expect(GalleryCull.edges(of: em, in: items, family: .flux, order: .name) == (hasPrev: false, hasNext: true))
+    }
 }

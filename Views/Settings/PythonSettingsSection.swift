@@ -140,7 +140,8 @@ struct PythonSettingsSection: View {
 
     private func browse() async {
         let panel = NSOpenPanel()
-        panel.title = "Choose a Python Interpreter"
+        // No title bar on an open panel: the purpose goes in its message (HIG-W6-22).
+        panel.message = String(localized: "Choose a Python interpreter.", comment: "Open panel message")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.showsHiddenFiles = true // .venv is hidden

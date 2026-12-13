@@ -187,6 +187,7 @@ struct GalleryDragPayloadTests {
     @Test func aProviderWithThePrivateTypeResolvesToTheOriginal() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let path = try image()
+        let other = try TestImages.write("b.png", in: root)
         let provider = OutgoingImages.itemProvider(for: path, removeSettings: true, cacheRoot: cache)
         // A private type that resolves to nothing falls back to the file URL.
         let stranger = NSItemProvider()
@@ -197,13 +198,13 @@ struct GalleryDragPayloadTests {
             return nil
         }
         stranger.registerDataRepresentation(forTypeIdentifier: UTType.fileURL.identifier, visibility: .all) { completion in
-            completion(URL(fileURLWithPath: "/Volumes/Other/b.png").dataRepresentation, nil)
+            completion(URL(fileURLWithPath: other).dataRepresentation, nil)
             return nil
         }
         let resolved: [String] = await withCheckedContinuation { continuation in
             ImageDropResolver.resolve(providers: [provider, stranger]) { continuation.resume(returning: $0) }
         }
-        #expect(resolved == [path, "/Volumes/Other/b.png"])
+        #expect(resolved == [path, other])
     }
 
     /// A 1×1 lossy WebP: a clean copy of one is always the fallback PNG.

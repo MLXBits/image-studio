@@ -12,9 +12,11 @@ struct PromptTemplatePickerView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
-    /// The popover opens with focus on itself, not on its first control: the +
+    /// The popover opens with focus on the list, not on its first control: the +
     /// button would take the focus ring, and Space would open a new template.
-    @FocusState private var pickerFocused: Bool
+    @FocusState private var listFocused: Bool
+    /// The row ↑/↓ and Return act on.
+    @State private var selection: PromptTemplate.ID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,13 +24,8 @@ struct PromptTemplatePickerView: View {
             Divider()
             templateList
         }
-        // Rings stay on the controls inside; only the popover's own focus has none.
-        .focusEffectDisabled(false)
         .frame(width: 360)
-        .focusable()
-        .focusEffectDisabled()
-        .focused($pickerFocused)
-        .task { pickerFocused = true }
+        .task { listFocused = true }
         .onExitCommand { dismiss() }
         .undoShortcuts(undoManager)
     }
@@ -59,25 +56,45 @@ struct PromptTemplatePickerView: View {
     // MARK: - Template list
 
     private var templateList: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                if !settings.customTemplates.isEmpty {
-                    templateSection(
-                        category: .custom,
-                        templates: settings.customTemplates,
-                        allowsEdit: true
-                    )
-                }
-                ForEach(TemplateCategory.allCases.filter { $0 != .custom }, id: \.rawValue) { category in
-                    let templates = BuiltInTemplates.all.filter { $0.category == category }
-                    if !templates.isEmpty {
-                        templateSection(category: category, templates: templates, allowsEdit: false)
-                    }
+        PickerList(
+            selection: $selection, isFocused: $listFocused,
+            onChoose: toggle, onDelete: deleteIfCustom
+        ) { id in
+            Button(settings.activeTemplateIDs.contains(id) ? "Stop Using" : "Use") { settings.toggleTemplate(id) }
+            if let template = settings.customTemplates.first(where: { $0.id == id }) {
+                Divider()
+                Button("Edit…") { onEdit(template) }
+                Button("Delete") { deleteCustomTemplate(id: id) }
+            }
+        } content: {
+            if !settings.customTemplates.isEmpty {
+                templateSection(
+                    category: .custom,
+                    templates: settings.customTemplates,
+                    allowsEdit: true
+                )
+            }
+            ForEach(TemplateCategory.allCases.filter { $0 != .custom }, id: \.rawValue) { category in
+                let templates = BuiltInTemplates.all.filter { $0.category == category }
+                if !templates.isEmpty {
+                    templateSection(category: category, templates: templates, allowsEdit: false)
                 }
             }
-            .padding(.bottom, 8)
         }
-        .frame(maxHeight: 520)
+        // A list has no height of its own in a popover.
+        .frame(height: 520)
+    }
+
+    private func toggle(_ id: PromptTemplate.ID) {
+        settings.toggleTemplate(id)
+    }
+
+    /// The Delete key: only a custom template can go.
+    private func deleteIfCustom(_ id: PromptTemplate.ID) {
+        if settings.customTemplates.contains(where: { $0.id == id }) {
+            deleteCustomTemplate(id: id)
+            selection = nil
+        }
     }
 
     private func templateSection(
@@ -88,6 +105,8 @@ struct PromptTemplatePickerView: View {
         Section {
             ForEach(templates) { template in
                 templateRow(template, allowsEdit: allowsEdit)
+                    .tag(template.id)
+                    .listRowInsets(EdgeInsets())
             }
         } header: {
             Text(category.displayName.uppercased())
@@ -275,6 +294,7 @@ struct TemplateEditSheet: View {
     @State private var negativeTemplate: String
     @State private var useCases: String
     @State private var exampleImagePath: String
+    @State private var imageError: AppAlert?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -301,6 +321,7 @@ struct TemplateEditSheet: View {
         }
         .padding(20)
         .frame(width: 480)
+        .errorAlert($imageError)
     }
 
     private var nameField: some View {
@@ -452,17 +473,20 @@ struct TemplateEditSheet: View {
     }
 
     private func browseExampleImage() async {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = []
-        panel.allowsOtherFileTypes = true
-        panel.title = "Choose Example Image"
-        panel.message = "Select an image that represents this style"
-        panel.startInLibrary(libraryPath)
-        if await panel.presentForWindow(), let url = panel.url {
-            let ext = url.pathExtension.lowercased()
-            if ["png", "jpg", "jpeg", "webp"].contains(ext) {
-                exampleImagePath = settings.adoptSourceImage(url.path)
+        let urls = await SourceImagePanel.choose(
+            message: String(localized: "Choose an image that shows this style.", comment: "Open panel message: template example image"),
+            prompt: String(localized: "Choose", comment: "Open panel button"),
+            library: libraryPath
+        )
+        guard let url = urls.first else { return }
+        do {
+            if let usable = try SourceImageFormat.usablePath(for: url.path, tempPrefix: "template-example") {
+                exampleImagePath = settings.adoptSourceImage(usable)
+            } else {
+                imageError = ImagePasteboard.unreadable()
             }
+        } catch {
+            imageError = ImagePasteboard.addFailed(error)
         }
     }
 }

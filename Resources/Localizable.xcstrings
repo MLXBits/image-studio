@@ -7,6 +7,9 @@
     "%@ GB resident" : {
 
     },
+    "%@ Gallery" : {
+
+    },
     "%@ LoRA Library" : {
 
     },
@@ -265,6 +268,38 @@
         }
       }
     },
+    "%lld of %lld added. Maximum %lld images." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld added. Maximum %#@max@"
+          },
+          "substitutions" : {
+            "max" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg image."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg images."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld of 5" : {
 
     },
@@ -427,7 +462,7 @@
 
     },
     "Add" : {
-
+      "comment" : "Open panel button"
     },
     "Add <%@> to the prompt" : {
 
@@ -480,6 +515,9 @@
     "Add reference image" : {
 
     },
+    "Add reference images for Edit mode." : {
+      "comment" : "Open panel message: Edit references"
+    },
     "Add the new box" : {
 
     },
@@ -530,6 +568,9 @@
     },
     "Apply Settings" : {
       "comment" : "The Apply Settings command, also its Edit ▸ Undo action name"
+    },
+    "Apply Stack" : {
+
     },
     "Apply this job's settings to the form" : {
 
@@ -658,6 +699,9 @@
     "Checking…" : {
 
     },
+    "Choose" : {
+      "comment" : "Open panel button"
+    },
     "Choose Folder…" : {
 
     },
@@ -667,8 +711,17 @@
     "Choose Input Image…" : {
 
     },
+    "Choose a Python interpreter." : {
+      "comment" : "Open panel message"
+    },
     "Choose a local model folder" : {
 
+    },
+    "Choose an image that shows this style." : {
+      "comment" : "Open panel message: template example image"
+    },
+    "Choose an image to start from." : {
+      "comment" : "Open panel message: img2img source"
     },
     "Choose an input image" : {
 
@@ -700,10 +753,10 @@
     "Clear History" : {
       "comment" : "Undo action name: prompt history"
     },
-    "Clear filters" : {
-
+    "Clear Recent Searches" : {
+      "comment" : "Search field menu item"
     },
-    "Clear search" : {
+    "Clear filters" : {
 
     },
     "Clear selection" : {
@@ -794,6 +847,9 @@
     "Connecting…" : {
 
     },
+    "Content Rating" : {
+
+    },
     "Continue" : {
 
     },
@@ -873,6 +929,9 @@
     },
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
+    },
+    "Couldn't Add the Image" : {
+      "comment" : "Alert title"
     },
     "Couldn't Copy %lld Images" : {
       "comment" : "Alert title. The argument is how many images weren't copied.",
@@ -999,6 +1058,9 @@
 
     },
     "Custom · %@" : {
+
+    },
+    "Date Added" : {
 
     },
     "Default" : {
@@ -1165,6 +1227,9 @@
     "Draw bbox (drag on canvas)" : {
 
     },
+    "Drop a PNG, JPEG, WebP, HEIC, TIFF or GIF image." : {
+      "comment" : "Drop failed: the next step"
+    },
     "Duplicate" : {
 
     },
@@ -1205,6 +1270,9 @@
 
     },
     "Edit this stack in Settings › LoRAs › Stacks to replace the missing LoRAs" : {
+
+    },
+    "Edit…" : {
 
     },
     "Element Colors" : {
@@ -1373,9 +1441,6 @@
     "GB" : {
 
     },
-    "Gallery" : {
-
-    },
     "Gemma Log" : {
 
     },
@@ -1486,6 +1551,9 @@
     "Hide the parameters (%@)" : {
 
     },
+    "Highest Rated" : {
+
+    },
     "How much the reference image influences the output. Higher = closer to the original." : {
 
     },
@@ -1510,6 +1578,16 @@
     "Image" : {
       "comment" : "Export: file name for an image whose own name is unusable"
     },
+    "Image %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Image %1$lld: %2$@"
+          }
+        }
+      }
+    },
     "Image Files" : {
 
     },
@@ -1532,6 +1610,9 @@
 
     },
     "Inference backend" : {
+
+    },
+    "Input image: %@" : {
 
     },
     "Insert a composition layout" : {
@@ -1617,6 +1698,9 @@
 
     },
     "LM Studio is unloading its models." : {
+
+    },
+    "Larger gallery thumbnails" : {
 
     },
     "Layouts" : {
@@ -1708,6 +1792,28 @@
     },
     "Match the size of the last reference" : {
 
+    },
+    "Maximum %lld images" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Maximum %lld image"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Maximum %lld images"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Megapixels" : {
 
@@ -1922,6 +2028,9 @@
     "New folder (any selected images move into it)" : {
 
     },
+    "Newest First" : {
+
+    },
     "Next candidate" : {
 
     },
@@ -1936,6 +2045,9 @@
     },
     "No Matching Images" : {
 
+    },
+    "No Recent Searches" : {
+      "comment" : "Search field menu item"
     },
     "No Thanks" : {
 
@@ -2049,6 +2161,9 @@
 
     },
     "Offline mode is on (Settings ▸ Advanced)" : {
+
+    },
+    "Oldest First" : {
 
     },
     "One notification follows the queue while the app is in the background. It plays a sound when every job has finished, and at the first failure. The Dock icon shows the queue's progress either way." : {
@@ -2220,9 +2335,6 @@
 
     },
     "Prompt upsampler" : {
-
-    },
-    "Prompt, LoRA, seed…" : {
 
     },
     "Prompts are saved when a job is queued" : {
@@ -2433,6 +2545,9 @@
     "Ready to generate" : {
 
     },
+    "Recent Searches" : {
+      "comment" : "Search field menu title"
+    },
     "Recommended strength, source…" : {
 
     },
@@ -2632,6 +2747,9 @@
         }
       }
     },
+    "Remove…" : {
+
+    },
     "Rename" : {
 
     },
@@ -2743,11 +2861,14 @@
     "Scroll" : {
       "comment" : "Keyboard Shortcuts: a scroll-wheel or two-finger scroll"
     },
+    "Search %@ images" : {
+      "comment" : "Gallery search placeholder: the model's name"
+    },
     "Search name, trigger, or tag" : {
-
+      "comment" : "LoRA picker search placeholder"
     },
     "Search prompts…" : {
-
+      "comment" : "Prompt History search placeholder"
     },
     "Search shortcuts" : {
 
@@ -2925,6 +3046,9 @@
     "Skip for Now" : {
 
     },
+    "Smaller gallery thumbnails" : {
+
+    },
     "Softness" : {
 
     },
@@ -2933,6 +3057,15 @@
     },
     "Some of the model's files aren't downloaded." : {
       "comment" : "Failure notification: the cause"
+    },
+    "Sort" : {
+
+    },
+    "Sort images" : {
+
+    },
+    "Sort: %@" : {
+
     },
     "Space" : {
       "comment" : "Keyboard Shortcuts: the space bar"
@@ -2966,6 +3099,9 @@
       "comment" : "Stops the running job"
     },
     "Stop All" : {
+
+    },
+    "Stop Using" : {
 
     },
     "Stop immediately without waiting for the current step, and cancel all pending jobs" : {
@@ -3105,6 +3241,9 @@
     },
     "The empty folder moves to the Trash. You can undo this with ⌘Z." : {
 
+    },
+    "The file isn't an image this app can read." : {
+      "comment" : "Chosen image could not be decoded"
     },
     "The first run downloads %@ (%@)." : {
       "localizations" : {
@@ -3422,6 +3561,9 @@
     "Use It…" : {
 
     },
+    "Use Prompt" : {
+
+    },
     "Use Prompt from History" : {
       "comment" : "Undo action name"
     },
@@ -3429,6 +3571,9 @@
       "comment" : "Undo action name"
     },
     "Use as Source" : {
+
+    },
+    "Use by Default" : {
 
     },
     "Use only models already downloaded. Nothing is fetched from Hugging Face." : {

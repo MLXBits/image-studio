@@ -61,18 +61,24 @@ struct GenerationGalleryView: View {
     @State private var searchText: String = ""
     @State private var flagFilter: FlagFilter = .all
     @State private var minRating: Int = 0
-    /// Edit ▸ Find (⌘F) puts the cursor in the search field.
-    @FocusState private var searchFocused: Bool
+    /// Edit ▸ Find (⌘F) sets this to put the cursor in the search field.
+    @State private var searchFocused = false
+    /// The order inside each folder, kept across launches (HIG-W6-19).
+    @AppStorage("gallerySort") private var sortOrder: GallerySort = .newest
+    /// Thumbnail size: View ▸ Zoom In and Zoom Out, or a pinch (HIG-W6-19).
+    @AppStorage("galleryThumbnailSize") private var thumbnailSize = GalleryThumbnailSize.standard
 
     /// Store items limited to the selected model family — the source of truth for
     /// everything the gallery displays and navigates (sections, board counts,
     /// adjacency, range selection). Mutating operations still address the full
     /// store by id, so they are unaffected by this filter.
     private var modelItems: [GalleryItem] {
-        GallerySearch.filter(
+        let items = GallerySearch.filter(
             gallery.items, family: modelFilter, query: searchText,
             flag: flagFilter, minRating: minRating
         )
+        // The store keeps newest first, so the default order needs no sort.
+        return sortOrder == .newest ? items : GallerySearch.sorted(items, by: sortOrder)
     }
 
     /// How many images this model family has before the search and filters.
@@ -219,6 +225,7 @@ struct GenerationGalleryView: View {
                     rangeEndId: lastRange?.targetId,
                     scrollRequest: scrollRequest,
                     removeSettings: settings.removeSettingsWhenSharing,
+                    thumbnailSize: thumbnailSize,
                     onSelect: { item in
                         reselectAfterScan = nil
                         lastRange = nil
@@ -292,6 +299,11 @@ struct GenerationGalleryView: View {
                         reselectAfterScan = nil
                         clearSelection(nextItem: nil)
                         onClearPreview?()
+                    },
+                    onThumbnailStep: { step in
+                        thumbnailSize = step > 0
+                            ? GalleryThumbnailSize.larger(than: thumbnailSize)
+                            : GalleryThumbnailSize.smaller(than: thumbnailSize)
                     }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -301,6 +313,12 @@ struct GenerationGalleryView: View {
         // Image ▸ Move Rejected Images to Trash (⌘⌫) reads this; nil disables it.
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
+        .focusedSceneValue(\.galleryZoom, GalleryZoomActions(
+            larger: thumbnailSize < GalleryThumbnailSize.steps[GalleryThumbnailSize.steps.count - 1]
+                ? { thumbnailSize = GalleryThumbnailSize.larger(than: thumbnailSize) } : nil,
+            smaller: thumbnailSize > GalleryThumbnailSize.steps[0]
+                ? { thumbnailSize = GalleryThumbnailSize.smaller(than: thumbnailSize) } : nil
+        ))
         .focusedSceneValue(\.galleryMenu, menuActions(boards: sections.map(\.board)))
         .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { askForNewFolder(.selection) })
         .focusedSceneValue(\.galleryItemMenu, isAskingSomething ? nil : GalleryItemMenu { item in
@@ -344,8 +362,10 @@ struct GenerationGalleryView: View {
 
     private var headerRow: some View {
         HStack {
-            Text("Gallery")
+            // The gallery and its search cover only the active model (HIG-W6-16).
+            Text("\(modelFilter.displayName) Gallery")
                 .font(.caption).fontWeight(.medium).foregroundStyle(.secondary)
+                .lineLimit(1)
             Spacer()
             Button { askForNewFolder(.selection) } label: {
                 Image(systemName: "plus").font(.caption)
@@ -361,27 +381,14 @@ struct GenerationGalleryView: View {
 
     private var filterBar: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.caption2).foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField("Prompt, LoRA, seed…", text: $searchText)
-                .textFieldStyle(.plain)
-                .font(.caption)
-                .focused($searchFocused)
-            if !searchText.isEmpty {
-                Button { searchText = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.caption2)
-                }
-                .buttonStyle(.iconButtonCompact).foregroundStyle(.tertiary)
-                .help("Clear search")
-                .accessibilityLabel("Clear search")
-            }
-
-            Divider().frame(height: 14)
+            SearchField(
+                String(localized: "Search \(modelFilter.displayName) images", comment: "Gallery search placeholder: the model's name"),
+                text: $searchText, isFocused: $searchFocused, recentsAutosaveName: "GallerySearch"
+            )
 
             flagFilterMenu
             ratingFilterMenu
+            sortMenu
             if isFiltering {
                 Button { clearFilters() } label: {
                     Image(systemName: "line.3.horizontal.decrease.circle.fill")
@@ -408,12 +415,29 @@ struct GenerationGalleryView: View {
                 .accessibilityLabel("Move \(rejectCount) rejected images to the Trash")
             }
         }
+        // No box of its own: the search field draws the system's, and an active
+        // filter shows in its menu's accent glyph and the Clear Filters button.
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isFiltering ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.08))
-        )
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sort", selection: $sortOrder) {
+                ForEach(GallerySort.allCases) { order in
+                    Text(order.label).tag(order)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.caption)
+                .foregroundStyle(sortOrder == .newest ? Color.secondary : Color.accentColor)
+                .iconMenuLabel(IconButtonMetrics.compact)
+        }
+        .menuStyle(.borderlessButton).fixedSize()
+        .help("Sort images")
+        .accessibilityLabel("Sort: \(Text(sortOrder.label))")
     }
 
     private var flagFilterMenu: some View {
@@ -1055,9 +1079,11 @@ struct GenerationGalleryView: View {
         inGridOrder(gallery.items.filter { selection.contains($0.id) })
     }
 
-    /// `items` board by board, as `gallerySections` lays them out.
+    /// `items` board by board, as `gallerySections` lays them out, each board in
+    /// the grid's sort order.
     private func inGridOrder(_ items: [GalleryItem]) -> [GalleryItem] {
-        let byBoard = Dictionary(grouping: items, by: \.board)
+        let sorted = sortOrder == .newest ? items : GallerySearch.sorted(items, by: sortOrder)
+        let byBoard = Dictionary(grouping: sorted, by: \.board)
         let boards = GallerySearch.orderedBoards(for: gallery.items, boards: gallery.boards)
         let unlisted = byBoard.keys.filter { !boards.contains($0) }.sorted(using: .localizedStandard)
         return (boards + unlisted).flatMap { byBoard[$0] ?? [] }

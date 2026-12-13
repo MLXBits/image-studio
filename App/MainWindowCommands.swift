@@ -12,6 +12,7 @@ struct MainWindowCommands: Commands {
     @FocusedValue(\.findInGallery) private var findInGallery
     @FocusedValue(\.inputImage) private var inputImage
     @FocusedValue(\.imageZoom) private var imageZoom
+    @FocusedValue(\.galleryZoom) private var galleryZoom
     @FocusedValue(\.modelsSidebar) private var modelsSidebar
 
     var body: some Commands {
@@ -66,14 +67,20 @@ struct MainWindowCommands: Commands {
         }
     }
 
-    /// While the full-size viewer or Compare is up (HIG-W7-11).
+    /// The gallery's thumbnail zoom, while the main window takes commands.
+    private var thumbnailZoom: GalleryZoomActions? {
+        window?.isFree == true ? galleryZoom : nil
+    }
+
+    /// While the full-size viewer or Compare is up (HIG-W7-11); otherwise the
+    /// gallery's thumbnail size, as in Photos (HIG-W6-19).
     @ViewBuilder private var zoomItems: some View {
-        Button("Zoom In") { imageZoom?.zoomIn() }
+        Button("Zoom In") { imageZoom.map { $0.zoomIn() } ?? thumbnailZoom?.larger?() }
             .keyboardShortcut(KeyboardShortcutCatalog.zoomIn)
-            .disabled(imageZoom == nil)
-        Button("Zoom Out") { imageZoom?.zoomOut() }
+            .disabled(imageZoom == nil && thumbnailZoom?.larger == nil)
+        Button("Zoom Out") { imageZoom.map { $0.zoomOut() } ?? thumbnailZoom?.smaller?() }
             .keyboardShortcut(KeyboardShortcutCatalog.zoomOut)
-            .disabled(imageZoom?.isZoomed != true)
+            .disabled(imageZoom.map { !$0.isZoomed } ?? (thumbnailZoom?.smaller == nil))
         Button("Actual Size") { imageZoom?.actualSize?() }
             .keyboardShortcut(KeyboardShortcutCatalog.actualSize)
             .disabled(imageZoom?.actualSize == nil)
@@ -154,6 +161,8 @@ extension KeyboardShortcutCatalog {
 
     static let windowLayout = Section("Window", [
         Entry("Search the gallery", findInGallery),
+        Entry("Larger gallery thumbnails", zoomIn),
+        Entry("Smaller gallery thumbnails", zoomOut),
         Entry("Show or hide the parameters", toggleParams),
         Entry("Show or hide the Models window's sidebar", toggleSidebar),
         Entry("Show or hide the queue", toggleQueue),

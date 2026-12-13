@@ -139,6 +139,13 @@ struct FindInGalleryAction {
     var perform: () -> Void
 }
 
+/// Thumbnail size for the gallery's grid: View ▸ Zoom In and Zoom Out when no image
+/// is open full size (HIG-W6-19). Each is nil at its end of the range.
+struct GalleryZoomActions {
+    var larger: (() -> Void)?
+    var smaller: (() -> Void)?
+}
+
 /// Zoom for what the full-size viewer or Compare shows, published while one is up.
 struct ImageZoomActions {
     var isZoomed: Bool
@@ -180,4 +187,5 @@ extension FocusedValues {
     @Entry var deleteRejects: DeleteRejectsAction?
     @Entry var findInGallery: FindInGalleryAction?
     @Entry var imageZoom: ImageZoomActions?
+    @Entry var galleryZoom: GalleryZoomActions?
 }

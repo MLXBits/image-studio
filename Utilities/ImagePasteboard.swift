@@ -15,6 +15,30 @@ enum ImagePasteboard {
     /// suspension, so tests can see that a copy has started.
     private(set) static var latestCopy: [NSPasteboard.Name: Int] = [:]
 
+    /// The alert for a chosen or dropped image that couldn't be turned into a PNG.
+    static func addFailed(_ error: Error) -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Add the Image", comment: "Alert title"),
+            message: AppAlert.sentences(AppAlert.reason(error))
+        )
+    }
+
+    /// The alert for a chosen file that turned out not to be an image ImageIO can read.
+    static func unreadable() -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Add the Image", comment: "Alert title"),
+            message: String(localized: "The file isn't an image this app can read.", comment: "Chosen image could not be decoded")
+        )
+    }
+
+    /// The alert for a drop that held no image a well can use (HIG-W6-10).
+    static func dropFailed() -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Add the Image", comment: "Alert title"),
+            message: String(localized: "Drop a PNG, JPEG, WebP, HEIC, TIFF or GIF image.", comment: "Drop failed: the next step")
+        )
+    }
+
     /// The alert for a pasted image that couldn't be saved to a file.
     static func pasteFailed(_ error: Error) -> AppAlert {
         AppAlert(
@@ -72,24 +96,24 @@ enum ImagePasteboard {
         return pasteboard.writeObjects(items) ? items.count : 0
     }
 
-    /// The image on `pasteboard` as a path: an image file's own path (extension in
-    /// `extensions`, and still on disk), else raw image data saved to a temp PNG
-    /// named with `tempPrefix`. A clean copy from ``OutgoingImages`` counts as
+    /// The image on `pasteboard` as a path: an image file's own path (a
+    /// ``SourceImageFormat`` image still on disk; a HEIC, TIFF or GIF is copied to a
+    /// temp PNG first), else raw image data saved to a temp PNG named with `tempPrefix`. A clean copy from ``OutgoingImages`` counts as
     /// raw data: the launch purge removes it once the clipboard moves on, and a
     /// source image must outlive that.
     /// `nil` when it holds no image. Throws when the temp PNG can't be written, so
     /// the caller can say so rather than keep a path to a missing file.
     static func pastedImagePath(
-        tempPrefix: String, extensions: Set<String>, from pasteboard: NSPasteboard = .general,
+        tempPrefix: String, from pasteboard: NSPasteboard = .general,
         cacheRoot: URL = OutgoingImages.cacheRoot
     ) throws -> String? {
         let cache = cacheRoot.standardizedFileURL.path + "/"
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
            let url = urls.first(where: { url in
-               extensions.contains(url.pathExtension.lowercased()) && FileManager.default.fileExists(atPath: url.path)
+               SourceImageFormat.isAcceptable(url) && FileManager.default.fileExists(atPath: url.path)
                    && !url.standardizedFileURL.path.hasPrefix(cache)
            }) {
-            return url.path
+            return try SourceImageFormat.usablePath(for: url.path, tempPrefix: tempPrefix)
         }
         guard let tiff = NSImage(pasteboard: pasteboard)?.tiffRepresentation,
               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return nil }

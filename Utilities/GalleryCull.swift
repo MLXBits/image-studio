@@ -1,23 +1,32 @@
 /// Which gallery images the full-size viewer pages through and Compare cycles:
 /// the images on screen beside the current one, so the arrows never leave them.
 enum GalleryCull {
-    /// The images the gallery shows with `item`: its board, in the active family.
-    static func siblings(of item: GalleryItem, in items: [GalleryItem], family: ModelFamily) -> [GalleryItem] {
-        items.filter { $0.board == item.board && $0.modelFamily == family }
+    /// The images the gallery shows with `item`: its board, in the active family,
+    /// in the gallery's sort order.
+    static func siblings(
+        of item: GalleryItem, in items: [GalleryItem], family: ModelFamily, order: GallerySort = .newest
+    ) -> [GalleryItem] {
+        let shown = items.filter { $0.board == item.board && $0.modelFamily == family }
+        // The store keeps newest first, so the default order needs no sort.
+        return order == .newest ? shown : GallerySearch.sorted(shown, by: order)
     }
 
     /// The sibling `delta` places from `item`, kept at the ends; nil when that is
     /// `item` itself, or `item` is not among the shown images.
-    static func step(from item: GalleryItem, by delta: Int, in items: [GalleryItem], family: ModelFamily) -> GalleryItem? {
-        let shown = siblings(of: item, in: items, family: family)
+    static func step(
+        from item: GalleryItem, by delta: Int, in items: [GalleryItem], family: ModelFamily, order: GallerySort = .newest
+    ) -> GalleryItem? {
+        let shown = siblings(of: item, in: items, family: family, order: order)
         guard let index = shown.firstIndex(where: { $0.id == item.id }) else { return nil }
         let next = max(0, min(shown.count - 1, index + delta))
         return next == index ? nil : shown[next]
     }
 
     /// Whether the viewer's previous and next arrows have an image to go to.
-    static func edges(of item: GalleryItem, in items: [GalleryItem], family: ModelFamily) -> (hasPrev: Bool, hasNext: Bool) {
-        let shown = siblings(of: item, in: items, family: family)
+    static func edges(
+        of item: GalleryItem, in items: [GalleryItem], family: ModelFamily, order: GallerySort = .newest
+    ) -> (hasPrev: Bool, hasNext: Bool) {
+        let shown = siblings(of: item, in: items, family: family, order: order)
         guard let index = shown.firstIndex(where: { $0.id == item.id }) else { return (false, false) }
         return (index > 0, index < shown.count - 1)
     }

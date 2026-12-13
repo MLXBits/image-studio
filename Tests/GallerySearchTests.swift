@@ -302,4 +302,50 @@ final class GallerySearchTests {
         ]
         #expect(GallerySearch.orderedBoards(for: namedOnly, boards: ["A", "B"]) == ["A", "B"])
     }
+
+    // MARK: - Sort (HIG-W6-19)
+
+    private func dated(_ name: String, _ seconds: TimeInterval, rating: Int = 0, board: String = "") -> GalleryItem {
+        GalleryItem(
+            id: UUID(), path: "/out/\(name)", board: board, modifiedAt: Date(timeIntervalSince1970: seconds),
+            sidecar: nil, flag: nil, rating: rating, searchHaystack: name
+        )
+    }
+
+    private func names(_ items: [GalleryItem]) -> [String] {
+        items.map { ($0.path as NSString).lastPathComponent }
+    }
+
+    @Test func newestFirst() {
+        let items = [dated("a", 1), dated("b", 3), dated("c", 2)]
+        #expect(names(GallerySearch.sorted(items, by: .newest)) == ["b", "c", "a"])
+    }
+
+    @Test func oldestFirst() {
+        let items = [dated("a", 1), dated("b", 3), dated("c", 2)]
+        #expect(names(GallerySearch.sorted(items, by: .oldest)) == ["a", "c", "b"])
+    }
+
+    @Test func ratingTiesBreakNewestFirst() {
+        let items = [dated("old3", 1, rating: 3), dated("five", 0, rating: 5), dated("new3", 2, rating: 3)]
+        #expect(names(GallerySearch.sorted(items, by: .rating)) == ["five", "new3", "old3"])
+    }
+
+    @Test func nameUsesLocalizedStandard() {
+        let items = [dated("img10.png", 1), dated("img2.png", 2)]
+        #expect(names(GallerySearch.sorted(items, by: .name)) == ["img2.png", "img10.png"])
+    }
+
+    /// Batch outputs can share a timestamp: the path settles the order.
+    @Test func equalTimesBreakOnPath() {
+        let items = [dated("b", 1, rating: 3), dated("a", 1, rating: 3)]
+        #expect(names(GallerySearch.sorted(items, by: .rating)) == ["a", "b"])
+        #expect(names(GallerySearch.sorted(items, by: .newest)) == ["a", "b"])
+    }
+
+    @Test func sectionsKeepInputOrder() {
+        let items = GallerySearch.sorted([dated("a", 1, board: "B"), dated("b", 2, board: "B")], by: .oldest)
+        let sections = GallerySearch.sections(items, boards: ["B"], collapsed: [])
+        #expect(sections.first.map { names($0.items) } == ["a", "b"])
+    }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 /// Open panels whose choice the app keeps access to. Each chosen folder or
 /// file is remembered through ``FileAccess`` before its path is returned, so
@@ -24,13 +25,16 @@ enum GrantingPanel {
         return await run(panel, access: access)
     }
 
+    /// Only files of `allowedContentTypes` can be chosen (HIG-W6-22).
     static func chooseFile(
-        title: String, message: String? = nil, startingAt start: URL? = nil, access: any FileAccess
+        title: String, message: String? = nil, startingAt start: URL? = nil,
+        allowedContentTypes: [UTType], access: any FileAccess
     ) async -> String? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
-        panel.allowsOtherFileTypes = true
+        panel.allowedContentTypes = allowedContentTypes
+        panel.allowsOtherFileTypes = false
         configure(panel, title: title, message: message, start: start)
         return await run(panel, access: access)
     }
@@ -38,10 +42,10 @@ enum GrantingPanel {
     private static func configure(_ panel: NSOpenPanel, title: String, message: String?, start: URL?) {
         panel.allowsMultipleSelection = false
         panel.title = title
-        panel.prompt = "Choose"
-        if let message {
-            panel.message = message
-        }
+        panel.prompt = String(localized: "Choose", comment: "Open panel button")
+        // An open panel shows no title bar, so the title alone says nothing: with no
+        // message of its own, the title is the message (HIG-W6-22).
+        panel.message = message ?? title
         if let start {
             panel.directoryURL = start
         }
@@ -52,6 +56,11 @@ enum GrantingPanel {
         access.remember(url)
         return url.path
     }
+}
+
+extension UTType {
+    /// A LoRA's weights file. Not a system type, so it is declared from its extension.
+    static let safetensors = UTType(filenameExtension: "safetensors") ?? .data
 }
 
 extension NSSavePanel {

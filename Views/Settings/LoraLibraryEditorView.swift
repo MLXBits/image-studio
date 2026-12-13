@@ -14,6 +14,8 @@ struct LoraLibraryEditorView: View {
     @Environment(AppSettings.self) private var settings
     @State private var editing: LibraryLora?
     @State private var deleting: LibraryLora?
+    @State private var selected: Set<LibraryLora.ID> = []
+    @AppStorage("loraLibrarySort") private var sortOrder: LoraLibrarySort = .added
 
     /// True when this family routes generation to a ComfyUI server; used only for the empty-state message so it can point at discovery
     /// rather than local file-adding.
@@ -30,7 +32,8 @@ struct LoraLibraryEditorView: View {
     }
 
     private var entries: [LibraryLora] {
-        libraryStore.entries(for: family)
+        // From the store's own order, the order they were added in: `entries(for:)` sorts by name.
+        LoraLibrarySort.sorted(libraryStore.library.filter { $0.modelFamily == family }, by: sortOrder)
     }
 
     var body: some View {
@@ -43,6 +46,12 @@ struct LoraLibraryEditorView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 Spacer()
+                Picker("Sort", selection: $sortOrder) {
+                    ForEach(LoraLibrarySort.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
+                .controlSize(.small)
                 Button {
                     editing = LibraryLora(modelFamily: family)
                 } label: {
@@ -54,15 +63,12 @@ struct LoraLibraryEditorView: View {
             if entries.isEmpty {
                 Text(emptyStateMessage)
             } else {
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(entries) { entry in
-                            row(entry)
-                        }
-                    }
-                    // Keep the overlay scrollbar off the row's trailing buttons.
-                    .padding(.trailing, 14)
-                }
+                SettingsEditableList(
+                    items: entries, selection: $selected, onEdit: { editing = $0 },
+                    onDelete: { entry in isRemovable(entry) ? { deleting = entry } : nil },
+                    menu: { menu(for: $0) },
+                    row: { row($0) }
+                )
             }
         }
         .sheet(item: $editing) { entry in
@@ -133,9 +139,8 @@ struct LoraLibraryEditorView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Edit") { editing = entry }
                 .controlSize(.small)
-            // A server LoRA is removable only once the server no longer lists it: removing one that is still there
-            // leaves the file alone and rediscovery re-adds it. Hidden, not omitted, so Edit stays aligned.
-            let removable = !entry.isServerLoRA || libraryStore.isGoneFromServer(entry, configuredURL: settings.comfyURL)
+            // Hidden, not omitted, so Edit stays aligned.
+            let removable = isRemovable(entry)
             Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
                 .buttonStyle(.iconButtonCompact)
                 .iconLabel("Remove \(entry.displayName)")
@@ -143,8 +148,32 @@ struct LoraLibraryEditorView: View {
                 .disabled(!removable)
                 .accessibilityHidden(!removable)
         }
-        .padding(8)
-        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private func menu(for entry: LibraryLora) -> some View {
+        Button("Edit…") { editing = entry }
+        Toggle("Use by Default", isOn: Binding(
+            get: { entry.isDefault },
+            set: { on in
+                var updated = entry
+                updated.isDefault = on
+                libraryStore.upsert(updated)
+            }
+        ))
+        if isLost(entry) {
+            Button("Locate…") { Task { await locate(entry) } }
+        }
+        if isRemovable(entry) {
+            Divider()
+            Button("Remove…") { deleting = entry }
+        }
+    }
+
+    /// A server LoRA is removable only once the server no longer lists it: removing one that is still
+    /// there leaves the file alone and rediscovery re-adds it.
+    private func isRemovable(_ entry: LibraryLora) -> Bool {
+        !entry.isServerLoRA || libraryStore.isGoneFromServer(entry, configuredURL: settings.comfyURL)
     }
 
     /// A local LoRA file the app can't open any more: deleted, moved, or (App
@@ -157,7 +186,8 @@ struct LoraLibraryEditorView: View {
         let old = URL(fileURLWithPath: entry.path)
         if let path = await GrantingPanel.chooseFile(
             title: "Locate LoRA", message: "Choose \(old.lastPathComponent) again.",
-            startingAt: old.deletingLastPathComponent(), access: settings.fileAccess
+            startingAt: old.deletingLastPathComponent(), allowedContentTypes: [.safetensors],
+            access: settings.fileAccess
         ) {
             libraryStore.relocate(entry.id, to: path)
         }
@@ -266,7 +296,8 @@ private struct LibraryLoraEditSheet: View {
 
     private func browse() async {
         if let path = await GrantingPanel.chooseFile(
-            title: "Select LoRA", message: "Choose a .safetensors LoRA file", access: settings.fileAccess
+            title: "Select LoRA", message: "Choose a .safetensors LoRA file", allowedContentTypes: [.safetensors],
+            access: settings.fileAccess
         ) {
             draft.path = path
         }
@@ -282,6 +313,7 @@ struct LoraStacksEditorView: View {
     @Environment(AppSettings.self) private var settings
     @State private var editing: LoraStack?
     @State private var deleting: LoraStack?
+    @State private var selected: Set<LoraStack.ID> = []
 
     private var stacks: [LoraStack] {
         libraryStore.stacks(for: family)
@@ -316,15 +348,16 @@ struct LoraStacksEditorView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 24)
             } else {
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(stacks) { stack in
-                            row(stack)
-                        }
-                    }
-                    // Keep the overlay scrollbar off the row's trailing buttons.
-                    .padding(.trailing, 14)
-                }
+                SettingsEditableList(
+                    items: stacks, selection: $selected, onEdit: { editing = $0 },
+                    onDelete: { stack in { deleting = stack } },
+                    menu: { stack in
+                        Button("Edit…") { editing = stack }
+                        Divider()
+                        Button("Delete…") { deleting = stack }
+                    },
+                    row: { row($0) }
+                )
             }
         }
         .sheet(item: $editing) { stack in
@@ -382,8 +415,7 @@ struct LoraStacksEditorView: View {
             .buttonStyle(.iconButtonCompact)
             .iconLabel("Remove \(stack.displayName)")
         }
-        .padding(8)
-        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .padding(.vertical, 4)
     }
 }
 
