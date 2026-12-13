@@ -192,3 +192,24 @@ nonisolated enum GalleryTrash {
         }
     }
 }
+
+nonisolated extension GalleryTrash {
+    /// What becomes of an image's copy in the Trash when Remove Prompt and Settings
+    /// failed on it, from the file numbers at its path before and after.
+    enum FailedStripCopy: Equatable {
+        /// The image is still in place, so the copy is clutter.
+        case discard
+        /// Another file is at the path, which may not be the image: the copy stays.
+        case keep
+        /// The path is empty, as a replace that moved the image aside and couldn't put
+        /// it back leaves it: the copy is the only one, and the alert says so.
+        case onlyCopy
+    }
+
+    static func failedStripCopy(before: Int?, now: Int?) -> FailedStripCopy {
+        if before != nil, now == before {
+            return .discard
+        }
+        return now == nil ? .onlyCopy : .keep
+    }
+}
