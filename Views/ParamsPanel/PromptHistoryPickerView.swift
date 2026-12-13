@@ -69,9 +69,10 @@ struct PromptHistoryPickerView: View {
                 }
             }
             if !settings.promptHistory.isEmpty {
-                TextField("Search prompts…", text: $searchText)
-                    .textFieldStyle(.roundedBorder)
-                    .controlSize(.small)
+                SearchField(
+                    String(localized: "Search prompts…", comment: "Prompt History search placeholder"),
+                    text: $searchText, controlSize: .small
+                )
             }
         }
         .padding(.horizontal, 12)

@@ -325,8 +325,7 @@ private struct LoraLibraryPicker: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("\(family.displayName) LoRA Library").font(.headline)
 
-            TextField("Search name, trigger, or tag", text: $search)
-                .textFieldStyle(.roundedBorder)
+            SearchField(String(localized: "Search name, trigger, or tag", comment: "LoRA picker search placeholder"), text: $search)
 
             if entries.isEmpty && stacks.isEmpty {
                 Text(emptyStateMessage)

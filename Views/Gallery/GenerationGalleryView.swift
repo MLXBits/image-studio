@@ -62,7 +62,8 @@ struct GenerationGalleryView: View {
     @State private var flagFilter: FlagFilter = .all
     @State private var minRating: Int = 0
     /// Edit ▸ Find (⌘F) puts the cursor in the search field.
-    @FocusState private var searchFocused: Bool
+    /// ⌘F sets this to put the cursor in the search field.
+    @State private var searchFocused = false
 
     /// Store items limited to the selected model family — the source of truth for
     /// everything the gallery displays and navigates (sections, board counts,
@@ -361,24 +362,10 @@ struct GenerationGalleryView: View {
 
     private var filterBar: some View {
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.caption2).foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField("Prompt, LoRA, seed…", text: $searchText)
-                .textFieldStyle(.plain)
-                .font(.caption)
-                .focused($searchFocused)
-            if !searchText.isEmpty {
-                Button { searchText = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.caption2)
-                }
-                .buttonStyle(.iconButtonCompact).foregroundStyle(.tertiary)
-                .help("Clear search")
-                .accessibilityLabel("Clear search")
-            }
-
-            Divider().frame(height: 14)
+            SearchField(
+                String(localized: "Prompt, LoRA, seed…", comment: "Gallery search placeholder"),
+                text: $searchText, isFocused: $searchFocused, recentsAutosaveName: "GallerySearch"
+            )
 
             flagFilterMenu
             ratingFilterMenu
@@ -408,12 +395,10 @@ struct GenerationGalleryView: View {
                 .accessibilityLabel("Move \(rejectCount) rejected images to the Trash")
             }
         }
+        // No box of its own: the search field draws the system's, and an active
+        // filter shows in its menu's accent glyph and the Clear Filters button.
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(isFiltering ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.08))
-        )
     }
 
     private var flagFilterMenu: some View {

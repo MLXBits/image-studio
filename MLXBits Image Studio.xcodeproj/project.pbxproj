@@ -300,6 +300,7 @@
 		82E74544B231391657B55208 /* CullKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = E77B190DB1B9488309FADF35 /* CullKey.swift */; };
 		837E10D5EB890BACDA9118AB /* ModelManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8FA3F6FF98DBA0D3A3F05C3 /* ModelManagerView.swift */; };
 		84642A4BC67CD48BF45E83C2 /* ThumbnailPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510CA2D92B2C3FC8C14CFEE0 /* ThumbnailPreview.swift */; };
+		84711D2E9F42E7E2AA1766B1 /* SearchField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64D6EA94EA321FB9CD8457FC /* SearchField.swift */; };
 		84A3C53B8CDD7E7DE9A6E9B2 /* mflux_driver.py in Resources */ = {isa = PBXBuildFile; fileRef = 729F046BC0201746ADC15A2C /* mflux_driver.py */; };
 		84BBF094BB867F72831E041A /* ImageExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72A55746F63E3BD4799F9CB4 /* ImageExporter.swift */; };
 		84EEF7CB7ECAECEFEDA225DD /* Qwen21ParamsPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A3301917579F0C64EE2A07 /* Qwen21ParamsPanelView.swift */; };
@@ -754,6 +755,7 @@
 		645A8CB0BA8C5A879965FB21 /* ModelInventoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelInventoryTests.swift; sourceTree = "<group>"; };
 		6486BAE6C580591BF34F554B /* WeightDownloadStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightDownloadStoreTests.swift; sourceTree = "<group>"; };
 		64A7412A576F846395336217 /* ModelDefaultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelDefaultsView.swift; sourceTree = "<group>"; };
+		64D6EA94EA321FB9CD8457FC /* SearchField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchField.swift; sourceTree = "<group>"; };
 		654AC3A3DC3E6FAE9A129B80 /* ColorPaletteEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPaletteEditor.swift; sourceTree = "<group>"; };
 		65562FEDAACC915C74EBDB73 /* MainWindowCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowCommands.swift; sourceTree = "<group>"; };
 		655AC8400B9B30688813DF1A /* RunnerSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerSupport.swift; sourceTree = "<group>"; };
@@ -1272,6 +1274,7 @@
 				FFC15B4AC3BB449915BCF5FD /* RAMFit+Color.swift */,
 				D716DD5DADA190EB1E552324 /* ResidencyPills.swift */,
 				8812FA4C0A043A48795DF04C /* ResizableSheet.swift */,
+				64D6EA94EA321FB9CD8457FC /* SearchField.swift */,
 				1CAFABDBFAB1501FDEBA8F28 /* SectionCard.swift */,
 				9A0952427EDAF7AAA2EBB12A /* SourceImagePanel.swift */,
 				DB3E53C9E40C0FF8F718293E /* SplitViewHook.swift */,
@@ -2276,6 +2279,7 @@
 				8939CD33C69686E0A6C49587 /* ScenarioGeneratorView.swift in Sources */,
 				0A632BF4F39783EFA3A94643 /* ScenarioPanelController.swift in Sources */,
 				1F2569A55C70EEA7A7C1E0DB /* ScrollZoom.swift in Sources */,
+				84711D2E9F42E7E2AA1766B1 /* SearchField.swift in Sources */,
 				05AD4C861994526C8680D4C6 /* SectionCard.swift in Sources */,
 				98F3EB2D2AA67C58F9BB4804 /* SectionContainerView.swift in Sources */,
 				096271A30E2FB543FB276AD7 /* SeedVR2Job.swift in Sources */,
