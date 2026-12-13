@@ -65,6 +65,8 @@ struct GenerationGalleryView: View {
     @State private var searchFocused = false
     /// The order inside each folder, kept across launches (HIG-W6-19).
     @AppStorage("gallerySort") private var sortOrder: GallerySort = .newest
+    /// Thumbnail size: View ▸ Zoom In and Zoom Out, or a pinch (HIG-W6-19).
+    @AppStorage("galleryThumbnailSize") private var thumbnailSize = GalleryThumbnailSize.standard
 
     /// Store items limited to the selected model family — the source of truth for
     /// everything the gallery displays and navigates (sections, board counts,
@@ -223,6 +225,7 @@ struct GenerationGalleryView: View {
                     rangeEndId: lastRange?.targetId,
                     scrollRequest: scrollRequest,
                     removeSettings: settings.removeSettingsWhenSharing,
+                    thumbnailSize: thumbnailSize,
                     onSelect: { item in
                         reselectAfterScan = nil
                         lastRange = nil
@@ -296,6 +299,11 @@ struct GenerationGalleryView: View {
                         reselectAfterScan = nil
                         clearSelection(nextItem: nil)
                         onClearPreview?()
+                    },
+                    onThumbnailStep: { step in
+                        thumbnailSize = step > 0
+                            ? GalleryThumbnailSize.larger(than: thumbnailSize)
+                            : GalleryThumbnailSize.smaller(than: thumbnailSize)
                     }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -305,6 +313,12 @@ struct GenerationGalleryView: View {
         // Image ▸ Move Rejected Images to Trash (⌘⌫) reads this; nil disables it.
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
+        .focusedSceneValue(\.galleryZoom, GalleryZoomActions(
+            larger: thumbnailSize < GalleryThumbnailSize.steps[GalleryThumbnailSize.steps.count - 1]
+                ? { thumbnailSize = GalleryThumbnailSize.larger(than: thumbnailSize) } : nil,
+            smaller: thumbnailSize > GalleryThumbnailSize.steps[0]
+                ? { thumbnailSize = GalleryThumbnailSize.smaller(than: thumbnailSize) } : nil
+        ))
         .focusedSceneValue(\.galleryMenu, menuActions(boards: sections.map(\.board)))
         .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { askForNewFolder(.selection) })
         .focusedSceneValue(\.galleryItemMenu, isAskingSomething ? nil : GalleryItemMenu { item in

@@ -310,8 +310,25 @@ final class GalleryNSCollectionView: NSCollectionView {
     /// resize or a new-image reload already do).
     private var lastLaidOutWidth: CGFloat = -1
 
+    /// A pinch on the grid steps the thumbnail size: +1 larger, −1 smaller.
+    var onMagnifyStep: ((Int) -> Void)?
+    /// The pinch so far since the last step.
+    private var pendingMagnification: CGFloat = 0
+
     override var acceptsFirstResponder: Bool {
         true
+    }
+
+    /// One step each time a pinch passes a quarter of its size either way.
+    override func magnify(with event: NSEvent) {
+        if event.phase.contains(.began) {
+            pendingMagnification = 0
+        }
+        pendingMagnification += event.magnification
+        if abs(pendingMagnification) >= 0.25 {
+            onMagnifyStep?(pendingMagnification > 0 ? 1 : -1)
+            pendingMagnification = 0
+        }
     }
 
     override func layout() {
@@ -590,6 +607,8 @@ struct GalleryCollectionView: NSViewRepresentable {
         GalleryCollectionViewEvents, GalleryCellActions, NSMenuDelegate {
         var parent: GalleryCollectionView
         var sections: [GallerySection] = []
+        /// The thumbnail size the layout last sized cells for.
+        var laidOutThumbnailSize = GalleryThumbnailSize.standard
         var dropTargetBoard: String?
         /// The last ``GalleryScrollRequest`` scrolled to, so each one scrolls once.
         var handledScroll: UUID?
@@ -693,13 +712,29 @@ struct GalleryCollectionView: NSViewRepresentable {
             )
             // swiftlint:disable:next force_cast
             let header = anyView as! GallerySectionHeader
-            let sec = sections[path.section]
+            configure(header, section: path.section)
+            return header
+        }
+
+        private func configure(_ header: GallerySectionHeader, section: Int) {
+            let sec = sections[section]
             header.configure(
                 name: sec.board, count: sec.items.count,
                 isExpanded: sec.isExpanded, isDropTarget: dropTargetBoard == sec.board,
                 actions: headerActions(for: sec.board)
             )
-            return header
+        }
+
+        /// Brings the visible headers' counts up to date after a batch update, which,
+        /// unlike a reload, leaves them as they were.
+        func refreshHeaders(in cv: NSCollectionView) {
+            for section in sections.indices {
+                if let header = cv.supplementaryView(
+                    forElementKind: NSCollectionView.elementKindSectionHeader, at: IndexPath(item: 0, section: section)
+                ) as? GallerySectionHeader {
+                    configure(header, section: section)
+                }
+            }
         }
 
         // MARK: Layout delegate
@@ -709,7 +744,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             layout _: NSCollectionViewLayout,
             sizeForItemAt _: IndexPath
         ) -> NSSize {
-            let leftInset = 8.0, rightInset = 18.0, spacing = 4.0, minCell = 64.0
+            let leftInset = 8.0, rightInset = 18.0, spacing = 4.0, minCell = parent.thumbnailSize
             let available = max(0, cv.bounds.width - leftInset - rightInset)
             let numCols = max(1, floor((available + spacing) / (minCell + spacing)))
             let cellW = floor((available - (numCols - 1) * spacing) / numCols)
@@ -1109,6 +1144,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     /// Whether an image dragged to another app is a clean copy
     /// (``AppSettings/removeSettingsWhenSharing``).
     var removeSettings: Bool
+    /// The smallest a thumbnail may be; the columns stretch to fill the pane (HIG-W6-19).
+    var thumbnailSize: Double
     // Callbacks
     var onSelect: (GalleryItem) -> Void
     var onMultiToggle: (GalleryItem) -> Void
@@ -1145,6 +1182,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var onRenameBoard: (String) -> Void
     var onDeleteBoard: (String) -> Void
     var onEscape: () -> Void
+    /// A pinch on the grid: +1 for larger thumbnails, −1 for smaller.
+    var onThumbnailStep: (Int) -> Void
 
     func makeNSView(context: Context) -> NSScrollView {
         let cv = GalleryNSCollectionView()
@@ -1173,6 +1212,7 @@ struct GalleryCollectionView: NSViewRepresentable {
         cv.setDraggingSourceOperationMask(.copy, forLocal: false)
 
         context.coordinator.collectionView = cv
+        cv.onMagnifyStep = { [weak coordinator = context.coordinator] step in coordinator?.parent.onThumbnailStep(step) }
         context.coordinator.parent = self
 
         let scrollView = NSScrollView()
@@ -1196,12 +1236,30 @@ struct GalleryCollectionView: NSViewRepresentable {
         // arrays allocated twice per update — and near the window's minimum width the
         // gallery pane's width tracks the drag, so this runs every resize frame.
         let structureChanged = galleryStructureChanged(from: coord.sections, to: sections)
+        let oldSections = coord.sections
 
         coord.sections = sections
 
+        if coord.laidOutThumbnailSize != thumbnailSize {
+            coord.laidOutThumbnailSize = thumbnailSize
+            cv.collectionViewLayout?.invalidateLayout()
+        }
+
         if structureChanged {
             let cvHadFocus = isGalleryInResponderChain(scrollView: scrollView, window: cv.window)
-            cv.reloadData()
+            // Images added or removed in place animate there (HIG-W6-19); anything
+            // else (a folder change, a re-sort, a collapse) reloads.
+            if let changes = GalleryGridDiff.changes(from: gridIDs(oldSections), to: gridIDs(sections)) {
+                let target = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? cv : cv.animator()
+                target.performBatchUpdates {
+                    cv.deleteItems(at: changes.deletes)
+                    cv.insertItems(at: changes.inserts)
+                }
+                coord.refreshHeaders(in: cv)
+                coord.refreshVisibleCells()
+            } else {
+                cv.reloadData()
+            }
             if cvHadFocus {
                 cv.window?.makeFirstResponder(cv)
             }
@@ -1276,6 +1334,12 @@ struct GalleryCollectionView: NSViewRepresentable {
 /// Walks both sides in place and bails on the first mismatch — no intermediate arrays,
 /// because this runs on every `updateNSView`, and near the window's minimum width the
 /// gallery pane's width tracks the drag, so that is every resize frame.
+/// The grid's items by folder, for ``GalleryGridDiff``. A folder's open or closed state
+/// is part of its key, so a collapse or expand reloads as before.
+private func gridIDs(_ sections: [GallerySection]) -> [(board: String, ids: [UUID])] {
+    sections.map { (board: "\($0.board)\u{0}\($0.isExpanded)", ids: $0.visibleItems.map(\.id)) }
+}
+
 private func galleryStructureChanged(from old: [GallerySection], to new: [GallerySection]) -> Bool {
     guard old.count == new.count else { return true }
     for (lhs, rhs) in zip(old, new) {
