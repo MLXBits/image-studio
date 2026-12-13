@@ -285,6 +285,7 @@ extension GalleryStore {
     func stripMetadata(from items: [GalleryItem], keepingOriginals: Bool = true) -> GalleryStripResult {
         var failures: [URL] = []
         var inTrash: [URL] = []
+        var replaced: [URL] = []
         var result = GalleryStripResult()
         for item in items {
             let before = GalleryTrash.fileNumber(of: item.path)
@@ -298,14 +299,13 @@ extension GalleryStore {
             }
             guard stripImageMetadata(atPath: item.path) else {
                 failures.append(item.url)
-                // Nothing was stripped, so the copy in the Trash is just clutter, if the image is
-                // still in place. A replace that moved it aside and couldn't put it back leaves the
-                // copy as the only one the user can find, so it stays in the Trash.
+                // Nothing was stripped. The alert sends the user to the Trash only when the
+                // copy there is the only one left.
                 if let original {
-                    if before != nil, GalleryTrash.fileNumber(of: item.path) == before {
-                        try? FileManager.default.removeItem(at: original)
-                    } else {
-                        inTrash.append(item.url)
+                    switch GalleryTrash.failedStripCopy(before: before, now: GalleryTrash.fileNumber(of: item.path)) {
+                    case .discard: try? FileManager.default.removeItem(at: original)
+                    case .keep: replaced.append(item.url)
+                    case .onlyCopy: inTrash.append(item.url)
                     }
                 }
                 continue
@@ -316,7 +316,7 @@ extension GalleryStore {
             }
         }
         if !failures.isEmpty {
-            alert = GalleryMessages.stripFailed(failures, inTrash: inTrash)
+            alert = GalleryMessages.stripFailed(failures, inTrash: inTrash, replaced: replaced)
         }
         return result
     }

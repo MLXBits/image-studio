@@ -31,6 +31,12 @@
     "%@ couldn't be changed or put back in their folder. Their originals are in the Trash, and you can recover them from there." : {
       "comment" : "Remove failed and the images couldn't be put back. The argument is a list of file names."
     },
+    "%@ couldn't be changed. Check the file in its folder." : {
+      "comment" : "Remove failed and the file at the image's path changed. The argument is a file name."
+    },
+    "%@ couldn't be changed. Check the files in their folder." : {
+      "comment" : "Remove failed and the files at the images' paths changed. The argument is a list of file names."
+    },
     "%@ download" : {
 
     },

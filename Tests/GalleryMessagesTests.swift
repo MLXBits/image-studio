@@ -42,6 +42,16 @@ struct GalleryMessagesTests {
         #expect(!only.message.contains("still has"))
     }
 
+    /// Another file is at the path: it may or may not be the image, so the alert
+    /// says neither that it still has its settings nor that it is in the Trash.
+    @Test func aRemoveFailureWithAnotherFileInPlaceMakesNoClaim() {
+        let replaced = URL(fileURLWithPath: "/tmp/c.png")
+        let alert = GalleryMessages.stripFailed([replaced], replaced: [replaced])
+        #expect(alert.message.contains("c.png"))
+        #expect(!alert.message.contains("still has"))
+        #expect(!alert.message.contains("Trash"))
+    }
+
     @Test func anExportFailureCountsTheImages() {
         let one = GalleryMessages.exportFailed([URL(fileURLWithPath: "/tmp/a.png")])
         #expect(one.title.contains("1"))

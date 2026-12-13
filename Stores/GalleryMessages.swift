@@ -154,11 +154,14 @@ nonisolated enum GalleryMessages {
 
     /// Images Remove Prompt and Settings couldn't rewrite. `inTrash` are the ones
     /// that aren't back in their folder either, whose original the Trash still holds.
-    static func stripFailed(_ files: [URL], inTrash stranded: [URL] = []) -> AppAlert {
-        let kept = files.filter { !stranded.contains($0) }
+    /// `replaced` have another file at their path, which may not be the image, so
+    /// their message claims nothing about the file or the Trash.
+    static func stripFailed(_ files: [URL], inTrash stranded: [URL] = [], replaced: [URL] = []) -> AppAlert {
+        let kept = files.filter { !stranded.contains($0) && !replaced.contains($0) }
         let messages = [
             kept.isEmpty ? nil : stillHasSettings(kept),
             stranded.isEmpty ? nil : originalsInTrash(stranded),
+            replaced.isEmpty ? nil : notChanged(replaced),
         ]
         return AppAlert(
             title: String(localized: "Couldn't Remove Prompt and Settings", comment: "Alert title"),
@@ -183,6 +186,19 @@ nonisolated enum GalleryMessages {
                 the Trash, and you can recover them from there.
                 """,
                 comment: "Remove failed and the images couldn't be put back. The argument is a list of file names."
+            )
+    }
+
+    private static func notChanged(_ files: [URL]) -> String {
+        let names = list(files.map(\.lastPathComponent))
+        return files.count == 1
+            ? String(
+                localized: "\(names) couldn't be changed. Check the file in its folder.",
+                comment: "Remove failed and the file at the image's path changed. The argument is a file name."
+            )
+            : String(
+                localized: "\(names) couldn't be changed. Check the files in their folder.",
+                comment: "Remove failed and the files at the images' paths changed. The argument is a list of file names."
             )
     }
 

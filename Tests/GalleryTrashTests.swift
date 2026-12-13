@@ -281,4 +281,18 @@ struct GalleryTrashTests {
         #expect(!paths.covers("/lib/Cats2/c.png"))
         #expect(!paths.covers("/lib/d.png"))
     }
+
+    // MARK: - A failed strip's copy in the Trash
+
+    @Test func failedStripDiscardsTheCopyWhenTheImageIsInPlace() {
+        #expect(GalleryTrash.failedStripCopy(before: 7, now: 7) == .discard)
+    }
+
+    @Test func failedStripReportsTheCopyWhenThePathIsEmpty() {
+        #expect(GalleryTrash.failedStripCopy(before: 7, now: nil) == .onlyCopy)
+    }
+
+    @Test func failedStripKeepsTheCopyQuietlyWhenAnotherFileIsThere() {
+        #expect(GalleryTrash.failedStripCopy(before: 7, now: 8) == .keep)
+    }
 }
