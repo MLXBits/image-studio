@@ -19,6 +19,7 @@
 		04C8B7474EBBDE3BDDE922FF /* QuantRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0846745C4351347A7B11537E /* QuantRowView.swift */; };
 		05AD4C861994526C8680D4C6 /* SectionCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAFABDBFAB1501FDEBA8F28 /* SectionCard.swift */; };
 		0656414DEF830D93E90FBA77 /* BatchMenuButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD54E0519CA91161F18FF31 /* BatchMenuButton.swift */; };
+		06A35FB0F698932F67D493DB /* PickerList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C383D87707CB6CFBE94111C6 /* PickerList.swift */; };
 		0703F36886C67EE775626A49 /* SeedVR2JobStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BC6415AB342C85594335A1 /* SeedVR2JobStore.swift */; };
 		096271A30E2FB543FB276AD7 /* SeedVR2Job.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F563EF965605798AA7F58B6 /* SeedVR2Job.swift */; };
 		0966E1C3A3BB9397B45B7D88 /* AsyncGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FFCBAEC556970B3C1F7CA6D /* AsyncGate.swift */; };
@@ -107,6 +108,7 @@
 		2D3599C74C715FF459BB3B65 /* GalleryDragPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F097C70E4F3814D38910D5D /* GalleryDragPayload.swift */; };
 		2D3C32AB2086138D2B8DA467 /* AppSaveFailures.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADCAE2BD474FDD5ACEBC114 /* AppSaveFailures.swift */; };
 		2D4D25652D94083934260EC4 /* SupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85DB88D6B84C411325D139CB /* SupportView.swift */; };
+		2DDA062F0EDAE7994B7AA7FD /* LoraLibrarySort.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71C2860554DF5C0DD80E069 /* LoraLibrarySort.swift */; };
 		2DEF8B37F34B25051587389D /* EmbeddedMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 091FA58FF09ECF0978D3798C /* EmbeddedMetadata.swift */; };
 		2E5AEC6FB2E38B5F83D54C63 /* PublishedRepoRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1172C86DEB5264DC82C02963 /* PublishedRepoRouteTests.swift */; };
 		2ED8533D337CC7476CBE8A99 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = D923D32E0D737D888C711FE7 /* KeychainHelper.swift */; };
@@ -253,6 +255,7 @@
 		6D4A9B7B0C1E714BF6E7E65B /* ModelsFolderStepView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7DFA84D78472C9A1FD765C0 /* ModelsFolderStepView.swift */; };
 		6DB5A61DA19ACF851DD64788 /* GalleryScheduledScanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE90281CCF63B2097D9F64FF /* GalleryScheduledScanTests.swift */; };
 		6DF2369B67B863ABA6077324 /* ModelChangeObserverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9E9EFBB359CD527076035F /* ModelChangeObserverTests.swift */; };
+		6DF863EF9C5C01F1BA7F3EC1 /* LoraLibrarySortTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C892000A47669E43C76AFDF8 /* LoraLibrarySortTests.swift */; };
 		6E8AC658DFD9CEB3A265E298 /* GenerateTitleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 907756614D387EEBCD87C65F /* GenerateTitleTests.swift */; };
 		6EA849A3F3916E8506FAF825 /* FluxModelCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB8EA10AEC906888FA045BF3 /* FluxModelCatalog.swift */; };
 		6EED8D786D0AF39A57AE32A6 /* CullControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115E23828CC111753AE371C5 /* CullControls.swift */; };
@@ -408,6 +411,7 @@
 		C0F1D93B8A95B95BDEFF588B /* MfluxProbes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620C7773AFC771C44901D728 /* MfluxProbes.swift */; };
 		C1BA5F55DA94E67FFE534F0F /* Ideogram4ModelRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BC3FBDB50D99DB1D44723A9 /* Ideogram4ModelRouteTests.swift */; };
 		C29B7E8637CDABB049D8D3C2 /* AspectDirective.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8D721F682E59296DDBE08C7 /* AspectDirective.swift */; };
+		C2A74F7E1B34F2D83434DA94 /* SettingsEditableList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCF5150F547586B45CA2773 /* SettingsEditableList.swift */; };
 		C2E906145E54E00866C69345 /* Tips.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 1B27E9DF7057F99605191072 /* Tips.storekit */; };
 		C3026C4F528E4C48E54F1B18 /* FluxJobRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F82D2B38FB37FC37847BB07 /* FluxJobRunner.swift */; };
 		C311D3D64481B109BBBFC919 /* BackgroundSignalsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E9941365DEC0EAED7E96C3 /* BackgroundSignalsTests.swift */; };
@@ -742,6 +746,7 @@
 		5C6E918DA5C6AF5C7590F13E /* ColorHexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorHexTests.swift; sourceTree = "<group>"; };
 		5D5643B0C3583850BF9D86C7 /* SourceImageInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceImageInput.swift; sourceTree = "<group>"; };
 		5D9BC624F6CEF346F6A7F07E /* ScenarioBatchQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenarioBatchQueue.swift; sourceTree = "<group>"; };
+		5DCF5150F547586B45CA2773 /* SettingsEditableList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEditableList.swift; sourceTree = "<group>"; };
 		5E9882E2488E7CDE2179ECBE /* LoraBaseModelHeuristicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraBaseModelHeuristicTests.swift; sourceTree = "<group>"; };
 		5F8DF83AF5F24CD597C0AE21 /* ComfyTemplateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfyTemplateTests.swift; sourceTree = "<group>"; };
 		5FD144A29CF391319E64E65A /* IdeogramElementCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeogramElementCard.swift; sourceTree = "<group>"; };
@@ -937,6 +942,7 @@
 		B5A80EFA17087C3CF5ED894C /* PromptTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptTemplate.swift; sourceTree = "<group>"; };
 		B5ED9C9945ED26673FBD294B /* SourceImageImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceImageImportTests.swift; sourceTree = "<group>"; };
 		B646F0AF9AC8FBF9494F772D /* FullSizeImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullSizeImageView.swift; sourceTree = "<group>"; };
+		B71C2860554DF5C0DD80E069 /* LoraLibrarySort.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraLibrarySort.swift; sourceTree = "<group>"; };
 		B8267201457AFA5F9183A5C3 /* QueueDrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueDrawerView.swift; sourceTree = "<group>"; };
 		B8FD595FF908251904AF94B9 /* GenerationGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationGalleryView.swift; sourceTree = "<group>"; };
 		B9474B6243420062519AB6BA /* ParamsPanelState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParamsPanelState.swift; sourceTree = "<group>"; };
@@ -953,12 +959,14 @@
 		C175D61C0EEACFC475FA61EE /* FileCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileCommands.swift; sourceTree = "<group>"; };
 		C2697D3E17ADD95F38A87E22 /* StoredJSON.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredJSON.swift; sourceTree = "<group>"; };
 		C2D77F184D7A70B4668B21CA /* Img2ImgInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Img2ImgInputView.swift; sourceTree = "<group>"; };
+		C383D87707CB6CFBE94111C6 /* PickerList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerList.swift; sourceTree = "<group>"; };
 		C4443AEA2099305CADF36EE5 /* PromptHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptHistory.swift; sourceTree = "<group>"; };
 		C45C60EE72D93B2B1A0A0715 /* ComfyUIClient+SeedVR2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ComfyUIClient+SeedVR2.swift"; sourceTree = "<group>"; };
 		C46AE002D48DAF35B0063C84 /* SupportStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportStoreTests.swift; sourceTree = "<group>"; };
 		C5BC6415AB342C85594335A1 /* SeedVR2JobStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedVR2JobStore.swift; sourceTree = "<group>"; };
 		C604EFC3669F6E61BD9599E1 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		C87C7C46A40C6F9B9CF0C21D /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		C892000A47669E43C76AFDF8 /* LoraLibrarySortTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraLibrarySortTests.swift; sourceTree = "<group>"; };
 		C89BEC8C22A135C0CC75CE08 /* LibraryFolderPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryFolderPanel.swift; sourceTree = "<group>"; };
 		C8E7E429B7E1355569571155 /* ideogram_caption_prompt.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ideogram_caption_prompt.md; sourceTree = "<group>"; };
 		C8F825CE745F259C536A9A57 /* ImageMenuNSMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageMenuNSMenu.swift; sourceTree = "<group>"; };
@@ -1277,6 +1285,7 @@
 				779E90A8A78A23BC1FDBB7A2 /* OverlaySurround.swift */,
 				D9152271242367516F1B4EB4 /* PanelSections.swift */,
 				7C53E533C3BFD36AF422078B /* PathField.swift */,
+				C383D87707CB6CFBE94111C6 /* PickerList.swift */,
 				A2F6799BE6B2F8644272C979 /* PopoverFocus.swift */,
 				FFC15B4AC3BB449915BCF5FD /* RAMFit+Color.swift */,
 				D716DD5DADA190EB1E552324 /* ResidencyPills.swift */,
@@ -1420,6 +1429,7 @@
 				B37EACF553C8C7E29AAE62E1 /* LineBufferTests.swift */,
 				F559B9AD03C1E0D3A5190575 /* ListUndoTests.swift */,
 				5E9882E2488E7CDE2179ECBE /* LoraBaseModelHeuristicTests.swift */,
+				C892000A47669E43C76AFDF8 /* LoraLibrarySortTests.swift */,
 				AFE90F70D40FB5B29102A2B3 /* LoraRelocateTests.swift */,
 				BFCD547F87990EC6D95E8676 /* LoraServerPresenceTests.swift */,
 				E56E1A86C43DEDEAB1A1FC41 /* MfluxDriverControllerTests.swift */,
@@ -1645,6 +1655,7 @@
 				141CB0282F7313611083C575 /* OutputDirectoryPromptView.swift */,
 				7EE707F9648CFE301222C21A /* PromptLLMSettingsView.swift */,
 				A90FE5B8C61F921D061CF2B1 /* PythonSettingsSection.swift */,
+				5DCF5150F547586B45CA2773 /* SettingsEditableList.swift */,
 				A31CFEFF049480510A99BB2F /* SettingsView.swift */,
 				230A5E0F0E02CA6ED9B8976C /* StorageSettingsRows.swift */,
 			);
@@ -1776,6 +1787,7 @@
 				DB5B056C022208F02D3ED376 /* LibraryStatus.swift */,
 				B2E81D7DE425AAF8EF038DEC /* LoraEntry.swift */,
 				F611B70C3A587B09B5890AE0 /* LoraLibrary.swift */,
+				B71C2860554DF5C0DD80E069 /* LoraLibrarySort.swift */,
 				2CDEE5ACF45EAB01F0E6CEF8 /* ModelFamily.swift */,
 				CA8A7CCF3AB8478A31ACD834 /* ModelGuide.swift */,
 				699E36B12B60A87AAA73DF1D /* ModelSelection.swift */,
@@ -2183,6 +2195,7 @@
 				496D74D402C4B89472069404 /* LoraLibrary.swift in Sources */,
 				428E436FD67621BBC2E5ADCC /* LoraLibraryChips.swift in Sources */,
 				71F9837A68B44DE6AEDA078B /* LoraLibraryEditorView.swift in Sources */,
+				2DDA062F0EDAE7994B7AA7FD /* LoraLibrarySort.swift in Sources */,
 				E2E41732CD031DA45C3E19BA /* LoraLibraryStore.swift in Sources */,
 				17BB82D3EA71B0E329AAC2BE /* LoraManagerView.swift in Sources */,
 				1692B1A4B63301919B9B815C /* LoraRowView.swift in Sources */,
@@ -2241,6 +2254,7 @@
 				005E0F995DD16933C0AC8E21 /* ParamsPanelView.swift in Sources */,
 				3BF83B845A0523CA60387F43 /* PathCopy.swift in Sources */,
 				4072F5590CAD03FD0649A6B2 /* PathField.swift in Sources */,
+				06A35FB0F698932F67D493DB /* PickerList.swift in Sources */,
 				1C3461DA31C785854CF04C3E /* PidDecode.swift in Sources */,
 				B07EA41ABCC4E6848B15B36D /* PidDecodeToggleView.swift in Sources */,
 				93D80B787EF4636541DBF7DE /* PopoverFocus.swift in Sources */,
@@ -2297,6 +2311,7 @@
 				9A7F55F97428F4DE28CAA1AB /* SeedVR2JobRunner.swift in Sources */,
 				0703F36886C67EE775626A49 /* SeedVR2JobStore.swift in Sources */,
 				B0DE260C6EA30B7AD3CE68BB /* SeedVR2UpscaleSheet.swift in Sources */,
+				C2A74F7E1B34F2D83434DA94 /* SettingsEditableList.swift in Sources */,
 				4D8B913A094AAFE181207AB2 /* SettingsView.swift in Sources */,
 				90A448116BC001B9EFADCA2F /* SourceImageFormat.swift in Sources */,
 				F23E405B7E54E48E7DAC934F /* SourceImageImport.swift in Sources */,
@@ -2450,6 +2465,7 @@
 				AF0FAE9470BD4F6A32C14BDB /* LineBufferTests.swift in Sources */,
 				50800169C29E22900B7E2C25 /* ListUndoTests.swift in Sources */,
 				24636A27FCA3C0A9B76AE57D /* LoraBaseModelHeuristicTests.swift in Sources */,
+				6DF863EF9C5C01F1BA7F3EC1 /* LoraLibrarySortTests.swift in Sources */,
 				2234E95356AF9A072B4D92E6 /* LoraRelocateTests.swift in Sources */,
 				D69795950E3AC63EA0834ED5 /* LoraServerPresenceTests.swift in Sources */,
 				00FD283854E179B260A8ADFF /* MemorySupportDefaults.swift in Sources */,

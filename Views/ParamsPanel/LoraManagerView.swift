@@ -270,6 +270,12 @@ struct LoraManagerView: View {
 // MARK: - Library & stacks picker popover
 
 private struct LoraLibraryPicker: View {
+    /// A row of the picker's list: a saved stack or a library LoRA.
+    private enum Row: Hashable {
+        case stack(LoraStack.ID)
+        case entry(LibraryLora.ID)
+    }
+
     let library: LoraLibraryStore
     let family: ModelFamily
     let onAddLibrary: (LibraryLora) -> Void
@@ -284,6 +290,9 @@ private struct LoraLibraryPicker: View {
     }
 
     @State private var search: String = ""
+    /// The row ↑/↓ and Return act on.
+    @State private var selection: Row?
+    @FocusState private var listFocused: Bool
 
     private var entries: [LibraryLora] {
         let all = library.visibleEntries(for: family, routedToComfyUI: routedToComfyUI)
@@ -325,7 +334,14 @@ private struct LoraLibraryPicker: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("\(family.displayName) LoRA Library").font(.headline)
 
-            SearchField(String(localized: "Search name, trigger, or tag", comment: "LoRA picker search placeholder"), text: $search)
+            SearchField(
+                String(localized: "Search name, trigger, or tag", comment: "LoRA picker search placeholder"), text: $search,
+                onSubmit: { (selection ?? firstRow).map { choose($0) } },
+                onMoveDown: {
+                    selection = firstRow
+                    listFocused = true
+                }
+            )
 
             if entries.isEmpty && stacks.isEmpty {
                 Text(emptyStateMessage)
@@ -334,15 +350,27 @@ private struct LoraLibraryPicker: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 30)
             } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if !stacks.isEmpty {
+                PickerList(selection: $selection, isFocused: $listFocused, onChoose: choose) { row in
+                    switch row {
+                    case .entry:
+                        Button("Add") { choose(row) }
+                    case let .stack(id):
+                        Button("Apply Stack") { choose(row) }
+                            .disabled(stacks.first { $0.id == id }.map { !missingMembers($0).isEmpty } ?? true)
+                    }
+                } content: {
+                    if !stacks.isEmpty {
+                        Section {
+                            ForEach(stacks) { stack in stackRow(stack).tag(Row.stack(stack.id)) }
+                        } header: {
                             sectionHeader("Stacks")
-                            ForEach(stacks) { stack in stackRow(stack) }
                         }
-                        if !entries.isEmpty {
+                    }
+                    if !entries.isEmpty {
+                        Section {
+                            ForEach(entries) { entry in libraryRow(entry).tag(Row.entry(entry.id)) }
+                        } header: {
                             sectionHeader("LoRAs")
-                            ForEach(entries) { entry in libraryRow(entry) }
                         }
                     }
                 }
@@ -350,6 +378,24 @@ private struct LoraLibraryPicker: View {
         }
         .padding()
         .frame(width: 460, height: 420)
+    }
+
+    private var firstRow: Row? {
+        stacks.first.map { .stack($0.id) } ?? entries.first.map { .entry($0.id) }
+    }
+
+    /// Return, a double-click or the context menu: what the row's own button does.
+    private func choose(_ row: Row) {
+        switch row {
+        case let .entry(id):
+            if let entry = entries.first(where: { $0.id == id }) {
+                onAddLibrary(entry)
+            }
+        case let .stack(id):
+            if let stack = stacks.first(where: { $0.id == id }), missingMembers(stack).isEmpty {
+                onApplyStack(stack)
+            }
+        }
     }
 
     private func sectionHeader(_ text: String) -> some View {
@@ -383,8 +429,7 @@ private struct LoraLibraryPicker: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Add") { onAddLibrary(entry) }
         }
-        .padding(8)
-        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .padding(.vertical, 4)
     }
 
     private func stackRow(_ stack: LoraStack) -> some View {
@@ -416,7 +461,6 @@ private struct LoraLibraryPicker: View {
                 .disabled(!missing.isEmpty)
                 .help(missing.isEmpty ? "" : "Edit this stack in Settings › LoRAs › Stacks to replace the missing LoRAs")
         }
-        .padding(8)
-        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .padding(.vertical, 4)
     }
 }
