@@ -24,4 +24,39 @@ struct EditImageListAppendTests {
         #expect(paths == ["/a"])
         #expect(adoptCalls == 0)
     }
+
+    @Test func appendReportsOverflow() {
+        var paths = ["a"]
+        let left = EditImageListView.appendAdopted(["b", "c", "d"], to: &paths, maxCount: 2) { $0 }
+        #expect(paths == ["a", "b"])
+        #expect(left == 2)
+    }
+
+    @Test func placeMovesExisting() {
+        var paths = ["a", "b", "c"]
+        let left = EditImageListView.place(["c"], at: 0, in: &paths, maxCount: nil) { "A-" + $0 }
+        #expect(paths == ["c", "a", "b"])
+        #expect(left == 0)
+    }
+
+    /// The insert index counts before the move, like `Array.move(fromOffsets:toOffset:)`.
+    @Test func placeMovesExistingEvenWhenFull() {
+        var paths = ["a", "b", "c"]
+        let left = EditImageListView.place(["a"], at: 2, in: &paths, maxCount: 3) { "A-" + $0 }
+        #expect(paths == ["b", "a", "c"])
+        #expect(left == 0)
+    }
+
+    @Test func placeInsertsNewAtIndex() {
+        var paths = ["a", "b"]
+        EditImageListView.place(["x"], at: 1, in: &paths, maxCount: nil) { "A-" + $0 }
+        #expect(paths == ["a", "A-x", "b"])
+    }
+
+    @Test func placeStopsAtCap() {
+        var paths = ["a", "b"]
+        let left = EditImageListView.place(["x", "y"], at: 0, in: &paths, maxCount: 3) { "A-" + $0 }
+        #expect(paths == ["A-x", "a", "b"])
+        #expect(left == 1)
+    }
 }

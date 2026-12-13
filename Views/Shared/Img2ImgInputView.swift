@@ -106,6 +106,11 @@ struct Img2ImgInputView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .thumbnailPreview(imagePath: imagePath)
                     .dragsOut(path: imagePath, removeSettings: settings.removeSettingsWhenSharing)
+                    .wellThumbnailCommands(
+                        path: imagePath, removeSettings: settings.removeSettingsWhenSharing,
+                        label: Text("Input image: \(URL(fileURLWithPath: imagePath).lastPathComponent)"),
+                        onPaste: clipboardHasImage ? { pasteImage() } : nil
+                    ) { imagePath = "" }
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(URL(fileURLWithPath: imagePath).lastPathComponent)

@@ -10,21 +10,49 @@ struct EditImageListView: View {
     /// The one adopt-dedupe-cap path for an edit-reference list. Capacity is checked before
     /// each adoption: in the App Store build, adoption copies the file into the library, and
     /// a copy that is then discarded would be wasted. Duplicates (by adopted path) are skipped.
+    /// Returns how many sources the cap left out.
+    @discardableResult
     static func appendAdopted(
         _ sources: [String],
         to paths: inout [String],
         maxCount: Int?,
         adopt: (String) -> String
-    ) {
+    ) -> Int {
+        place(sources, at: paths.count, in: &paths, maxCount: maxCount, adopt: adopt)
+    }
+
+    /// Puts `sources` at `index`, in order: a drop on a row. A source already in the list
+    /// (the row's own drag) moves there and never counts against the cap; a new one is
+    /// adopted and inserted while there is room, and a duplicate by adopted path is
+    /// skipped. `index` counts before any move, as `move(fromOffsets:toOffset:)` does.
+    /// Returns how many sources the cap left out.
+    @discardableResult
+    static func place(
+        _ sources: [String],
+        at index: Int,
+        in paths: inout [String],
+        maxCount: Int?,
+        adopt: (String) -> String
+    ) -> Int {
+        var index = min(max(0, index), paths.count)
+        var leftOut = 0
         for source in sources {
+            if let from = paths.firstIndex(of: source) {
+                paths.move(fromOffsets: [from], toOffset: index)
+                index = from < index ? index : index + 1
+                continue
+            }
             if let maxCount, paths.count >= maxCount {
-                break
+                leftOut += 1
+                continue
             }
             let adopted = adopt(source)
             if !paths.contains(adopted) {
-                paths.append(adopted)
+                paths.insert(adopted, at: index)
+                index += 1
             }
         }
+        return leftOut
     }
 
     @Binding var paths: [String]
@@ -38,6 +66,10 @@ struct EditImageListView: View {
     @Environment(AppSettings.self) private var settings
     @State private var isDropTargeted: Bool = false
     @State private var pasteError: AppAlert?
+    /// The row a drag hovers over, which shows where the image will land.
+    @State private var rowDropTarget: Int?
+    /// The last add that the cap cut short, shown while the list is as it left it.
+    @State private var overflow: Overflow?
 
     private var isFull: Bool {
         maxCount.map { paths.count >= $0 } ?? false
@@ -71,6 +103,11 @@ struct EditImageListView: View {
                 }
             }
 
+            if let overflow, let maxCount, overflow.paths == paths {
+                capNote(Text("\(overflow.added) of \(overflow.offered) added. Maximum \(maxCount) images."))
+            } else if let maxCount, isFull {
+                capNote(Text("Maximum \(maxCount) images"))
+            }
             if !isFull {
                 addButtons
             }
@@ -122,6 +159,10 @@ struct EditImageListView: View {
         }
     }
 
+    private func capNote(_ text: Text) -> some View {
+        text.font(.caption2).foregroundStyle(.secondary)
+    }
+
     private func row(path: String, index: Int) -> some View {
         HStack(spacing: 8) {
             if paths.count > 1 {
@@ -135,6 +176,11 @@ struct EditImageListView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
                     .thumbnailPreview(imagePath: path)
                     .dragsOut(path: path, removeSettings: settings.removeSettingsWhenSharing)
+                    .wellThumbnailCommands(
+                        path: path, removeSettings: settings.removeSettingsWhenSharing,
+                        label: Text("Image \(index + 1): \(URL(fileURLWithPath: path).lastPathComponent)"),
+                        onPaste: clipboardHasImage && !isFull ? { paste() } : nil
+                    ) { paths.remove(at: index) }
             }
             Text(URL(fileURLWithPath: path).lastPathComponent)
                 .font(.caption).lineLimit(1).truncationMode(.middle)
@@ -150,10 +196,25 @@ struct EditImageListView: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
         .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 6))
+        // A drop on a row lands there: a row dragged by its thumbnail moves, a new
+        // image is inserted before it (HIG-W6-11).
+        .imageDropTarget(isTargeted: Binding(
+            get: { rowDropTarget == index },
+            set: { rowDropTarget = $0 ? index : (rowDropTarget == index ? nil : rowDropTarget) }
+        ), allowsMultiple: true, acceptsNew: !isFull) { dropped in
+            add(dropped) { Self.place($0, at: index, in: &paths, maxCount: maxCount, adopt: $1) }
+        } onFailure: {
+            pasteError = ImagePasteboard.dropFailed()
+        }
+        .overlay(alignment: .top) {
+            if rowDropTarget == index {
+                Capsule().fill(Color.accentColor).frame(height: 2).offset(y: -3).allowsHitTesting(false)
+            }
+        }
     }
 
-    /// Up/down for the row. `onMove` only reorders inside a `List`, which this
-    /// compact panel isn't, so a drag handle here did nothing.
+    /// Up/down for the row: the way to reorder from the keyboard and VoiceOver.
+    /// A mouse can also drag a row's thumbnail onto another row.
     private func reorderButtons(index: Int) -> some View {
         VStack(spacing: 0) {
             Button {
@@ -177,7 +238,13 @@ struct EditImageListView: View {
 
     /// Adopts and appends new images, skipping duplicates and anything past `maxCount`.
     private func append(_ added: [String]) {
-        Self.appendAdopted(added, to: &paths, maxCount: maxCount, adopt: settings.adoptSourceImage)
+        add(added) { Self.appendAdopted($0, to: &paths, maxCount: maxCount, adopt: $1) }
+    }
+
+    /// Runs one add and, when the cap left images out, says so under the list.
+    private func add(_ added: [String], _ apply: ([String], (String) -> String) -> Int) {
+        let leftOut = apply(added) { settings.adoptSourceImage($0) }
+        overflow = leftOut > 0 ? Overflow(paths: paths, added: added.count - leftOut, offered: added.count) : nil
     }
 
     private func browse() async {
@@ -203,4 +270,12 @@ struct EditImageListView: View {
             pasteError = ImagePasteboard.pasteFailed(error)
         }
     }
+}
+
+/// An add that the reference cap cut short.
+private struct Overflow: Equatable {
+    /// The list as the add left it: the note shows only until it next changes.
+    let paths: [String]
+    let added: Int
+    let offered: Int
 }
