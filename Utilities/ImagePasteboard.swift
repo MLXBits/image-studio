@@ -23,6 +23,14 @@ enum ImagePasteboard {
         )
     }
 
+    /// The alert for a drop that held no image a well can use (HIG-W6-10).
+    static func dropFailed() -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Add the Image", comment: "Alert title"),
+            message: String(localized: "Drop a PNG, JPEG, WebP, HEIC, TIFF or GIF image.", comment: "Drop failed: the next step")
+        )
+    }
+
     /// The alert for a pasted image that couldn't be saved to a file.
     static func pasteFailed(_ error: Error) -> AppAlert {
         AppAlert(

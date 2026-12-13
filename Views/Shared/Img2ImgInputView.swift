@@ -49,9 +49,11 @@ struct Img2ImgInputView: View {
                 pickedImage
             }
         }
-        .imageDropTarget(extensions: SourceImageFormat.nativeExtensions, isTargeted: $isDropTargeted) { paths in
+        .imageDropTarget(isTargeted: $isDropTargeted) { paths in
             guard let path = paths.first else { return }
             onAdopt(path)
+        } onFailure: {
+            pasteError = ImagePasteboard.dropFailed()
         }
         .dropHighlight(isDropTargeted)
         .errorAlert($pasteError)

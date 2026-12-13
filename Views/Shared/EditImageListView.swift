@@ -75,8 +75,10 @@ struct EditImageListView: View {
                 addButtons
             }
         }
-        .imageDropTarget(extensions: SourceImageFormat.nativeExtensions, isTargeted: $isDropTargeted, allowsMultiple: true) { dropped in
+        .imageDropTarget(isTargeted: $isDropTargeted, allowsMultiple: true, acceptsNew: !isFull) { dropped in
             append(dropped)
+        } onFailure: {
+            pasteError = ImagePasteboard.dropFailed()
         }
         .dropHighlight(isDropTargeted)
         .errorAlert($pasteError)
