@@ -258,7 +258,9 @@ nonisolated enum ImageMetadataWriter {
         else { return nil }
         var written = tags
         if var tags {
-            // ImageIO stores UserComment as ASCII and turns anything else into `?`.
+            // ImageIO stores UserComment as ASCII, in the EXIF block and its XMP copy alike, and
+            // turns anything else into `?`. Escaped, a JSON comment keeps its value, and other text
+            // carried from another image keeps what it says; ASCII text is left as it is.
             tags.userComment = tags.userComment.map { asciiEscaped($0) }
             written = tags
             guard let parsed = CGImageMetadataCreateFromXMPData(Data(xmpPacket(tags).utf8) as CFData),
@@ -376,8 +378,8 @@ nonisolated enum ImageMetadataWriter {
         """
     }
 
-    /// The JSON `text` with every non-ASCII character written as a `\uXXXX`
-    /// escape (a surrogate pair above U+FFFF): the same JSON value, in ASCII.
+    /// `text` with every non-ASCII character written as a `\uXXXX` escape (a
+    /// surrogate pair above U+FFFF): for JSON, the same value, in ASCII.
     private static func asciiEscaped(_ text: String) -> String {
         text.utf16.reduce(into: "") { out, unit in
             out += unit < 0x80 ? String(UnicodeScalar(UInt8(unit))) : String(format: "\\u%04x", unit)

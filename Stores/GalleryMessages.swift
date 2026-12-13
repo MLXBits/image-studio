@@ -152,10 +152,43 @@ nonisolated enum GalleryMessages {
         return AppAlert(title: title, message: message, files: files)
     }
 
-    /// Images Remove Prompt and Settings couldn't rewrite.
-    static func stripFailed(_ files: [URL]) -> AppAlert {
+    /// Images Remove Prompt and Settings couldn't rewrite. `inTrash` are the ones
+    /// that aren't back in their folder either, whose original the Trash still holds.
+    static func stripFailed(_ files: [URL], inTrash stranded: [URL] = []) -> AppAlert {
+        let kept = files.filter { !stranded.contains($0) }
+        let messages = [
+            kept.isEmpty ? nil : stillHasSettings(kept),
+            stranded.isEmpty ? nil : originalsInTrash(stranded),
+        ]
+        return AppAlert(
+            title: String(localized: "Couldn't Remove Prompt and Settings", comment: "Alert title"),
+            message: messages.compactMap(\.self).joined(separator: "\n\n"),
+            files: files
+        )
+    }
+
+    private static func originalsInTrash(_ files: [URL]) -> String {
         let names = list(files.map(\.lastPathComponent))
-        let message = files.count == 1
+        return files.count == 1
+            ? String(
+                localized: """
+                \(names) couldn't be changed or put back in its folder. Its original is in the \
+                Trash, and you can recover it from there.
+                """,
+                comment: "Remove failed and the image couldn't be put back. The argument is a file name."
+            )
+            : String(
+                localized: """
+                \(names) couldn't be changed or put back in their folder. Their originals are in \
+                the Trash, and you can recover them from there.
+                """,
+                comment: "Remove failed and the images couldn't be put back. The argument is a list of file names."
+            )
+    }
+
+    private static func stillHasSettings(_ files: [URL]) -> String {
+        let names = list(files.map(\.lastPathComponent))
+        return files.count == 1
             ? String(
                 localized: """
                 \(names) still has its prompt and settings. Check that the file isn't locked \
@@ -170,11 +203,6 @@ nonisolated enum GalleryMessages {
                 """,
                 comment: "Remove failed. The argument is a list of file names."
             )
-        return AppAlert(
-            title: String(localized: "Couldn't Remove Prompt and Settings", comment: "Alert title"),
-            message: message,
-            files: files
-        )
     }
 
     /// Images Export… couldn't write.
