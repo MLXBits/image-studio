@@ -34,19 +34,32 @@ nonisolated enum SourceImageFormat {
         if nativeExtensions.contains(url.pathExtension.lowercased()) {
             return path
         }
+        // Drawn upright: an iPhone photo held sideways keeps its pixels rotated plus an
+        // Orientation tag, which a reader may not apply.
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+              let size = pixelSize(of: source),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: size,
+              ] as CFDictionary) else { return nil }
         let out = directory.appendingPathComponent(
             "\(tempPrefix)-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(8)).png"
         )
         guard let destination = CGImageDestinationCreateWithURL(out as CFURL, UTType.png.identifier as CFString, 1, nil)
         else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: out.path]) }
-        // Keep the orientation and colour profile the source carries.
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
-        CGImageDestinationAddImage(destination, image, properties)
+        CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else {
             throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: out.path])
         }
         return out.path
+    }
+
+    /// The image's longer side in pixels, so the upright copy keeps its full size.
+    private static func pixelSize(of source: CGImageSource) -> Int? {
+        guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = props[kCGImagePropertyPixelWidth] as? Int,
+              let height = props[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        return max(width, height)
     }
 }

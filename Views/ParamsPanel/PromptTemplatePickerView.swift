@@ -93,6 +93,7 @@ struct PromptTemplatePickerView: View {
     private func deleteIfCustom(_ id: PromptTemplate.ID) {
         if settings.customTemplates.contains(where: { $0.id == id }) {
             deleteCustomTemplate(id: id)
+            selection = nil
         }
     }
 

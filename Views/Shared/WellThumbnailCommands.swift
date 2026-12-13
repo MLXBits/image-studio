@@ -22,7 +22,8 @@ extension View {
                     .flatMap { NSItemProvider(contentsOf: $0) }
                     .map { [$0] } ?? []
             }
-            .onPasteCommand(of: [.fileURL, .image]) { _ in onPaste?() }
+            // Edit ▸ Paste is enabled only when the well can take the clipboard's image.
+            .onPasteCommand(of: [.fileURL, .image], validator: { _ in onPaste }, perform: { $0() })
             .onDeleteCommand(perform: onDelete)
     }
 }

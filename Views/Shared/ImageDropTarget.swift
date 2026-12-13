@@ -17,20 +17,22 @@ extension View {
     /// - Parameters:
     ///   - isTargeted: bound to the hover state so the well can highlight itself.
     ///   - allowsMultiple: when false only the first usable image is delivered.
-    ///   - acceptsNew: false when the well is full: only the app's own drags (a
-    ///     reorder) are taken then.
+    ///   - acceptsNew: false when the well is full: only the app's own drags of
+    ///     images it already holds (a reorder) are taken then.
+    ///   - contains: whether the well holds the image at a path, for that test.
     ///   - onPaths: receives the usable paths on the main actor, never empty.
     ///   - onFailure: called when the drop held nothing usable.
     func imageDropTarget(
         isTargeted: Binding<Bool>,
         allowsMultiple: Bool = false,
         acceptsNew: Bool = true,
+        contains: @escaping (String) -> Bool = { _ in false },
         onPaths: @escaping ([String]) -> Void,
         onFailure: @escaping () -> Void
     ) -> some View {
         onDrop(of: ImageDropResolver.types, delegate: ImageDropDelegate(
             isTargeted: isTargeted, allowsMultiple: allowsMultiple, acceptsNew: acceptsNew,
-            onPaths: onPaths, onFailure: onFailure
+            contains: contains, onPaths: onPaths, onFailure: onFailure
         ))
     }
 }
@@ -39,11 +41,12 @@ private struct ImageDropDelegate: DropDelegate {
     @Binding var isTargeted: Bool
     let allowsMultiple: Bool
     let acceptsNew: Bool
+    let contains: (String) -> Bool
     let onPaths: ([String]) -> Void
     let onFailure: () -> Void
 
     private var acceptable: Bool {
-        DropAcceptance.accepts(NSPasteboard(name: .drag), acceptsNew: acceptsNew)
+        DropAcceptance.accepts(NSPasteboard(name: .drag), acceptsNew: acceptsNew, contains: contains)
     }
 
     func validateDrop(info _: DropInfo) -> Bool {
@@ -67,12 +70,8 @@ private struct ImageDropDelegate: DropDelegate {
         let providers = info.itemProviders(for: ImageDropResolver.types)
         guard !providers.isEmpty else { return false }
         let allowsMultiple = allowsMultiple, onPaths = onPaths, onFailure = onFailure
-        ImageDropResolver.resolve(providers: providers) { paths in
-            if paths.isEmpty {
-                onFailure()
-            } else {
-                onPaths(allowsMultiple ? paths : [paths[0]])
-            }
+        ImageDropResolver.resolve(providers: providers, limit: allowsMultiple ? nil : 1) { paths in
+            paths.isEmpty ? onFailure() : onPaths(paths)
         }
         return true
     }
@@ -83,12 +82,13 @@ enum ImageDropResolver {
     static let types: [UTType] = [OutgoingImages.privateUTType, .fileURL, .image, .text]
 
     /// Delivers the usable paths on the main actor, in drop order (it decides
-    /// multi-image reference order). A provider is not Sendable, so each is read
+    /// multi-image reference order), stopping at `limit`: a single-image well
+    /// converts only the image it takes. A provider is not Sendable, so each is read
     /// here, one after another; only its data crosses from the loading queue.
-    static func resolve(providers: [NSItemProvider], completion: @escaping ([String]) -> Void) {
+    static func resolve(providers: [NSItemProvider], limit: Int? = nil, completion: @escaping ([String]) -> Void) {
         Task {
             var paths: [String] = []
-            for provider in providers {
+            for provider in providers where limit.map({ paths.count < $0 }) ?? true {
                 if let path = await path(from: provider),
                    let usable = await Task.detached(operation: { usable(path) }).value {
                     paths.append(usable)
@@ -142,18 +142,21 @@ enum ImageDropResolver {
     }
 
     private static func imageFile(of provider: NSItemProvider) async -> String? {
-        await withCheckedContinuation { continuation in
+        // A file handed over with no extension takes the one its type names.
+        let fallback = provider.registeredContentTypes.first { $0.conforms(to: .image) }?.preferredFilenameExtension ?? "png"
+        return await withCheckedContinuation { continuation in
             _ = provider.loadFileRepresentation(for: .image) { url, _, _ in
-                continuation.resume(returning: url.flatMap { keepCopy(of: $0) })
+                continuation.resume(returning: url.flatMap { keepCopy(of: $0, fallbackExtension: fallback) })
             }
         }
     }
 
-    /// Copies a file the system is about to delete into the temp folder, keeping its extension.
-    nonisolated private static func keepCopy(of url: URL) -> String? {
+    /// Copies a file the system is about to delete into the temp folder, keeping its
+    /// extension, or taking `fallbackExtension` when it has none.
+    nonisolated private static func keepCopy(of url: URL, fallbackExtension: String) -> String? {
         let copy = FileManager.default.temporaryDirectory
             .appendingPathComponent("dropped-\(UUID().uuidString.prefix(8))")
-            .appendingPathExtension(url.pathExtension)
+            .appendingPathExtension(url.pathExtension.isEmpty ? fallbackExtension : url.pathExtension)
         return (try? FileManager.default.copyItem(at: url, to: copy)) == nil ? nil : copy.path
     }
 }

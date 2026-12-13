@@ -22,22 +22,29 @@ nonisolated enum GallerySort: String, CaseIterable, Identifiable, Sendable {
 }
 
 nonisolated extension GallerySearch {
-    /// `items` in `order`. Rating and name ties go newest first, so the order is
-    /// total and the grid doesn't reshuffle between updates.
+    /// `items` in `order`. Rating and name ties go newest first, and equal times
+    /// (a batch's images) by path, so the order is total and the grid doesn't
+    /// reshuffle between updates.
     static func sorted(_ items: [GalleryItem], by order: GallerySort) -> [GalleryItem] {
-        switch order {
-        case .newest:
-            items.sorted { $0.modifiedAt > $1.modifiedAt }
-        case .oldest:
-            items.sorted { $0.modifiedAt < $1.modifiedAt }
-        case .rating:
-            items.sorted { $0.rating != $1.rating ? $0.rating > $1.rating : $0.modifiedAt > $1.modifiedAt }
-        case .name:
-            items.sorted { lhs, rhs in
-                let order = (lhs.path as NSString).lastPathComponent
+        items.sorted { lhs, rhs in
+            switch order {
+            case .newest: break
+            case .oldest:
+                if lhs.modifiedAt != rhs.modifiedAt {
+                    return lhs.modifiedAt < rhs.modifiedAt
+                }
+            case .rating:
+                if lhs.rating != rhs.rating {
+                    return lhs.rating > rhs.rating
+                }
+            case .name:
+                let names = (lhs.path as NSString).lastPathComponent
                     .localizedStandardCompare((rhs.path as NSString).lastPathComponent)
-                return order != .orderedSame ? order == .orderedAscending : lhs.modifiedAt > rhs.modifiedAt
+                if names != .orderedSame {
+                    return names == .orderedAscending
+                }
             }
+            return lhs.modifiedAt != rhs.modifiedAt ? lhs.modifiedAt > rhs.modifiedAt : lhs.path < rhs.path
         }
     }
 }

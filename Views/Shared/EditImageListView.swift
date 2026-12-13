@@ -112,7 +112,9 @@ struct EditImageListView: View {
                 addButtons
             }
         }
-        .imageDropTarget(isTargeted: $isDropTargeted, allowsMultiple: true, acceptsNew: !isFull) { dropped in
+        .imageDropTarget(
+            isTargeted: $isDropTargeted, allowsMultiple: true, acceptsNew: !isFull, contains: isListed
+        ) { dropped in
             append(dropped)
         } onFailure: {
             pasteError = ImagePasteboard.dropFailed()
@@ -201,7 +203,7 @@ struct EditImageListView: View {
         .imageDropTarget(isTargeted: Binding(
             get: { rowDropTarget == index },
             set: { rowDropTarget = $0 ? index : (rowDropTarget == index ? nil : rowDropTarget) }
-        ), allowsMultiple: true, acceptsNew: !isFull) { dropped in
+        ), allowsMultiple: true, acceptsNew: !isFull, contains: isListed) { dropped in
             add(dropped) { Self.place($0, at: index, in: &paths, maxCount: maxCount, adopt: $1) }
         } onFailure: {
             pasteError = ImagePasteboard.dropFailed()
@@ -241,10 +243,18 @@ struct EditImageListView: View {
         add(added) { Self.appendAdopted($0, to: &paths, maxCount: maxCount, adopt: $1) }
     }
 
+    /// Whether the list already holds the image at `path`: a drag of it is a reorder.
+    private func isListed(_ path: String) -> Bool {
+        paths.contains(path)
+    }
+
     /// Runs one add and, when the cap left images out, says so under the list.
     private func add(_ added: [String], _ apply: ([String], (String) -> String) -> Int) {
+        let before = Set(paths)
         let leftOut = apply(added) { settings.adoptSourceImage($0) }
-        overflow = leftOut > 0 ? Overflow(paths: paths, added: added.count - leftOut, offered: added.count) : nil
+        // Counted from the list, so a duplicate skipped on the way isn't called added.
+        let inserted = paths.count { !before.contains($0) }
+        overflow = leftOut > 0 ? Overflow(paths: paths, added: inserted, offered: added.count) : nil
     }
 
     private func browse() async {

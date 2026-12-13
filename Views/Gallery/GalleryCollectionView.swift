@@ -725,8 +725,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             )
         }
 
-        /// Brings the visible headers' counts up to date after a batch update, which,
-        /// unlike a reload, leaves them as they were.
+        /// Brings the visible headers up to date: counts, open state, drop highlight.
         func refreshHeaders(in cv: NSCollectionView) {
             for section in sections.indices {
                 if let header = cv.supplementaryView(
@@ -1251,11 +1250,14 @@ struct GalleryCollectionView: NSViewRepresentable {
             // else (a folder change, a re-sort, a collapse) reloads.
             if let changes = GalleryGridDiff.changes(from: gridIDs(oldSections), to: gridIDs(sections)) {
                 let target = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? cv : cv.animator()
+                // The data source answers with the old sections until the batch starts,
+                // so the collection view's counts match on both sides of it.
+                coord.sections = oldSections
                 target.performBatchUpdates {
+                    coord.sections = sections
                     cv.deleteItems(at: changes.deletes)
                     cv.insertItems(at: changes.inserts)
                 }
-                coord.refreshHeaders(in: cv)
                 coord.refreshVisibleCells()
             } else {
                 cv.reloadData()
@@ -1293,20 +1295,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             }
         }
 
-        // Refresh visible section headers
-        for sectionIdx in 0 ..< sections.count {
-            let path = IndexPath(item: 0, section: sectionIdx)
-            if let header = cv.supplementaryView(
-                forElementKind: NSCollectionView.elementKindSectionHeader, at: path
-            ) as? GallerySectionHeader {
-                let sec = sections[sectionIdx]
-                header.configure(
-                    name: sec.board, count: sec.items.count,
-                    isExpanded: sec.isExpanded, isDropTarget: coord.dropTargetBoard == sec.board,
-                    actions: coord.headerActions(for: sec.board)
-                )
-            }
-        }
+        coord.refreshHeaders(in: cv)
 
         moveVoiceOverToAnchor(cv, coord: coord)
     }
@@ -1330,16 +1319,16 @@ struct GalleryCollectionView: NSViewRepresentable {
     }
 }
 
-/// Whether the section/item structure differs enough to need a full `reloadData`.
-/// Walks both sides in place and bails on the first mismatch — no intermediate arrays,
-/// because this runs on every `updateNSView`, and near the window's minimum width the
-/// gallery pane's width tracks the drag, so that is every resize frame.
 /// The grid's items by folder, for ``GalleryGridDiff``. A folder's open or closed state
 /// is part of its key, so a collapse or expand reloads as before.
 private func gridIDs(_ sections: [GallerySection]) -> [(board: String, ids: [UUID])] {
     sections.map { (board: "\($0.board)\u{0}\($0.isExpanded)", ids: $0.visibleItems.map(\.id)) }
 }
 
+/// Whether the section/item structure differs enough to need a reload or a batch update.
+/// Walks both sides in place and bails on the first mismatch — no intermediate arrays,
+/// because this runs on every `updateNSView`, and near the window's minimum width the
+/// gallery pane's width tracks the drag, so that is every resize frame.
 private func galleryStructureChanged(from old: [GallerySection], to new: [GallerySection]) -> Bool {
     guard old.count == new.count else { return true }
     for (lhs, rhs) in zip(old, new) {

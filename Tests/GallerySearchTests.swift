@@ -336,6 +336,13 @@ final class GallerySearchTests {
         #expect(names(GallerySearch.sorted(items, by: .name)) == ["img2.png", "img10.png"])
     }
 
+    /// Batch outputs can share a timestamp: the path settles the order.
+    @Test func equalTimesBreakOnPath() {
+        let items = [dated("b", 1, rating: 3), dated("a", 1, rating: 3)]
+        #expect(names(GallerySearch.sorted(items, by: .rating)) == ["a", "b"])
+        #expect(names(GallerySearch.sorted(items, by: .newest)) == ["a", "b"])
+    }
+
     @Test func sectionsKeepInputOrder() {
         let items = GallerySearch.sorted([dated("a", 1, board: "B"), dated("b", 2, board: "B")], by: .oldest)
         let sections = GallerySearch.sections(items, boards: ["B"], collapsed: [])

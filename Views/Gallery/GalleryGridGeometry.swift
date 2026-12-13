@@ -30,8 +30,12 @@ nonisolated enum GalleryGridDiff {
         var inserts: Set<IndexPath> = []
     }
 
-    /// Nil when only a reload will do: the folders differ in number or order, or
-    /// items both sides keep changed their order (a re-sort).
+    /// More changes than this reload instead: a filter, a search or a model switch
+    /// swaps most of the grid, and animating every cell would churn it.
+    static let largestAnimated = 24
+
+    /// Nil when only a reload will do: the folders differ in number or order, items
+    /// both sides keep changed their order (a re-sort), or the change is large.
     static func changes(from old: [(board: String, ids: [UUID])], to new: [(board: String, ids: [UUID])]) -> Changes? {
         guard old.map(\.board) == new.map(\.board) else { return nil }
         var changes = Changes()
@@ -45,6 +49,6 @@ nonisolated enum GalleryGridDiff {
                 changes.inserts.insert(IndexPath(item: item, section: section))
             }
         }
-        return changes
+        return changes.deletes.count + changes.inserts.count > largestAnimated ? nil : changes
     }
 }

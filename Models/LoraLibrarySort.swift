@@ -1,11 +1,11 @@
 import Foundation
 
 /// The Settings LoRA library's order (HIG-W6-23: let people sort).
-enum LoraLibrarySort: String, CaseIterable, Identifiable {
+nonisolated enum LoraLibrarySort: String, CaseIterable, Identifiable {
     /// The order entries were added in: the library's own.
     case added
     case name
-    /// By content rating: SFW, then NSFW, then unrated.
+    /// By content rating (not stars): SFW, then NSFW, then unrated.
     case rating
 
     var id: String {
@@ -16,11 +16,12 @@ enum LoraLibrarySort: String, CaseIterable, Identifiable {
         switch self {
         case .added: "Date Added"
         case .name: "Name"
-        case .rating: "Rating"
+        case .rating: "Content Rating"
         }
     }
 }
 
+/// Main actor: `LibraryLora`'s members are.
 extension LoraLibrarySort {
     /// `entries` in `order`. Stable: ties keep the order they were added in.
     static func sorted(_ entries: [LibraryLora], by order: LoraLibrarySort) -> [LibraryLora] {

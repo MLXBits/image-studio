@@ -67,15 +67,14 @@ struct MainWindowCommands: Commands {
         }
     }
 
-    /// While the full-size viewer or Compare is up (HIG-W7-11).
     /// The gallery's thumbnail zoom, while the main window takes commands.
     private var thumbnailZoom: GalleryZoomActions? {
         window?.isFree == true ? galleryZoom : nil
     }
 
+    /// While the full-size viewer or Compare is up (HIG-W7-11); otherwise the
+    /// gallery's thumbnail size, as in Photos (HIG-W6-19).
     @ViewBuilder private var zoomItems: some View {
-        // The viewer's zoom while one is up; otherwise the gallery's thumbnail size,
-        // as in Photos (HIG-W6-19).
         Button("Zoom In") { imageZoom.map { $0.zoomIn() } ?? thumbnailZoom?.larger?() }
             .keyboardShortcut(KeyboardShortcutCatalog.zoomIn)
             .disabled(imageZoom == nil && thumbnailZoom?.larger == nil)

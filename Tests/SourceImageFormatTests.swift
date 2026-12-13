@@ -32,6 +32,22 @@ struct SourceImageFormatTests {
         #expect(CGImageSourceGetType(source) as String? == UTType.png.identifier)
     }
 
+    /// An iPhone photo held sideways stores its pixels rotated plus an Orientation tag;
+    /// the PNG is drawn upright, so a reader that ignores the tag still sees it right.
+    @Test func rotatedImageIsDrawnUpright() throws {
+        let url = root.appendingPathComponent("rotated.tiff")
+        try TestImages.write(
+            TestImages.bitmap(width: 4, height: 2), to: url, type: UTType.tiff.identifier,
+            properties: [kCGImagePropertyOrientation: 6]
+        )
+        let converted = try #require(try SourceImageFormat.usablePath(for: url.path, tempPrefix: "t", directory: root))
+        let source = try #require(CGImageSourceCreateWithURL(URL(fileURLWithPath: converted) as CFURL, nil))
+        let props = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        #expect(props[kCGImagePropertyPixelWidth] as? Int == 2)
+        #expect(props[kCGImagePropertyPixelHeight] as? Int == 4)
+        #expect((props[kCGImagePropertyOrientation] as? Int ?? 1) == 1)
+    }
+
     @Test func nonImageGivesNil() throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let text = root.appendingPathComponent("notes.txt")

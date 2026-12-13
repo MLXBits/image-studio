@@ -51,10 +51,19 @@ struct DropAcceptanceTests {
         pasteboard.releaseGlobally()
     }
 
+    /// A row's own drag (a reorder) still lands on a full list.
     @Test func fullListAcceptsInternalDrag() {
         pasteboard.clearContents()
-        pasteboard.setString("token", forType: OutgoingImages.privatePathType)
-        #expect(DropAcceptance.accepts(pasteboard, acceptsNew: false))
+        pasteboard.setString(OutgoingImages.dragToken(for: "/lib/a.png"), forType: OutgoingImages.privatePathType)
+        #expect(DropAcceptance.accepts(pasteboard, acceptsNew: false) { $0 == "/lib/a.png" })
+        pasteboard.releaseGlobally()
+    }
+
+    /// A gallery image dragged onto a full list is a new image: no highlight.
+    @Test func fullListRefusesNewInternalDrag() {
+        pasteboard.clearContents()
+        pasteboard.setString(OutgoingImages.dragToken(for: "/out/new.png"), forType: OutgoingImages.privatePathType)
+        #expect(!DropAcceptance.accepts(pasteboard, acceptsNew: false) { $0 == "/lib/a.png" })
         pasteboard.releaseGlobally()
     }
 }

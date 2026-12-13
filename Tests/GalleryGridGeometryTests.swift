@@ -47,6 +47,13 @@ struct GalleryGridGeometryTests {
         #expect(GalleryGridDiff.changes(from: [("A", [a, b])], to: [("A", [b, a])]) == nil)
     }
 
+    /// A filter, search or model switch swaps most of the grid: that reloads.
+    @Test func largeChangeGivesNil() {
+        let old = (0 ..< 40).map { _ in UUID() }
+        let new = (0 ..< 40).map { _ in UUID() }
+        #expect(GalleryGridDiff.changes(from: [("A", old)], to: [("A", new)]) == nil)
+    }
+
     @Test func unchangedSectionsGiveEmptyDiff() throws {
         let diff = try #require(GalleryGridDiff.changes(from: [("A", [a, b])], to: [("A", [a, b])]))
         #expect(diff.inserts.isEmpty && diff.deletes.isEmpty)

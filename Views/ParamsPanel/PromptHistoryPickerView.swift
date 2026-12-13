@@ -132,8 +132,9 @@ struct PromptHistoryPickerView: View {
                     .selectionDisabled()
             }
         }
-        // A list has no height of its own in a popover; this one is the old cap's.
-        .frame(height: 360)
+        // A list has no height of its own in a popover: about a row's height per
+        // prompt, up to the old cap. It doesn't shrink as a search narrows the list.
+        .frame(height: min(CGFloat(max(settings.promptHistory.count, 2)) * 56, 360))
     }
 
     private func choose(_ id: PromptHistoryEntry.ID) {
@@ -143,6 +144,13 @@ struct PromptHistoryPickerView: View {
     }
 
     private func remove(_ id: PromptHistoryEntry.ID) {
+        // The selection moves to the next row, so Delete can go on down the list.
+        if selection == id {
+            let ids = displayedEntries.map(\.id)
+            selection = ids.firstIndex(of: id).flatMap { index in
+                ids.indices.contains(index + 1) ? ids[index + 1] : (index > 0 ? ids[index - 1] : nil)
+            }
+        }
         removeEntries(named: String(localized: "Remove from History", comment: "Undo action name: one prompt")) {
             $0.id == id
         }
