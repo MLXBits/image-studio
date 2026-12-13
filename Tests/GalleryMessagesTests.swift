@@ -30,6 +30,18 @@ struct GalleryMessagesTests {
         #expect(!undone.message.localizedCaseInsensitiveContains("strip"))
     }
 
+    @Test func aRemoveFailureWhoseOriginalIsOnlyInTheTrashSaysSo() {
+        let kept = URL(fileURLWithPath: "/tmp/a.png")
+        let stranded = URL(fileURLWithPath: "/tmp/b.png")
+        let both = GalleryMessages.stripFailed([kept, stranded], inTrash: [stranded])
+        let paragraphs = both.message.components(separatedBy: "\n\n")
+        #expect(paragraphs.count == 2)
+        #expect(paragraphs[0].contains("a.png") && !paragraphs[0].contains("b.png"))
+        #expect(paragraphs[1].contains("b.png") && paragraphs[1].contains("Trash"))
+        let only = GalleryMessages.stripFailed([stranded], inTrash: [stranded])
+        #expect(!only.message.contains("still has"))
+    }
+
     @Test func anExportFailureCountsTheImages() {
         let one = GalleryMessages.exportFailed([URL(fileURLWithPath: "/tmp/a.png")])
         #expect(one.title.contains("1"))

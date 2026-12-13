@@ -178,6 +178,28 @@ struct ImageExporterTests {
         #expect(try !contains(clear.path, "fox"))
     }
 
+    /// ImageIO writes UserComment as ASCII, so raw "café" would come out "caf?":
+    /// escaped, a carried comment that isn't JSON still says what it said.
+    @Test func aCarriedCommentThatIsNotJSONKeepsWhatItSays() throws {
+        defer { try? fm.removeItem(at: root) }
+        let url = root.appendingPathComponent("a.png")
+        try TestImages.write(TestImages.bitmap(), to: url, type: UTType.png.identifier, properties: [:])
+        let raw = "café at dusk"
+        let packet = """
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\
+        <rdf:Description rdf:about="" xmlns:exif="http://ns.adobe.com/exif/1.0/">\
+        <exif:UserComment><rdf:Alt><rdf:li xml:lang="x-default">\(raw)</rdf:li></rdf:Alt></exif:UserComment>\
+        </rdf:Description></rdf:RDF></x:xmpmeta>
+        """
+        let chunks = try #require(PNGChunks.parse(Data(contentsOf: url)))
+        try PNGChunks.assemble(PNGChunks.inserting([PNGChunks.xmpChunk(packet)], into: chunks)).write(to: url)
+        let out = root.appendingPathComponent("out.jpg")
+
+        #expect(ImageExporter.export(url.path, to: out, format: .jpeg, includeSettings: true))
+
+        #expect(TestImages.xmpValue(out.path, "exif:UserComment") == #"caf\u00e9 at dusk"#)
+    }
+
     @Test func aTickedPNGKeepsComfyChunks() throws {
         defer { try? fm.removeItem(at: root) }
         let path = try oldMfluxImage("a.png")
