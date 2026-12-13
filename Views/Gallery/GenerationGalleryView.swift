@@ -61,19 +61,22 @@ struct GenerationGalleryView: View {
     @State private var searchText: String = ""
     @State private var flagFilter: FlagFilter = .all
     @State private var minRating: Int = 0
-    /// Edit ▸ Find (⌘F) puts the cursor in the search field.
-    /// ⌘F sets this to put the cursor in the search field.
+    /// Edit ▸ Find (⌘F) sets this to put the cursor in the search field.
     @State private var searchFocused = false
+    /// The order inside each folder, kept across launches (HIG-W6-19).
+    @AppStorage("gallerySort") private var sortOrder: GallerySort = .newest
 
     /// Store items limited to the selected model family — the source of truth for
     /// everything the gallery displays and navigates (sections, board counts,
     /// adjacency, range selection). Mutating operations still address the full
     /// store by id, so they are unaffected by this filter.
     private var modelItems: [GalleryItem] {
-        GallerySearch.filter(
+        let items = GallerySearch.filter(
             gallery.items, family: modelFilter, query: searchText,
             flag: flagFilter, minRating: minRating
         )
+        // The store keeps newest first, so the default order needs no sort.
+        return sortOrder == .newest ? items : GallerySearch.sorted(items, by: sortOrder)
     }
 
     /// How many images this model family has before the search and filters.
@@ -371,6 +374,7 @@ struct GenerationGalleryView: View {
 
             flagFilterMenu
             ratingFilterMenu
+            sortMenu
             if isFiltering {
                 Button { clearFilters() } label: {
                     Image(systemName: "line.3.horizontal.decrease.circle.fill")
@@ -401,6 +405,25 @@ struct GenerationGalleryView: View {
         // filter shows in its menu's accent glyph and the Clear Filters button.
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            Picker("Sort", selection: $sortOrder) {
+                ForEach(GallerySort.allCases) { order in
+                    Text(order.label).tag(order)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.caption)
+                .foregroundStyle(sortOrder == .newest ? Color.secondary : Color.accentColor)
+                .iconMenuLabel(IconButtonMetrics.compact)
+        }
+        .menuStyle(.borderlessButton).fixedSize()
+        .help("Sort images")
+        .accessibilityLabel("Sort: \(Text(sortOrder.label))")
     }
 
     private var flagFilterMenu: some View {
