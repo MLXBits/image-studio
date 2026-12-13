@@ -285,6 +285,7 @@ extension GalleryStore {
     func stripMetadata(from items: [GalleryItem], keepingOriginals: Bool = true) -> GalleryStripResult {
         var failures: [URL] = []
         var inTrash: [URL] = []
+        var replaced: [URL] = []
         var result = GalleryStripResult()
         for item in items {
             let before = GalleryTrash.fileNumber(of: item.path)
@@ -303,7 +304,7 @@ extension GalleryStore {
                 if let original {
                     switch GalleryTrash.failedStripCopy(before: before, now: GalleryTrash.fileNumber(of: item.path)) {
                     case .discard: try? FileManager.default.removeItem(at: original)
-                    case .keep: break
+                    case .keep: replaced.append(item.url)
                     case .onlyCopy: inTrash.append(item.url)
                     }
                 }
@@ -315,7 +316,7 @@ extension GalleryStore {
             }
         }
         if !failures.isEmpty {
-            alert = GalleryMessages.stripFailed(failures, inTrash: inTrash)
+            alert = GalleryMessages.stripFailed(failures, inTrash: inTrash, replaced: replaced)
         }
         return result
     }
