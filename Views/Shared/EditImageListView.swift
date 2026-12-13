@@ -9,8 +9,8 @@ import SwiftUI
 struct EditImageListView: View {
     /// The one adopt-dedupe-cap path for an edit-reference list. Capacity is checked before
     /// each adoption: in the App Store build, adoption copies the file into the library, and
-    /// a copy that is then discarded would be wasted. Duplicates (by adopted path) are skipped.
-    /// Returns how many sources the cap left out.
+    /// a copy that is then discarded would be wasted. Duplicates (by adopted path) are skipped,
+    /// and an image already listed stays where it is. Returns how many sources the cap left out.
     @discardableResult
     static func appendAdopted(
         _ sources: [String],
@@ -18,7 +18,8 @@ struct EditImageListView: View {
         maxCount: Int?,
         adopt: (String) -> String
     ) -> Int {
-        place(sources, at: paths.count, in: &paths, maxCount: maxCount, adopt: adopt)
+        let listed = paths
+        return place(sources.filter { !listed.contains($0) }, at: paths.count, in: &paths, maxCount: maxCount, adopt: adopt)
     }
 
     /// Puts `sources` at `index`, in order: a drop on a row. A source already in the list
@@ -249,12 +250,13 @@ struct EditImageListView: View {
     }
 
     /// Runs one add and, when the cap left images out, says so under the list.
-    private func add(_ added: [String], _ apply: ([String], (String) -> String) -> Int) {
+    /// `unconverted` counts images the cap left out before they were converted.
+    private func add(_ added: [String], unconverted: Int = 0, _ apply: ([String], (String) -> String) -> Int) {
         let before = Set(paths)
-        let leftOut = apply(added) { settings.adoptSourceImage($0) }
+        let leftOut = apply(added) { settings.adoptSourceImage($0) } + unconverted
         // Counted from the list, so a duplicate skipped on the way isn't called added.
         let inserted = paths.count { !before.contains($0) }
-        overflow = leftOut > 0 ? Overflow(paths: paths, added: inserted, offered: added.count) : nil
+        overflow = leftOut > 0 ? Overflow(paths: paths, added: inserted, offered: added.count + unconverted) : nil
     }
 
     private func browse() async {
@@ -264,8 +266,16 @@ struct EditImageListView: View {
             allowsMultiple: true,
             library: settings.outputDir
         )
+        // Only as many as there is room for are converted: the rest would be temp files for nothing.
+        let room = maxCount.map { max(0, $0 - paths.count) } ?? urls.count
         do {
-            try append(urls.compactMap { try SourceImageFormat.usablePath(for: $0.path, tempPrefix: pastePrefix) })
+            let usable = try urls.prefix(room).compactMap { try SourceImageFormat.usablePath(for: $0.path, tempPrefix: pastePrefix) }
+            add(usable, unconverted: urls.count - min(room, urls.count)) {
+                Self.appendAdopted($0, to: &paths, maxCount: maxCount, adopt: $1)
+            }
+            if usable.count < min(room, urls.count) {
+                pasteError = ImagePasteboard.unreadable()
+            }
         } catch {
             pasteError = ImagePasteboard.addFailed(error)
         }

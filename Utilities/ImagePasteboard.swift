@@ -23,6 +23,14 @@ enum ImagePasteboard {
         )
     }
 
+    /// The alert for a chosen file that turned out not to be an image ImageIO can read.
+    static func unreadable() -> AppAlert {
+        AppAlert(
+            title: String(localized: "Couldn't Add the Image", comment: "Alert title"),
+            message: String(localized: "The file isn't an image this app can read.", comment: "Chosen image could not be decoded")
+        )
+    }
+
     /// The alert for a drop that held no image a well can use (HIG-W6-10).
     static func dropFailed() -> AppAlert {
         AppAlert(

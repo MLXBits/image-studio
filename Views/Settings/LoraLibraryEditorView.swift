@@ -32,7 +32,8 @@ struct LoraLibraryEditorView: View {
     }
 
     private var entries: [LibraryLora] {
-        LoraLibrarySort.sorted(libraryStore.entries(for: family), by: sortOrder)
+        // From the store's own order, the order they were added in: `entries(for:)` sorts by name.
+        LoraLibrarySort.sorted(libraryStore.library.filter { $0.modelFamily == family }, by: sortOrder)
     }
 
     var body: some View {

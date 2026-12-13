@@ -108,6 +108,8 @@ struct ContentView: View {
 
     /// The gallery's width, as the user last set it by moving the divider.
     @AppStorage("galleryPanelWidth") private var savedGalleryWidth: Double = 260
+    /// The gallery's sort, so the viewer and Compare page in the grid's order (HIG-W6-19).
+    @AppStorage("gallerySort") private var gallerySort: GallerySort = .newest
     /// Live width of the pane row.
     @State private var contentWidth: CGFloat = 0
     /// The whole window's width, inspector included: the toolbar spans it.
@@ -647,7 +649,7 @@ struct ContentView: View {
             }
 
             if let select = compareSelectItem, let candidate = compareCandidateItem {
-                let siblings = GalleryCull.siblings(of: select, in: gallery.items, family: params.modelFamily)
+                let siblings = GalleryCull.siblings(of: select, in: gallery.items, family: params.modelFamily, order: gallerySort)
                 CompareView(
                     selectItem: select,
                     candidateItem: candidate,
@@ -1084,7 +1086,7 @@ struct ContentView: View {
 
     private var galleryNavInfo: (hasPrev: Bool, hasNext: Bool) {
         guard let item = selectedGalleryItem else { return (false, false) }
-        return GalleryCull.edges(of: item, in: gallery.items, family: params.modelFamily)
+        return GalleryCull.edges(of: item, in: gallery.items, family: params.modelFamily, order: gallerySort)
     }
 
     private var previewKey: String? {
@@ -1492,7 +1494,9 @@ struct ContentView: View {
 
     private func navigateGallery(_ delta: Int) {
         guard let current = selectedGalleryItem,
-              let next = GalleryCull.step(from: current, by: delta, in: gallery.items, family: params.modelFamily) else { return }
+              let next = GalleryCull.step(
+                  from: current, by: delta, in: gallery.items, family: params.modelFamily, order: gallerySort
+              ) else { return }
         selectedGalleryItem = next
     }
 
@@ -1534,7 +1538,7 @@ struct ContentView: View {
         guard let pair = comparePair,
               let select = gallery.items.first(where: { $0.id == pair.selectId }),
               let next = pair.cyclingCandidate(
-                  by: delta, through: GalleryCull.siblings(of: select, in: gallery.items, family: params.modelFamily)
+                  by: delta, through: GalleryCull.siblings(of: select, in: gallery.items, family: params.modelFamily, order: gallerySort)
               ) else { return }
         comparePair = next
     }

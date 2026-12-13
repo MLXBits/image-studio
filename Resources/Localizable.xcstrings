@@ -3242,6 +3242,9 @@
     "The empty folder moves to the Trash. You can undo this with ⌘Z." : {
 
     },
+    "The file isn't an image this app can read." : {
+      "comment" : "Chosen image could not be decoded"
+    },
     "The first run downloads %@ (%@)." : {
       "localizations" : {
         "en" : {

@@ -32,6 +32,14 @@ struct EditImageListAppendTests {
         #expect(left == 2)
     }
 
+    /// Use as Reference on an image already listed leaves it where it is.
+    @Test func appendLeavesListedImageInPlace() {
+        var paths = ["a", "b", "c"]
+        let left = EditImageListView.appendAdopted(["a"], to: &paths, maxCount: 3) { $0 }
+        #expect(paths == ["a", "b", "c"])
+        #expect(left == 0)
+    }
+
     @Test func placeMovesExisting() {
         var paths = ["a", "b", "c"]
         let left = EditImageListView.place(["c"], at: 0, in: &paths, maxCount: nil) { "A-" + $0 }

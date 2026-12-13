@@ -1079,9 +1079,11 @@ struct GenerationGalleryView: View {
         inGridOrder(gallery.items.filter { selection.contains($0.id) })
     }
 
-    /// `items` board by board, as `gallerySections` lays them out.
+    /// `items` board by board, as `gallerySections` lays them out, each board in
+    /// the grid's sort order.
     private func inGridOrder(_ items: [GalleryItem]) -> [GalleryItem] {
-        let byBoard = Dictionary(grouping: items, by: \.board)
+        let sorted = sortOrder == .newest ? items : GallerySearch.sorted(items, by: sortOrder)
+        let byBoard = Dictionary(grouping: sorted, by: \.board)
         let boards = GallerySearch.orderedBoards(for: gallery.items, boards: gallery.boards)
         let unlisted = byBoard.keys.filter { !boards.contains($0) }.sorted(using: .localizedStandard)
         return (boards + unlisted).flatMap { byBoard[$0] ?? [] }

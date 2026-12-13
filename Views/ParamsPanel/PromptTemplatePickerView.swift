@@ -294,6 +294,7 @@ struct TemplateEditSheet: View {
     @State private var negativeTemplate: String
     @State private var useCases: String
     @State private var exampleImagePath: String
+    @State private var imageError: AppAlert?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -320,6 +321,7 @@ struct TemplateEditSheet: View {
         }
         .padding(20)
         .frame(width: 480)
+        .errorAlert($imageError)
     }
 
     private var nameField: some View {
@@ -476,8 +478,15 @@ struct TemplateEditSheet: View {
             prompt: String(localized: "Choose", comment: "Open panel button"),
             library: libraryPath
         )
-        guard let url = urls.first,
-              let usable = try? SourceImageFormat.usablePath(for: url.path, tempPrefix: "template-example") else { return }
-        exampleImagePath = settings.adoptSourceImage(usable)
+        guard let url = urls.first else { return }
+        do {
+            if let usable = try SourceImageFormat.usablePath(for: url.path, tempPrefix: "template-example") {
+                exampleImagePath = settings.adoptSourceImage(usable)
+            } else {
+                imageError = ImagePasteboard.unreadable()
+            }
+        } catch {
+            imageError = ImagePasteboard.addFailed(error)
+        }
     }
 }

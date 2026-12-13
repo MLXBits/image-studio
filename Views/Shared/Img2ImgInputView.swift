@@ -156,6 +156,8 @@ struct Img2ImgInputView: View {
         do {
             if let usable = try SourceImageFormat.usablePath(for: url.path, tempPrefix: pastePrefix) {
                 imagePath = settings.adoptSourceImage(usable)
+            } else {
+                pasteError = ImagePasteboard.unreadable()
             }
         } catch {
             pasteError = ImagePasteboard.addFailed(error)
