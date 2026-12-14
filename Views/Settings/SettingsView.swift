@@ -125,17 +125,21 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("Batch Size Shortcut") {
-                        HStack(spacing: 8) {
-                            Picker("Batch Size Shortcut", selection: $s.batchShortcutPreset) {
-                                Text("3").tag(3)
-                                Text("5").tag(5)
-                                Text("10").tag(10)
-                                Text("Custom").tag(0)
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                            .fixedSize()
-                            if s.batchShortcutPreset == 0 {
+                        Picker("Batch Size Shortcut", selection: $s.batchShortcutPreset) {
+                            Text("3").tag(3)
+                            Text("5").tag(5)
+                            Text("10").tag(10)
+                            Text("Custom").tag(0)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    // A row of its own: beside the picker it was too wide to share the
+                    // label's line, and the form wrapped the controls below it.
+                    if s.batchShortcutPreset == 0 {
+                        LabeledContent("Custom Size") {
+                            HStack(spacing: 8) {
                                 CustomBatchSizeField(count: $s.batchShortcutCustomCount)
                             }
                         }
