@@ -132,6 +132,7 @@ private struct HexInputField: View {
     let onCommit: (String) -> Void
 
     @State private var text: String = ""
+    @State private var rejected = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -140,11 +141,16 @@ private struct HexInputField: View {
             .font(.system(.caption2, design: .monospaced))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay {
+                if rejected {
+                    RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
+                }
+            }
             .focused($focused)
-            .onSubmit(commit)
-            .onChange(of: focused) { _, isFocused in
-                if !isFocused {
-                    commit()
+            .commitsOnFocusLoss(commit)
+            .onChange(of: text) {
+                if text != display(hex) {
+                    rejected = false
                 }
             }
             .onChange(of: hex) { _, newValue in
@@ -153,7 +159,9 @@ private struct HexInputField: View {
                 }
             }
             .onAppear { text = display(hex) }
-            .help("Type or paste a hex color (e.g. 1A2B3C)")
+            .help(rejected
+                ? "Not a hex colour: type six digits, 0–9 and A–F"
+                : "Type or paste a hex color (e.g. 1A2B3C)")
     }
 
     /// Hex without the leading `#`, uppercased, for compact display.
@@ -163,16 +171,15 @@ private struct HexInputField: View {
 
     /// Parses the typed value; on success normalizes and commits, otherwise reverts.
     private func commit() {
-        let candidate = "#" + text.trimmingCharacters(in: .whitespaces)
-            .replacingOccurrences(of: "#", with: "")
-        if let color = Color(hexString: candidate) {
-            let normalized = color.hexString
+        if let normalized = HexColor.normalized(text) {
             text = display(normalized)
             if normalized != hex {
                 onCommit(normalized)
             }
         } else {
+            NSSound.beep()
             text = display(hex)
+            rejected = true
         }
     }
 }
@@ -218,16 +225,27 @@ extension Color {
 
     /// Parses `#RRGGBB` (with or without the leading `#`). Returns nil on bad input.
     init?(hexString: String) {
-        var s = hexString.trimmingCharacters(in: .whitespaces)
-        if s.hasPrefix("#") {
-            s.removeFirst()
-        }
-        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        guard let normalized = HexColor.normalized(hexString),
+              let v = UInt32(normalized.dropFirst(), radix: 16) else { return nil }
         self = Color(
             .sRGB,
             red: Double((v >> 16) & 0xFF) / 255,
             green: Double((v >> 8) & 0xFF) / 255,
             blue: Double(v & 0xFF) / 255
         )
+    }
+}
+
+/// Strict `#RRGGBB` parsing, shared by the palette's hex field and `Color(hexString:)`.
+nonisolated enum HexColor {
+    /// Trims spaces, takes an optional leading `#` and exactly six hex digits in any
+    /// case, and returns `#RRGGBB` uppercased. Anything else is nil.
+    static func normalized(_ text: String) -> String? {
+        var s = text.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") {
+            s.removeFirst()
+        }
+        guard s.count == 6, s.allSatisfy({ $0.isHexDigit && $0.isASCII }) else { return nil }
+        return "#" + s.uppercased()
     }
 }

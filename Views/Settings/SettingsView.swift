@@ -136,13 +136,7 @@ struct SettingsView: View {
                             .labelsHidden()
                             .fixedSize()
                             if s.batchShortcutPreset == 0 {
-                                TextField("Custom Batch Size", value: $s.batchShortcutCustomCount, format: .number)
-                                    .labelsHidden()
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 56)
-                                    .onChange(of: s.batchShortcutCustomCount) { _, v in
-                                        s.batchShortcutCustomCount = v.clamped(to: AppSettings.batchShortcutCustomRange)
-                                    }
+                                CustomBatchSizeField(count: $s.batchShortcutCustomCount)
                             }
                         }
                     }

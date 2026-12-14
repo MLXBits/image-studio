@@ -374,8 +374,15 @@
     "%lldpt" : {
 
     },
-    "-1" : {
-
+    "%lld–%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld"
+          }
+        }
+      }
     },
     "0" : {
 
@@ -430,6 +437,9 @@
     },
     "A folder with that name already exists." : {
       "comment" : "New folder refused"
+    },
+    "A new seed for every image" : {
+
     },
     "A warm model stays loaded between runs, so back-to-back generations skip loading it. Low-RAM runs, FLUX custom checkpoints and edits with no reference image still load the model each time. 0 min keeps it loaded however long the app is idle." : {
 
@@ -2100,6 +2110,9 @@
     "None" : {
       "comment" : "Gallery menu: no flag, or no rating"
     },
+    "Not a hex colour: type six digits, 0–9 and A–F" : {
+
+    },
     "Not found on server" : {
 
     },
@@ -2289,7 +2302,7 @@
     "Pick (P)" : {
 
     },
-    "Pick random seed" : {
+    "Pick a random seed and keep it" : {
 
     },
     "Picked" : {
@@ -2498,6 +2511,12 @@
 
     },
     "RRGGBB" : {
+
+    },
+    "Random" : {
+
+    },
+    "Random Seed" : {
 
     },
     "Rapid Iteration" : {
@@ -2825,9 +2844,6 @@
     "Reset to built-in default" : {
 
     },
-    "Reset to random (-1)" : {
-
-    },
     "Resets the entire form below, use to start over from scratch" : {
 
     },
@@ -2847,6 +2863,9 @@
 
     },
     "Retry All Failed Jobs" : {
+
+    },
+    "Roll Seed" : {
 
     },
     "Roll one prompt per image, then queue them" : {
@@ -3575,9 +3594,6 @@
           }
         }
       }
-    },
-    "Use -1 for random" : {
-
     },
     "Use Bundled" : {
 
