@@ -39,6 +39,9 @@ private struct FolderComboField: NSViewRepresentable {
     final class Coordinator: NSObject, NSComboBoxDelegate {
         var parent: FolderComboField
         var items: [String] = []
+        /// The last text this coordinator wrote to the binding, to tell the
+        /// typing's own echo from a change made elsewhere (the clear button).
+        var lastSent = ""
 
         init(parent: FolderComboField) {
             self.parent = parent
@@ -46,14 +49,30 @@ private struct FolderComboField: NSViewRepresentable {
 
         func controlTextDidChange(_ notification: Notification) {
             guard let box = notification.object as? NSComboBox else { return }
-            parent.text = box.stringValue
+            // The field editor holds what the user typed; inline completion is
+            // applied to it after this fires, so this is the typed prefix.
+            let typed = (notification.userInfo?["NSFieldEditor"] as? NSText)?.string ?? box.stringValue
+            send(typed)
+        }
+
+        func controlTextDidEndEditing(_ notification: Notification) {
+            // Return or Tab accepts an inline completion: commit the full text.
+            guard let box = notification.object as? NSComboBox else { return }
+            send(box.stringValue)
         }
 
         func comboBoxSelectionDidChange(_ notification: Notification) {
             // `stringValue` isn't updated yet here; the selected item is.
             guard let box = notification.object as? NSComboBox,
                   let item = box.objectValueOfSelectedItem as? String else { return }
-            parent.text = item
+            send(item)
+        }
+
+        private func send(_ value: String) {
+            lastSent = value
+            if parent.text != value {
+                parent.text = value
+            }
         }
     }
 
@@ -86,8 +105,13 @@ private struct FolderComboField: NSViewRepresentable {
             box.removeAllItems()
             box.addItems(withObjectValues: sorted)
         }
-        if box.stringValue != text {
+        // While the user types, the box is ahead of the binding (inline
+        // completion), so writing back would cancel it. A binding change that
+        // isn't our own echo (clear, replay) still applies.
+        let editing = box.currentEditor() != nil
+        if box.stringValue != text, !editing || text != context.coordinator.lastSent {
             box.stringValue = text
+            context.coordinator.lastSent = text
         }
         if box.placeholderString != placeholder {
             box.placeholderString = placeholder

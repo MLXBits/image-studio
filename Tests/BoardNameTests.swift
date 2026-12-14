@@ -13,6 +13,11 @@ struct BoardNameTests {
         #expect(BoardName.problem(name) != nil)
     }
 
+    @Test func reservedIgnoresSurroundingSpaces() {
+        #expect(BoardName.isReserved(" default "))
+        #expect(!BoardName.isReserved("default x"))
+    }
+
     @Test func defaultInAnyCaseIsTheLibraryRoot() {
         for name in ["", "   ", "Default", "default", "DEFAULT"] {
             #expect(BoardName.folderName(name) == nil)

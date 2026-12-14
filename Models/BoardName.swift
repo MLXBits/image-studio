@@ -5,10 +5,11 @@ import Foundation
 /// ".." would create nested folders, or write outside the library: in the DMG
 /// build anywhere, and in the App Store build anywhere in Pictures (HIG-W6-24).
 nonisolated enum BoardName {
-    /// Whether `name` is the library's own folder, in any letter case: a folder
-    /// "default" would look like the Default board.
+    /// Whether `name` is the library's own folder, in any letter case and with
+    /// any surrounding spaces: a folder
+    /// named so would look like the Default board.
     static func isReserved(_ name: String) -> Bool {
-        name.caseInsensitiveCompare("Default") == .orderedSame
+        name.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Default") == .orderedSame
     }
 
     /// The folder a board is filed in, or nil for the library root: an empty
