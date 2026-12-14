@@ -10,6 +10,8 @@ extension ModelDefaultsView {
         let bound = Binding<Int>(
             get: { current ?? model.defaultSteps },
             set: { newVal in
+                // TextField writes at end-editing even when nothing changed; a write makes an override.
+                guard newVal != (current ?? model.defaultSteps) else { return }
                 var d = settings.defaults(for: model); d.steps = newVal
                 settings.updateDefaults(d, for: model)
             }
@@ -23,7 +25,13 @@ extension ModelDefaultsView {
                     .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 64)
-                    .onSubmit { bound.wrappedValue = model.clampedSteps(bound.wrappedValue) }
+                    .commitsOnFocusLoss {
+                        // Write only a changed value: any write makes a per-model override.
+                        let clamped = model.clampedSteps(bound.wrappedValue)
+                        if clamped != bound.wrappedValue {
+                            bound.wrappedValue = clamped
+                        }
+                    }
                 Stepper("", value: bound, in: 1 ... model.maxSteps).labelsHidden()
             }
         }
@@ -34,6 +42,7 @@ extension ModelDefaultsView {
         let bound = Binding<Double>(
             get: { current ?? model.defaultGuidance },
             set: { newVal in
+                guard newVal != (current ?? model.defaultGuidance) else { return }
                 var d = settings.defaults(for: model); d.guidance = newVal
                 settings.updateDefaults(d, for: model)
             }
@@ -45,9 +54,7 @@ extension ModelDefaultsView {
                 }
                 Slider(value: bound, in: 1.0 ... 15.0)
                     .frame(minWidth: 80)
-                Text(String(format: "%.1f", bound.wrappedValue))
-                    .monospacedDigit()
-                    .frame(width: 32, alignment: .trailing)
+                SliderValueField(value: bound, range: 1.0 ... 15.0, fractionDigits: 1, label: "Default guidance value")
             }
         }
         .accessibilityLabel("Default guidance for \(model.displayName)")
@@ -57,6 +64,7 @@ extension ModelDefaultsView {
         let bound = Binding<Int>(
             get: { current ?? model.recommendedQuantize },
             set: { newVal in
+                guard newVal != (current ?? model.recommendedQuantize) else { return }
                 var d = settings.defaults(for: model); d.quantize = newVal
                 settings.updateDefaults(d, for: model)
             }
@@ -83,6 +91,7 @@ extension ModelDefaultsView {
         let bound = Binding<String>(
             get: { current ?? "" },
             set: { newVal in
+                guard newVal != (current ?? "") else { return }
                 var d = settings.defaults(for: model)
                 d.modelRepoOverride = newVal.isEmpty ? nil : newVal
                 settings.updateDefaults(d, for: model)
@@ -101,13 +110,11 @@ extension ModelDefaultsView {
                     TextField("org/repo or /path/to/weights", text: bound)
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
-                        .font(.caption)
                         .onSubmit {
                             let trimmed = bound.wrappedValue.trimmingCharacters(in: .whitespaces)
                             bound.wrappedValue = trimmed
                         }
                     Button("Browse…") { Task { await browseModelDir(binding: bound) } }
-                        .controlSize(.small)
                     InfoButton(
                         title: "Model source override",
                         description: "HF repo ID (e.g. mlx-community/flux2-klein-9b-8bit) " +
@@ -145,6 +152,7 @@ extension ModelDefaultsView {
         let bound = Binding<String>(
             get: { current ?? "" },
             set: { newVal in
+                guard newVal != (current ?? "") else { return }
                 var d = settings.defaults(for: model)
                 d.negativePrompt = newVal.isEmpty ? nil : newVal
                 settings.updateDefaults(d, for: model)
@@ -193,7 +201,11 @@ extension ModelDefaultsView {
         let otherSide = other ?? 1024
         let bound = Binding<Int>(
             get: { value },
-            set: { set(constraints.fitSide($0, other: otherSide)) }
+            set: { typed in
+                let fitted = constraints.fitSide(typed, other: otherSide)
+                guard fitted != value else { return }
+                set(fitted)
+            }
         )
         return HStack {
             DimensionSliderRow(

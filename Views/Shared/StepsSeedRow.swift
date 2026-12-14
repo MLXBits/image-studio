@@ -7,7 +7,10 @@ struct StepsSeedRow: View {
     /// Supplies the step range and clamping.
     let model: FluxModelVariant
     let stepsInfo: String
-    var seedInfo = "The same seed + prompt produces the same image every time. Use -1 for a unique result each run."
+    var seedInfo = String(
+        localized: "The same seed and prompt make the same image every time. Turn on Random for a new seed each run.",
+        comment: "Seed info text"
+    )
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -26,7 +29,12 @@ struct StepsSeedRow: View {
                         .font(.system(.body, design: .monospaced))
                         .multilineTextAlignment(.trailing)
                         .frame(width: 60)
-                        .onSubmit { steps = model.clampedSteps(steps) }
+                        .commitsOnFocusLoss {
+                            let clamped = model.clampedSteps(steps)
+                            if clamped != steps {
+                                steps = clamped
+                            }
+                        }
                 }
                 .accessibilityLabel("Steps")
                 .accessibilityValue("\(steps)")
@@ -47,33 +55,47 @@ struct StepsSeedRow: View {
     }
 }
 
-/// The seed field, with a dice for a random seed and a reset back to -1 (a new
-/// seed each run).
+/// The seed field, with a dice that rolls a seed to keep and a Random toggle (a new
+/// seed each run). Typing -1 turns Random on once the field commits.
 struct SeedField: View {
     @Binding var seed: Int
+    /// What the field shows while editing; `seed` is written only on commit.
+    @State private var draft: Int?
 
     var body: some View {
         HStack(spacing: 4) {
-            TextField("-1", value: $seed, format: .number.grouping(.never))
+            TextField("Random", value: $draft, format: .number.grouping(.never))
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
                 .frame(width: 100)
                 .accessibilityLabel("Seed")
-                .accessibilityHint("Use -1 for random")
+                .commitsOnFocusLoss {
+                    let new = SeedValue.stored(draft)
+                    if new != seed {
+                        seed = new
+                    }
+                    draft = SeedValue.shown(seed)
+                }
+                .onAppear { draft = SeedValue.shown(seed) }
+                .onChange(of: seed) { draft = SeedValue.shown(seed) }
             Button {
-                seed = Int.random(in: 0 ..< 1_000_000_000)
+                seed = SeedValue.rolled()
             } label: {
                 Image(systemName: "dice").font(.caption)
             }
             .buttonStyle(.iconButton)
-            .accessibilityLabel("Pick random seed")
-            Button {
-                seed = -1
-            } label: {
-                Image(systemName: "arrow.counterclockwise").font(.caption)
+            .iconLabel("Roll Seed", help: "Pick a random seed and keep it")
+            Toggle(isOn: Binding(
+                get: { SeedValue.isRandom(seed) },
+                set: { seed = $0 ? SeedValue.random : SeedValue.rolled() }
+            )) {
+                Image(systemName: "shuffle").font(.caption)
+                    .selectionChip(isOn: SeedValue.isRandom(seed), in: RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
             }
+            .toggleStyle(.button)
             .buttonStyle(.iconButton)
-            .accessibilityLabel("Reset to random (-1)")
+            .iconLabel("Random Seed", help: "A new seed for every image")
+            .accessibilitySelected(SeedValue.isRandom(seed))
         }
     }
 }

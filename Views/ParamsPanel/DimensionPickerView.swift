@@ -16,15 +16,24 @@ enum AspectPreset: String, CaseIterable, Identifiable {
     case w9h16 = "9:16"
     case w9h21 = "9:21"
 
+    /// How far a size's ratio may sit from a preset's and still count as it.
+    private static let tolerance = 0.06
+
     static func detect(w: Int, h: Int) -> Self {
         let ratio = Double(w) / Double(h)
         guard let closest = Self.allCases
             .filter({ $0 != .free })
             .min(by: { abs(($0.ratio ?? 1) - ratio) < abs(($1.ratio ?? 1) - ratio) }),
-            let r = closest.ratio,
-            abs(r - ratio) / ratio < 0.06
+            closest.matches(w: w, h: h)
         else { return .free }
         return closest
+    }
+
+    /// The preset a `w`×`h` size shows while `selected` is chosen: `selected` while the
+    /// size still matches it, else the closest. A small snapped size can sit nearer a
+    /// neighbour's ratio (5:4 at 416×320 reads as 4:3), and must keep the preset that made it.
+    static func resynced(selected: Self, w: Int, h: Int) -> Self {
+        selected.matches(w: w, h: h) ? selected : detect(w: w, h: h)
     }
 
     var id: String {
@@ -65,6 +74,13 @@ enum AspectPreset: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Whether a `w`×`h` size is within tolerance of this preset's ratio.
+    func matches(w: Int, h: Int) -> Bool {
+        guard let r = ratio, w > 0, h > 0 else { return false }
+        let actual = Double(w) / Double(h)
+        return abs(r - actual) / actual < Self.tolerance
+    }
+
     /// Canonical dimensions for this ratio at a target total area, so pressing a preset
     /// is always deterministic. The target comes from settings (normal vs rapid
     /// iteration); the constraints supply the step, per-axis range, and area cap.
@@ -73,18 +89,6 @@ enum AspectPreset: String, CaseIterable, Identifiable {
         return constraints.dimensions(ratio: ratio, megapixels: megapixels)
     }
 }
-
-// MARK: - Pill layout constants
-
-private let dimSoloPreset: AspectPreset = .sq1h1
-
-private let dimPresetPairs: [(AspectPreset, AspectPreset)] = [
-    (.w5h4, .w4h5),
-    (.w3h2, .w2h3),
-    (.w16h9, .w9h16),
-    (.w4h3, .w3h4),
-    (.w21h9, .w9h21),
-]
 
 // MARK: - DimensionPickerView
 
@@ -100,7 +104,10 @@ struct DimensionPickerView: View {
 
     @State private var selectedAspect: AspectPreset
     @State private var aspectLocked: Bool
+    /// The preset under the pointer: the canvas previews its shape.
     @State private var hoveredPreset: AspectPreset?
+    /// Clears the hover preview a moment after the pointer leaves a pill.
+    @State private var hoverClear: Task<Void, Never>?
     @State private var halfRes: Bool = false
 
     private var effectiveRatio: Double? {
@@ -120,10 +127,7 @@ struct DimensionPickerView: View {
     }
 
     private var previewRatio: Double {
-        if let ratio = hoveredPreset?.ratio {
-            return ratio
-        }
-        return Double(width) / Double(max(height, 1))
+        hoveredPreset?.ratio ?? Double(width) / Double(max(height, 1))
     }
 
     /// Where the area cap stops each axis. Both sliders keep the full per-axis scale, so
@@ -138,15 +142,23 @@ struct DimensionPickerView: View {
     }
 
     private var dimensionsInfoText: String {
-        var text = "Output image size. Preset buttons set common aspect ratios at"
-            + " \(mpText(settings.targetMegapixels)) MP —"
-            + " \(mpText(settings.rapidTargetMegapixels)) MP with rapid iteration (⚡) on,"
-            + " both configurable in Settings › Generation."
-            + " Width and height snap to multiples of \(constraints.step)."
-        if let maxArea = constraints.maxArea {
-            text += " Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio."
-        }
-        return text + " The grid preview animates on hover."
+        let target = mpText(settings.targetMegapixels)
+        let rapid = mpText(settings.rapidTargetMegapixels)
+        let text = String(
+            localized: """
+            Output image size. Preset buttons set common aspect ratios at \(target) MP — \
+            \(rapid) MP with rapid iteration (⚡) on, both configurable in Settings › Generation. \
+            Width and height snap to multiples of \(constraints.step). \
+            The grid preview shows a preset's shape on hover.
+            """,
+            comment: "Dimensions info text: the two megapixel targets, then the size step"
+        )
+        guard let maxArea = constraints.maxArea else { return text }
+        let cap = String(
+            localized: "Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio.",
+            comment: "Dimensions info text, appended when the model caps the total area"
+        )
+        return text + " " + cap
     }
 
     var body: some View {
@@ -186,21 +198,11 @@ struct DimensionPickerView: View {
     /// the section container's 8pt side padding. Overflow here is not clipped locally:
     /// the panel's content column grows past the pane, the fixed-width frame centres it,
     /// and *every* label in the panel loses its leading edge. Measure before adding to
-    /// this row (currently 300pt).
+    /// this row (currently 297pt).
     private var headerRow: some View {
         // Matches the pair columns' spacing so 1:1 reads as one more column.
         HStack(alignment: .center, spacing: 3) {
-            presetPill(dimSoloPreset)
-
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(dimPresetPairs.indices, id: \.self) { idx in
-                    let (top, bottom) = dimPresetPairs[idx]
-                    VStack(spacing: 3) {
-                        presetPill(top)
-                        presetPill(bottom)
-                    }
-                }
-            }
+            presetGrid
 
             Spacer(minLength: 2)
 
@@ -256,6 +258,32 @@ struct DimensionPickerView: View {
                 }
 
                 canvasPreview
+            }
+        }
+    }
+
+    // MARK: - Preset grid
+
+    /// The solo chip and the pairs are one focus stop; the arrow keys move through them.
+    private var presetGrid: some View {
+        HStack(alignment: .center, spacing: 3) {
+            presetPill(AspectPresetGrid.solo)
+
+            HStack(alignment: .center, spacing: 3) {
+                ForEach(AspectPresetGrid.pairs.indices, id: \.self) { idx in
+                    let (top, bottom) = AspectPresetGrid.pairs[idx]
+                    VStack(spacing: 3) {
+                        presetPill(top)
+                        presetPill(bottom)
+                    }
+                }
+            }
+        }
+        .focusable()
+        .onMoveCommand { direction in
+            let current = aspectLocked ? selectedAspect : .free
+            if let next = AspectPresetGrid.neighbor(of: current, direction) {
+                selectPreset(next)
             }
         }
     }
@@ -338,7 +366,7 @@ struct DimensionPickerView: View {
         // Auto-detection must never re-lock: once the user unlocks, typing a value
         // that happens to line up with a preset ratio should keep the aspect unlocked.
         guard aspectLocked else { return }
-        let detected = AspectPreset.detect(w: w, h: h)
+        let detected = AspectPreset.resynced(selected: selectedAspect, w: w, h: h)
         if detected != .free {
             selectedAspect = detected
         } else {
@@ -348,43 +376,42 @@ struct DimensionPickerView: View {
 
     // MARK: - Preset pill
 
-    @ViewBuilder
+    private func selectPreset(_ preset: AspectPreset) {
+        selectedAspect = preset
+        aspectLocked = true
+        if let (w, h) = presetDimensions(for: preset) {
+            applyDimensions(width: w, height: h, preserveRatio: true)
+        }
+    }
+
     private func presetPill(_ preset: AspectPreset) -> some View {
         let isActive = aspectLocked && selectedAspect == preset
-        let isHovered = hoveredPreset == preset
-        Button {
-            selectedAspect = preset
-            aspectLocked = true
-            if let (w, h) = presetDimensions(for: preset) {
-                applyDimensions(width: w, height: h, preserveRatio: true)
-            }
-        } label: {
-            Text(preset.rawValue)
-                .font(.system(size: 11))
-                .fontWeight(isActive ? .semibold : .regular)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 3)
-                .frame(minWidth: 28)
-                .foregroundStyle(isActive ? .white : .primary)
-                .background {
-                    if isActive {
-                        RoundedRectangle(cornerRadius: 5).fill(Color.accentColor)
-                    } else {
-                        RoundedRectangle(cornerRadius: 5)
-                            .fill(Color.secondary.opacity(isHovered ? 0.2 : 0.12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 5)
-                                    .strokeBorder(Color.secondary.opacity(0.2), lineWidth: 0.5)
-                            )
-                    }
-                }
+        return Button { selectPreset(preset) } label: {
+            Text(preset.rawValue).font(.subheadline)
         }
-        .buttonStyle(.plain)
-        .onHover { inside in hoveredPreset = inside ? preset : nil }
+        .buttonStyle(SelectableChipStyle(isOn: isActive))
+        .focusable(false)
+        .onHover { inside in hover(preset, inside: inside) }
         .accessibilityLabel("\(preset.rawValue) aspect ratio")
         .accessibilitySelected(isActive)
+    }
+
+    /// Entering a pill previews its shape. Leaving clears the preview a moment later,
+    /// unless another pill took it first, so crossing the gaps between pills doesn't
+    /// snap it back to the current size.
+    private func hover(_ preset: AspectPreset, inside: Bool) {
+        hoverClear?.cancel()
+        if inside {
+            hoveredPreset = preset
+            return
+        }
+        guard hoveredPreset == preset else { return }
+        hoverClear = Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            if !Task.isCancelled, hoveredPreset == preset {
+                hoveredPreset = nil
+            }
+        }
     }
 
     private func swapDimensions() {

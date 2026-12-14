@@ -98,8 +98,7 @@ struct SeedVR2UpscaleSheet: View {
             HStack {
                 Text("Softness").font(.subheadline).fontWeight(.medium)
                 Spacer()
-                Text(String(format: "%.2f", softness))
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                SliderValueField(value: $softness, range: 0 ... 1, step: 0.05, fractionDigits: 2, label: "Softness value")
             }
             Slider(value: $softness, in: 0 ... 1, step: 0.05)
                 .accessibilityLabel("Softness")
@@ -139,8 +138,13 @@ struct SeedVR2UpscaleSheet: View {
                 Text("Seed").font(.subheadline).fontWeight(.medium)
                 InfoButton(
                     title: "Random Seed",
-                    description: "The same seed + input image produces the same upscale every time."
-                        + " Use -1 for a unique result each run."
+                    description: String(
+                        localized: """
+                        The same seed + input image produces the same upscale every time. \
+                        Turn on Random for a new seed each run.
+                        """,
+                        comment: "Seed info text"
+                    )
                 )
             }
             HStack(spacing: 4) {
@@ -202,6 +206,8 @@ struct SeedVR2UpscaleSheet: View {
     }
 
     private func confirm() {
+        // A half-typed softness or seed commits before it is read.
+        PendingFieldCommit.flushAndEndEditing()
         // Remember the choices as defaults for next time.
         settings.seedVR2Scale = scale
         settings.seedVR2Softness = softness

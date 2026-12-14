@@ -4,6 +4,12 @@
     "" : {
 
     },
+    "%" : {
+
+    },
+    "%@\n\nReconnect the drive it's on, or choose the folder again for this profile." : {
+
+    },
     "%@ GB resident" : {
 
     },
@@ -85,6 +91,9 @@
       "comment" : "Remove failed. The argument is a list of file names."
     },
     "%@ strength" : {
+
+    },
+    "%@ value" : {
 
     },
     "%@ wasn't exported. Check that you can write to the folder you chose." : {
@@ -371,11 +380,15 @@
         }
       }
     },
-    "%lldpt" : {
-
-    },
-    "-1" : {
-
+    "%lld–%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld"
+          }
+        }
+      }
     },
     "0" : {
 
@@ -430,6 +443,9 @@
     },
     "A folder with that name already exists." : {
       "comment" : "New folder refused"
+    },
+    "A new seed for every image" : {
+
     },
     "A warm model stays loaded between runs, so back-to-back generations skip loading it. Low-RAM runs, FLUX custom checkpoints and edits with no reference image still load the model each time. 0 min keeps it loaded however long the app is idle." : {
 
@@ -566,7 +582,7 @@
     "Applied automatically when this model is selected" : {
 
     },
-    "Applies guidance (CFG) only for this share of the steps, then finishes the rest faster without it. Guidance shapes mostly the early steps, so 60% usually looks the same as full guidance and saves about 40% of the extra work. Off applies guidance on every step." : {
+    "Applies guidance (CFG) only for this share of the steps, then finishes the rest faster without it. Guidance shapes mostly the early steps, so 60% usually looks the same as full guidance and saves about 40% of the extra work. 100% is Off: it applies guidance on every step." : {
       "comment" : "Info text for the CFG truncation setting"
     },
     "Apply" : {
@@ -670,6 +686,9 @@
 
     },
     "Cancelled" : {
+
+    },
+    "Candidate" : {
 
     },
     "Canvas" : {
@@ -810,6 +829,9 @@
     "Collapsed" : {
 
     },
+    "Color %lld" : {
+
+    },
     "Color Palette" : {
 
     },
@@ -897,11 +919,14 @@
     "Copy Info" : {
       "comment" : "Image menus: the submenu that copies a prompt, seed or path"
     },
+    "Copy JSON" : {
+
+    },
     "Copy Log" : {
 
     },
     "Copy Path" : {
-
+      "comment" : "Path control context menu"
     },
     "Copy Prompt" : {
 
@@ -925,6 +950,9 @@
 
     },
     "Copy settings" : {
+
+    },
+    "Copy the caption as Ideogram 4 JSON" : {
 
     },
     "Copy the entire note to the clipboard" : {
@@ -1057,6 +1085,9 @@
     "Custom Python (advanced)" : {
 
     },
+    "Custom Size" : {
+
+    },
     "Custom model repo or path" : {
 
     },
@@ -1092,6 +1123,9 @@
 
     },
     "Default guidance for %@" : {
+
+    },
+    "Default guidance value" : {
 
     },
     "Default image size for new Ideogram 4 jobs." : {
@@ -1245,9 +1279,6 @@
     "Edit %@" : {
 
     },
-    "Edit Color" : {
-
-    },
     "Edit Library LoRA" : {
 
     },
@@ -1334,9 +1365,6 @@
 
     },
     "Example Image" : {
-
-    },
-    "Existing Folders" : {
 
     },
     "Expand All Folders" : {
@@ -1527,6 +1555,9 @@
     "Guidance" : {
 
     },
+    "Guidance value" : {
+
+    },
     "Guides" : {
 
     },
@@ -1606,6 +1637,9 @@
     "Image strength" : {
 
     },
+    "Image strength value" : {
+
+    },
     "Images and prompts stay on your Mac unless you connect a server or online service yourself." : {
 
     },
@@ -1631,9 +1665,6 @@
 
     },
     "Its LoRAs stay in the library." : {
-
-    },
-    "JSON" : {
 
     },
     "Jobs you generate wait here while another runs." : {
@@ -1770,6 +1801,9 @@
 
     },
     "Log font size" : {
+
+    },
+    "Log font size value" : {
 
     },
     "Low RAM mode" : {
@@ -1930,7 +1964,7 @@
     "Move all rejected images to the Trash" : {
 
     },
-    "Move between images (← and → stay within a board)" : {
+    "Move between images (← and → stay within a folder)" : {
 
     },
     "Move image %lld down" : {
@@ -2100,6 +2134,9 @@
     "None" : {
       "comment" : "Gallery menu: no flag, or no rating"
     },
+    "Not a hex color: type six digits, 0–9 and A–F" : {
+
+    },
     "Not found on server" : {
 
     },
@@ -2236,7 +2273,18 @@
 
     },
     "Output folder" : {
-
+      "comment" : "Accessibility name of the output folder combo box"
+    },
+    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld. The grid preview shows a preset's shape on hover." : {
+      "comment" : "Dimensions info text: the two megapixel targets, then the size step",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %3$lld. The grid preview shows a preset's shape on hover."
+          }
+        }
+      }
     },
     "Override set in Settings" : {
 
@@ -2250,11 +2298,11 @@
     "Pan a zoomed pair" : {
 
     },
-    "Paste" : {
-
-    },
     "Paste Caption" : {
       "comment" : "Undo action name: caption JSON pasted"
+    },
+    "Paste JSON" : {
+
     },
     "Paste an image from the clipboard as the input image" : {
 
@@ -2289,7 +2337,7 @@
     "Pick (P)" : {
 
     },
-    "Pick random seed" : {
+    "Pick a random seed and keep it" : {
 
     },
     "Picked" : {
@@ -2388,12 +2436,24 @@
     "Queue finished" : {
       "comment" : "Notification title: every queued job has finished"
     },
-    "Queue the %lld prompt%@ already rolled" : {
+    "Queue the %lld prompts already rolled" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Queue the %1$lld prompt%2$@ already rolled"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queue the %lld prompt already rolled"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queue the %lld prompts already rolled"
+                }
+              }
+            }
           }
         }
       }
@@ -2488,6 +2548,12 @@
     "RRGGBB" : {
 
     },
+    "Random" : {
+
+    },
+    "Random Seed" : {
+
+    },
     "Rapid Iteration" : {
 
     },
@@ -2567,9 +2633,6 @@
 
     },
     "Reconnect or choose the library folder to generate." : {
-
-    },
-    "Reconnect the drive it's on, or choose the folder (again) for this profile." : {
 
     },
     "Redo" : {
@@ -2789,6 +2852,9 @@
     "Replace Existing Boxes" : {
 
     },
+    "Replace the caption with Ideogram 4 JSON from the clipboard. It's checked first." : {
+
+    },
     "Required for gated and private models (e.g. Flux.1 Pro). Create one at" : {
 
     },
@@ -2813,10 +2879,10 @@
     "Reset to built-in default" : {
 
     },
-    "Reset to random (-1)" : {
+    "Resets the entire form below, use to start over from scratch" : {
 
     },
-    "Resets the entire form below, use to start over from scratch" : {
+    "Reset…" : {
 
     },
     "Restore" : {
@@ -2835,6 +2901,9 @@
 
     },
     "Retry All Failed Jobs" : {
+
+    },
+    "Roll Seed" : {
 
     },
     "Roll one prompt per image, then queue them" : {
@@ -3007,9 +3076,6 @@
     "Show Sidebar" : {
 
     },
-    "Show existing folders" : {
-
-    },
     "Show generation log" : {
 
     },
@@ -3065,6 +3131,9 @@
 
     },
     "Softness" : {
+
+    },
+    "Softness value" : {
 
     },
     "Some files this run needs aren't downloaded. Download the model in the Models window; if Offline mode is on in Settings ▸ Advanced, turn it off so runs can fetch them. Then retry." : {
@@ -3236,7 +3305,7 @@
     "The change works until you quit, but won't be there next time." : {
       "comment" : "Alert message after a failed save of settings or the LoRA library"
     },
-    "The clipboard doesn't hold an Ideogram caption. Copy one with JSON ▸ Copy, then paste again." : {
+    "The clipboard doesn't hold an Ideogram caption. Copy one with Copy JSON, then paste again." : {
       "comment" : "Paste JSON failed"
     },
     "The clipboard is empty." : {
@@ -3409,6 +3478,12 @@
     "The run stopped with an error." : {
       "comment" : "Failure notification: the cause"
     },
+    "The same seed + input image produces the same upscale every time. Turn on Random for a new seed each run." : {
+      "comment" : "Seed info text"
+    },
+    "The same seed and prompt make the same image every time. Turn on Random for a new seed each run." : {
+      "comment" : "Seed info text"
+    },
     "The search or filters hide all %lld images." : {
 
     },
@@ -3459,6 +3534,9 @@
     },
     "Top P" : {
 
+    },
+    "Total size is capped at ~%lld MP across any aspect ratio." : {
+      "comment" : "Dimensions info text, appended when the model caps the total area"
     },
     "Trigger: %@" : {
 
@@ -3563,9 +3641,6 @@
           }
         }
       }
-    },
-    "Use -1 for random" : {
-
     },
     "Use Bundled" : {
 
@@ -3783,6 +3858,9 @@
     "portrait, film" : {
 
     },
+    "pt" : {
+
+    },
     "visible text..." : {
 
     },
@@ -3844,6 +3922,9 @@
           }
         }
       }
+    },
+    "“Default” is the library's own folder." : {
+      "comment" : "New Folder popover: reserved name"
     },
     "“Default” is the library's own folder. Choose another name." : {
       "comment" : "Rename refused: the name is reserved"

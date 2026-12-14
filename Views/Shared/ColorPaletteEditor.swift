@@ -3,9 +3,9 @@ import SwiftUI
 
 // MARK: - Color palette editor
 
-/// Inline hex-color palette editor: each entry is a circular swatch (click to
-/// open the system color picker) with an editable hex field alongside. "Add color"
-/// appends a new entry and opens the picker for it.
+/// Inline hex-color palette editor: each entry is a color well (click to open the
+/// system color panel) with an editable hex field alongside. "Add color" appends a
+/// grey entry.
 struct ColorPaletteEditor: View {
     @Binding var colors: [String]
 
@@ -23,16 +23,14 @@ struct ColorPaletteEditor: View {
             if !colors.isEmpty {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
                     let ids = PaletteRowIDs.reconciled(rowIDs, count: colors.count)
-                    ForEach(Array(zip(ids, colors)), id: \.0) { id, hex in
-                        chip(id: id, hex: hex)
+                    ForEach(Array(zip(ids, colors).enumerated()), id: \.element.0) { offset, pair in
+                        chip(number: offset + 1, id: pair.0, hex: pair.1)
                     }
                 }
             }
             Button {
-                let id = UUID()
-                rowIDs = PaletteRowIDs.reconciled(rowIDs, count: colors.count) + [id]
+                rowIDs = PaletteRowIDs.reconciled(rowIDs, count: colors.count) + [UUID()]
                 colors.append("#808080")
-                editColor(id: id)
             } label: {
                 Label("Add color", systemImage: "plus.circle.fill")
                     .font(.caption)
@@ -50,21 +48,11 @@ struct ColorPaletteEditor: View {
         .onChange(of: colors.count) { _, count in rowIDs = PaletteRowIDs.reconciled(rowIDs, count: count) }
     }
 
-    private func chip(id: UUID, hex: String) -> some View {
+    private func chip(number: Int, id: UUID, hex: String) -> some View {
         HStack(spacing: 4) {
-            Button {
-                editColor(id: id)
-            } label: {
-                Circle()
-                    .fill(Color(hexString: hex) ?? .black)
-                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.15), lineWidth: 1))
-                    .frame(width: 20, height: 20)
-            }
-            // A bare Circle hit-tests only its filled path; the style's Rectangle
-            // contentShape makes the whole slot clickable.
-            .buttonStyle(.iconButtonCompact)
-            .iconLabel("Edit Color")
-            .accessibilityValue(hex.uppercased())
+            ColorPicker("Color \(number)", selection: wellBinding(id: id), supportsOpacity: false)
+                .labelsHidden()
+                .accessibilityValue(hex.uppercased())
             HexInputField(hex: hex) { newHex in
                 guard let idx = index(of: id) else { return }
                 colors[idx] = newHex
@@ -97,12 +85,13 @@ struct ColorPaletteEditor: View {
         return idx
     }
 
-    /// Opens the shared system color panel seeded with row `id`, writing each live
-    /// change back into that row wherever it now sits. Nothing is written once the
-    /// row is removed.
-    private func editColor(id: UUID) {
-        let initial = index(of: id).map { colors[$0] } ?? "#808080"
-        ColorPanelController.shared.present(initial: Color(hexString: initial) ?? .black) { picked in
+    /// The well's colour for row `id`, wherever it now sits. Each panel change writes
+    /// the row's hex, which the hex field follows while it isn't being edited. Nothing
+    /// is written once the row is removed.
+    private func wellBinding(id: UUID) -> Binding<Color> {
+        Binding {
+            index(of: id).flatMap { Color(hexString: colors[$0]) } ?? .black
+        } set: { picked in
             if let idx = index(of: id) {
                 colors[idx] = picked.hexString
             }
@@ -132,6 +121,7 @@ private struct HexInputField: View {
     let onCommit: (String) -> Void
 
     @State private var text: String = ""
+    @State private var rejected = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -140,20 +130,27 @@ private struct HexInputField: View {
             .font(.system(.caption2, design: .monospaced))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .focused($focused)
-            .onSubmit(commit)
-            .onChange(of: focused) { _, isFocused in
-                if !isFocused {
-                    commit()
+            .overlay {
+                if rejected {
+                    RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
+                }
+            }
+            .commitsOnFocusLoss(focus: $focused, commit)
+            .onChange(of: text) {
+                if text != display(hex) {
+                    rejected = false
                 }
             }
             .onChange(of: hex) { _, newValue in
                 if !focused {
+                    rejected = false
                     text = display(newValue)
                 }
             }
             .onAppear { text = display(hex) }
-            .help("Type or paste a hex color (e.g. 1A2B3C)")
+            .help(rejected
+                ? "Not a hex color: type six digits, 0–9 and A–F"
+                : "Type or paste a hex color (e.g. 1A2B3C)")
     }
 
     /// Hex without the leading `#`, uppercased, for compact display.
@@ -163,44 +160,16 @@ private struct HexInputField: View {
 
     /// Parses the typed value; on success normalizes and commits, otherwise reverts.
     private func commit() {
-        let candidate = "#" + text.trimmingCharacters(in: .whitespaces)
-            .replacingOccurrences(of: "#", with: "")
-        if let color = Color(hexString: candidate) {
-            let normalized = color.hexString
+        if let normalized = HexColor.normalized(text) {
             text = display(normalized)
             if normalized != hex {
                 onCommit(normalized)
             }
         } else {
+            NSSound.beep()
             text = display(hex)
+            rejected = true
         }
-    }
-}
-
-// MARK: - Color panel controller
-
-/// Bridges the shared `NSColorPanel` to a SwiftUI callback so a custom swatch
-/// button can present the native picker. Re-targeting on each present means
-/// only the most recently opened swatch receives updates.
-@MainActor
-final class ColorPanelController: NSObject {
-    static let shared = ColorPanelController()
-
-    private var onChange: ((Color) -> Void)?
-
-    func present(initial: Color, onChange: @escaping (Color) -> Void) {
-        self.onChange = onChange
-        let panel = NSColorPanel.shared
-        panel.showsAlpha = false
-        panel.color = NSColor(initial)
-        panel.setTarget(self)
-        panel.setAction(#selector(colorChanged(_:)))
-        panel.isContinuous = true
-        panel.makeKeyAndOrderFront(nil)
-    }
-
-    @objc private func colorChanged(_ sender: NSColorPanel) {
-        onChange?(Color(nsColor: sender.color))
     }
 }
 
@@ -218,16 +187,27 @@ extension Color {
 
     /// Parses `#RRGGBB` (with or without the leading `#`). Returns nil on bad input.
     init?(hexString: String) {
-        var s = hexString.trimmingCharacters(in: .whitespaces)
-        if s.hasPrefix("#") {
-            s.removeFirst()
-        }
-        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        guard let normalized = HexColor.normalized(hexString),
+              let v = UInt32(normalized.dropFirst(), radix: 16) else { return nil }
         self = Color(
             .sRGB,
             red: Double((v >> 16) & 0xFF) / 255,
             green: Double((v >> 8) & 0xFF) / 255,
             blue: Double(v & 0xFF) / 255
         )
+    }
+}
+
+/// Strict `#RRGGBB` parsing, shared by the palette's hex field and `Color(hexString:)`.
+nonisolated enum HexColor {
+    /// Trims spaces, takes an optional leading `#` and exactly six hex digits in any
+    /// case, and returns `#RRGGBB` uppercased. Anything else is nil.
+    static func normalized(_ text: String) -> String? {
+        var s = text.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") {
+            s.removeFirst()
+        }
+        guard s.count == 6, s.allSatisfy({ $0.isHexDigit && $0.isASCII }) else { return nil }
+        return "#" + s.uppercased()
     }
 }

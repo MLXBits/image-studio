@@ -194,10 +194,7 @@ struct ParamsPanelView: View {
                 steps: $params.steps, seed: $params.seed, model: params.model,
                 stepsInfo: "Number of denoising iterations. Distilled models (Klein 4B/9B) work"
                     + " well at 4 steps. Base models need 30–50. More steps = more compute"
-                    + " time with diminishing quality returns.",
-                seedInfo: "Controls the randomness of generation. The same seed + prompt"
-                    + " produces the same image every time — great for iteration."
-                    + " Use -1 for a unique result each run."
+                    + " time with diminishing quality returns."
             )
         }
 

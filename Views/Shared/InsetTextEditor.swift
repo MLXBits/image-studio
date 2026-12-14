@@ -21,9 +21,10 @@ struct InsetTextEditor: NSViewRepresentable {
         }
 
         /// The shared `NSColorPanel` sends `changeColor:` down the responder chain, and a
-        /// plain-text NSTextView reacts by recoloring *all* of its text. So opening the
-        /// Ideogram color-palette picker while a prompt field was focused would tint that
-        /// field's text. These editors are single-color by design — swallow the message.
+        /// plain-text NSTextView reacts by recoloring *all* of its text. A `ColorPicker`'s
+        /// panel does that too, so using an Ideogram palette well while a prompt field was
+        /// focused would tint that field's text. These editors are single-color by
+        /// design — swallow the message.
         override func changeColor(_: Any?) {}
     }
 

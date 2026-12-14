@@ -24,13 +24,15 @@ struct InfoToggleRow: View {
     }
 }
 
-/// A labelled slider with a formatted value readout and trailing info popover.
+/// A labelled slider with a typeable value field and trailing info popover.
 struct InfoSliderRow: View {
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double
-    let format: (Double) -> String
+    var fractionDigits = 2
+    /// Show and type the value as a percentage (0.6 as 60%).
+    var isPercent = false
     let infoTitle: String
     let infoDescription: String
 
@@ -39,9 +41,16 @@ struct InfoSliderRow: View {
             HStack(spacing: 6) {
                 Slider(value: $value, in: range, step: step)
                     .frame(width: 120)
-                Text(format(value))
-                    .font(.caption).monospacedDigit()
-                    .frame(width: 34, alignment: .trailing)
+                if isPercent {
+                    SliderValueField(
+                        value: $value.asPercent, range: range.lowerBound * 100 ... range.upperBound * 100,
+                        step: step * 100, fractionDigits: 0, label: "\(title) value", unit: "%"
+                    )
+                } else {
+                    SliderValueField(
+                        value: $value, range: range, step: step, fractionDigits: fractionDigits, label: "\(title) value"
+                    )
+                }
                 InfoButton(title: infoTitle, description: infoDescription)
             }
         }
@@ -62,10 +71,8 @@ struct ModelSourceField: View {
                 HStack(spacing: 6) {
                     TextField(placeholder, text: $repo)
                         .textFieldStyle(.roundedBorder)
-                        .font(.caption)
                         .onSubmit { repo = repo.trimmingCharacters(in: .whitespaces) }
                     Button("Browse…", action: browseAction)
-                        .controlSize(.small)
                     InfoButton(title: infoTitle, description: infoDescription)
                 }
             }

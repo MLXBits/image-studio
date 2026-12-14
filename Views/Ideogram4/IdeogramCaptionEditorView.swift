@@ -40,26 +40,26 @@ struct IdeogramCaptionEditorView: View {
 
                 Spacer()
 
-                // No primaryAction: a split-button main click would run Copy and
-                // clobber the system clipboard, so pasting external JSON would paste
-                // the app's own caption back. Opening the menu must not copy.
-                Menu {
-                    Button("Copy") { copyJSON() }
-                    Button("Paste") { pasteJSON() }
-                } label: {
-                    Text("JSON")
+                // Two buttons, not a menu: a split-button main click would run Copy and
+                // clobber the system clipboard, so each action is its own explicit button.
+                Button { copyJSON() } label: {
+                    Image(systemName: "doc.on.doc").font(.caption)
                 }
-                .menuStyle(.button)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .fixedSize()
-                .help("Copies the Ideogram4-compliant JSON to the clipboard or pastes it in. "
-                    + "Pasted JSON is validated before replacing the form values.")
+                .buttonStyle(.iconButton)
+                .iconLabel("Copy JSON", help: "Copy the caption as Ideogram 4 JSON")
 
-                Button("Reset") { confirmingReset = true }
-                    .buttonStyle(.plain)
+                Button { pasteJSON() } label: {
+                    Image(systemName: "doc.on.clipboard").font(.caption)
+                }
+                .buttonStyle(.iconButton)
+                .iconLabel(
+                    "Paste JSON",
+                    help: "Replace the caption with Ideogram 4 JSON from the clipboard. It's checked first."
+                )
+
+                Button("Reset…", role: .destructive) { confirmingReset = true }
+                    .buttonStyle(.bordered)
                     .controlSize(.small)
-                    .foregroundStyle(.red)
                     .help("Resets the entire form below, use to start over from scratch")
                     .confirmationDialog("Reset the caption?", isPresented: $confirmingReset, titleVisibility: .visible) {
                         Button("Reset", role: .destructive) { resetCaption() }
@@ -375,7 +375,7 @@ struct IdeogramCaptionEditorView: View {
         }
         guard let parsed = parseCaptionJSON(from: raw) else {
             jsonPasteError = pasteJSONFailed(String(
-                localized: "The clipboard doesn't hold an Ideogram caption. Copy one with JSON ▸ Copy, then paste again.",
+                localized: "The clipboard doesn't hold an Ideogram caption. Copy one with Copy JSON, then paste again.",
                 comment: "Paste JSON failed"
             ))
             return

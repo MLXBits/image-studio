@@ -29,9 +29,10 @@ enum ScenarioQueueCounts {
 extension ScenarioGeneratorView {
     // MARK: - Footer control
 
-    /// "Queue N" plus a count menu, built from the same pieces as the main Generate
-    /// button (plain button + hairline + ``BatchMenuButton``) so the two batch
-    /// affordances look and behave alike.
+    /// "Queue N" plus a count menu: a prominent button and a bordered chevron menu.
+    /// A split `Menu(primaryAction:)` is not used: it ignores `.borderedProminent` and
+    /// draws grey. The chevron is a text line, not a bare image, so it gets the same
+    /// line height as "Queue N" and the two share the row's height.
     ///
     /// After a cancelled or failed run the prompts that did land are still held, so
     /// the button switches to offering just those rather than discarding them.
@@ -40,49 +41,43 @@ extension ScenarioGeneratorView {
         let canQueue = !session.isGenerating
             && !session.outline.trimmingCharacters(in: .whitespaces).isEmpty
         let enabled = held > 0 ? !session.isGenerating : canQueue
-        return HStack(spacing: 0) {
-            Button {
+        return HStack(spacing: 4) {
+            Button("Queue \(held > 0 ? held : queueCount)") {
                 if held > 0 {
                     flushHeldPrompts()
                 } else {
                     startBatchQueue(count: queueCount)
                 }
-            } label: {
-                Text("Queue \(held > 0 ? held : queueCount)")
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderedProminent)
             .disabled(!enabled)
+            .frame(maxHeight: .infinity)
+            .help(held > 0
+                ? "Queue the \(held) prompts already rolled"
+                : "Roll one prompt per image, then queue them")
             if held == 0 {
-                Rectangle()
-                    .fill(.white.opacity(0.35))
-                    .frame(width: 1, height: 14)
-                BatchMenuButton(
-                    counts: queueCountOptions,
-                    // 0 claims no key equivalent: ⌘⌥↵ belongs to the main Generate
-                    // button, and showing it here would advertise a shortcut that
-                    // doesn't reach this panel.
-                    shortcutCount: 0,
-                    isDisabled: !canQueue,
-                    action: .queue
-                ) { count in
-                    settings.scenarioQueueCount = count
-                    startBatchQueue(count: count)
+                Menu {
+                    ForEach(queueCountOptions, id: \.self) { count in
+                        Button("Queue \(count)") {
+                            settings.scenarioQueueCount = count
+                            startBatchQueue(count: count)
+                        }
+                    }
+                } label: {
+                    Text(Image(systemName: "chevron.down"))
                 }
-                .frame(width: 24, height: 24)
+                .menuStyle(.button)
+                .buttonStyle(.bordered)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .disabled(!canQueue)
+                .frame(maxHeight: .infinity)
+                .iconLabel("Queue a Batch")
             }
         }
-        .foregroundStyle(.white)
-        .background(RoundedRectangle(cornerRadius: 5).fill(Color.accentColor))
-        .opacity(enabled ? 1.0 : 0.5)
         // Never narrower than "Queue N" on one line: a tight footer HStack squeezes
         // this plain label first and wraps it, even when its ideal width fits.
         .fixedSize()
-        .help(held > 0
-            ? "Queue the \(held) prompt\(held == 1 ? "" : "s") already rolled"
-            : "Roll one prompt per image, then queue them")
     }
 
     var queueCountOptions: [Int] {

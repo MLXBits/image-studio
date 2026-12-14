@@ -51,13 +51,11 @@ struct LoraLibraryEditorView: View {
                 }
                 .pickerStyle(.menu)
                 .fixedSize()
-                .controlSize(.small)
                 Button {
                     editing = LibraryLora(modelFamily: family)
                 } label: {
                     Label("Add", systemImage: "plus")
                 }
-                .controlSize(.small)
             }
 
             if entries.isEmpty {
@@ -98,6 +96,7 @@ struct LoraLibraryEditorView: View {
             }
             .labelsHidden()
             .toggleStyle(.switch)
+            // A regular-size switch is too large for a list row, so this one stays small on purpose.
             .controlSize(.small)
             .help("Auto-apply to every new \(family.displayName) generation")
 
@@ -138,7 +137,6 @@ struct LoraLibraryEditorView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Edit") { editing = entry }
-                .controlSize(.small)
             // Hidden, not omitted, so Edit stays aligned.
             let removable = isRemovable(entry)
             Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
@@ -338,7 +336,6 @@ struct LoraStacksEditorView: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .controlSize(.small)
             }
 
             if stacks.isEmpty {
@@ -406,7 +403,6 @@ struct LoraStacksEditorView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button("Edit") { editing = stack }
-                .controlSize(.small)
             Button {
                 deleting = stack
             } label: {

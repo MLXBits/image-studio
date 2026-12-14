@@ -285,9 +285,7 @@ extension BBoxEditorView {
             Image(systemName: icon)
                 .font(.caption)
                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.compact)
-                .background(active ? Color.accentColor : Color.secondary.opacity(0.15))
-                .foregroundStyle(active ? .white : .primary)
-                .clipShape(RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
+                .selectionChip(isOn: active, in: RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
         }
         .buttonStyle(.iconButton)
         .iconLabel(label, help: help)
@@ -299,9 +297,7 @@ extension BBoxEditorView {
         Image(systemName: icon)
             .font(.caption)
             .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.compact)
-            .background(Color.secondary.opacity(0.15))
-            .foregroundStyle(.primary)
-            .clipShape(RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
+            .selectionChip(isOn: false, in: RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
             .iconMenuLabel()
     }
 }

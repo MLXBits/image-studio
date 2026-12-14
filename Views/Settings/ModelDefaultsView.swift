@@ -249,7 +249,6 @@ struct ModelDefaultsView: View {
             case let .model(model): router.show(.model(model), open: openWindow)
             }
         }
-        .controlSize(.small)
     }
 
     @ViewBuilder

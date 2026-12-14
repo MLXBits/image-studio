@@ -19,8 +19,12 @@ private struct ThumbnailCellView: View, Equatable {
     /// grey, not the unemphasized fill, which is too pale for a stroke in Light mode.
     @Environment(\.controlActiveState) private var activeState
 
+    private var isKey: Bool {
+        activeState == .key
+    }
+
     private var selectionColor: Color {
-        activeState == .key ? .accentColor : Color(nsColor: .secondaryLabelColor)
+        isKey ? Color(nsColor: .selectedContentBackgroundColor) : Color(nsColor: .secondaryLabelColor)
     }
 
     var body: some View {
@@ -42,7 +46,7 @@ private struct ThumbnailCellView: View, Equatable {
         .background(
             RoundedRectangle(cornerRadius: 6)
                 .fill(selectionColor).blur(radius: 8)
-                .opacity(state.isSelected && activeState == .key ? 0.7 : 0).padding(-3)
+                .opacity(state.isSelected && isKey ? 0.7 : 0).padding(-3)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 6)
@@ -59,7 +63,10 @@ private struct ThumbnailCellView: View, Equatable {
             if state.isInMultiSelection {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, selectionColor)
+                    .foregroundStyle(
+                        isKey ? Color(nsColor: .alternateSelectedControlTextColor) : .white,
+                        selectionColor
+                    )
                     .font(.body).padding(4)
             }
         }
@@ -168,10 +175,8 @@ private struct SectionHeaderContent: View {
         Button { actions.onToggle(Self.isOptionClick) } label: {
             HStack(spacing: 6) {
                 // Leading, where a disclosure triangle goes.
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption2).foregroundStyle(.tertiary)
-                    .frame(width: 10)
-                    .accessibilityHidden(true)
+                DisclosureChevron(isExpanded: isExpanded)
+                    .foregroundStyle(.tertiary)
                 Image(systemName: isDropTarget ? "folder.fill" : "folder")
                     .font(.caption2)
                     .foregroundStyle(isDropTarget ? Color.accentColor : .secondary)
@@ -1394,7 +1399,7 @@ struct GallerySection {
 
 extension KeyboardShortcutCatalog {
     static let gallery = Section("Gallery", [
-        Entry("Move between images (← and → stay within a board)", ["←"], ["→"], ["↑"], ["↓"]),
+        Entry("Move between images (← and → stay within a folder)", ["←"], ["→"], ["↑"], ["↓"]),
         Entry("Extend the selection", ["⇧", "←"], ["⇧", "→"], ["⇧", "↑"], ["⇧", "↓"]),
         Entry("Select every image shown", ["⌘", "A"]),
         Entry("View the image full size (or double-click it)", [KeyboardShortcutCatalog.spaceKey], ["↵"]),

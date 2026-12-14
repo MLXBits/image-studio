@@ -125,24 +125,22 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("Batch Size Shortcut") {
-                        HStack(spacing: 8) {
-                            Picker("Batch Size Shortcut", selection: $s.batchShortcutPreset) {
-                                Text("3").tag(3)
-                                Text("5").tag(5)
-                                Text("10").tag(10)
-                                Text("Custom").tag(0)
-                            }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                            .fixedSize()
-                            if s.batchShortcutPreset == 0 {
-                                TextField("Custom Batch Size", value: $s.batchShortcutCustomCount, format: .number)
-                                    .labelsHidden()
-                                    .textFieldStyle(.roundedBorder)
-                                    .frame(width: 56)
-                                    .onChange(of: s.batchShortcutCustomCount) { _, v in
-                                        s.batchShortcutCustomCount = v.clamped(to: AppSettings.batchShortcutCustomRange)
-                                    }
+                        Picker("Batch Size Shortcut", selection: $s.batchShortcutPreset) {
+                            Text("3").tag(3)
+                            Text("5").tag(5)
+                            Text("10").tag(10)
+                            Text("Custom").tag(0)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                    // A row of its own: beside the picker it was too wide to share the
+                    // label's line, and the form wrapped the controls below it.
+                    if s.batchShortcutPreset == 0 {
+                        LabeledContent("Custom Size") {
+                            HStack(spacing: 8) {
+                                CustomBatchSizeField(count: $s.batchShortcutCustomCount)
                             }
                         }
                     }
@@ -420,7 +418,8 @@ struct SettingsView: View {
                     Slider(value: $s.logFontSize, in: 10 ... 18)
                         .accessibilityLabel("Log font size")
                         .onChange(of: s.logFontSize) { _, v in s.logFontSize = round(v) }
-                    Text("\(Int(s.logFontSize))pt").monospacedDigit().frame(width: 35)
+                    SliderValueField(value: $s.logFontSize, range: 10 ... 18, step: 1, fractionDigits: 0, label: "Log font size value")
+                    Text("pt")
                 }
             }
 

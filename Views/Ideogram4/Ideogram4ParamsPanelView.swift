@@ -8,7 +8,6 @@ struct Ideogram4ParamsPanelView: View {
     @Environment(GalleryStore.self) private var gallery
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var batchSeedText: String = ""
     @State private var showBatchSeeds: Bool = false
@@ -112,25 +111,13 @@ struct Ideogram4ParamsPanelView: View {
 
     private var captionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { captionExpanded.toggle() }
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: captionExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption2)
-                        .frame(width: 10)
-                        .accessibilityHidden(true)
-                    Text("Caption")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                    Spacer()
-                }
-                .foregroundStyle(.secondary)
-                .contentShape(Rectangle())
+            DisclosureHeader(isExpanded: $captionExpanded) {
+                Text("Caption")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.secondary)
+                Spacer()
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits([.isHeader, .isButton])
-            .accessibilityValue(captionExpanded ? Text("Expanded") : Text("Collapsed"))
 
             if captionExpanded {
                 IdeogramCaptionEditorView(
