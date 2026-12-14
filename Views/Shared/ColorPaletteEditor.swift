@@ -146,8 +146,7 @@ private struct HexInputField: View {
                     RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
                 }
             }
-            .focused($focused)
-            .commitsOnFocusLoss(commit)
+            .commitsOnFocusLoss(focus: $focused, commit)
             .onChange(of: text) {
                 if text != display(hex) {
                     rejected = false
@@ -155,6 +154,7 @@ private struct HexInputField: View {
             }
             .onChange(of: hex) { _, newValue in
                 if !focused {
+                    rejected = false
                     text = display(newValue)
                 }
             }
