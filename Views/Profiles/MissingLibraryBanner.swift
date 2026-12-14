@@ -19,7 +19,8 @@ struct MissingLibraryBanner: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .help("Reconnect the drive it's on, or choose the folder (again) for this profile.")
+                    .textSelection(.enabled)
+                    .help("\(error ?? message)\n\nReconnect the drive it's on, or choose the folder again for this profile.")
                 Spacer()
                 Button("Retry") { profiles.refreshLibraryAvailability() }
                     .buttonStyle(.bordered)

@@ -7,6 +7,9 @@
     "%" : {
 
     },
+    "%@\n\nReconnect the drive it's on, or choose the folder again for this profile." : {
+
+    },
     "%@ GB resident" : {
 
     },
@@ -2613,9 +2616,6 @@
 
     },
     "Reconnect or choose the library folder to generate." : {
-
-    },
-    "Reconnect the drive it's on, or choose the folder (again) for this profile." : {
 
     },
     "Redo" : {

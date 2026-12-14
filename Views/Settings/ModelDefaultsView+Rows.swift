@@ -71,10 +71,8 @@ struct ModelSourceField: View {
                 HStack(spacing: 6) {
                     TextField(placeholder, text: $repo)
                         .textFieldStyle(.roundedBorder)
-                        .font(.caption)
                         .onSubmit { repo = repo.trimmingCharacters(in: .whitespaces) }
                     Button("Browse…", action: browseAction)
-                        .controlSize(.small)
                     InfoButton(title: infoTitle, description: infoDescription)
                 }
             }

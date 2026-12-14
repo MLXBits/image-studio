@@ -19,6 +19,7 @@ struct ToolchainBanner: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .textSelection(.enabled)
                     // The whole message, when one line cuts it short (HIG-W5-20).
                     .help(problem.localizedDescription)
                 Spacer()

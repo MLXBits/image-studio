@@ -12,12 +12,7 @@ struct PathField: View {
     var body: some View {
         HStack(spacing: 6) {
             if BuildFlavor.isAppStore {
-                Text(path.isEmpty ? placeholder : path)
-                    .foregroundStyle(path.isEmpty ? .secondary : .primary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                PathControlView(path: path, placeholder: placeholder)
                 if let onReset, !path.isEmpty {
                     Button(action: onReset) {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)

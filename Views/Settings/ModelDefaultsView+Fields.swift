@@ -99,13 +99,11 @@ extension ModelDefaultsView {
                     TextField("org/repo or /path/to/weights", text: bound)
                         .textFieldStyle(.roundedBorder)
                         .labelsHidden()
-                        .font(.caption)
                         .onSubmit {
                             let trimmed = bound.wrappedValue.trimmingCharacters(in: .whitespaces)
                             bound.wrappedValue = trimmed
                         }
                     Button("Browse…") { Task { await browseModelDir(binding: bound) } }
-                        .controlSize(.small)
                     InfoButton(
                         title: "Model source override",
                         description: "HF repo ID (e.g. mlx-community/flux2-klein-9b-8bit) " +
