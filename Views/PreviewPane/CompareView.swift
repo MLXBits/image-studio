@@ -55,8 +55,8 @@ struct CompareView: View {
             VStack(spacing: 8) {
                 topBar
                 HStack(spacing: 2) {
-                    pane(item: selectItem, image: selectImage, description: descriptions.select, isCandidate: false)
-                    pane(
+                    labelledPane(item: selectItem, image: selectImage, description: descriptions.select, isCandidate: false)
+                    labelledPane(
                         item: candidateItem, image: candidateImage, description: descriptions.candidate, isCandidate: true
                     )
                 }
@@ -184,9 +184,17 @@ struct CompareView: View {
 
     // MARK: - Pane
 
+    /// One side with its badge row above it, on the surround: over the image, a
+    /// light picture washed the badge, flag and stars out.
+    private func labelledPane(item: GalleryItem, image: NSImage?, description: String, isCandidate: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            paneBadge(item: item, isCandidate: isCandidate)
+            pane(item: item, image: image, description: description, isCandidate: isCandidate)
+        }
+    }
+
     /// One side: the Select image (accent) or the Candidate (orange).
     private func pane(item: GalleryItem, image: NSImage?, description: String, isCandidate: Bool) -> some View {
-        let title = isCandidate ? "Candidate" : "Select"
         let tint: Color = isCandidate ? .orange : .accentColor
         return ZStack {
             Color.primary.opacity(0.03)
@@ -223,43 +231,50 @@ struct CompareView: View {
             .contextMenu { paneMenu(isCandidate: isCandidate) }
         }
         .clipped()
-        .overlay(alignment: .topLeading) { paneBadge(title: title, item: item, tint: tint, isCandidate: isCandidate) }
         .overlay(
             RoundedRectangle(cornerRadius: 4)
                 .strokeBorder(tint.opacity(isCandidate ? 0.9 : 0.5), lineWidth: isCandidate ? 2 : 1)
         )
     }
 
-    private func paneBadge(title: String, item: GalleryItem, tint: Color, isCandidate: Bool) -> some View {
+    private func paneBadge(item: GalleryItem, isCandidate: Bool) -> some View {
         HStack(spacing: 8) {
-            let label = Text(title).font(.caption.weight(.semibold))
+            let label = Text(isCandidate ? "Candidate" : "Select").font(.caption.weight(.semibold))
                 .padding(.horizontal, 7).padding(.vertical, 3)
             if isCandidate {
-                label.foregroundStyle(.white).background(tint.opacity(0.85), in: Capsule())
+                label.foregroundStyle(.white).background(Color.orange.opacity(0.85), in: Capsule())
             } else {
                 label.selectionChip(isOn: true, in: Capsule())
             }
             flagStarReadout(item: item)
         }
-        .padding(8)
+        // One height for both rows, flagged or not, so the panes stay level.
+        .frame(minHeight: 22)
     }
 
+    /// The flag and stars on a dark capsule, as on the gallery's thumbnails: yellow
+    /// stars have no contrast against the Light surround on their own.
+    @ViewBuilder
     private func flagStarReadout(item: GalleryItem) -> some View {
-        HStack(spacing: 6) {
-            switch item.flag {
-            case .pick: Image(systemName: "flag.fill").foregroundStyle(.green)
-            case .reject: Image(systemName: "xmark").foregroundStyle(.red)
-            case nil: EmptyView()
-            }
-            if item.rating > 0 {
-                HStack(spacing: 1) {
-                    ForEach(0 ..< item.rating, id: \.self) { _ in
-                        Image(systemName: "star.fill").foregroundStyle(.yellow)
+        if item.flag != nil || item.rating > 0 {
+            HStack(spacing: 6) {
+                switch item.flag {
+                case .pick: Image(systemName: "flag.fill").foregroundStyle(.green)
+                case .reject: Image(systemName: "xmark").foregroundStyle(.red)
+                case nil: EmptyView()
+                }
+                if item.rating > 0 {
+                    HStack(spacing: 1) {
+                        ForEach(0 ..< item.rating, id: \.self) { _ in
+                            Image(systemName: "star.fill").foregroundStyle(.yellow)
+                        }
                     }
                 }
             }
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 7).padding(.vertical, 4)
+            .background(.black.opacity(0.7), in: Capsule())
         }
-        .font(.caption2)
     }
 
     /// The keys' actions for the pointer (HIG-W7-12), and the image's file
