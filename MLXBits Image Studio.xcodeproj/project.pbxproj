@@ -18,7 +18,6 @@
 		02F1FD138C93997026C79E86 /* JobHistoryFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9547EC3D59188BB3F12386B /* JobHistoryFile.swift */; };
 		04C8B7474EBBDE3BDDE922FF /* QuantRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0846745C4351347A7B11537E /* QuantRowView.swift */; };
 		05AD4C861994526C8680D4C6 /* SectionCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAFABDBFAB1501FDEBA8F28 /* SectionCard.swift */; };
-		0656414DEF830D93E90FBA77 /* BatchMenuButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD54E0519CA91161F18FF31 /* BatchMenuButton.swift */; };
 		06A35FB0F698932F67D493DB /* PickerList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C383D87707CB6CFBE94111C6 /* PickerList.swift */; };
 		0703F36886C67EE775626A49 /* SeedVR2JobStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BC6415AB342C85594335A1 /* SeedVR2JobStore.swift */; };
 		096271A30E2FB543FB276AD7 /* SeedVR2Job.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F563EF965605798AA7F58B6 /* SeedVR2Job.swift */; };
@@ -788,7 +787,6 @@
 		6C6B70A77B33E62930C42BF6 /* SidecarLoraReplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidecarLoraReplayTests.swift; sourceTree = "<group>"; };
 		6C8E033CF046E84150BBDD31 /* PreviewEscapeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewEscapeTests.swift; sourceTree = "<group>"; };
 		6CB12782BB6D8B424591F3DE /* GalleryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryStore.swift; sourceTree = "<group>"; };
-		6CD54E0519CA91161F18FF31 /* BatchMenuButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchMenuButton.swift; sourceTree = "<group>"; };
 		6D077F695B6D29F7D7A02B7F /* SelectionChipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionChipTests.swift; sourceTree = "<group>"; };
 		6D2954D7942D2F4D96D9E075 /* KeychainSaveProblemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSaveProblemTests.swift; sourceTree = "<group>"; };
 		6DEA6F6C0B8422BD9F34EAAA /* GallerySelectionPruningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GallerySelectionPruningTests.swift; sourceTree = "<group>"; };
@@ -1259,7 +1257,6 @@
 			children = (
 				C87C7C46A40C6F9B9CF0C21D /* AboutView.swift */,
 				AD9CF666A27889655D9F86CE /* BannerRow.swift */,
-				6CD54E0519CA91161F18FF31 /* BatchMenuButton.swift */,
 				8DB456E628824B578B6A4293 /* Binding+Element.swift */,
 				654AC3A3DC3E6FAE9A129B80 /* ColorPaletteEditor.swift */,
 				115E23828CC111753AE371C5 /* CullControls.swift */,
@@ -2052,7 +2049,6 @@
 				672F81EFC0F5D7D6548681FD /* BackendModelStore.swift in Sources */,
 				1C15DF401177B7FBE0D96AF1 /* BackgroundSignals.swift in Sources */,
 				20AD2FF19BD8CB397D0B6926 /* BannerRow.swift in Sources */,
-				0656414DEF830D93E90FBA77 /* BatchMenuButton.swift in Sources */,
 				9A183361CD03FF119C0A35C3 /* Binding+Element.swift in Sources */,
 				CBA3D6B663DD79DBE0CC3F22 /* BoardName.swift in Sources */,
 				5187063F7F4407E5A81BAFD8 /* BuildFlavor.swift in Sources */,

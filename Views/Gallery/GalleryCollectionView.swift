@@ -20,7 +20,7 @@ private struct ThumbnailCellView: View, Equatable {
     @Environment(\.controlActiveState) private var activeState
 
     private var selectionColor: Color {
-        activeState == .key ? .accentColor : Color(nsColor: .secondaryLabelColor)
+        activeState == .key ? Color(nsColor: .selectedContentBackgroundColor) : Color(nsColor: .secondaryLabelColor)
     }
 
     var body: some View {
@@ -59,7 +59,10 @@ private struct ThumbnailCellView: View, Equatable {
             if state.isInMultiSelection {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, selectionColor)
+                    .foregroundStyle(
+                        activeState == .key ? Color(nsColor: .alternateSelectedControlTextColor) : .white,
+                        selectionColor
+                    )
                     .font(.body).padding(4)
             }
         }

@@ -2388,12 +2388,24 @@
     "Queue finished" : {
       "comment" : "Notification title: every queued job has finished"
     },
-    "Queue the %lld prompt%@ already rolled" : {
+    "Queue the %lld prompts already rolled" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Queue the %1$lld prompt%2$@ already rolled"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queue the %lld prompt already rolled"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queue the %lld prompts already rolled"
+                }
+              }
+            }
           }
         }
       }

@@ -223,18 +223,25 @@ struct CompareView: View {
             .contextMenu { paneMenu(isCandidate: isCandidate) }
         }
         .clipped()
-        .overlay(alignment: .topLeading) { paneBadge(title: title, item: item, tint: tint) }
+        .overlay(alignment: .topLeading) { paneBadge(title: title, item: item, tint: tint, isCandidate: isCandidate) }
         .overlay(
             RoundedRectangle(cornerRadius: 4)
                 .strokeBorder(tint.opacity(isCandidate ? 0.9 : 0.5), lineWidth: isCandidate ? 2 : 1)
         )
     }
 
-    private func paneBadge(title: String, item: GalleryItem, tint: Color) -> some View {
+    private func paneBadge(title: String, item: GalleryItem, tint: Color, isCandidate: Bool) -> some View {
         HStack(spacing: 8) {
-            Text(title).font(.caption.weight(.semibold))
-                .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(tint.opacity(0.85), in: Capsule())
+            if isCandidate {
+                Text(title).font(.caption.weight(.semibold))
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .foregroundStyle(.white)
+                    .background(tint.opacity(0.85), in: Capsule())
+            } else {
+                Text(title).font(.caption.weight(.semibold))
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .selectionChip(isOn: true, in: Capsule())
+            }
             flagStarReadout(item: item)
         }
         .foregroundStyle(.white)
