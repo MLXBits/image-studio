@@ -2395,9 +2395,6 @@
     "Queue %lld" : {
 
     },
-    "Queue a Batch" : {
-      "comment" : "Tooltip: the chevron beside Queue in the Scenario Generator"
-    },
     "Queue finished" : {
       "comment" : "Notification title: every queued job has finished"
     },
