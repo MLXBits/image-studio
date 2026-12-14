@@ -1352,9 +1352,6 @@
     "Example Image" : {
 
     },
-    "Existing Folders" : {
-
-    },
     "Expand All Folders" : {
 
     },
@@ -1955,7 +1952,7 @@
     "Move all rejected images to the Trash" : {
 
     },
-    "Move between images (← and → stay within a board)" : {
+    "Move between images (← and → stay within a folder)" : {
 
     },
     "Move image %lld down" : {
@@ -3051,9 +3048,6 @@
 
     },
     "Show Sidebar" : {
-
-    },
-    "Show existing folders" : {
 
     },
     "Show generation log" : {

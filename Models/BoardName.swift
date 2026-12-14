@@ -11,6 +11,16 @@ nonisolated enum BoardName {
         name.caseInsensitiveCompare("Default") == .orderedSame
     }
 
+    /// The folder a board is filed in, or nil for the library root: an empty
+    /// name, one of only spaces, or "default" in any letter case all mean the
+    /// Default folder, so the runner never makes a second folder beside it.
+    static func folderName(_ board: String) -> String? {
+        if board.trimmingCharacters(in: .whitespaces).isEmpty || isReserved(board) {
+            return nil
+        }
+        return board
+    }
+
     /// Why `name` can't name a folder, or nil when it can. The runner makes the
     /// folder from the name as typed, so it is checked as typed. A name of only
     /// spaces is nil: like an empty one, the runner files it in the Default

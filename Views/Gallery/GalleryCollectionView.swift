@@ -1397,7 +1397,7 @@ struct GallerySection {
 
 extension KeyboardShortcutCatalog {
     static let gallery = Section("Gallery", [
-        Entry("Move between images (← and → stay within a board)", ["←"], ["→"], ["↑"], ["↓"]),
+        Entry("Move between images (← and → stay within a folder)", ["←"], ["→"], ["↑"], ["↓"]),
         Entry("Extend the selection", ["⇧", "←"], ["⇧", "→"], ["⇧", "↑"], ["⇧", "↓"]),
         Entry("Select every image shown", ["⌘", "A"]),
         Entry("View the image full size (or double-click it)", [KeyboardShortcutCatalog.spaceKey], ["↵"]),

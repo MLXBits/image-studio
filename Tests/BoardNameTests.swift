@@ -13,6 +13,13 @@ struct BoardNameTests {
         #expect(BoardName.problem(name) != nil)
     }
 
+    @Test func defaultInAnyCaseIsTheLibraryRoot() {
+        for name in ["", "   ", "Default", "default", "DEFAULT"] {
+            #expect(BoardName.folderName(name) == nil)
+        }
+        #expect(BoardName.folderName("Portraits") == "Portraits")
+    }
+
     @Test(arguments: ["Default", "default", "DEFAULT", "dEfAuLt"])
     func reservesDefaultInAnyCase(_ name: String) {
         #expect(BoardName.isReserved(name))
