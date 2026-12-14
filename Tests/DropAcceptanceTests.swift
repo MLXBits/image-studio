@@ -82,6 +82,20 @@ struct DropAcceptanceTests {
         pasteboard.releaseGlobally()
     }
 
+    /// A token the table has forgotten keeps its place, through its file URL.
+    @Test func ownDragFallsBackToTheFileURLForAForgottenToken() {
+        pasteboard.clearContents()
+        let known = NSPasteboardItem()
+        known.setString(OutgoingImages.dragToken(for: "/lib/a.png"), forType: OutgoingImages.privatePathType)
+        known.setString(URL(fileURLWithPath: "/cache/1/a.png").absoluteString, forType: .fileURL)
+        let forgotten = NSPasteboardItem()
+        forgotten.setString("forgotten-token", forType: OutgoingImages.privatePathType)
+        forgotten.setString(URL(fileURLWithPath: "/cache/2/b.png").absoluteString, forType: .fileURL)
+        pasteboard.writeObjects([forgotten, known])
+        #expect(DropAcceptance.ownDragPaths(pasteboard) == ["/cache/2/b.png", "/lib/a.png"])
+        pasteboard.releaseGlobally()
+    }
+
     /// Another app's drag, or a token from an earlier run, isn't the app's own drag.
     @Test func otherDragsGiveNoOwnPaths() {
         fileURLs(["a.png"])

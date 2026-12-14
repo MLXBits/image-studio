@@ -49,11 +49,17 @@ enum DropAcceptance {
     }
 
     /// The originals an app's own drag stands for, in drag order, from the tokens on
-    /// ``OutgoingImages/privatePathType``. Empty for any other drag, and for a token
-    /// that isn't this run's.
+    /// ``OutgoingImages/privatePathType``. Empty for any other drag, and when no token
+    /// is this run's. An item whose token the bounded table has forgotten gives its
+    /// file URL instead, as a drop read from the item providers would.
     static func ownDragPaths(_ pasteboard: NSPasteboard) -> [String] {
-        (pasteboard.pasteboardItems ?? []).compactMap { item in
+        let items = pasteboard.pasteboardItems ?? []
+        let originals = items.map { item in
             item.string(forType: OutgoingImages.privatePathType).flatMap { OutgoingImages.dragPath(forToken: $0) }
+        }
+        guard originals.contains(where: { $0 != nil }) else { return [] }
+        return zip(items, originals).compactMap { item, original in
+            original ?? item.string(forType: .fileURL).flatMap { URL(string: $0) }?.path
         }
     }
 

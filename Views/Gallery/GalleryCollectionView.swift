@@ -312,7 +312,7 @@ final class GalleryNSCollectionView: NSCollectionView {
 
     /// A pinch on the grid steps the thumbnail size: +1 larger, −1 smaller.
     var onMagnifyStep: ((Int) -> Void)?
-    /// The grid's new width, each time it changes.
+    /// The grid's width, on every layout.
     var onWidthChange: ((CGFloat) -> Void)?
     /// The pinch so far since the last step.
     private var pendingMagnification: CGFloat = 0
@@ -336,11 +336,13 @@ final class GalleryNSCollectionView: NSCollectionView {
     /// Invalidates before `super.layout()`, so this pass sizes cells for the new width.
     /// Invalidating after it drew one frame of the old, wider cells at a narrower width:
     /// each row's last cell wrapped, and the whole grid flickered while narrowing.
+    /// The zoom steps get every width, under the tolerance too: a step sizes the
+    /// cells for the width the next layout will use.
     override func layout() {
+        onWidthChange?(bounds.width)
         if abs(bounds.width - lastLaidOutWidth) > 0.5 {
             lastLaidOutWidth = bounds.width
             collectionViewLayout?.invalidateLayout()
-            onWidthChange?(bounds.width)
         }
         super.layout()
     }

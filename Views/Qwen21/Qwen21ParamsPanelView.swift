@@ -86,7 +86,7 @@ struct Qwen21ParamsPanelView: View {
                     EditImageListView(
                         paths: $params.editImagePaths, maxCount: Qwen21Job.maxReferences,
                         clipboardHasImage: clipboardHasImage, pastePrefix: "pasted-qwen21",
-                        adoptedOverflow: params.editReferenceOverflow
+                        adoptedOverflow: $params.editReferenceOverflow
                     )
                     Toggle("Match the size of the last reference", isOn: $params.matchReferenceSize)
                         .font(.caption)

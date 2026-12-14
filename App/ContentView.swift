@@ -413,13 +413,7 @@ struct ContentView: View {
                 }
             }
             .onChange(of: params.model) { _, m in
-                // Relaunch opens on the model picked last, not the one last generated
-                // with: saved on every switch, a replay's included, as the picker shows it.
-                settings.lastModel = m
-                if m == .custom {
-                    settings.lastCustomModelRepo = params.customModelRepo
-                    settings.lastCustomBaseModel = params.customBaseModel
-                }
+                rememberSelectedModel()
                 // "Use this model" picks a precision with the model. Apply it on the way out, after
                 // the reset below (or the family form's early return) has set that family's default.
                 defer {
@@ -1373,13 +1367,26 @@ struct ContentView: View {
                 // The handlers fire on the next update; this applies the switch itself.
                 suppressedModelObservers = launchModel != .custom ? [.model] : []
                 switchToCustom(custom)
+                rememberSelectedModel()
                 return
             }
             suppressedModelObservers = launchModel != request.model ? [.model] : []
             params.model = request.model
             resetForm(for: request.model)
+            rememberSelectedModel()
         }
         unifiedQuantize.wrappedValue = request.quantize
+    }
+
+    /// Relaunch opens on the model picked last, not the one last generated with: saved on
+    /// every switch, a replay's included, as the picker shows it. A launch-time Use request
+    /// saves it itself, since the model handler may not fire for it.
+    private func rememberSelectedModel() {
+        settings.lastModel = params.model
+        if params.model == .custom {
+            settings.lastCustomModelRepo = params.customModelRepo
+            settings.lastCustomBaseModel = params.customBaseModel
+        }
     }
 
     /// Loads the image's bounding boxes (and dimensions) into the live Ideogram

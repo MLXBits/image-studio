@@ -71,8 +71,9 @@ struct EditImageListView: View {
     @State private var rowDropTarget: Int?
     /// The last add that the cap cut short, shown while the list is as it left it.
     @State private var overflow: EditReferenceOverflow?
-    /// An add from outside the list (Use as Edit Reference) that the cap cut short.
-    var adoptedOverflow: EditReferenceOverflow?
+    /// An add from outside the list (Use as Edit Reference) that the cap cut short. The
+    /// list clears it, as its own, at its next add or change.
+    var adoptedOverflow: Binding<EditReferenceOverflow?> = .constant(nil)
 
     private var isFull: Bool {
         maxCount.map { paths.count >= $0 } ?? false
@@ -102,8 +103,8 @@ struct EditImageListView: View {
                 }
             }
 
-            if let overflow = [overflow, adoptedOverflow].lazy.compactMap(\.self).first(where: { $0.paths == paths }),
-               let maxCount {
+            // At most one is set: each add clears the other's note.
+            if let overflow = overflow ?? adoptedOverflow.wrappedValue, overflow.paths == paths, let maxCount {
                 capNote(Text("\(overflow.added) of \(overflow.offered) added. Maximum \(maxCount) images."))
             } else if let maxCount, isFull {
                 capNote(Text("Maximum \(maxCount) images"))
@@ -120,6 +121,21 @@ struct EditImageListView: View {
             pasteError = ImagePasteboard.dropFailed()
         }
         .dropHighlight(isDropTargeted)
+        // A note lasts until the list next changes: a removal or a move, then a re-add,
+        // could otherwise bring the same list, and an old note, back.
+        .onChange(of: paths) { _, now in
+            if overflow?.paths != now {
+                overflow = nil
+            }
+            if adoptedOverflow.wrappedValue.map({ $0.paths != now }) == true {
+                adoptedOverflow.wrappedValue = nil
+            }
+        }
+        .onChange(of: adoptedOverflow.wrappedValue) { _, new in
+            if new != nil {
+                overflow = nil
+            }
+        }
         .errorAlert($pasteError)
         // File ▸ Add Reference Images… and Edit ▸ Paste as Reference Image (HIG-W2-07, HIG-W2-14).
         .focusedSceneValue(\.inputImage, isFull ? nil : InputImageActions(
@@ -254,6 +270,7 @@ struct EditImageListView: View {
         let before = paths
         let leftOut = apply(added) { settings.adoptSourceImage($0) } + unconverted
         overflow = EditReferenceOverflow(before: before, after: paths, offered: added.count + unconverted, leftOut: leftOut)
+        adoptedOverflow.wrappedValue = nil
     }
 
     private func browse() async {
