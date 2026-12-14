@@ -74,18 +74,6 @@ enum AspectPreset: String, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Pill layout constants
-
-private let dimSoloPreset: AspectPreset = .sq1h1
-
-private let dimPresetPairs: [(AspectPreset, AspectPreset)] = [
-    (.w5h4, .w4h5),
-    (.w3h2, .w2h3),
-    (.w16h9, .w9h16),
-    (.w4h3, .w3h4),
-    (.w21h9, .w9h21),
-]
-
 // MARK: - DimensionPickerView
 
 struct DimensionPickerView: View {
@@ -100,7 +88,6 @@ struct DimensionPickerView: View {
 
     @State private var selectedAspect: AspectPreset
     @State private var aspectLocked: Bool
-    @State private var hoveredPreset: AspectPreset?
     @State private var halfRes: Bool = false
 
     private var effectiveRatio: Double? {
@@ -120,10 +107,7 @@ struct DimensionPickerView: View {
     }
 
     private var previewRatio: Double {
-        if let ratio = hoveredPreset?.ratio {
-            return ratio
-        }
-        return Double(width) / Double(max(height, 1))
+        Double(width) / Double(max(height, 1))
     }
 
     /// Where the area cap stops each axis. Both sliders keep the full per-axis scale, so
@@ -146,7 +130,7 @@ struct DimensionPickerView: View {
         if let maxArea = constraints.maxArea {
             text += " Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio."
         }
-        return text + " The grid preview animates on hover."
+        return text + ""
     }
 
     var body: some View {
@@ -186,21 +170,11 @@ struct DimensionPickerView: View {
     /// the section container's 8pt side padding. Overflow here is not clipped locally:
     /// the panel's content column grows past the pane, the fixed-width frame centres it,
     /// and *every* label in the panel loses its leading edge. Measure before adding to
-    /// this row (currently 300pt).
+    /// this row (currently 297pt).
     private var headerRow: some View {
         // Matches the pair columns' spacing so 1:1 reads as one more column.
         HStack(alignment: .center, spacing: 3) {
-            presetPill(dimSoloPreset)
-
-            HStack(alignment: .center, spacing: 3) {
-                ForEach(dimPresetPairs.indices, id: \.self) { idx in
-                    let (top, bottom) = dimPresetPairs[idx]
-                    VStack(spacing: 3) {
-                        presetPill(top)
-                        presetPill(bottom)
-                    }
-                }
-            }
+            presetGrid
 
             Spacer(minLength: 2)
 
@@ -256,6 +230,32 @@ struct DimensionPickerView: View {
                 }
 
                 canvasPreview
+            }
+        }
+    }
+
+    // MARK: - Preset grid
+
+    /// The solo chip and the pairs are one focus stop; the arrow keys move through them.
+    private var presetGrid: some View {
+        HStack(alignment: .center, spacing: 3) {
+            presetPill(AspectPresetGrid.solo)
+
+            HStack(alignment: .center, spacing: 3) {
+                ForEach(AspectPresetGrid.pairs.indices, id: \.self) { idx in
+                    let (top, bottom) = AspectPresetGrid.pairs[idx]
+                    VStack(spacing: 3) {
+                        presetPill(top)
+                        presetPill(bottom)
+                    }
+                }
+            }
+        }
+        .focusable()
+        .onMoveCommand { direction in
+            let current = aspectLocked ? selectedAspect : .free
+            if let next = AspectPresetGrid.neighbor(of: current, direction) {
+                selectPreset(next)
             }
         }
     }
@@ -348,41 +348,21 @@ struct DimensionPickerView: View {
 
     // MARK: - Preset pill
 
-    @ViewBuilder
+    private func selectPreset(_ preset: AspectPreset) {
+        selectedAspect = preset
+        aspectLocked = true
+        if let (w, h) = presetDimensions(for: preset) {
+            applyDimensions(width: w, height: h, preserveRatio: true)
+        }
+    }
+
     private func presetPill(_ preset: AspectPreset) -> some View {
         let isActive = aspectLocked && selectedAspect == preset
-        let isHovered = hoveredPreset == preset
-        Button {
-            selectedAspect = preset
-            aspectLocked = true
-            if let (w, h) = presetDimensions(for: preset) {
-                applyDimensions(width: w, height: h, preserveRatio: true)
-            }
-        } label: {
-            Text(preset.rawValue)
-                .font(.system(size: 11))
-                .fontWeight(isActive ? .semibold : .regular)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 3)
-                .frame(minWidth: 28)
-                .foregroundStyle(isActive ? .white : .primary)
-                .background {
-                    if isActive {
-                        RoundedRectangle(cornerRadius: 5).fill(Color.accentColor)
-                    } else {
-                        RoundedRectangle(cornerRadius: 5)
-                            .fill(Color.secondary.opacity(isHovered ? 0.2 : 0.12))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 5)
-                                    .strokeBorder(Color.secondary.opacity(0.2), lineWidth: 0.5)
-                            )
-                    }
-                }
+        return Button { selectPreset(preset) } label: {
+            Text(preset.rawValue).font(.subheadline)
         }
-        .buttonStyle(.plain)
-        .onHover { inside in hoveredPreset = inside ? preset : nil }
+        .buttonStyle(SelectableChipStyle(isOn: isActive))
+        .focusable(false)
         .accessibilityLabel("\(preset.rawValue) aspect ratio")
         .accessibilitySelected(isActive)
     }
