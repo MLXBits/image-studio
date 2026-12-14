@@ -89,13 +89,14 @@ extension ModelDefaultsView {
                 value: cfgEndBinding,
                 range: 0.3 ... 1.0,
                 step: 0.05,
+                isPercent: true,
                 infoTitle: String(localized: "CFG truncation", comment: "Info title for the CFG truncation setting"),
                 infoDescription: String(
                     localized: """
                     Applies guidance (CFG) only for this share of the steps, then finishes the rest \
                     faster without it. Guidance shapes mostly the early steps, so 60% usually looks \
-                    the same as full guidance and saves about 40% of the extra work. Off applies \
-                    guidance on every step.
+                    the same as full guidance and saves about 40% of the extra work. 100% is Off: \
+                    it applies guidance on every step.
                     """,
                     comment: "Info text for the CFG truncation setting"
                 )

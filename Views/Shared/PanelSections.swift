@@ -113,7 +113,7 @@ struct GuidanceSlider: View {
                 .accessibilityLabel("Guidance")
                 .accessibilityValue(String(format: "%.1f", guidance))
                 .accessibilityHint(hint)
-            SliderValueField(value: $guidance, range: 1.0 ... 15.0, step: 0.5, fractionDigits: 1, label: "Guidance")
+            SliderValueField(value: $guidance, range: 1.0 ... 15.0, step: 0.5, fractionDigits: 1, label: "Guidance value")
         }
     }
 }

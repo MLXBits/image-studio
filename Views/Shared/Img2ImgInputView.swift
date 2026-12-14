@@ -129,8 +129,10 @@ struct Img2ImgInputView: View {
                         .accessibilityLabel("Image strength")
                         .accessibilityValue(String(format: "%.0f%%", imageStrength * 100))
                         .accessibilityHint("How much the reference image influences the output. Higher = closer to the original.")
-                    Text(String(format: "%.0f%%", imageStrength * 100))
-                        .font(.caption2).monospacedDigit().frame(width: 30)
+                    SliderValueField(
+                        value: $imageStrength.asPercent, range: 5 ... 95, step: 5, fractionDigits: 0,
+                        label: "Image strength value", unit: "%"
+                    )
                 }
             }
         }

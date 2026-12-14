@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "%" : {
+
+    },
     "%@ GB resident" : {
 
     },
@@ -85,6 +88,9 @@
       "comment" : "Remove failed. The argument is a list of file names."
     },
     "%@ strength" : {
+
+    },
+    "%@ value" : {
 
     },
     "%@ wasn't exported. Check that you can write to the folder you chose." : {
@@ -573,7 +579,7 @@
     "Applied automatically when this model is selected" : {
 
     },
-    "Applies guidance (CFG) only for this share of the steps, then finishes the rest faster without it. Guidance shapes mostly the early steps, so 60% usually looks the same as full guidance and saves about 40% of the extra work. Off applies guidance on every step." : {
+    "Applies guidance (CFG) only for this share of the steps, then finishes the rest faster without it. Guidance shapes mostly the early steps, so 60% usually looks the same as full guidance and saves about 40% of the extra work. 100% is Off: it applies guidance on every step." : {
       "comment" : "Info text for the CFG truncation setting"
     },
     "Apply" : {
@@ -1098,10 +1104,10 @@
     "Default folder" : {
 
     },
-    "Default guidance" : {
+    "Default guidance for %@" : {
 
     },
-    "Default guidance for %@" : {
+    "Default guidance value" : {
 
     },
     "Default image size for new Ideogram 4 jobs." : {
@@ -1537,6 +1543,9 @@
     "Guidance" : {
 
     },
+    "Guidance value" : {
+
+    },
     "Guides" : {
 
     },
@@ -1614,6 +1623,9 @@
 
     },
     "Image strength" : {
+
+    },
+    "Image strength value" : {
 
     },
     "Images and prompts stay on your Mac unless you connect a server or online service yourself." : {
@@ -1780,6 +1792,9 @@
 
     },
     "Log font size" : {
+
+    },
+    "Log font size value" : {
 
     },
     "Low RAM mode" : {
@@ -3096,6 +3111,9 @@
 
     },
     "Softness" : {
+
+    },
+    "Softness value" : {
 
     },
     "Some files this run needs aren't downloaded. Download the model in the Models window; if Offline mode is on in Settings ▸ Advanced, turn it off so runs can fetch them. Then retry." : {

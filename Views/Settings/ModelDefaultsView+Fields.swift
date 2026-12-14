@@ -45,7 +45,7 @@ extension ModelDefaultsView {
                 }
                 Slider(value: bound, in: 1.0 ... 15.0)
                     .frame(minWidth: 80)
-                SliderValueField(value: bound, range: 1.0 ... 15.0, fractionDigits: 1, label: "Default guidance")
+                SliderValueField(value: bound, range: 1.0 ... 15.0, fractionDigits: 1, label: "Default guidance value")
             }
         }
         .accessibilityLabel("Default guidance for \(model.displayName)")

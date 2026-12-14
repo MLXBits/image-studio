@@ -98,7 +98,7 @@ struct SeedVR2UpscaleSheet: View {
             HStack {
                 Text("Softness").font(.subheadline).fontWeight(.medium)
                 Spacer()
-                SliderValueField(value: $softness, range: 0 ... 1, step: 0.05, fractionDigits: 2, label: "Softness")
+                SliderValueField(value: $softness, range: 0 ... 1, step: 0.05, fractionDigits: 2, label: "Softness value")
             }
             Slider(value: $softness, in: 0 ... 1, step: 0.05)
                 .accessibilityLabel("Softness")

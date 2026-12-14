@@ -31,6 +31,8 @@ struct InfoSliderRow: View {
     let range: ClosedRange<Double>
     let step: Double
     var fractionDigits = 2
+    /// Show and type the value as a percentage (0.6 as 60%).
+    var isPercent = false
     let infoTitle: String
     let infoDescription: String
 
@@ -39,9 +41,16 @@ struct InfoSliderRow: View {
             HStack(spacing: 6) {
                 Slider(value: $value, in: range, step: step)
                     .frame(width: 120)
-                SliderValueField(
-                    value: $value, range: range, step: step, fractionDigits: fractionDigits, label: LocalizedStringKey(title)
-                )
+                if isPercent {
+                    SliderValueField(
+                        value: $value.asPercent, range: range.lowerBound * 100 ... range.upperBound * 100,
+                        step: step * 100, fractionDigits: 0, label: "\(title) value", unit: "%"
+                    )
+                } else {
+                    SliderValueField(
+                        value: $value, range: range, step: step, fractionDigits: fractionDigits, label: "\(title) value"
+                    )
+                }
                 InfoButton(title: infoTitle, description: infoDescription)
             }
         }

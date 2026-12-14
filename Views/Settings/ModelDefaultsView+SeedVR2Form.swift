@@ -72,7 +72,7 @@ extension ModelDefaultsView {
                         Text("Softness")
                         Spacer()
                         SliderValueField(
-                            value: $settings.seedVR2Softness, range: 0 ... 1, step: 0.05, fractionDigits: 2, label: "Softness"
+                            value: $settings.seedVR2Softness, range: 0 ... 1, step: 0.05, fractionDigits: 2, label: "Softness value"
                         )
                     }
                     Slider(value: $settings.seedVR2Softness, in: 0 ... 1, step: 0.05)
