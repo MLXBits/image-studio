@@ -39,4 +39,14 @@ struct PendingFieldCommitTests {
         PendingFieldCommit.flush()
         PendingFieldCommit.flush()
     }
+
+    @Test func flushRunsTheLatestAction() {
+        var ran: [String] = []
+        let action = CommitAction()
+        action.run = { ran.append("old") }
+        PendingFieldCommit.register(UUID()) { action.run() }
+        action.run = { ran.append("new") }
+        PendingFieldCommit.flush()
+        #expect(ran == ["new"])
+    }
 }

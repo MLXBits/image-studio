@@ -1601,6 +1601,8 @@ struct ContentView: View {
 
     /// Remix or Apply Settings. Remix also presses Generate, with the new seed.
     private func replay(_ sidecar: AnySidecar, _ mode: ReplayMode) {
+        // Commit a half-typed field first, so its stale draft can't overwrite the settings applied below.
+        PendingFieldCommit.flushAndEndEditing()
         let action = replayAction
         let before = action.capture(for: sidecar)
         guard action(sidecar, mode: mode) else { return }

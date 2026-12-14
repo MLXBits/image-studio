@@ -31,22 +31,30 @@ enum PendingFieldCommit {
     }
 }
 
+/// Holds a modifier's latest `commit`, refreshed on every body pass, so a
+/// registered flush never runs a closure that captured stale inputs.
+final class CommitAction {
+    var run: () -> Void = {}
+}
+
 /// Commits when focus leaves; owns its focus state, so the field gets one `.focused`.
 private struct CommitsOnOwnFocusLoss: ViewModifier {
     let commit: () -> Void
     @FocusState private var focused: Bool
     @State private var token = UUID()
+    @State private var action = CommitAction()
 
     func body(content: Content) -> some View {
-        content
+        action.run = commit
+        return content
             .focused($focused)
-            .onSubmit(commit)
+            .onSubmit { action.run() }
             .onDisappear { PendingFieldCommit.clear(token) }
             .onChange(of: focused) { _, isFocused in
                 if isFocused {
-                    PendingFieldCommit.register(token, commit)
+                    PendingFieldCommit.register(token) { action.run() }
                 } else {
-                    commit()
+                    action.run()
                     PendingFieldCommit.clear(token)
                 }
             }
@@ -58,17 +66,19 @@ private struct CommitsOnExternalFocusLoss: ViewModifier {
     let focus: FocusState<Bool>.Binding
     let commit: () -> Void
     @State private var token = UUID()
+    @State private var action = CommitAction()
 
     func body(content: Content) -> some View {
-        content
+        action.run = commit
+        return content
             .focused(focus)
-            .onSubmit(commit)
+            .onSubmit { action.run() }
             .onDisappear { PendingFieldCommit.clear(token) }
             .onChange(of: focus.wrappedValue) { _, isFocused in
                 if isFocused {
-                    PendingFieldCommit.register(token, commit)
+                    PendingFieldCommit.register(token) { action.run() }
                 } else {
-                    commit()
+                    action.run()
                     PendingFieldCommit.clear(token)
                 }
             }
