@@ -17,6 +17,13 @@ enum PendingFieldCommit {
         }
     }
 
+    /// Runs `token`'s commit and clears it, only if `token` still owns the registration.
+    static func flush(_ token: UUID) {
+        if pending?.token == token {
+            flush()
+        }
+    }
+
     /// Runs the focused field's commit, if any, and clears it.
     static func flush() {
         guard let current = pending else { return }
@@ -68,7 +75,9 @@ private struct CommitsOnOwnFocusLoss: ViewModifier {
         return content
             .focused($focused)
             .onSubmit { action.run() }
-            .onDisappear { PendingFieldCommit.clear(token) }
+            // A field that goes away while focused (a sheet closing, a panel switching)
+            // keeps what was typed; SwiftUI sends no focus loss for it.
+            .onDisappear { PendingFieldCommit.flush(token) }
             .onChange(of: focused) { _, isFocused in
                 if isFocused {
                     action.focusGained()
@@ -93,7 +102,9 @@ private struct CommitsOnExternalFocusLoss: ViewModifier {
         return content
             .focused(focus)
             .onSubmit { action.run() }
-            .onDisappear { PendingFieldCommit.clear(token) }
+            // A field that goes away while focused (a sheet closing, a panel switching)
+            // keeps what was typed; SwiftUI sends no focus loss for it.
+            .onDisappear { PendingFieldCommit.flush(token) }
             .onChange(of: focus.wrappedValue) { _, isFocused in
                 if isFocused {
                     action.focusGained()

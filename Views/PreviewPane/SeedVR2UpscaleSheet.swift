@@ -206,6 +206,8 @@ struct SeedVR2UpscaleSheet: View {
     }
 
     private func confirm() {
+        // A half-typed softness or seed commits before it is read.
+        PendingFieldCommit.flushAndEndEditing()
         // Remember the choices as defaults for next time.
         settings.seedVR2Scale = scale
         settings.seedVR2Softness = softness

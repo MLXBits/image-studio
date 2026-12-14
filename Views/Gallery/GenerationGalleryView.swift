@@ -124,6 +124,15 @@ struct GenerationGalleryView: View {
         })
     }
 
+    /// Why the New Folder popover's name can't be created, or nil when it can.
+    private var newGroupProblem: String? {
+        let trimmed = newGroupName.trimmingCharacters(in: .whitespaces)
+        if BoardName.isReserved(trimmed) {
+            return String(localized: "“Default” is the library's own folder.", comment: "New Folder popover: reserved name")
+        }
+        return BoardName.problem(trimmed)
+    }
+
     var body: some View {
         // Two expressions, so the type checker takes the dialogs apart from the gallery.
         galleryContent
@@ -527,7 +536,7 @@ struct GenerationGalleryView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
-            if let problem = BoardName.problem(newGroupName.trimmingCharacters(in: .whitespaces)) {
+            if let problem = newGroupProblem {
                 Text(problem)
                     .font(.caption)
                     .foregroundStyle(.red)
@@ -934,10 +943,11 @@ struct GenerationGalleryView: View {
         }
     }
 
-    /// The popover creates the trimmed name, so that is the one checked.
+    /// The popover creates the trimmed name, so that is the one checked. "Default"
+    /// is refused whether or not images are selected: it is the library's own folder.
     private func isValidNewGroup(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        return !trimmed.isEmpty && BoardName.problem(trimmed) == nil
+        return !trimmed.isEmpty && !BoardName.isReserved(trimmed) && BoardName.problem(trimmed) == nil
     }
 
     /// Opens the New Folder dialog for `target`. A reselect still waiting on a

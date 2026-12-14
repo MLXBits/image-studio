@@ -2269,6 +2269,17 @@
     "Output folder" : {
 
     },
+    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld." : {
+      "comment" : "Dimensions info text: the two megapixel targets, then the size step",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %3$lld."
+          }
+        }
+      }
+    },
     "Override set in Settings" : {
 
     },
@@ -3518,6 +3529,9 @@
     "Top P" : {
 
     },
+    "Total size is capped at ~%lld MP across any aspect ratio." : {
+      "comment" : "Dimensions info text, appended when the model caps the total area"
+    },
     "Trigger: %@" : {
 
     },
@@ -3902,6 +3916,9 @@
           }
         }
       }
+    },
+    "“Default” is the library's own folder." : {
+      "comment" : "New Folder popover: reserved name"
     },
     "“Default” is the library's own folder. Choose another name." : {
       "comment" : "Rename refused: the name is reserved"

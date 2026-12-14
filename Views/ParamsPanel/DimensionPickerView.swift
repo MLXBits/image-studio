@@ -16,15 +16,24 @@ enum AspectPreset: String, CaseIterable, Identifiable {
     case w9h16 = "9:16"
     case w9h21 = "9:21"
 
+    /// How far a size's ratio may sit from a preset's and still count as it.
+    private static let tolerance = 0.06
+
     static func detect(w: Int, h: Int) -> Self {
         let ratio = Double(w) / Double(h)
         guard let closest = Self.allCases
             .filter({ $0 != .free })
             .min(by: { abs(($0.ratio ?? 1) - ratio) < abs(($1.ratio ?? 1) - ratio) }),
-            let r = closest.ratio,
-            abs(r - ratio) / ratio < 0.06
+            closest.matches(w: w, h: h)
         else { return .free }
         return closest
+    }
+
+    /// The preset a `w`×`h` size shows while `selected` is chosen: `selected` while the
+    /// size still matches it, else the closest. A small snapped size can sit nearer a
+    /// neighbour's ratio (5:4 at 416×320 reads as 4:3), and must keep the preset that made it.
+    static func resynced(selected: Self, w: Int, h: Int) -> Self {
+        selected.matches(w: w, h: h) ? selected : detect(w: w, h: h)
     }
 
     var id: String {
@@ -63,6 +72,13 @@ enum AspectPreset: String, CaseIterable, Identifiable {
         case .w9h16: .w16h9
         case .w9h21: .w21h9
         }
+    }
+
+    /// Whether a `w`×`h` size is within tolerance of this preset's ratio.
+    func matches(w: Int, h: Int) -> Bool {
+        guard let r = ratio, w > 0, h > 0 else { return false }
+        let actual = Double(w) / Double(h)
+        return abs(r - actual) / actual < Self.tolerance
     }
 
     /// Canonical dimensions for this ratio at a target total area, so pressing a preset
@@ -122,15 +138,22 @@ struct DimensionPickerView: View {
     }
 
     private var dimensionsInfoText: String {
-        var text = "Output image size. Preset buttons set common aspect ratios at"
-            + " \(mpText(settings.targetMegapixels)) MP —"
-            + " \(mpText(settings.rapidTargetMegapixels)) MP with rapid iteration (⚡) on,"
-            + " both configurable in Settings › Generation."
-            + " Width and height snap to multiples of \(constraints.step)."
-        if let maxArea = constraints.maxArea {
-            text += " Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio."
-        }
-        return text
+        let target = mpText(settings.targetMegapixels)
+        let rapid = mpText(settings.rapidTargetMegapixels)
+        let text = String(
+            localized: """
+            Output image size. Preset buttons set common aspect ratios at \(target) MP — \
+            \(rapid) MP with rapid iteration (⚡) on, both configurable in Settings › Generation. \
+            Width and height snap to multiples of \(constraints.step).
+            """,
+            comment: "Dimensions info text: the two megapixel targets, then the size step"
+        )
+        guard let maxArea = constraints.maxArea else { return text }
+        let cap = String(
+            localized: "Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio.",
+            comment: "Dimensions info text, appended when the model caps the total area"
+        )
+        return text + " " + cap
     }
 
     var body: some View {
@@ -338,7 +361,7 @@ struct DimensionPickerView: View {
         // Auto-detection must never re-lock: once the user unlocks, typing a value
         // that happens to line up with a preset ratio should keep the aspect unlocked.
         guard aspectLocked else { return }
-        let detected = AspectPreset.detect(w: w, h: h)
+        let detected = AspectPreset.resynced(selected: selectedAspect, w: w, h: h)
         if detected != .free {
             selectedAspect = detected
         } else {

@@ -63,4 +63,15 @@ struct PendingFieldCommitTests {
         action.focusLost()
         #expect(runs == 2)
     }
+
+    @Test func tokenFlushRunsOnlyItsOwnRegistration() {
+        var runs = 0
+        let mine = UUID()
+        PendingFieldCommit.register(mine) { runs += 1 }
+        PendingFieldCommit.flush(UUID())
+        #expect(runs == 0)
+        PendingFieldCommit.flush(mine)
+        PendingFieldCommit.flush(mine)
+        #expect(runs == 1)
+    }
 }
