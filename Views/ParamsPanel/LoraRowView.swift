@@ -21,15 +21,13 @@ struct LoraRowView: View {
             HStack(spacing: 6) {
                 Toggle("Use \(name)", isOn: $lora.enabled)
                     .toggleStyle(.switch)
+                    .controlSize(.mini)
                     .labelsHidden()
-                    .scaleEffect(0.7)
-                    .frame(width: 32, height: 20)
                 Text(name)
                     .font(.caption)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(lora.path)
-                    .padding(.leading, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if showDelete {
                     Button { onMoveUp() } label: {

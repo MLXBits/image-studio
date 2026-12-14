@@ -823,6 +823,9 @@
     "Collapsed" : {
 
     },
+    "Color %lld" : {
+
+    },
     "Color Palette" : {
 
     },
@@ -910,6 +913,9 @@
     "Copy Info" : {
       "comment" : "Image menus: the submenu that copies a prompt, seed or path"
     },
+    "Copy JSON" : {
+
+    },
     "Copy Log" : {
 
     },
@@ -938,6 +944,9 @@
 
     },
     "Copy settings" : {
+
+    },
+    "Copy the caption as Ideogram 4 JSON" : {
 
     },
     "Copy the entire note to the clipboard" : {
@@ -1259,9 +1268,6 @@
 
     },
     "Edit %@" : {
-
-    },
-    "Edit Color" : {
 
     },
     "Edit Library LoRA" : {
@@ -1650,9 +1656,6 @@
 
     },
     "Its LoRAs stay in the library." : {
-
-    },
-    "JSON" : {
 
     },
     "Jobs you generate wait here while another runs." : {
@@ -2275,11 +2278,11 @@
     "Pan a zoomed pair" : {
 
     },
-    "Paste" : {
-
-    },
     "Paste Caption" : {
       "comment" : "Undo action name: caption JSON pasted"
+    },
+    "Paste JSON" : {
+
     },
     "Paste an image from the clipboard as the input image" : {
 
@@ -2832,6 +2835,9 @@
     "Replace Existing Boxes" : {
 
     },
+    "Replace the caption with Ideogram 4 JSON from the clipboard. It's checked first." : {
+
+    },
     "Required for gated and private models (e.g. Flux.1 Pro). Create one at" : {
 
     },
@@ -2857,6 +2863,9 @@
 
     },
     "Resets the entire form below, use to start over from scratch" : {
+
+    },
+    "Reset…" : {
 
     },
     "Restore" : {

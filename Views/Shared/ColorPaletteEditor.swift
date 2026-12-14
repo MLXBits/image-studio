@@ -3,9 +3,9 @@ import SwiftUI
 
 // MARK: - Color palette editor
 
-/// Inline hex-color palette editor: each entry is a circular swatch (click to
-/// open the system color picker) with an editable hex field alongside. "Add color"
-/// appends a new entry and opens the picker for it.
+/// Inline hex-color palette editor: each entry is a color well (click to open the
+/// system color panel) with an editable hex field alongside. "Add color" appends a
+/// grey entry.
 struct ColorPaletteEditor: View {
     @Binding var colors: [String]
 
@@ -29,10 +29,8 @@ struct ColorPaletteEditor: View {
                 }
             }
             Button {
-                let id = UUID()
-                rowIDs = PaletteRowIDs.reconciled(rowIDs, count: colors.count) + [id]
+                rowIDs = PaletteRowIDs.reconciled(rowIDs, count: colors.count) + [UUID()]
                 colors.append("#808080")
-                editColor(id: id)
             } label: {
                 Label("Add color", systemImage: "plus.circle.fill")
                     .font(.caption)
@@ -52,19 +50,9 @@ struct ColorPaletteEditor: View {
 
     private func chip(id: UUID, hex: String) -> some View {
         HStack(spacing: 4) {
-            Button {
-                editColor(id: id)
-            } label: {
-                Circle()
-                    .fill(Color(hexString: hex) ?? .black)
-                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.15), lineWidth: 1))
-                    .frame(width: 20, height: 20)
-            }
-            // A bare Circle hit-tests only its filled path; the style's Rectangle
-            // contentShape makes the whole slot clickable.
-            .buttonStyle(.iconButtonCompact)
-            .iconLabel("Edit Color")
-            .accessibilityValue(hex.uppercased())
+            ColorPicker("Color \(index(of: id).map { $0 + 1 } ?? 0)", selection: wellBinding(id: id), supportsOpacity: false)
+                .labelsHidden()
+                .accessibilityValue(hex.uppercased())
             HexInputField(hex: hex) { newHex in
                 guard let idx = index(of: id) else { return }
                 colors[idx] = newHex
@@ -97,12 +85,13 @@ struct ColorPaletteEditor: View {
         return idx
     }
 
-    /// Opens the shared system color panel seeded with row `id`, writing each live
-    /// change back into that row wherever it now sits. Nothing is written once the
-    /// row is removed.
-    private func editColor(id: UUID) {
-        let initial = index(of: id).map { colors[$0] } ?? "#808080"
-        ColorPanelController.shared.present(initial: Color(hexString: initial) ?? .black) { picked in
+    /// The well's colour for row `id`, wherever it now sits. Each panel change writes
+    /// the row's hex, which the hex field follows while it isn't being edited. Nothing
+    /// is written once the row is removed.
+    private func wellBinding(id: UUID) -> Binding<Color> {
+        Binding {
+            index(of: id).flatMap { Color(hexString: colors[$0]) } ?? .black
+        } set: { picked in
             if let idx = index(of: id) {
                 colors[idx] = picked.hexString
             }
@@ -181,33 +170,6 @@ private struct HexInputField: View {
             text = display(hex)
             rejected = true
         }
-    }
-}
-
-// MARK: - Color panel controller
-
-/// Bridges the shared `NSColorPanel` to a SwiftUI callback so a custom swatch
-/// button can present the native picker. Re-targeting on each present means
-/// only the most recently opened swatch receives updates.
-@MainActor
-final class ColorPanelController: NSObject {
-    static let shared = ColorPanelController()
-
-    private var onChange: ((Color) -> Void)?
-
-    func present(initial: Color, onChange: @escaping (Color) -> Void) {
-        self.onChange = onChange
-        let panel = NSColorPanel.shared
-        panel.showsAlpha = false
-        panel.color = NSColor(initial)
-        panel.setTarget(self)
-        panel.setAction(#selector(colorChanged(_:)))
-        panel.isContinuous = true
-        panel.makeKeyAndOrderFront(nil)
-    }
-
-    @objc private func colorChanged(_ sender: NSColorPanel) {
-        onChange?(Color(nsColor: sender.color))
     }
 }
 

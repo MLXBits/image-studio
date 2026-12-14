@@ -171,10 +171,8 @@ private struct SectionHeaderContent: View {
         Button { actions.onToggle(Self.isOptionClick) } label: {
             HStack(spacing: 6) {
                 // Leading, where a disclosure triangle goes.
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption2).foregroundStyle(.tertiary)
-                    .frame(width: 10)
-                    .accessibilityHidden(true)
+                DisclosureChevron(isExpanded: isExpanded)
+                    .foregroundStyle(.tertiary)
                 Image(systemName: isDropTarget ? "folder.fill" : "folder")
                     .font(.caption2)
                     .foregroundStyle(isDropTarget ? Color.accentColor : .secondary)

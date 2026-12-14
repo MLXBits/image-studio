@@ -20,40 +20,41 @@ struct LoraManagerView: View {
     @State private var newPath: String = ""
     @State private var editingID: UUID?
     @Environment(AppSettings.self) private var settings
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if alwaysExpanded {
-            VStack(spacing: 8) {
-                header
+        VStack(spacing: 8) {
+            header
+            if alwaysExpanded || isExpanded {
                 loraList
             }
-            .sheet(isPresented: $showingAdd) { addLoraSheet }
-        } else {
-            DisclosureGroup(isExpanded: $isExpanded) {
-                loraList
-            } label: {
-                header
-                    .contentShape(Rectangle())
-                    .onTapGesture { withAnimation(reduceMotion ? nil : .default) { isExpanded.toggle() } }
-            }
-            .sheet(isPresented: $showingAdd) { addLoraSheet }
         }
+        .sheet(isPresented: $showingAdd) { addLoraSheet }
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        Text("LoRAs")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        if !loras.isEmpty {
+            Text("\(loras.count)")
+                .font(.caption2)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1)
+                .background(.blue.opacity(0.2), in: Capsule())
+        }
+        Spacer()
     }
 
     private var header: some View {
         HStack {
-            Text("LoRAs")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if !loras.isEmpty {
-                Text("\(loras.count)")
-                    .font(.caption2)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(.blue.opacity(0.2), in: Capsule())
+            // Reset and the buttons below are siblings of the disclosure button, so
+            // they don't open or close the list.
+            if alwaysExpanded {
+                title
+            } else {
+                DisclosureHeader(isExpanded: $isExpanded) { title }
             }
-            Spacer()
             if let onReset {
                 Button("Reset", action: onReset)
                     .font(.caption2)
