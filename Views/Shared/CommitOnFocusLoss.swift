@@ -41,6 +41,7 @@ private struct CommitsOnOwnFocusLoss: ViewModifier {
         content
             .focused($focused)
             .onSubmit(commit)
+            .onDisappear { PendingFieldCommit.clear(token) }
             .onChange(of: focused) { _, isFocused in
                 if isFocused {
                     PendingFieldCommit.register(token, commit)
@@ -62,6 +63,7 @@ private struct CommitsOnExternalFocusLoss: ViewModifier {
         content
             .focused(focus)
             .onSubmit(commit)
+            .onDisappear { PendingFieldCommit.clear(token) }
             .onChange(of: focus.wrappedValue) { _, isFocused in
                 if isFocused {
                     PendingFieldCommit.register(token, commit)

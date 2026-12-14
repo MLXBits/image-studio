@@ -10,6 +10,8 @@ extension ModelDefaultsView {
         let bound = Binding<Int>(
             get: { current ?? model.defaultSteps },
             set: { newVal in
+                // TextField writes at end-editing even when nothing changed; a write makes an override.
+                guard newVal != (current ?? model.defaultSteps) else { return }
                 var d = settings.defaults(for: model); d.steps = newVal
                 settings.updateDefaults(d, for: model)
             }
@@ -40,6 +42,7 @@ extension ModelDefaultsView {
         let bound = Binding<Double>(
             get: { current ?? model.defaultGuidance },
             set: { newVal in
+                guard newVal != (current ?? model.defaultGuidance) else { return }
                 var d = settings.defaults(for: model); d.guidance = newVal
                 settings.updateDefaults(d, for: model)
             }
@@ -61,6 +64,7 @@ extension ModelDefaultsView {
         let bound = Binding<Int>(
             get: { current ?? model.recommendedQuantize },
             set: { newVal in
+                guard newVal != (current ?? model.recommendedQuantize) else { return }
                 var d = settings.defaults(for: model); d.quantize = newVal
                 settings.updateDefaults(d, for: model)
             }
@@ -87,6 +91,7 @@ extension ModelDefaultsView {
         let bound = Binding<String>(
             get: { current ?? "" },
             set: { newVal in
+                guard newVal != (current ?? "") else { return }
                 var d = settings.defaults(for: model)
                 d.modelRepoOverride = newVal.isEmpty ? nil : newVal
                 settings.updateDefaults(d, for: model)
@@ -147,6 +152,7 @@ extension ModelDefaultsView {
         let bound = Binding<String>(
             get: { current ?? "" },
             set: { newVal in
+                guard newVal != (current ?? "") else { return }
                 var d = settings.defaults(for: model)
                 d.negativePrompt = newVal.isEmpty ? nil : newVal
                 settings.updateDefaults(d, for: model)
@@ -195,7 +201,11 @@ extension ModelDefaultsView {
         let otherSide = other ?? 1024
         let bound = Binding<Int>(
             get: { value },
-            set: { set(constraints.fitSide($0, other: otherSide)) }
+            set: { typed in
+                let fitted = constraints.fitSide(typed, other: otherSide)
+                guard fitted != value else { return }
+                set(fitted)
+            }
         )
         return HStack {
             DimensionSliderRow(
