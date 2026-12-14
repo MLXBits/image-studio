@@ -34,4 +34,9 @@ struct AspectPresetGridTests {
         #expect(AspectPresetGrid.neighbor(of: .sq1h1, .up) == nil)
         #expect(AspectPresetGrid.neighbor(of: .w5h4, .up) == nil)
     }
+
+    @Test func bottomRowMovesAcrossColumns() {
+        #expect(AspectPresetGrid.neighbor(of: .w2h3, .left) == .w4h5)
+        #expect(AspectPresetGrid.neighbor(of: .w3h4, .right) == .w9h21)
+    }
 }

@@ -17,4 +17,10 @@ struct SelectionChipTests {
         #expect(SelectionChipColors.fill(isOn: false, isKey: true) == .quaternarySystemFill)
         #expect(SelectionChipColors.label(isOn: false, isKey: true) == .labelColor)
     }
+
+    @Test func disabledChipLabelIsSecondary() {
+        #expect(SelectionChipColors.label(isOn: false, isKey: true, isEnabled: false) == .secondaryLabelColor)
+        #expect(SelectionChipColors.label(isOn: true, isKey: false, isEnabled: false) == .secondaryLabelColor)
+        #expect(SelectionChipColors.label(isOn: true, isKey: true, isEnabled: false) == .alternateSelectedControlTextColor)
+    }
 }

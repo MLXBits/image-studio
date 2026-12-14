@@ -9,8 +9,12 @@ enum SelectionChipColors {
         return isKey ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor
     }
 
-    static func label(isOn: Bool, isKey: Bool) -> NSColor {
-        isOn && isKey ? .alternateSelectedControlTextColor : .labelColor
+    /// A disabled chip reads secondary, except a key selection, which stays legible on its fill.
+    static func label(isOn: Bool, isKey: Bool, isEnabled: Bool = true) -> NSColor {
+        if isOn, isKey {
+            return .alternateSelectedControlTextColor
+        }
+        return isEnabled ? .labelColor : .secondaryLabelColor
     }
 }
 
@@ -20,11 +24,12 @@ private struct SelectionChipModifier<S: Shape>: ViewModifier {
 
     /// Same rule as the gallery's selection colour: only the key window counts as active.
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.isEnabled) private var isEnabled
 
     func body(content: Content) -> some View {
         let isKey = activeState == .key
         content
-            .foregroundStyle(Color(nsColor: SelectionChipColors.label(isOn: isOn, isKey: isKey)))
+            .foregroundStyle(Color(nsColor: SelectionChipColors.label(isOn: isOn, isKey: isKey, isEnabled: isEnabled)))
             .background(Color(nsColor: SelectionChipColors.fill(isOn: isOn, isKey: isKey)), in: shape)
     }
 }
@@ -44,8 +49,6 @@ extension View {
 struct SelectableChipStyle: ButtonStyle {
     let isOn: Bool
 
-    @Environment(\.isEnabled) private var isEnabled
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .lineLimit(1)
@@ -53,7 +56,6 @@ struct SelectableChipStyle: ButtonStyle {
             .padding(.horizontal, 4)
             .frame(minWidth: 28, minHeight: 22)
             .selectionChip(isOn: isOn)
-            .foregroundStyle(isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Rectangle())
     }

@@ -130,7 +130,7 @@ struct DimensionPickerView: View {
         if let maxArea = constraints.maxArea {
             text += " Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio."
         }
-        return text + ""
+        return text
     }
 
     var body: some View {
