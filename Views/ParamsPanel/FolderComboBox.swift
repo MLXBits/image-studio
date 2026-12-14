@@ -53,6 +53,14 @@ private struct FolderComboField: NSViewRepresentable {
             // applied to it after this fires, so this is the typed prefix.
             let typed = (notification.userInfo?["NSFieldEditor"] as? NSText)?.string ?? box.stringValue
             send(typed)
+            // NSComboBox applies the inline completion after this fires. Once
+            // it has, the binding follows what the field shows, so a Generate
+            // pressed mid-completion files in "Portraits", not "Por". Deleting
+            // the completion fires this again, and the read returns the prefix.
+            DispatchQueue.main.async { [weak box] in
+                guard let shown = box?.currentEditor()?.string else { return }
+                self.send(shown)
+            }
         }
 
         func controlTextDidEndEditing(_ notification: Notification) {

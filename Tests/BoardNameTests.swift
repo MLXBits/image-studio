@@ -19,7 +19,7 @@ struct BoardNameTests {
     }
 
     @Test func defaultInAnyCaseIsTheLibraryRoot() {
-        for name in ["", "   ", "Default", "default", "DEFAULT"] {
+        for name in ["", "   ", "Default", "default", "DEFAULT", "Default ", " default"] {
             #expect(BoardName.folderName(name) == nil)
         }
         #expect(BoardName.folderName("Portraits") == "Portraits")

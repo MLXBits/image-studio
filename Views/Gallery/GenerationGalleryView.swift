@@ -836,7 +836,7 @@ struct GenerationGalleryView: View {
     /// Whether Rename can take `name`: the store refuses the rest (HIG-W6-24).
     private func isValidRename(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        return !trimmed.isEmpty && trimmed != "Default" && BoardName.problem(trimmed) == nil
+        return !trimmed.isEmpty && !BoardName.isReserved(trimmed) && BoardName.problem(trimmed) == nil
     }
 
     private func clearSelection(nextItem: GalleryItem?) {
