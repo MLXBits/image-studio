@@ -62,6 +62,16 @@ nonisolated enum GalleryThumbnailSize {
         self.gridWidth = gridWidth
         let zoomIn = GalleryThumbnailSize.larger(than: size, gridWidth: gridWidth) != nil
         let zoomOut = GalleryThumbnailSize.smaller(than: size, gridWidth: gridWidth) != nil
+        queue(zoomIn: zoomIn, zoomOut: zoomOut)
+    }
+
+    /// The grid has left the screen (the empty state took its place): neither step
+    /// would show anything, so both are off until it is back and writes its width.
+    func clear() {
+        queue(zoomIn: false, zoomOut: false)
+    }
+
+    private func queue(zoomIn: Bool, zoomOut: Bool) {
         guard zoomIn != queued.zoomIn || zoomOut != queued.zoomOut else { return }
         queued = (zoomIn, zoomOut)
         // Called from AppKit layout and `updateNSView`, which can run inside a SwiftUI

@@ -1223,9 +1223,9 @@ struct ContentView: View {
         case .flux:
             if input == .editReference {
                 params.isEditMode = true
-                EditImageListView.appendAdopted(
-                    paths, to: &params.editImagePaths, maxCount: nil, adopt: settings.adoptSourceImage
-                )
+                EditImageListView.appendAdopted(paths, to: &params.editImagePaths, maxCount: nil) {
+                    settings.adoptSourceImage($0)
+                }
             } else {
                 params.adoptImg2ImgSource(first, settings: settings)
             }
@@ -1236,9 +1236,13 @@ struct ContentView: View {
         case .qwen21:
             // Qwen has no img2img: the images become the next edit references.
             qwen21Params.isEditMode = true
-            EditImageListView.appendAdopted(
-                paths, to: &qwen21Params.editImagePaths, maxCount: Qwen21Job.maxReferences,
-                adopt: settings.adoptSourceImage
+            let before = qwen21Params.editImagePaths
+            let leftOut = EditImageListView.appendAdopted(
+                paths, to: &qwen21Params.editImagePaths, maxCount: Qwen21Job.maxReferences
+            ) { settings.adoptSourceImage($0) }
+            // The list says "x of y added" for its own adds; this one comes from outside it.
+            qwen21Params.editReferenceOverflow = EditReferenceOverflow(
+                before: before, after: qwen21Params.editImagePaths, offered: paths.count, leftOut: leftOut
             )
         case .ideogram4, .seedvr2:
             break

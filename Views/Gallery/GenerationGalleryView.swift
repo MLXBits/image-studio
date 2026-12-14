@@ -306,6 +306,7 @@ struct GenerationGalleryView: View {
                     onThumbnailStep: { stepThumbnails($0) }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onDisappear { gridZoom.clear() }
             }
         }
         .overlay(alignment: .bottom) { statusToast }

@@ -84,6 +84,21 @@ struct GalleryGridGeometryTests {
         #expect(!zoom.canZoomOut)
     }
 
+    @Test func clearingTheGridTurnsBothStepsOff() async {
+        let zoom = GalleryGridZoom()
+        zoom.update(gridWidth: 600, size: 120)
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        #expect(zoom.canZoomIn)
+        #expect(zoom.canZoomOut)
+        zoom.clear()
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        #expect(!zoom.canZoomIn)
+        #expect(!zoom.canZoomOut)
+        zoom.update(gridWidth: 600, size: 120)
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        #expect(zoom.canZoomIn)
+    }
+
     @Test func insertAtFront() throws {
         let diff = try #require(GalleryGridDiff.changes(from: [("A", [a, b])], to: [("A", [n, a, b])]))
         #expect(diff.inserts == [IndexPath(item: 0, section: 0)])

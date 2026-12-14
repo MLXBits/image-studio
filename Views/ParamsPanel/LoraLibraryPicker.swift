@@ -97,7 +97,7 @@ struct LoraLibraryPicker: View {
                 PickerList(selection: $selection, isFocused: $listFocused, onChoose: choose, onDelete: removeIfAdded) { row in
                     switch row {
                     case let .entry(id):
-                        if entries.first(where: { $0.id == id }).map(isAdded) == true {
+                        if entries.contains(where: { $0.id == id && isAdded($0) }) {
                             Button("Remove") { choose(row) }
                         } else {
                             Button("Add") { choose(row) }

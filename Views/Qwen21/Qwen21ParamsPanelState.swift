@@ -26,6 +26,8 @@ final class Qwen21ParamsPanelState {
     var prompt: String = ""
     var isEditMode: Bool = false
     var editImagePaths: [String] = []
+    /// The last Use as Edit Reference that the reference cap cut short, for the list's note.
+    var editReferenceOverflow: EditReferenceOverflow?
     /// Edit mode: size the output from the references instead of width × height.
     var matchReferenceSize: Bool = true
     var width: Int = 1024

@@ -76,4 +76,15 @@ struct EditImageListAppendTests {
         #expect(paths == ["A-x", "a", "b"])
         #expect(left == 1)
     }
+
+    @Test func overflowNoteCountsWhatTheListGained() throws {
+        let note = try #require(EditReferenceOverflow(before: ["a"], after: ["a", "b", "c"], offered: 5, leftOut: 2))
+        #expect(note.added == 2)
+        #expect(note.offered == 5)
+        #expect(note.paths == ["a", "b", "c"])
+    }
+
+    @Test func noOverflowNoteWhenNothingWasLeftOut() {
+        #expect(EditReferenceOverflow(before: [], after: ["a"], offered: 1, leftOut: 0) == nil)
+    }
 }
