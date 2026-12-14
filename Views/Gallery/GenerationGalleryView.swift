@@ -67,6 +67,8 @@ struct GenerationGalleryView: View {
     @AppStorage("gallerySort") private var sortOrder: GallerySort = .newest
     /// Thumbnail size: View ▸ Zoom In and Zoom Out, or a pinch (HIG-W6-19).
     @AppStorage("galleryThumbnailSize") private var thumbnailSize = GalleryThumbnailSize.standard
+    /// The grid's width, so a zoom step is one column at the width it is now.
+    @State private var gridZoom = GalleryGridZoom()
 
     /// Store items limited to the selected model family — the source of truth for
     /// everything the gallery displays and navigates (sections, board counts,
@@ -226,6 +228,7 @@ struct GenerationGalleryView: View {
                     scrollRequest: scrollRequest,
                     removeSettings: settings.removeSettingsWhenSharing,
                     thumbnailSize: thumbnailSize,
+                    zoom: gridZoom,
                     onSelect: { item in
                         reselectAfterScan = nil
                         lastRange = nil
@@ -300,13 +303,10 @@ struct GenerationGalleryView: View {
                         clearSelection(nextItem: nil)
                         onClearPreview?()
                     },
-                    onThumbnailStep: { step in
-                        thumbnailSize = step > 0
-                            ? GalleryThumbnailSize.larger(than: thumbnailSize)
-                            : GalleryThumbnailSize.smaller(than: thumbnailSize)
-                    }
+                    onThumbnailStep: { stepThumbnails($0) }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onDisappear { gridZoom.clear() }
             }
         }
         .overlay(alignment: .bottom) { statusToast }
@@ -314,10 +314,8 @@ struct GenerationGalleryView: View {
         .focusedSceneValue(\.deleteRejects, rejectCount > 0 ? DeleteRejectsAction(perform: deleteAllRejects) : nil)
         .focusedSceneValue(\.findInGallery, FindInGalleryAction { searchFocused = true })
         .focusedSceneValue(\.galleryZoom, GalleryZoomActions(
-            larger: thumbnailSize < GalleryThumbnailSize.steps[GalleryThumbnailSize.steps.count - 1]
-                ? { thumbnailSize = GalleryThumbnailSize.larger(than: thumbnailSize) } : nil,
-            smaller: thumbnailSize > GalleryThumbnailSize.steps[0]
-                ? { thumbnailSize = GalleryThumbnailSize.smaller(than: thumbnailSize) } : nil
+            larger: gridZoom.canZoomIn ? { stepThumbnails(1) } : nil,
+            smaller: gridZoom.canZoomOut ? { stepThumbnails(-1) } : nil
         ))
         .focusedSceneValue(\.galleryMenu, menuActions(boards: sections.map(\.board)))
         .focusedSceneValue(\.newGroup, isAskingSomething ? nil : MenuBarAction { askForNewFolder(.selection) })
@@ -381,8 +379,9 @@ struct GenerationGalleryView: View {
 
     private var filterBar: some View {
         HStack(spacing: 6) {
+            // The model's name is in the header just above; in the placeholder it was cut off.
             SearchField(
-                String(localized: "Search \(modelFilter.displayName) images", comment: "Gallery search placeholder: the model's name"),
+                String(localized: "Search", comment: "Gallery search placeholder"),
                 text: $searchText, isFocused: $searchFocused, recentsAutosaveName: "GallerySearch"
             )
 
@@ -687,6 +686,17 @@ struct GenerationGalleryView: View {
             .accessibilityLabel("Clear selection")
         }
         .lineLimit(1)
+    }
+
+    /// One column fewer (+1) or more (−1) at the grid's width now (HIG-W6-19).
+    private func stepThumbnails(_ step: Int) {
+        let width = gridZoom.gridWidth
+        let next = step > 0
+            ? GalleryThumbnailSize.larger(than: thumbnailSize, gridWidth: width)
+            : GalleryThumbnailSize.smaller(than: thumbnailSize, gridWidth: width)
+        if let next {
+            thumbnailSize = next
+        }
     }
 
     private func boardImageCount(_ board: String?) -> Int {
@@ -1184,6 +1194,10 @@ struct GenerationGalleryView: View {
             applySettings: sidecar.map { sidecar in { onReplay(sidecar, .applySettings) } },
             remix: sidecar.map { sidecar in { onReplay(sidecar, .remix) } },
             sourceImage: sourceImage,
+            // References in grid order, as the other commands take the selection.
+            useAsSource: sourceImage.map { source in
+                { source.useAll(source.input == .editReference ? targets().map(\.path) : [item.path]) }
+            },
             upscale: { onUpscale?(targets().map(\.path)) },
             boards: ["Default"] + boards.filter { $0 != "Default" },
             selectedBoards: Set(picked.map(\.board)),

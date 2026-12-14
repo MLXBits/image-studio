@@ -37,7 +37,7 @@ extension GalleryMenuActions {
         case .compare: compare
         case .applySettings: applySettings
         case .remix: remix
-        case .useAsSource: sourceImage.map { source in { source.use(item.path) } }
+        case .useAsSource: useAsSource
         case .upscale: upscale
         case let .moveTo(board): { moveTo(board) }
         case .newFolder: newFolder

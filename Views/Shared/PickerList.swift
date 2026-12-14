@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The list inside a picker popover (LoRA picker, Prompt History, Style Templates):
 /// ↑/↓ move a selection, Return or a double-click chooses it, Delete removes it where
-/// the picker can, and each row has a context menu (HIG-W6-23). A row keeps its own
-/// buttons, so one click still chooses, as in a menu.
+/// the picker can, Space toggles it where a row is a checkbox, and each row has a context
+/// menu (HIG-W6-23). A row keeps its own buttons, so one click still chooses, as in a menu.
 ///
 /// Each row is tagged with its `ID`. The picker's search field moves focus here with ↓.
 struct PickerList<ID: Hashable, Content: View, RowMenu: View>: View {
@@ -11,6 +11,8 @@ struct PickerList<ID: Hashable, Content: View, RowMenu: View>: View {
     private let isFocused: FocusState<Bool>.Binding
     private let onChoose: (ID) -> Void
     private let onDelete: ((ID) -> Void)?
+    /// Space on the selected row, for a list of checkboxes; nil leaves Space alone.
+    private let onSpace: ((ID) -> Void)?
     private let menu: (ID) -> RowMenu
     private let content: Content
 
@@ -35,6 +37,11 @@ struct PickerList<ID: Hashable, Content: View, RowMenu: View>: View {
                 onDelete(selection)
             }
         }
+        .onKeyPress(.space) {
+            guard let selection, let onSpace else { return .ignored }
+            onSpace(selection)
+            return .handled
+        }
     }
 
     init(
@@ -42,6 +49,7 @@ struct PickerList<ID: Hashable, Content: View, RowMenu: View>: View {
         isFocused: FocusState<Bool>.Binding,
         onChoose: @escaping (ID) -> Void,
         onDelete: ((ID) -> Void)? = nil,
+        onSpace: ((ID) -> Void)? = nil,
         @ViewBuilder menu: @escaping (ID) -> RowMenu,
         @ViewBuilder content: () -> Content
     ) {
@@ -49,6 +57,7 @@ struct PickerList<ID: Hashable, Content: View, RowMenu: View>: View {
         self.isFocused = isFocused
         self.onChoose = onChoose
         self.onDelete = onDelete
+        self.onSpace = onSpace
         self.menu = menu
         self.content = content()
     }

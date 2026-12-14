@@ -423,6 +423,7 @@
 		C49C85AFEFD88DE0F0FC1FEB /* LibraryFolderPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89BEC8C22A135C0CC75CE08 /* LibraryFolderPanel.swift */; };
 		C4F70EBD570871B1CA6F97B2 /* FakeTipStorefront.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15505CDC7A94FEC92A6CE1F /* FakeTipStorefront.swift */; };
 		C69D2AE268AC7080DC5C9A3A /* OpenWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 446C4B3E02113FEE0152A311 /* OpenWindows.swift */; };
+		C769854239A07332440373D2 /* LoraLibraryPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B773662C679A11CC51D74181 /* LoraLibraryPicker.swift */; };
 		C77675F5FA15A6C797093FA7 /* ClosureMenuItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC407B664BF11EE92334538D /* ClosureMenuItem.swift */; };
 		C7C9FF0C9CC78623814493A9 /* AppSettingsToolchainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17EF9055C72E420DB9FB6FF4 /* AppSettingsToolchainTests.swift */; };
 		C81A37AEF4BCF91EC3B77ACD /* PromptTokenEstimatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1214D5AA57C649C55EEDF350 /* PromptTokenEstimatorTests.swift */; };
@@ -943,6 +944,7 @@
 		B5ED9C9945ED26673FBD294B /* SourceImageImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceImageImportTests.swift; sourceTree = "<group>"; };
 		B646F0AF9AC8FBF9494F772D /* FullSizeImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullSizeImageView.swift; sourceTree = "<group>"; };
 		B71C2860554DF5C0DD80E069 /* LoraLibrarySort.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraLibrarySort.swift; sourceTree = "<group>"; };
+		B773662C679A11CC51D74181 /* LoraLibraryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoraLibraryPicker.swift; sourceTree = "<group>"; };
 		B8267201457AFA5F9183A5C3 /* QueueDrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueDrawerView.swift; sourceTree = "<group>"; };
 		B8FD595FF908251904AF94B9 /* GenerationGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationGalleryView.swift; sourceTree = "<group>"; };
 		B9474B6243420062519AB6BA /* ParamsPanelState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParamsPanelState.swift; sourceTree = "<group>"; };
@@ -1521,6 +1523,7 @@
 				02B2C174E919B65302603CD9 /* Flux3LayoutSection.swift */,
 				96B20E83673119F893B43BBB /* FolderComboBox.swift */,
 				79B73E05AF3B412407752562 /* GenerationEstimateView.swift */,
+				B773662C679A11CC51D74181 /* LoraLibraryPicker.swift */,
 				E51BC029522E1FCAFAE847DA /* LoraManagerView.swift */,
 				FBAAC54DACB0105EFA05D6BC /* LoraRowView.swift */,
 				DFD8663458EB4E868DF52DFC /* ModelButton.swift */,
@@ -2195,6 +2198,7 @@
 				496D74D402C4B89472069404 /* LoraLibrary.swift in Sources */,
 				428E436FD67621BBC2E5ADCC /* LoraLibraryChips.swift in Sources */,
 				71F9837A68B44DE6AEDA078B /* LoraLibraryEditorView.swift in Sources */,
+				C769854239A07332440373D2 /* LoraLibraryPicker.swift in Sources */,
 				2DDA062F0EDAE7994B7AA7FD /* LoraLibrarySort.swift in Sources */,
 				E2E41732CD031DA45C3E19BA /* LoraLibraryStore.swift in Sources */,
 				17BB82D3EA71B0E329AAC2BE /* LoraManagerView.swift in Sources */,

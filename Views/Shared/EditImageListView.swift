@@ -70,7 +70,10 @@ struct EditImageListView: View {
     /// The row a drag hovers over, which shows where the image will land.
     @State private var rowDropTarget: Int?
     /// The last add that the cap cut short, shown while the list is as it left it.
-    @State private var overflow: Overflow?
+    @State private var overflow: EditReferenceOverflow?
+    /// An add from outside the list (Use as Edit Reference) that the cap cut short. The
+    /// list clears it, as its own, at its next add or change.
+    var adoptedOverflow: Binding<EditReferenceOverflow?> = .constant(nil)
 
     private var isFull: Bool {
         maxCount.map { paths.count >= $0 } ?? false
@@ -78,25 +81,21 @@ struct EditImageListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                if let maxCount, !paths.isEmpty {
-                    Text("\(paths.count) of \(maxCount)")
-                        .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
-                }
-                if !paths.isEmpty {
-                    Button {
-                        paths = []
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Remove all images")
-                }
-            }
-
             if !paths.isEmpty {
+                HStack(spacing: 4) {
+                    if let maxCount {
+                        Text("\(paths.count) of \(maxCount)")
+                            .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    // As the prompt pickers' Clear. The visible word is the label, so Voice Control can say it.
+                    Button("Clear") { paths = [] }
+                        .font(.caption2)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .help("Remove all images")
+                }
+
                 VStack(spacing: 4) {
                     ForEach(Array(paths.enumerated()), id: \.offset) { idx, path in
                         row(path: path, index: idx)
@@ -104,7 +103,8 @@ struct EditImageListView: View {
                 }
             }
 
-            if let overflow, let maxCount, overflow.paths == paths {
+            // At most one is set: each add clears the other's note.
+            if let overflow = overflow ?? adoptedOverflow.wrappedValue, overflow.paths == paths, let maxCount {
                 capNote(Text("\(overflow.added) of \(overflow.offered) added. Maximum \(maxCount) images."))
             } else if let maxCount, isFull {
                 capNote(Text("Maximum \(maxCount) images"))
@@ -121,6 +121,21 @@ struct EditImageListView: View {
             pasteError = ImagePasteboard.dropFailed()
         }
         .dropHighlight(isDropTargeted)
+        // A note lasts until the list next changes: a removal or a move, then a re-add,
+        // could otherwise bring the same list, and an old note, back.
+        .onChange(of: paths) { _, now in
+            if overflow?.paths != now {
+                overflow = nil
+            }
+            if adoptedOverflow.wrappedValue.map({ $0.paths != now }) == true {
+                adoptedOverflow.wrappedValue = nil
+            }
+        }
+        .onChange(of: adoptedOverflow.wrappedValue) { _, new in
+            if new != nil {
+                overflow = nil
+            }
+        }
         .errorAlert($pasteError)
         // File ▸ Add Reference Images… and Edit ▸ Paste as Reference Image (HIG-W2-07, HIG-W2-14).
         .focusedSceneValue(\.inputImage, isFull ? nil : InputImageActions(
@@ -252,11 +267,10 @@ struct EditImageListView: View {
     /// Runs one add and, when the cap left images out, says so under the list.
     /// `unconverted` counts images the cap left out before they were converted.
     private func add(_ added: [String], unconverted: Int = 0, _ apply: ([String], (String) -> String) -> Int) {
-        let before = Set(paths)
+        let before = paths
         let leftOut = apply(added) { settings.adoptSourceImage($0) } + unconverted
-        // Counted from the list, so a duplicate skipped on the way isn't called added.
-        let inserted = paths.count { !before.contains($0) }
-        overflow = leftOut > 0 ? Overflow(paths: paths, added: inserted, offered: added.count + unconverted) : nil
+        overflow = EditReferenceOverflow(before: before, after: paths, offered: added.count + unconverted, leftOut: leftOut)
+        adoptedOverflow.wrappedValue = nil
     }
 
     private func browse() async {
@@ -293,9 +307,20 @@ struct EditImageListView: View {
 }
 
 /// An add that the reference cap cut short.
-private struct Overflow: Equatable {
+nonisolated struct EditReferenceOverflow: Equatable {
     /// The list as the add left it: the note shows only until it next changes.
     let paths: [String]
     let added: Int
     let offered: Int
+
+    /// The note for an add of `offered` images that took the list from `before` to
+    /// `paths`; nil when the cap left none out. Added is counted from the list, so a
+    /// duplicate skipped on the way isn't called added.
+    init?(before: [String], after paths: [String], offered: Int, leftOut: Int) {
+        guard leftOut > 0 else { return nil }
+        let listed = Set(before)
+        self.paths = paths
+        added = paths.count { !listed.contains($0) }
+        self.offered = offered
+    }
 }

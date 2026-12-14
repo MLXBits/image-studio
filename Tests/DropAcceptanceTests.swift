@@ -66,4 +66,43 @@ struct DropAcceptanceTests {
         #expect(!DropAcceptance.accepts(pasteboard, acceptsNew: false) { $0 == "/lib/a.png" })
         pasteboard.releaseGlobally()
     }
+
+    /// A drop takes the originals, in drag order. The clean copy on each item's file
+    /// URL is a new file every drag, so a list could not tell it already held one.
+    @Test func ownDragGivesTheOriginalsInOrder() {
+        pasteboard.clearContents()
+        let items = ["/lib/b.png", "/lib/a.png"].map { path in
+            let item = NSPasteboardItem()
+            item.setString(OutgoingImages.dragToken(for: path), forType: OutgoingImages.privatePathType)
+            item.setString(URL(fileURLWithPath: "/cache/\(UUID().uuidString)/x.png").absoluteString, forType: .fileURL)
+            return item
+        }
+        pasteboard.writeObjects(items)
+        #expect(DropAcceptance.ownDragPaths(pasteboard) == ["/lib/b.png", "/lib/a.png"])
+        pasteboard.releaseGlobally()
+    }
+
+    /// A token the table has forgotten keeps its place, through its file URL.
+    @Test func ownDragFallsBackToTheFileURLForAForgottenToken() {
+        pasteboard.clearContents()
+        let known = NSPasteboardItem()
+        known.setString(OutgoingImages.dragToken(for: "/lib/a.png"), forType: OutgoingImages.privatePathType)
+        known.setString(URL(fileURLWithPath: "/cache/1/a.png").absoluteString, forType: .fileURL)
+        let forgotten = NSPasteboardItem()
+        forgotten.setString("forgotten-token", forType: OutgoingImages.privatePathType)
+        forgotten.setString(URL(fileURLWithPath: "/cache/2/b.png").absoluteString, forType: .fileURL)
+        pasteboard.writeObjects([forgotten, known])
+        #expect(DropAcceptance.ownDragPaths(pasteboard) == ["/cache/2/b.png", "/lib/a.png"])
+        pasteboard.releaseGlobally()
+    }
+
+    /// Another app's drag, or a token from an earlier run, isn't the app's own drag.
+    @Test func otherDragsGiveNoOwnPaths() {
+        fileURLs(["a.png"])
+        #expect(DropAcceptance.ownDragPaths(pasteboard).isEmpty)
+        pasteboard.clearContents()
+        pasteboard.setString("not-a-token", forType: OutgoingImages.privatePathType)
+        #expect(DropAcceptance.ownDragPaths(pasteboard).isEmpty)
+        pasteboard.releaseGlobally()
+    }
 }

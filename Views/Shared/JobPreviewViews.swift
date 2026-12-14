@@ -223,7 +223,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
         switch action {
         case .applySettings: replay(.applySettings)
         case .remix: replay(.remix)
-        case .useAsSource: withOutput(sourceImage?.use)
+        case .useAsSource: withOutput(sourceImage.map { source in { source.use($0) } })
         case .upscale: withOutput(onUpscale)
         case .showLog: job.log.isEmpty ? nil : { showingLog = true }
         default: nil

@@ -9,6 +9,15 @@ struct EditImageListAppendTests {
         #expect(paths == ["/lib/a.png", "/lib/b.png"])
     }
 
+    /// Use as Edit Reference on a selection: every image, in order, once.
+    @Test func addsASelectionOnceEach() {
+        var paths = ["/lib/b.png"]
+        EditImageListView.appendAdopted(
+            ["/lib/a.png", "/lib/b.png", "/lib/c.png"], to: &paths, maxCount: nil
+        ) { $0 }
+        #expect(paths == ["/lib/b.png", "/lib/a.png", "/lib/c.png"])
+    }
+
     @Test func capChecksBeforeAdopting() {
         var paths = ["/a"]
         var adoptCalls = 0
@@ -66,5 +75,16 @@ struct EditImageListAppendTests {
         let left = EditImageListView.place(["x", "y"], at: 0, in: &paths, maxCount: 3) { "A-" + $0 }
         #expect(paths == ["A-x", "a", "b"])
         #expect(left == 1)
+    }
+
+    @Test func overflowNoteCountsWhatTheListGained() throws {
+        let note = try #require(EditReferenceOverflow(before: ["a"], after: ["a", "b", "c"], offered: 5, leftOut: 2))
+        #expect(note.added == 2)
+        #expect(note.offered == 5)
+        #expect(note.paths == ["a", "b", "c"])
+    }
+
+    @Test func noOverflowNoteWhenNothingWasLeftOut() {
+        #expect(EditReferenceOverflow(before: [], after: ["a"], offered: 1, leftOut: 0) == nil)
     }
 }
