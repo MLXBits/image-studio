@@ -923,7 +923,7 @@
 
     },
     "Copy Path" : {
-
+      "comment" : "Path control context menu"
     },
     "Copy Prompt" : {
 
@@ -2128,7 +2128,7 @@
     "None" : {
       "comment" : "Gallery menu: no flag, or no rating"
     },
-    "Not a hex colour: type six digits, 0–9 and A–F" : {
+    "Not a hex color: type six digits, 0–9 and A–F" : {
 
     },
     "Not found on server" : {
@@ -3288,7 +3288,7 @@
     "The change works until you quit, but won't be there next time." : {
       "comment" : "Alert message after a failed save of settings or the LoRA library"
     },
-    "The clipboard doesn't hold an Ideogram caption. Copy one with JSON ▸ Copy, then paste again." : {
+    "The clipboard doesn't hold an Ideogram caption. Copy one with Copy JSON, then paste again." : {
       "comment" : "Paste JSON failed"
     },
     "The clipboard is empty." : {
@@ -3460,6 +3460,12 @@
     },
     "The run stopped with an error." : {
       "comment" : "Failure notification: the cause"
+    },
+    "The same seed + input image produces the same upscale every time. Turn on Random for a new seed each run." : {
+      "comment" : "Seed info text"
+    },
+    "The same seed and prompt make the same image every time. Turn on Random for a new seed each run." : {
+      "comment" : "Seed info text"
     },
     "The search or filters hide all %lld images." : {
 

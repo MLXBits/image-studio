@@ -46,20 +46,24 @@ struct SliderValueField: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            TextField(label, value: $draft, format: .number.precision(.fractionLength(fractionDigits)))
+            // The setter commits (see SeedField): the value is right as soon as
+            // editing ends. An empty field arrives as nil and keeps the previous value.
+            TextField(label, value: Binding(
+                get: { draft },
+                set: { typed in
+                    let new = SliderValue.committed(typed, range: range, step: step, previous: value)
+                    if new != value {
+                        value = new
+                    }
+                    draft = value
+                }
+            ), format: .number.precision(.fractionLength(fractionDigits)))
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .font(.caption.monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .frame(width: 44)
                 .accessibilityLabel(label)
-                .commitsOnFocusLoss {
-                    let new = SliderValue.committed(draft, range: range, step: step, previous: value)
-                    if new != value {
-                        value = new
-                    }
-                    draft = value
-                }
                 .onChange(of: value) { draft = value }
             if let unit {
                 Text(unit).font(.caption).foregroundStyle(.secondary)
@@ -81,9 +85,16 @@ struct SliderValueField: View {
     }
 }
 
+/// Drift removal for percentages: 0.55 x 100 is 55.00000000000001.
+nonisolated enum Percent {
+    static func rounded(_ value: Double) -> Double {
+        (value * 1e6).rounded() / 1e6
+    }
+}
+
 extension Binding<Double> {
     /// A fraction shown as a percentage: 0.6 reads as 60, and 60 is stored as 0.6.
     var asPercent: Binding<Double> {
-        Binding(get: { wrappedValue * 100 }, set: { wrappedValue = $0 / 100 })
+        Binding(get: { Percent.rounded(wrappedValue * 100) }, set: { wrappedValue = $0 / 100 })
     }
 }

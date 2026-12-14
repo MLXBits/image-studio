@@ -9,11 +9,18 @@ struct CustomBatchSizeField: View {
     private let range = AppSettings.batchShortcutCustomRange
 
     var body: some View {
-        TextField("Custom Batch Size", value: $count, format: .number)
+        TextField("Custom Batch Size", value: Binding(
+            get: { count },
+            set: { typed in
+                let clamped = typed.clamped(to: range)
+                if clamped != count || typed != clamped {
+                    count = clamped
+                }
+            }
+        ), format: .number)
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
             .frame(width: 56)
-            .commitsOnFocusLoss { count = count.clamped(to: range) }
         Text("\(range.lowerBound)–\(range.upperBound)")
             .font(.caption).foregroundStyle(.secondary)
     }

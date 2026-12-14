@@ -19,8 +19,12 @@ private struct ThumbnailCellView: View, Equatable {
     /// grey, not the unemphasized fill, which is too pale for a stroke in Light mode.
     @Environment(\.controlActiveState) private var activeState
 
+    private var isKey: Bool {
+        activeState == .key
+    }
+
     private var selectionColor: Color {
-        activeState == .key ? Color(nsColor: .selectedContentBackgroundColor) : Color(nsColor: .secondaryLabelColor)
+        isKey ? Color(nsColor: .selectedContentBackgroundColor) : Color(nsColor: .secondaryLabelColor)
     }
 
     var body: some View {
@@ -42,7 +46,7 @@ private struct ThumbnailCellView: View, Equatable {
         .background(
             RoundedRectangle(cornerRadius: 6)
                 .fill(selectionColor).blur(radius: 8)
-                .opacity(state.isSelected && activeState == .key ? 0.7 : 0).padding(-3)
+                .opacity(state.isSelected && isKey ? 0.7 : 0).padding(-3)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 6)
@@ -60,7 +64,7 @@ private struct ThumbnailCellView: View, Equatable {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(
-                        activeState == .key ? Color(nsColor: .alternateSelectedControlTextColor) : .white,
+                        isKey ? Color(nsColor: .alternateSelectedControlTextColor) : .white,
                         selectionColor
                     )
                     .font(.body).padding(4)

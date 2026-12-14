@@ -375,7 +375,7 @@ struct IdeogramCaptionEditorView: View {
         }
         guard let parsed = parseCaptionJSON(from: raw) else {
             jsonPasteError = pasteJSONFailed(String(
-                localized: "The clipboard doesn't hold an Ideogram caption. Copy one with JSON ▸ Copy, then paste again.",
+                localized: "The clipboard doesn't hold an Ideogram caption. Copy one with Copy JSON, then paste again.",
                 comment: "Paste JSON failed"
             ))
             return

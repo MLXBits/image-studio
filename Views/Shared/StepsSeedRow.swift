@@ -7,7 +7,10 @@ struct StepsSeedRow: View {
     /// Supplies the step range and clamping.
     let model: FluxModelVariant
     let stepsInfo: String
-    var seedInfo = "The same seed and prompt make the same image every time. Turn on Random for a new seed each run."
+    var seedInfo = String(
+        localized: "The same seed and prompt make the same image every time. Turn on Random for a new seed each run.",
+        comment: "Seed info text"
+    )
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -21,12 +24,21 @@ struct StepsSeedRow: View {
                     )
                 }
                 Stepper(value: $steps, in: 1 ... model.maxSteps) {
-                    TextField("", value: $steps, format: .number)
+                    // The setter clamps, so Generate reads a legal value as soon as
+                    // the field ends editing.
+                    TextField("", value: Binding(
+                        get: { steps },
+                        set: { typed in
+                            let clamped = model.clampedSteps(typed)
+                            if clamped != steps || typed != clamped {
+                                steps = clamped
+                            }
+                        }
+                    ), format: .number)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.body, design: .monospaced))
                         .multilineTextAlignment(.trailing)
                         .frame(width: 60)
-                        .commitsOnFocusLoss { steps = model.clampedSteps(steps) }
                 }
                 .accessibilityLabel("Steps")
                 .accessibilityValue("\(steps)")
@@ -56,15 +68,23 @@ struct SeedField: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            TextField("Random", value: $draft, format: .number.grouping(.never))
+            // The setter commits: a non-String field writes its binding on Return or
+            // when editing ends, which `makeFirstResponder(nil)` does synchronously,
+            // so Generate reads the typed seed. An empty field arrives as nil: Random.
+            TextField("Random", value: Binding(
+                get: { draft },
+                set: { typed in
+                    let new = SeedValue.stored(typed)
+                    if new != seed {
+                        seed = new
+                    }
+                    draft = SeedValue.shown(new)
+                }
+            ), format: .number.grouping(.never))
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
                 .frame(width: 100)
                 .accessibilityLabel("Seed")
-                .commitsOnFocusLoss {
-                    seed = SeedValue.stored(draft)
-                    draft = SeedValue.shown(seed)
-                }
                 .onAppear { draft = SeedValue.shown(seed) }
                 .onChange(of: seed) { draft = SeedValue.shown(seed) }
             Button {
@@ -75,16 +95,16 @@ struct SeedField: View {
             .buttonStyle(.iconButton)
             .iconLabel("Roll Seed", help: "Pick a random seed and keep it")
             Toggle(isOn: Binding(
-                get: { seed < 0 },
+                get: { SeedValue.isRandom(seed) },
                 set: { seed = $0 ? SeedValue.random : SeedValue.rolled() }
             )) {
                 Image(systemName: "shuffle").font(.caption)
-                    .selectionChip(isOn: seed < 0, in: RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
+                    .selectionChip(isOn: SeedValue.isRandom(seed), in: RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius))
             }
             .toggleStyle(.button)
             .buttonStyle(.iconButton)
             .iconLabel("Random Seed", help: "A new seed for every image")
-            .accessibilitySelected(seed < 0)
+            .accessibilitySelected(SeedValue.isRandom(seed))
         }
     }
 }

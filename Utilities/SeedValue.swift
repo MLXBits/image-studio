@@ -16,6 +16,11 @@ nonisolated enum SeedValue {
         return typed
     }
 
+    /// Any negative seed means Random.
+    static func isRandom(_ seed: Int) -> Bool {
+        seed < 0
+    }
+
     static func rolled() -> Int {
         Int.random(in: rollRange)
     }

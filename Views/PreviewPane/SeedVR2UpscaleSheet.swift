@@ -138,8 +138,13 @@ struct SeedVR2UpscaleSheet: View {
                 Text("Seed").font(.subheadline).fontWeight(.medium)
                 InfoButton(
                     title: "Random Seed",
-                    description: "The same seed + input image produces the same upscale every time."
-                        + " Turn on Random for a new seed each run."
+                    description: String(
+                        localized: """
+                        The same seed + input image produces the same upscale every time. \
+                        Turn on Random for a new seed each run.
+                        """,
+                        comment: "Seed info text"
+                    )
                 )
             }
             HStack(spacing: 4) {

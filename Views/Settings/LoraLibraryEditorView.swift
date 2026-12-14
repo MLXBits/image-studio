@@ -96,7 +96,7 @@ struct LoraLibraryEditorView: View {
             }
             .labelsHidden()
             .toggleStyle(.switch)
-            // The mini switch is the row's auto-apply indicator, not a form control.
+            // A regular-size switch is too large for a list row, so this one stays small on purpose.
             .controlSize(.small)
             .help("Auto-apply to every new \(family.displayName) generation")
 

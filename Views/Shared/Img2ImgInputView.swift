@@ -125,7 +125,7 @@ struct Img2ImgInputView: View {
                             + " dominates. Think of it as image preservation, not prompt strength."
                     )
                     Slider(value: $imageStrength, in: 0.05 ... 0.95)
-                        .onChange(of: imageStrength) { _, v in imageStrength = round(v / 0.05) * 0.05 }
+                        .onChange(of: imageStrength) { _, v in imageStrength = (v * 20).rounded() / 20 }
                         .accessibilityLabel("Image strength")
                         .accessibilityValue(String(format: "%.0f%%", imageStrength * 100))
                         .accessibilityHint("How much the reference image influences the output. Higher = closer to the original.")

@@ -23,8 +23,8 @@ struct ColorPaletteEditor: View {
             if !colors.isEmpty {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
                     let ids = PaletteRowIDs.reconciled(rowIDs, count: colors.count)
-                    ForEach(Array(zip(ids, colors)), id: \.0) { id, hex in
-                        chip(id: id, hex: hex)
+                    ForEach(Array(zip(ids, colors).enumerated()), id: \.element.0) { offset, pair in
+                        chip(number: offset + 1, id: pair.0, hex: pair.1)
                     }
                 }
             }
@@ -48,9 +48,9 @@ struct ColorPaletteEditor: View {
         .onChange(of: colors.count) { _, count in rowIDs = PaletteRowIDs.reconciled(rowIDs, count: count) }
     }
 
-    private func chip(id: UUID, hex: String) -> some View {
+    private func chip(number: Int, id: UUID, hex: String) -> some View {
         HStack(spacing: 4) {
-            ColorPicker("Color \(index(of: id).map { $0 + 1 } ?? 0)", selection: wellBinding(id: id), supportsOpacity: false)
+            ColorPicker("Color \(number)", selection: wellBinding(id: id), supportsOpacity: false)
                 .labelsHidden()
                 .accessibilityValue(hex.uppercased())
             HexInputField(hex: hex) { newHex in
@@ -125,32 +125,42 @@ private struct HexInputField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        TextField("RRGGBB", text: $text)
-            .textFieldStyle(.plain)
-            .font(.system(.caption2, design: .monospaced))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay {
-                if rejected {
-                    RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
+        // The setter commits a complete hex at once: a string field writes per keystroke,
+        // so Generate sees the colour even if the field never loses focus first.
+        TextField("RRGGBB", text: Binding(
+            get: { text },
+            set: { typed in
+                text = typed
+                if let normalized = HexColor.normalized(typed), normalized != hex {
+                    onCommit(normalized)
                 }
             }
-            .commitsOnFocusLoss(focus: $focused, commit)
-            .onChange(of: text) {
-                if text != display(hex) {
-                    rejected = false
-                }
+        ))
+        .textFieldStyle(.plain)
+        .font(.system(.caption2, design: .monospaced))
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay {
+            if rejected {
+                RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
             }
-            .onChange(of: hex) { _, newValue in
-                if !focused {
-                    rejected = false
-                    text = display(newValue)
-                }
+        }
+        .commitsOnFocusLoss(focus: $focused, commit)
+        .onChange(of: text) {
+            if text != display(hex) {
+                rejected = false
             }
-            .onAppear { text = display(hex) }
-            .help(rejected
-                ? "Not a hex colour: type six digits, 0–9 and A–F"
-                : "Type or paste a hex color (e.g. 1A2B3C)")
+        }
+        .onChange(of: hex) { _, newValue in
+            if !focused {
+                rejected = false
+                text = display(newValue)
+            }
+        }
+        .onAppear { text = display(hex) }
+        .help(rejected
+            ? "Not a hex color: type six digits, 0–9 and A–F"
+            : "Type or paste a hex color (e.g. 1A2B3C)")
     }
 
     /// Hex without the leading `#`, uppercased, for compact display.

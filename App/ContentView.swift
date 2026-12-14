@@ -848,7 +848,7 @@ struct ContentView: View {
                     ),
                     shortcutCount: settings.batchShortcutCount,
                     isEnabled: canGenerate,
-                    seedIsRandom: forms.active?.seed == -1
+                    seedIsRandom: forms.active.map { SeedValue.isRandom($0.seed) } ?? false
                 ) { generate(count: $0) }
             }
             .disabled(isOverlayShowing)
@@ -1018,7 +1018,7 @@ struct ContentView: View {
 
     /// Whether the active model family has a fixed (non-random) seed set.
     private var seedIsFixed: Bool {
-        forms.active.map { $0.seed != -1 } ?? false
+        forms.active.map { !SeedValue.isRandom($0.seed) } ?? false
     }
 
     /// The toolbar's pill while a fixed seed is set; its ✕ sets every family's seed

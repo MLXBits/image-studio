@@ -54,7 +54,7 @@ extension ProfileScopedJobStore where PersistedJob: SeedSplittableJob {
     func duplicate(_ job: PersistedJob) {
         let copy = job.copy(seed: job.seed)
         if job.seeds.count > 1 {
-            copy.seeds = job.seed == -1 ? RunnerSupport.randomSeeds(count: job.seeds.count) : job.seeds
+            copy.seeds = SeedValue.isRandom(job.seed) ? RunnerSupport.randomSeeds(count: job.seeds.count) : job.seeds
         }
         jobs.insert(copy, at: 0)
         pruneIfNeeded()

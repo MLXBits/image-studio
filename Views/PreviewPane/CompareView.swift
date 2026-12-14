@@ -232,19 +232,15 @@ struct CompareView: View {
 
     private func paneBadge(title: String, item: GalleryItem, tint: Color, isCandidate: Bool) -> some View {
         HStack(spacing: 8) {
+            let label = Text(title).font(.caption.weight(.semibold))
+                .padding(.horizontal, 7).padding(.vertical, 3)
             if isCandidate {
-                Text(title).font(.caption.weight(.semibold))
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .foregroundStyle(.white)
-                    .background(tint.opacity(0.85), in: Capsule())
+                label.foregroundStyle(.white).background(tint.opacity(0.85), in: Capsule())
             } else {
-                Text(title).font(.caption.weight(.semibold))
-                    .padding(.horizontal, 7).padding(.vertical, 3)
-                    .selectionChip(isOn: true, in: Capsule())
+                label.selectionChip(isOn: true, in: Capsule())
             }
             flagStarReadout(item: item)
         }
-        .foregroundStyle(.white)
         .padding(8)
     }
 

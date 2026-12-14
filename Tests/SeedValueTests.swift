@@ -30,4 +30,18 @@ struct SeedValueTests {
             #expect(SeedValue.rollRange.contains(SeedValue.rolled()))
         }
     }
+
+    @Test func isRandomMatchesStored() {
+        #expect(SeedValue.isRandom(-1))
+        #expect(SeedValue.isRandom(-5))
+        #expect(!SeedValue.isRandom(0))
+        #expect(!SeedValue.isRandom(42))
+    }
+
+    @Test func percentDropsFloatingPointDrift() {
+        #expect(Percent.rounded(0.55 * 100) == 55)
+        #expect(Percent.rounded(0.6 * 100) == 60)
+        #expect(Percent.rounded(0.05 * 100) == 5)
+        #expect((0.55 * 20).rounded() / 20 == 0.55)
+    }
 }

@@ -51,7 +51,7 @@ struct LoraManagerView: View {
             // Reset and the buttons below are siblings of the disclosure button, so
             // they don't open or close the list.
             if alwaysExpanded {
-                title
+                HStack(spacing: 4) { title }
             } else {
                 DisclosureHeader(isExpanded: $isExpanded) { title }
             }
