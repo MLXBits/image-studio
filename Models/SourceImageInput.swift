@@ -49,8 +49,14 @@ enum SourceImageInput: Equatable {
 }
 
 /// The active family's source-image item, ready for a menu or a button: which
-/// input it fills, and what choosing it does with an image's path.
+/// input it fills, and what choosing it does with images' paths.
 struct SourceImageAction {
     let input: SourceImageInput
-    let use: (String) -> Void
+    /// Feeds the input `paths`: an edit-reference list takes them all, in order;
+    /// img2img takes the first.
+    let useAll: ([String]) -> Void
+
+    func use(_ path: String) {
+        useAll([path])
+    }
 }

@@ -58,9 +58,10 @@ struct PromptTemplatePickerView: View {
     private var templateList: some View {
         PickerList(
             selection: $selection, isFocused: $listFocused,
-            onChoose: toggle, onDelete: deleteIfCustom
+            onChoose: toggle, onDelete: deleteIfCustom, onSpace: toggle
         ) { id in
-            Button(settings.activeTemplateIDs.contains(id) ? "Stop Using" : "Use") { settings.toggleTemplate(id) }
+            // The LoRA picker's words for the same toggle.
+            Button(settings.activeTemplateIDs.contains(id) ? "Remove" : "Add") { settings.toggleTemplate(id) }
             if let template = settings.customTemplates.first(where: { $0.id == id }) {
                 Divider()
                 Button("Edit…") { onEdit(template) }

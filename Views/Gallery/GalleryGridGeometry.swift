@@ -1,24 +1,75 @@
 import Foundation
+import Observation
 
-/// The gallery's thumbnail sizes: View ▸ Larger and Smaller Thumbnails (⌘+, ⌘−) and
-/// a pinch step through them (HIG-W6-19). A size is the smallest a cell may be; the
-/// columns then stretch to fill the pane.
+/// The gallery's thumbnail sizes: View ▸ Zoom In and Zoom Out (⌘+, ⌘−) and a pinch
+/// (HIG-W6-19). A size is the smallest a cell may be; the columns then stretch to fill
+/// the grid. Each step is one column fewer or more at the grid's current width: fixed
+/// sizes left neighbouring steps on the same column count in a narrow pane, so a press
+/// could change nothing.
 nonisolated enum GalleryThumbnailSize {
-    static let steps: [Double] = [64, 96, 128, 192, 256]
-    static let standard = 64.0
+    static let smallest = 64.0
+    static let standard = smallest
+    static let leadingInset = 8.0
+    static let trailingInset = 18.0
+    static let spacing = 4.0
 
-    static func larger(than size: Double) -> Double {
-        steps[min(nearestStep(to: size) + 1, steps.count - 1)]
+    /// The columns a grid `gridWidth` wide holds at thumbnail size `size`.
+    static func columns(gridWidth: Double, size: Double) -> Int {
+        let fit = floor((available(gridWidth) + spacing) / (max(size, smallest) + spacing))
+        return max(1, Int(fit))
     }
 
-    static func smaller(than size: Double) -> Double {
-        steps[max(nearestStep(to: size) - 1, 0)]
+    /// The width of a cell at thumbnail size `size`, the columns filling the grid.
+    static func cellWidth(gridWidth: Double, size: Double) -> Double {
+        cellWidth(gridWidth: gridWidth, columns: columns(gridWidth: gridWidth, size: size))
     }
 
-    /// The index of the step closest to `size`, so a stored value off the steps
-    /// (an older build's, or a hand edit) still moves one step at a time.
-    private static func nearestStep(to size: Double) -> Int {
-        steps.indices.min { abs(steps[$0] - size) < abs(steps[$1] - size) } ?? 0
+    /// One column fewer; nil at one column.
+    static func larger(than size: Double, gridWidth: Double) -> Double? {
+        let now = columns(gridWidth: gridWidth, size: size)
+        guard now > 1 else { return nil }
+        return cellWidth(gridWidth: gridWidth, columns: now - 1)
+    }
+
+    /// One column more; nil when another would make the cells smaller than `smallest`.
+    static func smaller(than size: Double, gridWidth: Double) -> Double? {
+        let now = columns(gridWidth: gridWidth, size: size)
+        guard now < columns(gridWidth: gridWidth, size: smallest) else { return nil }
+        return cellWidth(gridWidth: gridWidth, columns: now + 1)
+    }
+
+    private static func available(_ gridWidth: Double) -> Double {
+        max(0, gridWidth - leadingInset - trailingInset)
+    }
+
+    private static func cellWidth(gridWidth: Double, columns: Int) -> Double {
+        floor((available(gridWidth) - Double(columns - 1) * spacing) / Double(columns))
+    }
+}
+
+/// The grid's width, and whether a zoom step either way would change it, for
+/// View ▸ Zoom In and Zoom Out. The grid writes the width on every resize frame, so
+/// it is not observed; the two flags are, and change only at a column boundary.
+@Observable final class GalleryGridZoom {
+    @ObservationIgnored private(set) var gridWidth = 0.0
+    private(set) var canZoomIn = false
+    private(set) var canZoomOut = false
+    /// The flags last queued: an earlier change can still be waiting to run, so a
+    /// new one compares with this, not with the flags as they stand.
+    @ObservationIgnored private var queued = (zoomIn: false, zoomOut: false)
+
+    func update(gridWidth: Double, size: Double) {
+        self.gridWidth = gridWidth
+        let zoomIn = GalleryThumbnailSize.larger(than: size, gridWidth: gridWidth) != nil
+        let zoomOut = GalleryThumbnailSize.smaller(than: size, gridWidth: gridWidth) != nil
+        guard zoomIn != queued.zoomIn || zoomOut != queued.zoomOut else { return }
+        queued = (zoomIn, zoomOut)
+        // Called from AppKit layout and `updateNSView`, which can run inside a SwiftUI
+        // update; the menu reads these, so they change after it.
+        DispatchQueue.main.async { [self] in
+            canZoomIn = zoomIn
+            canZoomOut = zoomOut
+        }
     }
 }
 

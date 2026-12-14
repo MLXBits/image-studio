@@ -2070,8 +2070,14 @@
     "No img2img for FLUX 3. Switch to Edit above to use reference images." : {
 
     },
+    "No library LoRAs or stacks for %@. Add them in Settings › LoRAs." : {
+      "comment" : "LoRA picker, empty: no LoRAs or stacks for this family. The argument is the model family."
+    },
     "No library folder set — images won't be saved." : {
 
+    },
+    "No matches." : {
+      "comment" : "LoRA picker: the search matched nothing"
     },
     "No models downloaded" : {
 
@@ -2084,6 +2090,9 @@
     },
     "No saved stacks for %@ yet." : {
 
+    },
+    "No server LoRAs discovered for %@. Point Settings at a ComfyUI URL and it will catalog them automatically." : {
+      "comment" : "LoRA picker, empty: ComfyUI routing found no LoRAs. The argument is the model family."
     },
     "No valid {a|b|c} groups in this result — it will run as a single prompt." : {
 
@@ -2867,8 +2876,8 @@
     "Scroll" : {
       "comment" : "Keyboard Shortcuts: a scroll-wheel or two-finger scroll"
     },
-    "Search %@ images" : {
-      "comment" : "Gallery search placeholder: the model's name"
+    "Search" : {
+      "comment" : "Gallery search placeholder"
     },
     "Search name, trigger, or tag" : {
       "comment" : "LoRA picker search placeholder"
@@ -3082,6 +3091,9 @@
     "Stack name" : {
 
     },
+    "Stacks" : {
+
+    },
     "Step %lld/%lld" : {
       "localizations" : {
         "en" : {
@@ -3105,9 +3117,6 @@
       "comment" : "Stops the running job"
     },
     "Stop All" : {
-
-    },
-    "Stop Using" : {
 
     },
     "Stop immediately without waiting for the current step, and cancel all pending jobs" : {

@@ -26,9 +26,7 @@ enum DropAcceptance {
             if acceptsNew {
                 return true
             }
-            let paths = (pasteboard.pasteboardItems ?? []).compactMap { item in
-                item.string(forType: OutgoingImages.privatePathType).flatMap { OutgoingImages.dragPath(forToken: $0) }
-            }
+            let paths = ownDragPaths(pasteboard)
             return !paths.isEmpty && paths.allSatisfy { contains($0) }
         }
         guard acceptsNew else { return false }
@@ -47,6 +45,15 @@ enum DropAcceptance {
         }
         return items.contains { item in
             item.string(forType: .string).flatMap { textPath($0) }.map { SourceImageFormat.isAcceptable($0) } == true
+        }
+    }
+
+    /// The originals an app's own drag stands for, in drag order, from the tokens on
+    /// ``OutgoingImages/privatePathType``. Empty for any other drag, and for a token
+    /// that isn't this run's.
+    static func ownDragPaths(_ pasteboard: NSPasteboard) -> [String] {
+        (pasteboard.pasteboardItems ?? []).compactMap { item in
+            item.string(forType: OutgoingImages.privatePathType).flatMap { OutgoingImages.dragPath(forToken: $0) }
         }
     }
 

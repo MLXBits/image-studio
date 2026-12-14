@@ -9,6 +9,15 @@ struct EditImageListAppendTests {
         #expect(paths == ["/lib/a.png", "/lib/b.png"])
     }
 
+    /// Use as Edit Reference on a selection: every image, in order, once.
+    @Test func addsASelectionOnceEach() {
+        var paths = ["/lib/b.png"]
+        EditImageListView.appendAdopted(
+            ["/lib/a.png", "/lib/b.png", "/lib/c.png"], to: &paths, maxCount: nil
+        ) { $0 }
+        #expect(paths == ["/lib/b.png", "/lib/a.png", "/lib/c.png"])
+    }
+
     @Test func capChecksBeforeAdopting() {
         var paths = ["/a"]
         var adoptCalls = 0

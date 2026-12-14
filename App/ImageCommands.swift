@@ -88,11 +88,9 @@ struct ImageCommands: Commands {
             .disabled(!galleryIsFree || gallery?.remix == nil)
         // Disabled, not hidden, for a family with no source input (HIG-W2-03).
         Button(gallery?.sourceImage?.input.title ?? String(localized: "Use as Source")) {
-            if let gallery, let source = gallery.sourceImage {
-                source.use(gallery.item.path)
-            }
+            gallery?.useAsSource?()
         }
-        .disabled(!galleryIsFree || gallery?.sourceImage == nil)
+        .disabled(!galleryIsFree || gallery?.useAsSource == nil)
         Button("Upscale…") { gallery?.upscale() }
             .disabled(!galleryIsFree || gallery == nil)
     }

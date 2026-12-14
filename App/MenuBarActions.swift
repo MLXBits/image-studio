@@ -78,8 +78,11 @@ struct GalleryMenuActions {
     /// Nil when the image has no settings to replay (an upscale, or no sidecar).
     var applySettings: (() -> Void)?
     var remix: (() -> Void)?
-    /// The active family's source input, when it has one.
+    /// The active family's source input, when it has one: the menus' title.
     var sourceImage: SourceImageAction?
+    /// Use as Edit Reference adds every image it acts on; Use as Img2Img Input,
+    /// which takes one, the image clicked. Nil with no source input.
+    var useAsSource: (() -> Void)?
     var upscale: () -> Void
     /// The boards a move can go to, Default first.
     var boards: [String]

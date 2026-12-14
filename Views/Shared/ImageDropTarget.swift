@@ -67,12 +67,19 @@ private struct ImageDropDelegate: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         isTargeted = false
+        let allowsMultiple = allowsMultiple, onPaths = onPaths, onFailure = onFailure
+        let deliver: ([String]) -> Void = { paths in paths.isEmpty ? onFailure() : onPaths(paths) }
+        // The app's own drag is read from the drag pasteboard, as `acceptable` reads it.
+        // Its item providers don't hand over the token: the drop got a clean copy or the
+        // pixels, a new file each time, so a list took an image it already held again.
+        let own = DropAcceptance.ownDragPaths(NSPasteboard(name: .drag))
+        if !own.isEmpty {
+            ImageDropResolver.resolve(paths: own, limit: allowsMultiple ? nil : 1, completion: deliver)
+            return true
+        }
         let providers = info.itemProviders(for: ImageDropResolver.types)
         guard !providers.isEmpty else { return false }
-        let allowsMultiple = allowsMultiple, onPaths = onPaths, onFailure = onFailure
-        ImageDropResolver.resolve(providers: providers, limit: allowsMultiple ? nil : 1) { paths in
-            paths.isEmpty ? onFailure() : onPaths(paths)
-        }
+        ImageDropResolver.resolve(providers: providers, limit: allowsMultiple ? nil : 1, completion: deliver)
         return true
     }
 }
@@ -95,6 +102,19 @@ enum ImageDropResolver {
                 }
             }
             completion(paths)
+        }
+    }
+
+    /// ``resolve(providers:limit:completion:)`` for paths already known: the app's own drag.
+    static func resolve(paths: [String], limit: Int? = nil, completion: @escaping ([String]) -> Void) {
+        Task {
+            var resolved: [String] = []
+            for path in paths where limit.map({ resolved.count < $0 }) ?? true {
+                if let usable = await Task.detached(operation: { usable(path) }).value {
+                    resolved.append(usable)
+                }
+            }
+            completion(resolved)
         }
     }
 

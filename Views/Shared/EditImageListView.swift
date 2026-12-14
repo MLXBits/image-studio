@@ -78,25 +78,21 @@ struct EditImageListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                if let maxCount, !paths.isEmpty {
-                    Text("\(paths.count) of \(maxCount)")
-                        .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
-                }
-                if !paths.isEmpty {
-                    Button {
-                        paths = []
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.iconButton)
-                    .accessibilityLabel("Remove all images")
-                }
-            }
-
             if !paths.isEmpty {
+                HStack(spacing: 4) {
+                    if let maxCount {
+                        Text("\(paths.count) of \(maxCount)")
+                            .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    // As the prompt pickers' Clear. The visible word is the label, so Voice Control can say it.
+                    Button("Clear") { paths = [] }
+                        .font(.caption2)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .help("Remove all images")
+                }
+
                 VStack(spacing: 4) {
                     ForEach(Array(paths.enumerated()), id: \.offset) { idx, path in
                         row(path: path, index: idx)

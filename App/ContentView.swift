@@ -257,7 +257,7 @@ struct ContentView: View {
     /// ``useInImg2Img(_:as:)`` feeds its form whatever family the image came from.
     private var sourceImageAction: SourceImageAction? {
         SourceImageInput.forActive(currentSelection, fluxEditMode: params.isEditMode)
-            .map { input in SourceImageAction(input: input) { path in useInImg2Img(path, as: input) } }
+            .map { input in SourceImageAction(input: input) { paths in useInImg2Img(paths, as: input) } }
     }
 
     /// The model button in the toolbar. Its observers live on the window
@@ -402,11 +402,24 @@ struct ContentView: View {
             // The Models window's Custom entry starts its draft from the main window's checkpoint.
             .onChange(of: params.customModelRepo, initial: true) { _, repo in
                 router.mainCustom.repo = repo
+                if params.model == .custom {
+                    settings.lastCustomModelRepo = repo
+                }
             }
             .onChange(of: params.customBaseModel, initial: true) { _, target in
                 router.mainCustom.loadsAs = target
+                if params.model == .custom {
+                    settings.lastCustomBaseModel = target
+                }
             }
             .onChange(of: params.model) { _, m in
+                // Relaunch opens on the model picked last, not the one last generated
+                // with: saved on every switch, a replay's included, as the picker shows it.
+                settings.lastModel = m
+                if m == .custom {
+                    settings.lastCustomModelRepo = params.customModelRepo
+                    settings.lastCustomBaseModel = params.customBaseModel
+                }
                 // "Use this model" picks a precision with the model. Apply it on the way out, after
                 // the reset below (or the family form's early return) has set that family's default.
                 defer {
@@ -1198,32 +1211,33 @@ struct ContentView: View {
         )
     }
 
-    /// Routes an image to the active family's source-image input: the img2img
-    /// image (FLUX.2, Krea 2, Z-Image) or the edit-reference list (Flux edit mode,
-    /// FLUX 3, Qwen-Image 2.1). `input` is what ``sourceImageAction`` chose, so a
-    /// model with no such input never gets here. A reference turns Edit mode on, as
-    /// it does for Qwen. Paths go through `settings.adoptSourceImage(_:)` like the
-    /// panels' own drop handlers.
-    private func useInImg2Img(_ path: String, as input: SourceImageInput) {
+    /// Routes images to the active family's source-image input: the img2img
+    /// image (FLUX.2, Krea 2, Z-Image), which takes the first, or the edit-reference
+    /// list (Flux edit mode, FLUX 3, Qwen-Image 2.1), which takes them all in order.
+    /// `input` is what ``sourceImageAction`` chose, so a model with no such input
+    /// never gets here. A reference turns Edit mode on, as it does for Qwen. Paths go
+    /// through `settings.adoptSourceImage(_:)` like the panels' own drop handlers.
+    private func useInImg2Img(_ paths: [String], as input: SourceImageInput) {
+        guard let first = paths.first else { return }
         switch params.modelFamily {
         case .flux:
             if input == .editReference {
                 params.isEditMode = true
                 EditImageListView.appendAdopted(
-                    [path], to: &params.editImagePaths, maxCount: nil, adopt: settings.adoptSourceImage
+                    paths, to: &params.editImagePaths, maxCount: nil, adopt: settings.adoptSourceImage
                 )
             } else {
-                params.adoptImg2ImgSource(path, settings: settings)
+                params.adoptImg2ImgSource(first, settings: settings)
             }
         case .krea2:
-            krea2Params.adoptImg2ImgSource(path, settings: settings)
+            krea2Params.adoptImg2ImgSource(first, settings: settings)
         case .zimage:
-            zimageParams.adoptImg2ImgSource(path, settings: settings)
+            zimageParams.adoptImg2ImgSource(first, settings: settings)
         case .qwen21:
-            // Qwen has no img2img: the image becomes the next edit reference.
+            // Qwen has no img2img: the images become the next edit references.
             qwen21Params.isEditMode = true
             EditImageListView.appendAdopted(
-                [path], to: &qwen21Params.editImagePaths, maxCount: Qwen21Job.maxReferences,
+                paths, to: &qwen21Params.editImagePaths, maxCount: Qwen21Job.maxReferences,
                 adopt: settings.adoptSourceImage
             )
         case .ideogram4, .seedvr2:

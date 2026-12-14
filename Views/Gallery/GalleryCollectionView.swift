@@ -312,6 +312,8 @@ final class GalleryNSCollectionView: NSCollectionView {
 
     /// A pinch on the grid steps the thumbnail size: +1 larger, −1 smaller.
     var onMagnifyStep: ((Int) -> Void)?
+    /// The grid's new width, each time it changes.
+    var onWidthChange: ((CGFloat) -> Void)?
     /// The pinch so far since the last step.
     private var pendingMagnification: CGFloat = 0
 
@@ -331,12 +333,16 @@ final class GalleryNSCollectionView: NSCollectionView {
         }
     }
 
+    /// Invalidates before `super.layout()`, so this pass sizes cells for the new width.
+    /// Invalidating after it drew one frame of the old, wider cells at a narrower width:
+    /// each row's last cell wrapped, and the whole grid flickered while narrowing.
     override func layout() {
-        super.layout()
         if abs(bounds.width - lastLaidOutWidth) > 0.5 {
             lastLaidOutWidth = bounds.width
             collectionViewLayout?.invalidateLayout()
+            onWidthChange?(bounds.width)
         }
+        super.layout()
     }
 
     /// Listed in `KeyboardShortcutCatalog.gallery`, at the end of this file.
@@ -743,10 +749,7 @@ struct GalleryCollectionView: NSViewRepresentable {
             layout _: NSCollectionViewLayout,
             sizeForItemAt _: IndexPath
         ) -> NSSize {
-            let leftInset = 8.0, rightInset = 18.0, spacing = 4.0, minCell = parent.thumbnailSize
-            let available = max(0, cv.bounds.width - leftInset - rightInset)
-            let numCols = max(1, floor((available + spacing) / (minCell + spacing)))
-            let cellW = floor((available - (numCols - 1) * spacing) / numCols)
+            let cellW = GalleryThumbnailSize.cellWidth(gridWidth: cv.bounds.width, size: parent.thumbnailSize)
             return NSSize(width: cellW, height: cellW)
         }
 
@@ -1145,6 +1148,8 @@ struct GalleryCollectionView: NSViewRepresentable {
     var removeSettings: Bool
     /// The smallest a thumbnail may be; the columns stretch to fill the pane (HIG-W6-19).
     var thumbnailSize: Double
+    /// Told the grid's width, and so whether a zoom step either way would change it.
+    var zoom: GalleryGridZoom
     // Callbacks
     var onSelect: (GalleryItem) -> Void
     var onMultiToggle: (GalleryItem) -> Void
@@ -1189,9 +1194,11 @@ struct GalleryCollectionView: NSViewRepresentable {
         cv.eventDelegate = context.coordinator
 
         let layout = NSCollectionViewFlowLayout()
-        layout.minimumInteritemSpacing = 4
-        layout.minimumLineSpacing = 4
-        layout.sectionInset = NSEdgeInsets(top: 0, left: 8, bottom: 8, right: 18)
+        layout.minimumInteritemSpacing = GalleryThumbnailSize.spacing
+        layout.minimumLineSpacing = GalleryThumbnailSize.spacing
+        layout.sectionInset = NSEdgeInsets(
+            top: 0, left: GalleryThumbnailSize.leadingInset, bottom: 8, right: GalleryThumbnailSize.trailingInset
+        )
         layout.headerReferenceSize = NSSize(width: 0, height: 30)
         cv.collectionViewLayout = layout
 
@@ -1212,6 +1219,10 @@ struct GalleryCollectionView: NSViewRepresentable {
 
         context.coordinator.collectionView = cv
         cv.onMagnifyStep = { [weak coordinator = context.coordinator] step in coordinator?.parent.onThumbnailStep(step) }
+        cv.onWidthChange = { [weak coordinator = context.coordinator] width in
+            guard let coordinator else { return }
+            coordinator.parent.zoom.update(gridWidth: width, size: coordinator.parent.thumbnailSize)
+        }
         context.coordinator.parent = self
 
         let scrollView = NSScrollView()
@@ -1242,6 +1253,7 @@ struct GalleryCollectionView: NSViewRepresentable {
         if coord.laidOutThumbnailSize != thumbnailSize {
             coord.laidOutThumbnailSize = thumbnailSize
             cv.collectionViewLayout?.invalidateLayout()
+            zoom.update(gridWidth: cv.bounds.width, size: thumbnailSize)
         }
 
         if structureChanged {
