@@ -71,8 +71,9 @@ extension ModelDefaultsView {
                     HStack {
                         Text("Softness")
                         Spacer()
-                        Text(String(format: "%.2f", settings.seedVR2Softness))
-                            .foregroundStyle(.secondary).monospacedDigit()
+                        SliderValueField(
+                            value: $settings.seedVR2Softness, range: 0 ... 1, step: 0.05, fractionDigits: 2, label: "Softness"
+                        )
                     }
                     Slider(value: $settings.seedVR2Softness, in: 0 ... 1, step: 0.05)
                         .accessibilityLabel("Softness")

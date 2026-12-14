@@ -414,7 +414,8 @@ struct SettingsView: View {
                     Slider(value: $s.logFontSize, in: 10 ... 18)
                         .accessibilityLabel("Log font size")
                         .onChange(of: s.logFontSize) { _, v in s.logFontSize = round(v) }
-                    Text("\(Int(s.logFontSize))pt").monospacedDigit().frame(width: 35)
+                    SliderValueField(value: $s.logFontSize, range: 10 ... 18, step: 1, fractionDigits: 0, label: "Log font size")
+                    Text("pt")
                 }
             }
 

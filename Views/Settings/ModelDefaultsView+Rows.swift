@@ -24,13 +24,13 @@ struct InfoToggleRow: View {
     }
 }
 
-/// A labelled slider with a formatted value readout and trailing info popover.
+/// A labelled slider with a typeable value field and trailing info popover.
 struct InfoSliderRow: View {
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
     let step: Double
-    let format: (Double) -> String
+    var fractionDigits = 2
     let infoTitle: String
     let infoDescription: String
 
@@ -39,9 +39,9 @@ struct InfoSliderRow: View {
             HStack(spacing: 6) {
                 Slider(value: $value, in: range, step: step)
                     .frame(width: 120)
-                Text(format(value))
-                    .font(.caption).monospacedDigit()
-                    .frame(width: 34, alignment: .trailing)
+                SliderValueField(
+                    value: $value, range: range, step: step, fractionDigits: fractionDigits, label: LocalizedStringKey(title)
+                )
                 InfoButton(title: infoTitle, description: infoDescription)
             }
         }

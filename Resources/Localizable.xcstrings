@@ -371,9 +371,6 @@
         }
       }
     },
-    "%lldpt" : {
-
-    },
     "%lld–%lld" : {
       "localizations" : {
         "en" : {
@@ -1099,6 +1096,9 @@
 
     },
     "Default folder" : {
+
+    },
+    "Default guidance" : {
 
     },
     "Default guidance for %@" : {
@@ -3809,6 +3809,9 @@
 
     },
     "portrait, film" : {
+
+    },
+    "pt" : {
 
     },
     "visible text..." : {

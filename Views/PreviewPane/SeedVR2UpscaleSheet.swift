@@ -98,8 +98,7 @@ struct SeedVR2UpscaleSheet: View {
             HStack {
                 Text("Softness").font(.subheadline).fontWeight(.medium)
                 Spacer()
-                Text(String(format: "%.2f", softness))
-                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                SliderValueField(value: $softness, range: 0 ... 1, step: 0.05, fractionDigits: 2, label: "Softness")
             }
             Slider(value: $softness, in: 0 ... 1, step: 0.05)
                 .accessibilityLabel("Softness")
@@ -140,7 +139,7 @@ struct SeedVR2UpscaleSheet: View {
                 InfoButton(
                     title: "Random Seed",
                     description: "The same seed + input image produces the same upscale every time."
-                        + " Use -1 for a unique result each run."
+                        + " Turn on Random for a new seed each run."
                 )
             }
             HStack(spacing: 4) {
