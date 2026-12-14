@@ -10,11 +10,7 @@ extension ModelDefaultsView {
         let bound = Binding<Int>(
             get: { current ?? model.defaultSteps },
             set: { newVal in
-                // Clamp on commit (Return or focus loss, as the field writes), and
-                // write only a changed value: any write makes a per-model override.
-                let clamped = model.clampedSteps(newVal)
-                guard clamped != (current ?? model.defaultSteps) else { return }
-                var d = settings.defaults(for: model); d.steps = clamped
+                var d = settings.defaults(for: model); d.steps = newVal
                 settings.updateDefaults(d, for: model)
             }
         )
@@ -27,6 +23,13 @@ extension ModelDefaultsView {
                     .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 64)
+                    .commitsOnFocusLoss {
+                        // Write only a changed value: any write makes a per-model override.
+                        let clamped = model.clampedSteps(bound.wrappedValue)
+                        if clamped != bound.wrappedValue {
+                            bound.wrappedValue = clamped
+                        }
+                    }
                 Stepper("", value: bound, in: 1 ... model.maxSteps).labelsHidden()
             }
         }

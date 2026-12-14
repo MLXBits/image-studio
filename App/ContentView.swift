@@ -1637,7 +1637,7 @@ struct ContentView: View {
             NSSound.beep()
             return
         }
-        NSApp.keyWindow?.makeFirstResponder(nil)
+        PendingFieldCommit.flushAndEndEditing()
         if let preview = generateAction(count: count, scenarioPrompts: scenarioPrompts) {
             selectedGalleryItem = nil
             previewState = preview

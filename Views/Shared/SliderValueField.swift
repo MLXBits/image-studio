@@ -46,24 +46,20 @@ struct SliderValueField: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            // The setter commits (see SeedField): the value is right as soon as
-            // editing ends. An empty field arrives as nil and keeps the previous value.
-            TextField(label, value: Binding(
-                get: { draft },
-                set: { typed in
-                    let new = SliderValue.committed(typed, range: range, step: step, previous: value)
-                    if new != value {
-                        value = new
-                    }
-                    draft = value
-                }
-            ), format: .number.precision(.fractionLength(fractionDigits)))
+            TextField(label, value: $draft, format: .number.precision(.fractionLength(fractionDigits)))
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .font(.caption.monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .frame(width: 44)
                 .accessibilityLabel(label)
+                .commitsOnFocusLoss {
+                    let new = SliderValue.committed(draft, range: range, step: step, previous: value)
+                    if new != value {
+                        value = new
+                    }
+                    draft = value
+                }
                 .onChange(of: value) { draft = value }
             if let unit {
                 Text(unit).font(.caption).foregroundStyle(.secondary)

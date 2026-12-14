@@ -1,17 +1,52 @@
 import SwiftUI
 
+/// The commit of the field that has focus, so a caller can run it synchronously
+/// (`flush()`) before it reads the form: SwiftUI delivers the focus change later.
+@MainActor
+enum PendingFieldCommit {
+    private static var pending: (token: UUID, commit: () -> Void)?
+
+    static func register(_ token: UUID, _ commit: @escaping () -> Void) {
+        pending = (token, commit)
+    }
+
+    /// Removes the registration only if `token` still owns it.
+    static func clear(_ token: UUID) {
+        if pending?.token == token {
+            pending = nil
+        }
+    }
+
+    /// Runs the focused field's commit, if any, and clears it.
+    static func flush() {
+        guard let current = pending else { return }
+        pending = nil
+        current.commit()
+    }
+
+    /// Ends editing, committing the half-typed field first.
+    static func flushAndEndEditing() {
+        flush()
+        NSApp.keyWindow?.makeFirstResponder(nil)
+    }
+}
+
 /// Commits when focus leaves; owns its focus state, so the field gets one `.focused`.
 private struct CommitsOnOwnFocusLoss: ViewModifier {
     let commit: () -> Void
     @FocusState private var focused: Bool
+    @State private var token = UUID()
 
     func body(content: Content) -> some View {
         content
             .focused($focused)
             .onSubmit(commit)
             .onChange(of: focused) { _, isFocused in
-                if !isFocused {
+                if isFocused {
+                    PendingFieldCommit.register(token, commit)
+                } else {
                     commit()
+                    PendingFieldCommit.clear(token)
                 }
             }
     }
@@ -21,14 +56,18 @@ private struct CommitsOnOwnFocusLoss: ViewModifier {
 private struct CommitsOnExternalFocusLoss: ViewModifier {
     let focus: FocusState<Bool>.Binding
     let commit: () -> Void
+    @State private var token = UUID()
 
     func body(content: Content) -> some View {
         content
             .focused(focus)
             .onSubmit(commit)
             .onChange(of: focus.wrappedValue) { _, isFocused in
-                if !isFocused {
+                if isFocused {
+                    PendingFieldCommit.register(token, commit)
+                } else {
                     commit()
+                    PendingFieldCommit.clear(token)
                 }
             }
     }

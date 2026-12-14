@@ -125,42 +125,32 @@ private struct HexInputField: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        // The setter commits a complete hex at once: a string field writes per keystroke,
-        // so Generate sees the colour even if the field never loses focus first.
-        TextField("RRGGBB", text: Binding(
-            get: { text },
-            set: { typed in
-                text = typed
-                if let normalized = HexColor.normalized(typed), normalized != hex {
-                    onCommit(normalized)
+        TextField("RRGGBB", text: $text)
+            .textFieldStyle(.plain)
+            .font(.system(.caption2, design: .monospaced))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay {
+                if rejected {
+                    RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
                 }
             }
-        ))
-        .textFieldStyle(.plain)
-        .font(.system(.caption2, design: .monospaced))
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay {
-            if rejected {
-                RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
+            .commitsOnFocusLoss(focus: $focused, commit)
+            .onChange(of: text) {
+                if text != display(hex) {
+                    rejected = false
+                }
             }
-        }
-        .commitsOnFocusLoss(focus: $focused, commit)
-        .onChange(of: text) {
-            if text != display(hex) {
-                rejected = false
+            .onChange(of: hex) { _, newValue in
+                if !focused {
+                    rejected = false
+                    text = display(newValue)
+                }
             }
-        }
-        .onChange(of: hex) { _, newValue in
-            if !focused {
-                rejected = false
-                text = display(newValue)
-            }
-        }
-        .onAppear { text = display(hex) }
-        .help(rejected
-            ? "Not a hex color: type six digits, 0–9 and A–F"
-            : "Type or paste a hex color (e.g. 1A2B3C)")
+            .onAppear { text = display(hex) }
+            .help(rejected
+                ? "Not a hex color: type six digits, 0–9 and A–F"
+                : "Type or paste a hex color (e.g. 1A2B3C)")
     }
 
     /// Hex without the leading `#`, uppercased, for compact display.

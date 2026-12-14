@@ -376,6 +376,7 @@ nonisolated is not. So:
 ## Conventions and gotchas
 - Tests are Swift Testing (`@Test`, `#expect`), not XCTest, and cover pure logic
   only. Do not add UI tests.
+- A field that commits on focus loss goes through `commitsOnFocusLoss` so Generate can flush it (`PendingFieldCommit`).
 - Progress reporting parses mflux's tqdm output (`Utilities/JobProgressParser.swift`).
   Use the raw step value; do not add app-side ETA estimates on top.
 - Secrets go through `Utilities/KeychainHelper.swift`. `.env` holds the Apple

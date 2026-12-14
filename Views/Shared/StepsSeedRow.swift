@@ -24,21 +24,17 @@ struct StepsSeedRow: View {
                     )
                 }
                 Stepper(value: $steps, in: 1 ... model.maxSteps) {
-                    // The setter clamps, so Generate reads a legal value as soon as
-                    // the field ends editing.
-                    TextField("", value: Binding(
-                        get: { steps },
-                        set: { typed in
-                            let clamped = model.clampedSteps(typed)
-                            if clamped != steps || typed != clamped {
-                                steps = clamped
-                            }
-                        }
-                    ), format: .number)
+                    TextField("", value: $steps, format: .number)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.body, design: .monospaced))
                         .multilineTextAlignment(.trailing)
                         .frame(width: 60)
+                        .commitsOnFocusLoss {
+                            let clamped = model.clampedSteps(steps)
+                            if clamped != steps {
+                                steps = clamped
+                            }
+                        }
                 }
                 .accessibilityLabel("Steps")
                 .accessibilityValue("\(steps)")
@@ -68,23 +64,18 @@ struct SeedField: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            // The setter commits: a non-String field writes its binding on Return or
-            // when editing ends, which `makeFirstResponder(nil)` does synchronously,
-            // so Generate reads the typed seed. An empty field arrives as nil: Random.
-            TextField("Random", value: Binding(
-                get: { draft },
-                set: { typed in
-                    let new = SeedValue.stored(typed)
-                    if new != seed {
-                        seed = new
-                    }
-                    draft = SeedValue.shown(new)
-                }
-            ), format: .number.grouping(.never))
+            TextField("Random", value: $draft, format: .number.grouping(.never))
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
                 .frame(width: 100)
                 .accessibilityLabel("Seed")
+                .commitsOnFocusLoss {
+                    let new = SeedValue.stored(draft)
+                    if new != seed {
+                        seed = new
+                    }
+                    draft = SeedValue.shown(seed)
+                }
                 .onAppear { draft = SeedValue.shown(seed) }
                 .onChange(of: seed) { draft = SeedValue.shown(seed) }
             Button {
