@@ -277,6 +277,12 @@ struct DimensionPickerView: View {
                 }
             }
         }
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if !inside {
+                hoveredPreset = nil
+            }
+        }
         .focusable()
         .onMoveCommand { direction in
             let current = aspectLocked ? selectedAspect : .free
@@ -389,12 +395,11 @@ struct DimensionPickerView: View {
         }
         .buttonStyle(SelectableChipStyle(isOn: isActive))
         .focusable(false)
-        // Only the pill being left clears it, so sliding to a neighbour doesn't flicker.
+        // Entering sets the preview; only leaving the whole grid clears it (`presetGrid`),
+        // so the gaps between pills don't snap it back to the current size.
         .onHover { inside in
             if inside {
                 hoveredPreset = preset
-            } else if hoveredPreset == preset {
-                hoveredPreset = nil
             }
         }
         .accessibilityLabel("\(preset.rawValue) aspect ratio")
