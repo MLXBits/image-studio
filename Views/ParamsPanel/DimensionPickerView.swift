@@ -104,6 +104,8 @@ struct DimensionPickerView: View {
 
     @State private var selectedAspect: AspectPreset
     @State private var aspectLocked: Bool
+    /// The preset under the pointer: the canvas previews its shape.
+    @State private var hoveredPreset: AspectPreset?
     @State private var halfRes: Bool = false
 
     private var effectiveRatio: Double? {
@@ -123,7 +125,7 @@ struct DimensionPickerView: View {
     }
 
     private var previewRatio: Double {
-        Double(width) / Double(max(height, 1))
+        hoveredPreset?.ratio ?? Double(width) / Double(max(height, 1))
     }
 
     /// Where the area cap stops each axis. Both sliders keep the full per-axis scale, so
@@ -144,7 +146,8 @@ struct DimensionPickerView: View {
             localized: """
             Output image size. Preset buttons set common aspect ratios at \(target) MP — \
             \(rapid) MP with rapid iteration (⚡) on, both configurable in Settings › Generation. \
-            Width and height snap to multiples of \(constraints.step).
+            Width and height snap to multiples of \(constraints.step). \
+            The grid preview shows a preset's shape on hover.
             """,
             comment: "Dimensions info text: the two megapixel targets, then the size step"
         )
@@ -386,6 +389,14 @@ struct DimensionPickerView: View {
         }
         .buttonStyle(SelectableChipStyle(isOn: isActive))
         .focusable(false)
+        // Only the pill being left clears it, so sliding to a neighbour doesn't flicker.
+        .onHover { inside in
+            if inside {
+                hoveredPreset = preset
+            } else if hoveredPreset == preset {
+                hoveredPreset = nil
+            }
+        }
         .accessibilityLabel("\(preset.rawValue) aspect ratio")
         .accessibilitySelected(isActive)
     }

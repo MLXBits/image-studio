@@ -2269,13 +2269,13 @@
     "Output folder" : {
 
     },
-    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld." : {
+    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld. The grid preview shows a preset's shape on hover." : {
       "comment" : "Dimensions info text: the two megapixel targets, then the size step",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %3$lld."
+            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %3$lld. The grid preview shows a preset's shape on hover."
           }
         }
       }
