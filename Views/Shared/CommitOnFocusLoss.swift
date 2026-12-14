@@ -35,6 +35,25 @@ enum PendingFieldCommit {
 /// registered flush never runs a closure that captured stale inputs.
 final class CommitAction {
     var run: () -> Void = {}
+    /// Set when a flush committed this field: the late focus-loss that follows must not
+    /// commit again, or its draft could overwrite a value written since.
+    private(set) var flushed = false
+
+    func flush() {
+        run()
+        flushed = true
+    }
+
+    func focusGained() {
+        flushed = false
+    }
+
+    /// Commits unless a flush already did.
+    func focusLost() {
+        if !flushed {
+            run()
+        }
+    }
 }
 
 /// Commits when focus leaves; owns its focus state, so the field gets one `.focused`.
@@ -52,9 +71,10 @@ private struct CommitsOnOwnFocusLoss: ViewModifier {
             .onDisappear { PendingFieldCommit.clear(token) }
             .onChange(of: focused) { _, isFocused in
                 if isFocused {
-                    PendingFieldCommit.register(token) { action.run() }
+                    action.focusGained()
+                    PendingFieldCommit.register(token) { action.flush() }
                 } else {
-                    action.run()
+                    action.focusLost()
                     PendingFieldCommit.clear(token)
                 }
             }
@@ -76,9 +96,10 @@ private struct CommitsOnExternalFocusLoss: ViewModifier {
             .onDisappear { PendingFieldCommit.clear(token) }
             .onChange(of: focus.wrappedValue) { _, isFocused in
                 if isFocused {
-                    PendingFieldCommit.register(token) { action.run() }
+                    action.focusGained()
+                    PendingFieldCommit.register(token) { action.flush() }
                 } else {
-                    action.run()
+                    action.focusLost()
                     PendingFieldCommit.clear(token)
                 }
             }

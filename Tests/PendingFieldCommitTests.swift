@@ -49,4 +49,18 @@ struct PendingFieldCommitTests {
         PendingFieldCommit.flush()
         #expect(ran == ["new"])
     }
+
+    @Test func flushedFieldSkipsItsLateFocusLoss() {
+        var runs = 0
+        let action = CommitAction()
+        action.run = { runs += 1 }
+        action.focusGained()
+        PendingFieldCommit.register(UUID()) { action.flush() }
+        PendingFieldCommit.flush()
+        action.focusLost()
+        #expect(runs == 1)
+        action.focusGained()
+        action.focusLost()
+        #expect(runs == 2)
+    }
 }
