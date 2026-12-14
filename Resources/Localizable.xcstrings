@@ -2267,7 +2267,7 @@
 
     },
     "Output folder" : {
-
+      "comment" : "Accessibility name of the output folder combo box"
     },
     "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld. The grid preview shows a preset's shape on hover." : {
       "comment" : "Dimensions info text: the two megapixel targets, then the size step",

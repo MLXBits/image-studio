@@ -40,19 +40,19 @@ struct SliderValueField: View {
     var step: Double?
     var fractionDigits = 1
     /// The accessibility name, which names the value apart from its slider ("Guidance value").
-    let label: LocalizedStringKey
+    let label: LocalizedStringResource
     /// A suffix after the field, such as "%".
-    var unit: LocalizedStringKey?
+    var unit: LocalizedStringResource?
 
     var body: some View {
         HStack(spacing: 2) {
-            TextField(label, value: $draft, format: .number.precision(.fractionLength(fractionDigits)))
+            TextField(value: $draft, format: .number.precision(.fractionLength(fractionDigits))) { Text(label) }
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .font(.caption.monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .frame(width: 44)
-                .accessibilityLabel(label)
+                .accessibilityLabel(Text(label))
                 .commitsOnFocusLoss {
                     let new = SliderValue.committed(draft, range: range, step: step, previous: value)
                     if new != value {
@@ -69,7 +69,7 @@ struct SliderValueField: View {
 
     init(
         value: Binding<Double>, range: ClosedRange<Double>, step: Double? = nil, fractionDigits: Int = 1,
-        label: LocalizedStringKey, unit: LocalizedStringKey? = nil
+        label: LocalizedStringResource, unit: LocalizedStringResource? = nil
     ) {
         _value = value
         self.range = range

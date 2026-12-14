@@ -98,7 +98,7 @@ private struct FolderComboField: NSViewRepresentable {
         box.usesDataSource = false
         box.numberOfVisibleItems = 10
         box.placeholderString = placeholder
-        box.setAccessibilityLabel(String(localized: "Output folder"))
+        box.setAccessibilityLabel(String(localized: "Output folder", comment: "Accessibility name of the output folder combo box"))
         box.delegate = context.coordinator
         box.setContentHuggingPriority(.defaultLow, for: .horizontal)
         box.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

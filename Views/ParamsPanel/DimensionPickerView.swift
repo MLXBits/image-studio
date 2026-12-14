@@ -106,6 +106,8 @@ struct DimensionPickerView: View {
     @State private var aspectLocked: Bool
     /// The preset under the pointer: the canvas previews its shape.
     @State private var hoveredPreset: AspectPreset?
+    /// Clears the hover preview a moment after the pointer leaves a pill.
+    @State private var hoverClear: Task<Void, Never>?
     @State private var halfRes: Bool = false
 
     private var effectiveRatio: Double? {
@@ -277,12 +279,6 @@ struct DimensionPickerView: View {
                 }
             }
         }
-        .contentShape(Rectangle())
-        .onHover { inside in
-            if !inside {
-                hoveredPreset = nil
-            }
-        }
         .focusable()
         .onMoveCommand { direction in
             let current = aspectLocked ? selectedAspect : .free
@@ -395,15 +391,27 @@ struct DimensionPickerView: View {
         }
         .buttonStyle(SelectableChipStyle(isOn: isActive))
         .focusable(false)
-        // Entering sets the preview; only leaving the whole grid clears it (`presetGrid`),
-        // so the gaps between pills don't snap it back to the current size.
-        .onHover { inside in
-            if inside {
-                hoveredPreset = preset
-            }
-        }
+        .onHover { inside in hover(preset, inside: inside) }
         .accessibilityLabel("\(preset.rawValue) aspect ratio")
         .accessibilitySelected(isActive)
+    }
+
+    /// Entering a pill previews its shape. Leaving clears the preview a moment later,
+    /// unless another pill took it first, so crossing the gaps between pills doesn't
+    /// snap it back to the current size.
+    private func hover(_ preset: AspectPreset, inside: Bool) {
+        hoverClear?.cancel()
+        if inside {
+            hoveredPreset = preset
+            return
+        }
+        guard hoveredPreset == preset else { return }
+        hoverClear = Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            if !Task.isCancelled, hoveredPreset == preset {
+                hoveredPreset = nil
+            }
+        }
     }
 
     private func swapDimensions() {
