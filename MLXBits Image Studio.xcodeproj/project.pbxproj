@@ -285,6 +285,7 @@
 		7780AA0AFE3488A2AADA4683 /* AppMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C1DDB5C97F9B016DFFF1D1 /* AppMain.swift */; };
 		77C3A7AC0F381ECC2729C7AE /* ImageDragOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B5A0D7E8BCFB6179505467B /* ImageDragOut.swift */; };
 		7883B20D9BF52E3DC9B5C005 /* AppDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BACAD8AEF0C40407E8B5D4AE /* AppDelegateTests.swift */; };
+		78950C76122D1C8A22CC2F21 /* NeutralChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4163D368C749ADD6CCED4BB /* NeutralChip.swift */; };
 		78B10C5D83F765519A658F25 /* ImageExporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D701F44F63674C0E1DB9F1BE /* ImageExporterTests.swift */; };
 		78C05BFAB33F1EF3E0269AA6 /* ComfyBundleLoadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7078E40C3BE8D10011113841 /* ComfyBundleLoadTests.swift */; };
 		793E45C9CF209FA385820A6E /* AppSettings+ModelInventoryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 128D62D133A12DE190A9DA46 /* AppSettings+ModelInventoryRow.swift */; };
@@ -959,6 +960,7 @@
 		B35873C3514FE2856A592F7C /* GalleryTrash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryTrash.swift; sourceTree = "<group>"; };
 		B374AB2E6CB6A08337918C29 /* ComfyUIClient+Discovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ComfyUIClient+Discovery.swift"; sourceTree = "<group>"; };
 		B37EACF553C8C7E29AAE62E1 /* LineBufferTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineBufferTests.swift; sourceTree = "<group>"; };
+		B4163D368C749ADD6CCED4BB /* NeutralChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeutralChip.swift; sourceTree = "<group>"; };
 		B4CE3DD46C15EFB37726EF84 /* ImageCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCommands.swift; sourceTree = "<group>"; };
 		B4ED4622A2079F5ED9546458 /* DimensionConstraints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DimensionConstraints.swift; sourceTree = "<group>"; };
 		B53824D8F5CACEF836DDE9FB /* ToolchainMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolchainMigrationTests.swift; sourceTree = "<group>"; };
@@ -1314,6 +1316,7 @@
 				DB287891C14528C187C1AC45 /* LogTextView.swift */,
 				0CA3C504DBC0F7DFB47DB2A1 /* ModelDownloadStatusRow.swift */,
 				95CAD5BCC4428AC4A66BBF60 /* ModelFirstUseNote.swift */,
+				B4163D368C749ADD6CCED4BB /* NeutralChip.swift */,
 				620B629F83341AF0145AA278 /* NotepadView.swift */,
 				D9152271242367516F1B4EB4 /* PanelSections.swift */,
 				E9F1FA448DC844F9597A1518 /* PathControlView.swift */,
@@ -2287,6 +2290,7 @@
 				E0D6A9AE3CBFC8CBDF54044B /* ModelSelection.swift in Sources */,
 				6D4A9B7B0C1E714BF6E7E65B /* ModelsFolderStepView.swift in Sources */,
 				ED9E1F3DCF7A4AC495A0B927 /* NSImage+PixelSize.swift in Sources */,
+				78950C76122D1C8A22CC2F21 /* NeutralChip.swift in Sources */,
 				4813F8F7952A1288E79F0BAA /* NotepadView.swift in Sources */,
 				691B262EEA17B82646E2C0D4 /* NotificationPermission.swift in Sources */,
 				104BF49DAD65E32A7AE73049 /* NotificationSettingsSection.swift in Sources */,

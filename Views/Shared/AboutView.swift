@@ -74,7 +74,7 @@ struct AboutView: View {
             VStack(spacing: 10) {
                 Label("Version \(updates.latestVersion ?? "") is available", systemImage: "arrow.down.circle.fill")
                     .font(.callout)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.secondary)
                 Button {
                     if let url = updates.releaseURL {
                         openURL(url)

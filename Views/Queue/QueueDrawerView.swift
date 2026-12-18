@@ -79,13 +79,13 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                 .accessibilityAddTraits(.isHeader)
             // Stop All sits beside the title while this queue runs.
             if store.isRunning {
-                Button(runner.isStopping ? "Force Stop All" : "Stop All") {
+                // The system colours a destructive button; red by hand would read as Error.
+                Button(runner.isStopping ? "Force Stop All" : "Stop All", role: .destructive) {
                     runner.cancel()
                     store.cancelAllPending()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
-                .tint(.red)
                 .help(runner.isStopping
                     ? "Stop immediately without waiting for the current step, and cancel all pending jobs"
                     : "Stop the current job and cancel all pending jobs")
@@ -95,10 +95,9 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
                 PurgeFinishedButton { store.purgeTerminal() }
             }
             if store.isRunning {
-                Button(runner.isStopping ? "Force Stop" : "Stop") { runner.cancel() }
+                Button(runner.isStopping ? "Force Stop" : "Stop", role: .destructive) { runner.cancel() }
                     .buttonStyle(.borderless)
                     .controlSize(.small)
-                    .foregroundStyle(.red)
                     .help(runner.isStopping
                         ? "Stop immediately without waiting for the current step; a warm model is unloaded"
                         : "Stop the current job; remaining pending jobs continue")
@@ -214,7 +213,7 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
                 Button(action: onCancel) {
                     Image(systemName: "xmark.circle.fill")
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.secondary)
                 }
                 // Compact: queue rows are dense and cancel/restart sit side by side.
                 .buttonStyle(.iconButtonCompact)

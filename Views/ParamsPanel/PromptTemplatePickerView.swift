@@ -163,14 +163,13 @@ struct PromptTemplatePickerView: View {
                 }
                 Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 16))
-                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary.opacity(0.4))
+                    .foregroundStyle(isActive ? ColorRole.accent : Color.secondary)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: IconButtonMetrics.compact)
             .padding(.top, 5)
         }
         .padding(.trailing, 12)
-        .background(isActive ? Color.accentColor.opacity(0.08) : Color.clear)
         // A click anywhere else in the row toggles it too, as before; the edit
         // buttons take their own clicks.
         .contentShape(Rectangle())
@@ -230,7 +229,7 @@ struct PromptTemplatePickerView: View {
                     .font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
-            .foregroundStyle(.red.opacity(0.7))
+            .foregroundStyle(.secondary)
             .iconLabel("Delete \(template.name)", help: "Delete template")
         }
     }

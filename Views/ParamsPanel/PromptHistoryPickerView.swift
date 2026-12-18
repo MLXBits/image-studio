@@ -218,7 +218,7 @@ struct PromptHistoryPickerView: View {
                     .font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
-            .foregroundStyle(.red.opacity(0.7))
+            .foregroundStyle(.secondary)
             .iconLabel("Remove from History")
         }
     }

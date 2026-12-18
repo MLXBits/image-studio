@@ -15,7 +15,7 @@ struct ModelsFolderStepView: View {
         VStack(spacing: 20) {
             Image(systemName: "shippingbox")
                 .font(.system(size: 44))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.secondary)
 
             VStack(spacing: 6) {
                 (existingCache == nil

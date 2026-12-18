@@ -121,7 +121,7 @@ extension BBoxEditorView {
     /// Editable labels for the orientation anchor endpoints.
     var orientationBar: some View {
         HStack(spacing: 6) {
-            Image(systemName: "figure.stand").font(.caption2).foregroundStyle(.pink)
+            Image(systemName: "figure.stand").font(.caption2).foregroundStyle(.secondary)
             TextField("head", text: $anchorLabelA)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 74)

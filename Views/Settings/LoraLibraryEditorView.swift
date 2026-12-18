@@ -108,12 +108,11 @@ struct LoraLibraryEditorView: View {
                         .truncationMode(.middle)
                     if entry.isServerLoRA {
                         let gone = libraryStore.isGoneFromServer(entry, configuredURL: settings.comfyURL)
-                        Text(gone ? "Not on server" : "Server")
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background((gone ? Color.orange : .blue).opacity(0.2), in: Capsule())
-                            .foregroundStyle(gone ? .orange : .blue)
+                        if gone {
+                            NeutralChip("Not on server", role: .warning)
+                        } else {
+                            NeutralChip("Server")
+                        }
                     }
                     RatingChip(rating: entry.rating)
                     TagChips(tags: entry.tags)
@@ -137,7 +136,7 @@ struct LoraLibraryEditorView: View {
             Button("Edit") { editing = entry }
             // Hidden, not omitted, so Edit stays aligned.
             let removable = isRemovable(entry)
-            Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
+            Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                 .buttonStyle(.iconButtonCompact)
                 .iconLabel("Remove \(entry.displayName)")
                 .opacity(removable ? 1 : 0)
@@ -382,11 +381,7 @@ struct LoraStacksEditorView: View {
                     Text(stack.displayName)
                         .font(.callout)
                         .lineLimit(1)
-                    Text("\(stack.loras.count)")
-                        .font(.caption2)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(.blue.opacity(0.2), in: Capsule())
+                    NeutralChip("\(stack.loras.count)")
                     RatingChip(rating: stack.rating)
                     TagChips(tags: stack.tags)
                 }
@@ -404,7 +399,7 @@ struct LoraStacksEditorView: View {
             Button {
                 deleting = stack
             } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
             }
             .buttonStyle(.iconButtonCompact)
             .iconLabel("Remove \(stack.displayName)")

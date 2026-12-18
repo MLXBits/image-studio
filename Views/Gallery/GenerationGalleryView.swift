@@ -416,9 +416,9 @@ struct GenerationGalleryView: View {
                     .frame(height: IconButtonMetrics.compact)
                     .padding(.horizontal, 7)
                     .contentShape(Rectangle())
-                    .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+                    .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                 }
-                .buttonStyle(.plain).foregroundStyle(.red)
+                .buttonStyle(.plain).foregroundStyle(.secondary)
                 .help("Move the \(rejectCount) rejected images to the Trash (\(KeyboardShortcutCatalog.deleteRejected.symbols))")
                 .accessibilityLabel("Move \(rejectCount) rejected images to the Trash")
             }
@@ -597,7 +597,6 @@ struct GenerationGalleryView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(Color.accentColor.opacity(0.06))
     }
 
     private func batchActionBarContent(showLabels: Bool, boards: [String], shareItems: [OutgoingImage]) -> some View {
@@ -679,7 +678,7 @@ struct GenerationGalleryView: View {
             Button(role: .destructive) { deleteSelection() } label: {
                 Image(systemName: "trash").font(.caption)
             }
-            .buttonStyle(.iconButton).foregroundStyle(.red)
+            .buttonStyle(.iconButton).foregroundStyle(.secondary)
             .help("Move the selected images to the Trash")
             .accessibilityLabel("Move to Trash")
 

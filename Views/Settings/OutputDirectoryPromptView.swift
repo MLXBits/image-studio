@@ -29,7 +29,7 @@ struct OutputDirectoryPromptView: View {
         VStack(spacing: 20) {
             Image(systemName: "folder.badge.plus")
                 .font(.system(size: 44))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.secondary)
 
             VStack(spacing: 6) {
                 Text("Where should MLXBits Image Studio save your images?")

@@ -41,8 +41,7 @@ struct InfoButton: View {
                         Label(actionLabel, systemImage: "folder")
                             .font(.caption)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
+                    .buttonStyle(.link)
                 }
             }
             .padding(14)
