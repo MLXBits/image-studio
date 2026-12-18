@@ -85,6 +85,12 @@ prominent buttons (HIG-W8-01, complete). The decisions are in
 confirm but can't be undone) and, from the bugs list, HIG-W9-01 (B15). Next in the
 recommended order is B14a.
 
+**B14a sweep, 2026-12-18:** B14a's first step, a colour sweep, adds six rows, HIG-W8-22 to
+HIG-W8-27 (5 Divergences and 1 Polish; 4 S and 2 M, about 5 days). That makes 31 findings and
+about 41.5 engineer-days open. Like HIG-W8-21, they are not in the summary or workstream counts.
+It also measured the system colours, which changed two of the plan's contrast targets: see the
+[sweep results](#b14a-sweep-results-2026-12-18).
+
 B12 is split into B12a (done in #170: 8 findings, 7 Divergences and 1 Polish, 4 S and 4 M,
 8 days) and B12b (done in #172: 7 findings, 8.5 days: HIG-W6-10, -11, -15, -16, -19, -22, -23).
 B12b takes HEIC, TIFF, GIF and BMP as source images (converted to PNG), highlights a well
@@ -167,7 +173,7 @@ These are defects, not HIG questions. Fix them whatever triage decides.
 | B6 progress | **Decided 2026-12-03:** new images taking the gallery selection is deliberate, so HIG-W5-13 is Intentional (#156). |
 | B8 Dock | **Decided 2026-12-03:** the Dock icon shows a progress bar of the queue, not a count badge, and the queue button counts images, as the Dock menu does (HIG-W5-16, #159). |
 | B13 controls | **Decided 2026-12-13** (#175): aspect presets use option D, one shared `SelectableChipStyle` in the system selected-content colours at 22pt tall (system `Toggle(.button)` chips were too wide, ~249pt against the header's 5pt spare, or ~16pt tall); the grid is one Tab stop and the arrow keys move the selection (HIG-W3-16, HIG-W8-01). Scenario's Queue N is a `.borderedProminent` button with a separate bordered chevron `Menu` beside it, as Generate is, because a `Menu(primaryAction:)` draws grey; `BatchMenuButton` is gone, and the chevron's label is `Text(Image(systemName:))` so both share one height. The seed's reset becomes a Random toggle: the field is empty and reads "Random", -1 stays the stored value, and a negative number or a cleared field turns Random on (HIG-W3-18). The folder field is an `NSComboBox`, and "default" in any case, with or without surrounding spaces, means the Default folder instead of being refused (a deliberate change from the audit: Default is the placeholder, so mapping it is kinder than an error); New Folder and Rename still refuse it; the combo box writes its completed text to the folder as soon as the completion shows (HIG-W3-19). The LoRA row is a `.switch` at `.controlSize(.mini)` (HIG-W3-14). Ideogram caption: Copy JSON and Paste JSON are 28pt icon buttons, Reset is `Reset…` in the destructive role (HIG-W3-25). The App Store path is a read-only `NSPathControl` in the `.standard` style, because `.popUp` would run its own open panel and bypass `GrantingPanel` (HIG-W3-23). One `DisclosureHeader` with a leading `chevron.forward` (flips right to left) serves the section cards, the caption and the LoRA section; the gallery folder header keeps its own button and takes only the chevron (HIG-W3-21). Sliders measured in percent get a percent field, and 100% CFG truncation still means Off (HIG-W3-17). A disabled chip that is on keeps the selected text colour. Compare's orange Candidate badge and every other colour outside HIG-W8-01's list are left to B14a's sweep. |
-| B14a colour | **Decided 2026-12-06:** audit first, then fix. Colours come from system semantic colours and fill styles first, and from Color Set assets only where the system has none. The user's accent always wins; under Multicolor the app's accent is purple. There is no in-app appearance setting (HIG-W8-21, Intentional). The toolbar stays system glass and keeps its title removed (HIG-W1-17). See the [B14a plan](#b14a-plan-colour-and-contrast). |
+| B14a colour | **Decided 2026-12-06:** audit first, then fix. Colours come from system semantic colours and fill styles first, and from Color Set assets only where the system has none. The user's accent always wins; under Multicolor the app's accent is purple. There is no in-app appearance setting (HIG-W8-21, Intentional). The toolbar stays system glass and keeps its title removed (HIG-W1-17). See the [B14a plan](#b14a-plan-colour-and-contrast). **Amended 2026-12-18** after the sweep measured the system colours: the 4.5:1 text floor is for the app's own colours, and the system label levels pass; `.tertiary` never carries information; 3:1 applies only to an edge that is the sole cue for a state (the [sweep results](#b14a-sweep-results-2026-12-18)). |
 | B14b / B17 | Whether to offer a panel text-size setting (HIG-W7-15), and whether to localize at all (HIG-W8-18). |
 
 ### Recommended order
@@ -302,7 +308,7 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 | B12a | Content out: share, export, drag out, Show in Finder, folders, the image menu and embedded metadata (**done in #170**) | 8 | 0 | 7 | 1 | 4/4/0 | 8 | — | HIG-W6-05, HIG-W6-06, HIG-W6-07, HIG-W6-08, HIG-W6-09, HIG-W6-17, HIG-W6-21, HIG-W9-10 |
 | B12b | Content in: drops, wells, search, grid size, open panels and lists (**done in #172**) | 7 | 0 | 6 | 1 | 2/5/0 | 8.5 | — | HIG-W6-10, HIG-W6-11, HIG-W6-15, HIG-W6-16, HIG-W6-19, HIG-W6-22, HIG-W6-23 |
 | B13 | Controls polish (params panel & Settings rows), and the accent-filled chips (**done in #175**; HIG-W8-01, moved from B14 on 2026-12-06) | 12 | 0 | 6 | 6 | 10/2/0 | 8 | — | HIG-W8-01, HIG-W3-13, HIG-W3-14, HIG-W3-16, HIG-W3-17, HIG-W3-18, HIG-W3-19, HIG-W3-20, HIG-W3-21, HIG-W3-23, HIG-W3-25, HIG-W3-26 |
-| B14a | Colour & contrast: a full colour sweep first (its rows are added as found), then colour roles, Increase Contrast, Reduce Transparency and section hierarchy | 6 | 0 | 4 | 1 | 2/3/0 | 5.5 | Decided 2026-12-06: see the [B14a plan](#b14a-plan-colour-and-contrast) | HIG-W8-02, HIG-W8-05, HIG-W8-06, HIG-W8-07, HIG-W7-16, HIG-W8-21 |
+| B14a | Colour & contrast: a full colour sweep first (**sweep done 2026-12-18**, adding HIG-W8-22 to HIG-W8-27), then colour roles, Increase Contrast, Reduce Transparency and section hierarchy | 12 | 0 | 9 | 2 | 6/5/0 | 10.5 | Decided 2026-12-06, amended 2026-12-18: see the [B14a plan](#b14a-plan-colour-and-contrast) and the [sweep results](#b14a-sweep-results-2026-12-18) | HIG-W8-02, HIG-W8-05, HIG-W8-06, HIG-W8-07, HIG-W7-16, HIG-W8-21, HIG-W8-22, HIG-W8-23, HIG-W8-24, HIG-W8-25, HIG-W8-26, HIG-W8-27 |
 | B14b | Type, symbols, icon & wording | 9 | 0 | 2 | 7 | 7/1/1 | 9 | HIG-W7-15: whether to offer a text-size setting | HIG-W8-08, HIG-W8-09, HIG-W8-10, HIG-W8-11, HIG-W8-13, HIG-W8-14, HIG-W8-17, HIG-W8-19, HIG-W7-15 |
 | B15 | Settings, onboarding & gen-AI disclosure | 8 | 0 | 7 | 1 | 2/6/0 | 10 | HIG-W9-01 precedence rule; HIG-W9-12 sensitive-content notice (product call) | HIG-W9-01, HIG-W9-02, HIG-W9-03, HIG-W9-04, HIG-W9-09, HIG-W9-11, HIG-W9-12, HIG-W1-14 |
 | B16 | Bounding-box canvas | 2 | 0 | 2 | 0 | 0/0/2 | 8 | — | HIG-W4-03, HIG-W7-09 |
@@ -310,16 +316,16 @@ Each batch groups findings that share a fix point, so it can be one PR (B10 and 
 
 V, D and P count each batch's findings by their class now: a finding kept as Intentional counts under Findings only. The summary and the workstream table keep the classes as audited.
 
-**Sum of estimates: 162.5 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5). About 36.5 remain after B13 (#175): B14a to B17, as the open-after note in the summary gives.
+**Sum of estimates: 162.5 engineer-days** (S = 0.5, M = 1.5, L = 4, M–L = 2.5). About 36.5 remain after B13 (#175): B14a to B17, as the open-after note in the summary gives. The B14a sweep's six rows add about 5, and are not in the 162.5.
 
 ### B14a plan: colour and contrast
 
 Decided 2026-12-06. B14a runs after B13, so the sweep reads the chips B13 has rebuilt.
 
-**Two steps.** First, a doc-only PR sweeps every colour, fill, stroke and material in `App/`
-and `Views/`. It adds rows from HIG-W8-22 onwards, each with `path:line` evidence. It re-fetches
+**Two steps, one PR** (changed 2026-12-18: the sweep is not a PR of its own). First, a sweep
+covers every colour, fill, stroke and material in `App/` and `Views/`. It adds rows from HIG-W8-22 onwards, each with `path:line` evidence. It re-fetches
 the HIG pages Color, Dark Mode, Accessibility and Materials, so the targets below cite their
-exact text. Then come the fix PRs, which cite those rows. The starting point at `1abb0fc`:
+exact text. Then come the fixes, which cite those rows. The starting point at `1abb0fc`:
 
 - There is no Color Set, not even `AccentColor`.
 - About 129 named colours (`.red`, `.white` …) and 96 `.opacity(` calls are written into views.
@@ -351,6 +357,8 @@ exact text. Then come the fix PRs, which cite those rows. The starting point at 
 | On | the accent | the filled symbol |
 
 - Orange means Warning only, so the aspect lock is no longer orange.
+- **Changed 2026-12-18:** Ready and Warning get Color Sets too, since system green and orange
+  miss 3:1 as glyphs in Light (see the [sweep results](#b14a-sweep-results-2026-12-18)).
 - RAM "tight" and the rating stars use a Caution Color Set: amber in Light (at least 3:1 on
   the window background), system yellow in Dark.
 - RAMFit keeps its four-step scale and its shapes, but its colours come from these roles.
@@ -360,12 +368,15 @@ exact text. Then come the fix PRs, which cite those rows. The starting point at 
 
 - Text: at least 4.5:1, in every appearance. The Accessibility page's table asks 4.5:1 up to
   17pt and 3:1 for 18pt and over or bold. The app's text is almost all 10–13pt, so one floor
-  is simpler and costs little.
+  is simpler and costs little. **Changed 2026-12-18:** the floor is for the app's own colours;
+  the system label levels pass (see the [sweep results](#b14a-sweep-results-2026-12-18)).
 - Informational 10pt `.caption`/`.caption2` text: 7:1 under Increase Contrast. The Dark Mode
   page says custom colours should "strive for a contrast ratio of 7:1, especially in small
   text". Applying it under Increase Contrast is this project's choice.
 - Boundaries that carry meaning (card edges, chip outlines, the selected state): 3:1. This is
-  WCAG 1.4.11, because the HIG gives no non-text figure.
+  WCAG 1.4.11, because the HIG gives no non-text figure. **Changed 2026-12-18:** only an edge
+  that is the sole cue for a state; card, section and well edges have no ratio target (see the
+  [sweep results](#b14a-sweep-results-2026-12-18)).
 - Exempt: disabled controls and system-drawn chrome.
 
 **Test matrix:**
@@ -392,12 +403,15 @@ lack of hue:
   - the header one step above its content, in `.primary`
   - a `.fill.quaternary` fill and a `.separator` stroke, both stronger under Increase Contrast
   - one image-well background for every preview state
-- The sweep PR measures this against a grouped `Form` on the two widest rows (the dimension
-  header, steps + seed) before the fix starts.
+- The sweep measures this against a grouped `Form` on the two widest rows (the dimension
+  header, steps + seed) before the fix starts. **Done 2026-12-18:** a grouped `Form` row is
+  290pt, too narrow for both (see the [sweep results](#b14a-sweep-results-2026-12-18)).
 
 **Shapes.** System controls draw their own corners. Our containers use one radius token, 8,
 and shapes nested inside them follow it concentrically (`ConcentricRectangle`/`.containerShape`).
 The sweep confirms both work on macOS 26. This replaces the six radii in use (3, 4, 5, 6, 8, 10).
+**Changed 2026-12-18:** there are seven at `5efe8ed` (16 as well), and nested shapes take a
+minimum radius (see the [sweep results](#b14a-sweep-results-2026-12-18)).
 
 **Guardrails, in the fix PR:**
 
@@ -411,6 +425,116 @@ The sweep confirms both work on macOS 26. This replaces the six radii in use (3,
 
 **Out of scope:** bounding-box colours over images go to B16 (only the four edit tints move
 into roles here). The text-size setting (HIG-W7-15) stays with B14b.
+
+### B14a sweep results (2026-12-18)
+
+The first step of the B14a PR, at `5efe8ed`. It adds HIG-W8-22 to HIG-W8-27 and changes the
+plan above where a measurement or a decision says to. The fixes cite these rows and this section.
+
+**HIG text, re-fetched 2026-12-18** (DocC JSON, as in [Scope and method](#scope-and-method)):
+
+- Color: "Avoid using the same color to mean different things." "If you define a custom color,
+  make sure to supply light and dark variants, and an increased contrast option for each
+  variant." "Avoid redefining the semantic meanings of dynamic system colors." Liquid Glass
+  color: "Apply color sparingly to the Liquid Glass material, and to symbols or text on the
+  material." macOS: "The system applies your accent color when the current value in General >
+  Accent color settings is multicolor. If people set their accent color setting to a value
+  other than multicolor, the system applies their chosen color… replacing your accent color."
+- Dark Mode (last changed August 6, 2024): "At a minimum, make sure the contrast ratio between
+  colors is no lower than 4.5:1. For custom foreground and background colors, strive for a
+  contrast ratio of 7:1, especially in small text." "Include some transparency in custom
+  component backgrounds when appropriate… only when the component is in a neutral state."
+- Accessibility: the contrast table is 4.5:1 up to 17pt, 3:1 at 18pt and over or bold, and it
+  is what Accessibility Inspector uses. "If your app doesn't provide this minimum contrast by
+  default, ensure it at least provides a higher contrast color scheme when the system setting
+  Increase Contrast is turned on." "Prefer system-defined colors. These colors have their own
+  accessible variants that automatically adapt." The page doesn't mention Reduce Transparency.
+- Materials: "Don't use Liquid Glass in the content layer." Clear glass is for "components
+  that float above media backgrounds"; "If the underlying content is bright, consider adding a
+  dark dimming layer of 35% opacity." Reduce Transparency appears only as a setting that changes
+  the glass variants.
+
+**Starting point, refreshed at `5efe8ed`:**
+
+- Still no Color Set, not even `AccentColor`, and no accent setting in `project.yml`.
+- 152 named hues in `App/` and `Views/` (32 red, 29 orange, 18 green, 11 black, 10 white,
+  9 yellow, 9 blue, 7 pink, 2 gray), 20 of them in `Views/Shared/BBox/`. 88 `.opacity(` calls.
+- Neutral and accent fills: 31 hand-picked `secondary`/`primary`/`accentColor` opacities with
+  13 values from 0.03 to 0.7, against 11 sites on `.fill.*`, `.quaternary` or `.separator`
+  (HIG-W8-06). The image well now has four backgrounds: `windowBackgroundColor` while running
+  (`JobPreviewViews.swift:26`, `PreviewPaneView.swift:236`), `black.opacity(0.05)` when done
+  (`JobPreviewViews.swift:172`, `GalleryItemDetailView.swift:45`), `primary.opacity(0.03)` in
+  Compare (`CompareView.swift:200`), and the box canvas's `underPageBackgroundColor` with a
+  hand-made shadow (`BBoxEditorView.swift:207,216-218`).
+- The edit tints are `BBoxGeometry.swift:92-95` (new, remove, move, keep).
+- Still nothing reads `colorSchemeContrast` or `accessibilityReduceTransparency`.
+- Seven radii, not six: 3, 4, 5 (`IconButtonMetrics.cornerRadius`), 6, 8, 10, and 16 for the
+  one-line toast (`GenerationGalleryView.swift:527`).
+- Materials and glass, nine sites. Glass is only over media, in the viewer and Compare
+  (`FullSizeImageView.swift:94,130,174,222`, `CompareView.swift:124`): HIG-W8-27 covers the
+  missing dimming. `.bar` heads two sheets and the Models footer (`ContentView.swift:1415`,
+  `BBoxEditorView+Subviews.swift:163`, `ModelManagerFooter.swift:32`). `.regularMaterial` backs
+  the toast (`GenerationGalleryView.swift:516`), which floats over images, and the template
+  popover's section headers (`PromptTemplatePickerView.swift:121`), which don't, so the plan's
+  material rule moves those headers to a plain background.
+- Fixed since the audit: the warm halo is a filled memory chip in the accent
+  (`ModelButton.swift:285-320`), which is the On role, and the toolbar's Support heart is gone,
+  so HIG-W8-02's heart clause is down to `.pink` in two places (HIG-W8-25).
+
+**Contrast, measured.** A script resolves the system colours under Aqua and Dark Aqua,
+composites each pair over `windowBackgroundColor`, and computes the WCAG ratio. The
+Increase Contrast appearances can't be measured this way: `NSAppearance(named:)` returns plain
+Aqua for them, so the fixes measure Increase Contrast with Accessibility Inspector, as the
+targets already say.
+
+| Pair, on the window | Light | Dark |
+|---|---|---|
+| `labelColor` | 14.94 | 12.23 |
+| `secondaryLabelColor` | 3.95 | 5.89 |
+| `tertiaryLabelColor` | 1.88 | 2.26 |
+| `controlAccentColor` (blue) as text | 6.20 | 3.42 |
+| system green / yellow / orange / red | 2.22 / 1.51 / 2.31 / 3.57 | 8.25 / 11.81 / 7.47 / 4.86 |
+| `separatorColor` as an edge | 1.25 | 1.44 |
+| `quaternarySystemFill` / `systemFill` as an edge | 1.06 / 1.25 | 1.08 / 1.34 |
+| `secondary.opacity(0.25)` stroke (`SectionCard`) | 1.33 | 1.53 |
+| `primary.opacity(0.06)` fill (`SectionContainerView`) | 1.12 | 1.15 |
+| `selectedContentBackgroundColor` as an edge | 8.39 | 2.17 |
+| `alternateSelectedControlTextColor` on the selected fill | 8.39 | 7.69 |
+
+**Decided 2026-12-18, replacing two of the contrast targets above:**
+
+- **Text.** The system's own `.secondary` is 3.95:1 in Light, so a 4.5:1 floor for every text
+  would rule out the system label levels. The 4.5:1 floor, and the 7:1 for 10pt captions under
+  Increase Contrast, apply to the app's own colours. `.primary` and `.secondary` pass as system
+  semantics that Increase Contrast strengthens. `.tertiary` and `.quaternary` never carry
+  information: placeholders and decoration only (HIG-W8-22).
+- **Boundaries.** No system separator or fill reaches 3:1, and the selected fill is 2.17:1 in
+  Dark. 3:1 now applies only where an edge is the sole cue for a state: the gallery's selection
+  and menu-target rings, and Compare's pane outlines. Card, section and well edges are grouping:
+  they use `.separator` and the system fills, made stronger under Increase Contrast, with no
+  ratio target.
+
+**Consequences for the status roles.** As glyphs, system green (2.22:1) and orange (2.31:1)
+miss 3:1 in Light, as yellow does. So Ready and Warning get Color Sets as well as Caution, each
+with a Light variant at 3:1 or more and the system colour in Dark. Error keeps system red
+(3.57:1). Text never takes a role's hue: it goes in a label level beside the role's glyph
+(HIG-W8-23). Removal is not a colour role: destructive buttons take `role: .destructive` and
+the system's colour (HIG-W8-24).
+
+**Section hierarchy against a grouped `Form`.** A probe lays out `Form { Section { … } }` with
+`.formStyle(.grouped)` at the params pane's 350pt. A row gets **290pt** (a `LabeledContent`
+value, 159.5pt). The same probe gives the current panel's 305pt, which checks it against the
+documented budget. The two widest rows are 300 (dimension header) and 301 (steps + seed), so
+a grouped `Form` would put both 10–11pt over. The panel keeps `SectionContainerView`, rebuilt
+on system values as planned.
+
+**Shapes.** `ConcentricRectangle` and `containerShape(_:)` are macOS 26.0 API and render as
+documented. Two catches the radius rule now covers:
+
+- Without a `containerShape` above it, a `ConcentricRectangle` silently draws square corners.
+- With radius 8 and the app's 6–10pt insets, the concentric radius comes out at 0–2pt.
+  Nested shapes use `.concentric(minimum: .fixed(n))`, with `n` picked in the fix PR. The
+  toast's 16pt goes with the rest.
 
 ## Merged duplicates
 
@@ -667,6 +791,12 @@ None of my findings needed an Intentional row against the brief's project decisi
 | HIG-W8-19 | Directional symbols (right-to-left) | Right to left: "Flip controls that help people navigate or access items in a fixed order… next or previous buttons… need to flip"; "Flip an interface icon that shows forward or backward motion." | Prev/next use fixed `chevron.left`/`chevron.right` at `FullSizeImageView.swift:82,87`, `CompareView.swift:119,124` and `PreviewPaneView.swift:195,208`. Collapsed disclosure uses `chevron.right` (`SectionCard.swift:73`, `GalleryCollectionView.swift:181`, `Ideogram4ParamsPanelView.swift:118`; control choice is in HIG-W3-21). A sequence arrow "head → feet" uses `arrow.right` (`BBoxEditorView+Subviews.swift:128`). Layouts already use leading/trailing: the 19 `.left`/`.right` matches are all symbol names, and nothing reads `layoutDirection`. | Polish | Right-to-left users (if the app is localized) | S | Use `chevron.backward`/`chevron.forward` and `arrow.forward`, which flip on their own. Map ←/→ keys through layout direction in the viewer and Compare monitors. |
 | HIG-W8-20 | **Fixed in #165**: Close is top-leading in both overlays; the preview pane's idle, cancelled and queued states use `ContentUnavailableView`. The 44pt glyphs in Support, the output-folder prompt and the models-folder step are page headers, not empty states, and stay. Close and empty-state layout across overlays | Layout: "Align elements to make them easier to scan"; Writing: "Build language patterns". | Close is top-trailing in the viewer (`FullSizeImageView.swift:58-72`) but top-leading in Compare (`CompareView.swift:90-97`). macOS puts close on the leading edge. Empty and idle states are hand-built with different glyph sizes (48, 40, 36 and 44pt: `PreviewPaneView.swift:251,265,282,335`, `GenerationGalleryView.swift:531`, `SupportView.swift:14`, `OutputDirectoryPromptView.swift:31`, `ModelsFolderStepView.swift:17`) and different title styles (`.title3` vs `.callout`). Only 3 sites use `ContentUnavailableView`. | Polish | Everyone | S | Put close at top-leading in both overlays. Build the idle, cancelled, queued and empty-gallery states with `ContentUnavailableView` so glyph and title sizes come from the system (content is HIG-W5-08). |
 | HIG-W8-21 | **Intentional, added 2026-12-06.** No in-app Light/Dark setting | Dark Mode: "Avoid offering an app-specific appearance setting. An app-specific appearance mode option creates more work for people because they have to adjust more than one setting to get the appearance they want." | The app has no appearance setting and forces no scheme (no `preferredColorScheme`, no `NSApp.appearance`). Nobody has asked for one. On macOS, the only way to run one app in Light while the system is Dark is a Terminal `defaults` key. | Intentional | Anyone who wants this app in a different appearance from the system | — | Keep following the system appearance. |
+| HIG-W8-22 | **Added 2026-12-18 (B14a sweep).** `.tertiary` text that carries information | Accessibility: "Strive to meet color contrast minimum standards… Accessibility Inspector uses the following values from WCAG Level AA… Up to 17 pts, All, 4.5:1." | `tertiaryLabelColor` measures 1.88:1 on the window in Light and 2.26:1 in Dark. About 40 text sites use it for information, not placeholders. Settings footers and captions: `SettingsView.swift:97,123,165,231,355,377,412`, `ModelDefaultsView.swift:228,237`, `ModelDefaultsView+Sections.swift:35,59,76`, `ModelDefaultsView+Qwen21Form.swift:42`, `+Ideogram4Form.swift:115`, `+FluxForm.swift:95`, `+SeedVR2Form.swift:19,50`, `PromptLLMSettingsView.swift:51`, `NotificationSettingsSection.swift:45`. Panel and sheets: `SeedVR2UpscaleSheet.swift:106`, `PromptHistoryPickerView.swift:92,179`, `PromptTemplatePickerView.swift:346,361,394`, `Flux3LayoutSection.swift:69`, `IdeogramCaptionEditorView.swift:140,177`, `JobPreviewViews.swift:111`. Metadata labels: `ImageMetadataPanel.swift:55,202,282,300,309,322`. Status lines: `DownloadStateView.swift:83`, `ModelDownloadStatusRow.swift:23`, `ModelsFolderStepView.swift:34`, `OutputDirectoryPromptView.swift:53`, `LoraLibraryEditorView.swift:344`, `BBoxEditorView+Subviews.swift:136,198`, and an error message at `AboutView.swift:96`. Control glyphs are dimmer still: the ⓘ at `.secondary.opacity(0.7)` (`InfoButton.swift:18`, 2.43:1 in Light), the copy buttons at `.tertiary` (`ImageMetadataPanel.swift:99,167`), and the template picker's off circle at `secondary.opacity(0.4)` (`PromptTemplatePickerView.swift:166`). This completes the list HIG-W7-16 started. | Divergence | Everyone in Light mode; low vision | S | Informational text uses `.secondary` (decided 2026-12-18: system label levels pass). `.tertiary` and below are for placeholders and decoration only. A `Form` footer drops its own style and takes the system's. Control glyphs use `.secondary` without an opacity. |
+| HIG-W8-23 | **Added 2026-12-18 (B14a sweep).** Status hues as text and glyphs on the plain window | Color: "Avoid relying solely on color to… communicate essential information." Dark Mode: "At a minimum, make sure the contrast ratio between colors is no lower than 4.5:1." | On the Light window, system green measures 2.22:1, yellow 1.51, orange 2.31 and red 3.57. In Dark all four pass. Orange text: `SettingsView.swift:202,205,211,217`, `LoraRowView.swift:59,68`, `LoraLibraryPicker.swift:225`, `LoraLibraryEditorView.swift:131`, `KeychainCaptions.swift:16`, `OutputDirectoryPromptView.swift:67`, `ProfileEditorSheet.swift:118`, `ScenarioGeneratorView.swift:289`, `PidDecodeToggleView.swift:105`, `ModelDefaultsView+FluxForm.swift:81`, `PathField.swift:47`, `ToolchainBanner.swift:14`, `MissingLibraryBanner.swift:14`. Red text: `ErrorBox.swift:18` (3.25:1 on its own red wash), `DownloadStateView.swift:27,96`, `FolderComboBox.swift:31`, `GenerationGalleryView.swift:542`, `ModelDefaultsView+Krea2Form.swift:180`, `+SeedVR2Form.swift:99`, `+Sections.swift:102`, `FailedJobView.swift:42`, and the token count's red and orange (`InsetTextEditor.swift:305`). Green and yellow glyphs that are the only status cue: `QueueDrawerView.swift:290`, `PythonSettingsSection.swift:37,109`, `PromptLLMSettingsView.swift:84,188`, `OutputDirectoryPromptView.swift:56`, `AboutView.swift:104`, the toast (`GenerationGalleryView.swift:506`), and yellow warnings at `AppSaveFailures.swift:65` and `Ideogram4ParamsPanelView.swift:203`. HIG-W8-05 covers the same hues on same-hue washes. | Divergence | Light-mode users; low vision; colour-blind users where the glyph doesn't change | M | Text goes in `.primary` or `.secondary`, and the hue moves to the role's glyph. The role colours become Color Sets whose Light variants reach 3:1 as glyphs: Ready and Warning as well as Caution, since system green and orange don't. Red passes 3:1 as a glyph and can stay the system colour. |
+| HIG-W8-24 | **Added 2026-12-18 (B14a sweep).** Red for removal controls as well as errors | Color: "Avoid using the same color to mean different things." | Remove and delete buttons paint their glyph red by hand: `LoraRowView.swift:49`, `LoraLibraryEditorView.swift:142,409`, `QueueDrawerView.swift:217` (Cancel), `PromptTemplatePickerView.swift:233` and `PromptHistoryPickerView.swift:221` (both `.red.opacity(0.7)`), the batch bar's trash (`GenerationGalleryView.swift:686`), the reject count (`GenerationGalleryView.swift:419-421`, red on a 12% red wash, 3.04:1 in Light), and Stop All and Stop (`QueueDrawerView.swift:88,101`). Other remove buttons in the app are `.secondary` (`FolderComboBox.swift:22`, `PathField.swift:18`, `EditImageListView.swift:209`). Red is also Error (HIG-W8-02). | Divergence | Everyone: a red glyph reads as a failure before it reads as a button | S | Give a destructive button `role: .destructive` and let the system colour it where it does (menus, alerts, bordered buttons). An icon-only remove stays `.secondary`, as the folder field's does. Red is for Error. |
+| HIG-W8-25 | **Added 2026-12-18 (B14a sweep).** Blue, pink and green as category labels, and three looks for a count or tag capsule | Color: "Use color consistently throughout your interface, especially when you use it to help communicate information like status or interactivity." | Blue marks a server LoRA (`LoraLibraryPicker.swift:188-189`, `LoraLibraryEditorView.swift:115-116`, 2.76:1 on its wash in Light) and is the fill of stack counts (`LoraManagerView.swift:44`, `LoraLibraryPicker.swift:216`, `LoraLibraryEditorView.swift:391`). The gallery's folder count is `secondary.opacity(0.12)` (`GalleryCollectionView.swift:191`), the Models window's tags are the same (`ModelManagerDetailView.swift:67`), and `TagChips` is `.fill.tertiary` (`LoraLibraryChips.swift:38`). Pink is NSFW (`LoraLibraryChips.swift:26`), the Support heart (`SupportView.swift:15`, `SupportNudgeBanner.swift:13`) and the orientation figure (`BBoxEditorView+Subviews.swift:124`). Green is SFW and, in the element cards, Object, with blue for Text (`IdeogramElementCard.swift:33`). | Polish | Everyone; colour-blind users can't tell the blue and pink chips apart from the green ones | S | One neutral chip for counts, tags and Server: `.fill.tertiary` with `.secondary` text, as `TagChips` already is. The rating chips say SFW and NSFW in words and drop the hue. The element type tag keeps its letter, in the label colour. Canvas tints stay with B16. |
+| HIG-W8-26 | **Added 2026-12-18 (B14a sweep).** The accent as decoration, and three drop-target looks | Color: "Apply color sparingly to the Liquid Glass material, and to symbols or text on the material. If you apply color, reserve it for elements that truly benefit from emphasis, such as status indicators or primary actions." | The residency pills' icons are accent on the toolbar's glass (`ResidencyPills.swift:164`). Page-header glyphs and an update notice are accent (`ModelsFolderStepView.swift:18`, `OutputDirectoryPromptView.swift:32`, `AboutView.swift:77`), and so is the ⓘ popover's folder link (`InfoButton.swift:45`). Washes: the batch bar (`GenerationGalleryView.swift:604`, 6%), an active template row (`PromptTemplatePickerView.swift:173`, 8%) and the style chips, accent text on a 12% accent wash that measures 3.05:1 in Dark (`StyleChips.swift:70-71`). A drop target is a 45% accent fill in the params panel (`ParamsPanelView.swift:407`), a 12% wash on a gallery folder header (`GalleryCollectionView.swift:199`) and a 2pt accent line in the edit list (`EditImageListView.swift:229`). | Divergence | Everyone: the accent stops marking what is on or selected | S | The accent marks On, selection, the primary action and drop targets, and nothing else. The pill icons and page glyphs use `.secondary`. The style chips use the neutral chip with an accent glyph. One drop-target look, picked in the fix PR. |
+| HIG-W8-27 | **Added 2026-12-18 (B14a sweep).** Badges and labels over images | Materials: "Use this variant [clear] for components that float above media backgrounds… If the underlying content is bright, consider adding a dark dimming layer of 35% opacity." Accessibility: "Offer visual indicators, like distinct shapes or icons, in addition to color." | The gallery's pick and reject badges are white glyphs on solid system green and red (`GalleryCollectionView.swift:83,85,107-115`): 2.22:1 and 3.57:1 in Light, 2.02 and 3.43 in Dark. Its stars are yellow on 45% black (`:99-103`): 2.22:1 over a white image. Compare's Candidate badge is white on 85% orange (`CompareView.swift:245`, 2.05:1 in Light). The viewer's zoom readout, cull pill and nav arrows are clear glass (`FullSizeImageView.swift:94,174,222`) with no dimming layer, and the cull pill's off glyphs are `.secondary` (`CullControls.swift:17,26,40`), so over a bright image they show grey on white. Compare's flag and star readout is on 70% black (`CompareView.swift:276`), which passes. HIG-W7-16 keeps the Reduce Transparency clause for the same badges. | Divergence | Everyone culling bright images; low vision | M | The badges sit on a material or a dark scrim and keep their shapes, so the hue isn't the only cue. White on green and orange goes. Clear glass over a bright image gets the 35% dimming layer, or the regular variant. Candidate becomes a neutral badge, since orange means Warning. |
 
 ### W9 — Settings, privacy, in-app purchase & generative AI
 
