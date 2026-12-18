@@ -50,7 +50,7 @@ struct CompareView: View {
         ZStack {
             // The surround reaches the screen's edges; the controls stay inside the
             // safe area, clear of a notched display's camera housing.
-            Color.overlaySurround.ignoresSafeArea()
+            ColorRole.overlaySurround.ignoresSafeArea()
 
             VStack(spacing: 8) {
                 topBar

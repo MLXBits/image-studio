@@ -47,7 +47,7 @@ struct FullSizeImageView: View {
             // the toolbar sits in. The chrome stays inside the safe area: clear of
             // a notched display's camera band, and of the traffic lights while the
             // window is still windowed.
-            Color.overlaySurround.ignoresSafeArea()
+            ColorRole.overlaySurround.ignoresSafeArea()
 
             GeometryReader { geo in
                 Image(nsImage: image)

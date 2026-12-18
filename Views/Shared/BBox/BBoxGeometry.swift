@@ -89,10 +89,10 @@ enum BBoxGeometry {
         switch tint {
         case .object: shade(at: index, baseHue: 0.36)
         case .text: shade(at: index, baseHue: 0.58)
-        case .new: Color(hue: 0.33, saturation: 0.75, brightness: 0.80)
-        case .remove: Color(hue: 0.0, saturation: 0.75, brightness: 0.90)
-        case .move: Color(hue: 0.11, saturation: 0.85, brightness: 0.95)
-        case .keep: Color(hue: 0.62, saturation: 0.65, brightness: 0.90)
+        case .new: ColorRole.editNew
+        case .remove: ColorRole.editRemove
+        case .move: ColorRole.editMove
+        case .keep: ColorRole.editKeep
         }
     }
 
