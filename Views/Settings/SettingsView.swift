@@ -112,10 +112,11 @@ struct SettingsView: View {
                     Text("Canvas Presets")
                 } footer: {
                     // One literal, so the String Catalog has it (a `+` concatenation is a String).
+                    let bolt = Text(Image(systemName: "bolt.fill")).foregroundStyle(ColorRole.accent)
                     Text(
                         """
                         The aspect-ratio buttons in the parameters size the canvas to this total \
-                        area, keeping the ratio. ⚡ switches them to the rapid-iteration target — \
+                        area, keeping the ratio. \(bolt) switches them to the rapid-iteration target — \
                         draft fast, then upscale with img-2-img. Each model's step size and \
                         megapixel ceiling still apply on top.
                         """

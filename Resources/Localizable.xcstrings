@@ -113,6 +113,17 @@
         }
       }
     },
+    "%@ %@" : {
+      "comment" : "Dimensions info text: the size text, then the area cap",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@. %@" : {
       "comment" : "VoiceOver: a job finished; its title, then its detail",
       "localizations" : {
@@ -2275,13 +2286,13 @@
     "Output folder" : {
       "comment" : "Accessibility name of the output folder combo box"
     },
-    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld. The grid preview shows a preset's shape on hover." : {
-      "comment" : "Dimensions info text: the two megapixel targets, then the size step",
+    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (%@) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld. The grid preview shows a preset's shape on hover." : {
+      "comment" : "Dimensions info text: the two megapixel targets, the rapid-iteration bolt, then the size step",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (⚡) on, both configurable in Settings › Generation. Width and height snap to multiples of %3$lld. The grid preview shows a preset's shape on hover."
+            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (%3$@) on, both configurable in Settings › Generation. Width and height snap to multiples of %4$lld. The grid preview shows a preset's shape on hover."
           }
         }
       }
@@ -3293,7 +3304,7 @@
     "The app can't open this folder. %@" : {
 
     },
-    "The aspect-ratio buttons in the parameters size the canvas to this total area, keeping the ratio. ⚡ switches them to the rapid-iteration target — draft fast, then upscale with img-2-img. Each model's step size and megapixel ceiling still apply on top." : {
+    "The aspect-ratio buttons in the parameters size the canvas to this total area, keeping the ratio. %@ switches them to the rapid-iteration target — draft fast, then upscale with img-2-img. Each model's step size and megapixel ceiling still apply on top." : {
 
     },
     "The caption generator's instructions are missing from the app. Reinstall the app." : {

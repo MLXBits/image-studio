@@ -141,24 +141,25 @@ struct DimensionPickerView: View {
         effectiveRatio.map { constraints.lockedLimits(ratio: $0).height } ?? constraints.maxSide(other: width)
     }
 
-    private var dimensionsInfoText: String {
+    private var dimensionsInfoText: Text {
         let target = mpText(settings.targetMegapixels)
         let rapid = mpText(settings.rapidTargetMegapixels)
-        let text = String(
-            localized: """
+        let bolt = Text(Image(systemName: "bolt.fill")).foregroundStyle(ColorRole.accent)
+        let text = Text(
+            """
             Output image size. Preset buttons set common aspect ratios at \(target) MP — \
-            \(rapid) MP with rapid iteration (⚡) on, both configurable in Settings › Generation. \
+            \(rapid) MP with rapid iteration (\(bolt)) on, both configurable in Settings › Generation. \
             Width and height snap to multiples of \(constraints.step). \
             The grid preview shows a preset's shape on hover.
             """,
-            comment: "Dimensions info text: the two megapixel targets, then the size step"
+            comment: "Dimensions info text: the two megapixel targets, the rapid-iteration bolt, then the size step"
         )
         guard let maxArea = constraints.maxArea else { return text }
-        let cap = String(
-            localized: "Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio.",
+        let cap = Text(
+            "Total size is capped at ~\(maxArea / 1_000_000) MP across any aspect ratio.",
             comment: "Dimensions info text, appended when the model caps the total area"
         )
-        return text + " " + cap
+        return Text("\(text) \(cap)", comment: "Dimensions info text: the size text, then the area cap")
     }
 
     var body: some View {
