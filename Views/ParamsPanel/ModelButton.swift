@@ -347,7 +347,7 @@ private struct PillLabelBody: View {
                     bottomTrailingRadius: IconButtonMetrics.cornerRadius,
                     topTrailingRadius: IconButtonMetrics.cornerRadius
                 )
-                .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
+                .fill(hovering && isEnabled ? ColorRole.hoverFill : .clear)
             }
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.5 : 1)

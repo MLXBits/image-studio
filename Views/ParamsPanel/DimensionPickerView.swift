@@ -298,12 +298,12 @@ struct DimensionPickerView: View {
 
         return ZStack {
             RoundedRectangle(cornerRadius: 3)
-                .fill(Color.secondary.opacity(0.08))
+                .fill(.fill.quaternary)
             CanvasGridLines(cols: 3, rows: 3)
-                .stroke(Color.secondary.opacity(0.25), lineWidth: 0.5)
+                .stroke(.separator, lineWidth: 0.5)
                 .clipShape(RoundedRectangle(cornerRadius: 3))
             RoundedRectangle(cornerRadius: 3)
-                .strokeBorder(Color.secondary.opacity(0.4), lineWidth: 1)
+                .strokeBorder(.tertiary, lineWidth: 1)
         }
         .frame(width: boxW, height: boxH)
         .frame(width: maxSide, height: maxSide, alignment: .center)

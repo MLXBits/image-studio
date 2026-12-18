@@ -261,9 +261,9 @@ struct PromptHistoryButton: View {
     var body: some View {
         Button { showingHistory = true } label: {
             Image(systemName: "clock.arrow.circlepath")
-                .font(.system(size: 10))
+                .font(.caption)
         }
-        // Compact: sits inline in the Prompt section header beside .caption2 labels.
+        // Compact: sits inline in the Prompt section header.
         .buttonStyle(.iconButtonCompact)
         .foregroundStyle(.secondary)
         .iconLabel("Prompt History")

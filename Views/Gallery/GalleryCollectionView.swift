@@ -32,7 +32,7 @@ private struct ThumbnailCellView: View, Equatable {
             if let img = item.thumbnailImage {
                 Image(nsImage: img).resizable().scaledToFit()
             } else {
-                Color.secondary.opacity(0.15)
+                ColorRole.imageWell
                     .overlay { Image(systemName: "photo").font(.title2).foregroundStyle(.tertiary) }
             }
         }

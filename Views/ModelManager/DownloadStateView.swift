@@ -67,11 +67,12 @@ struct DownloadRunningView: View {
 }
 
 extension View {
-    /// The faint green wash on a Models window row whose weights are on disk.
+    /// The faint neutral fill on a Models window row whose weights are on disk; the
+    /// row's Ready glyph says why (HIG-W8-05).
     func cachedRowHighlight(_ cached: Bool) -> some View {
         padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(cached ? Color.green.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .background(cached ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 

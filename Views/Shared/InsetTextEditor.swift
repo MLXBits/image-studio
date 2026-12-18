@@ -272,7 +272,7 @@ struct GrowingPromptField: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 6)
                     .strokeBorder(
-                        ghostSuffix.isEmpty ? Color.secondary.opacity(0.25) : Color.accentColor.opacity(0.4),
+                        ghostSuffix.isEmpty ? Color(nsColor: .separatorColor) : ColorRole.accent.opacity(0.4),
                         lineWidth: 1
                     )
             )

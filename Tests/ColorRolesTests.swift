@@ -42,4 +42,16 @@ struct ColorRolesTests {
         #expect(EstimatePill.glyphColor(for: RAMFit.tight) == StatusRole.caution.color)
         #expect(EstimatePill.glyphColor(for: RAMFit.tooBig) == StatusRole.error.color)
     }
+
+    @Test func increasedContrastStrengthensChrome() throws {
+        #expect(Chrome.stroke(.standard) == .separatorColor)
+        #expect(Chrome.stroke(.increased) == .secondaryLabelColor)
+        #expect(Chrome.fill(.standard) == .quaternarySystemFill)
+        #expect(Chrome.fill(.increased) == .tertiarySystemFill)
+        let aqua = try #require(NSAppearance(named: .aqua))
+        #expect(
+            WCAG.ratio(Chrome.stroke(.increased), .windowBackgroundColor, in: aqua)
+                > WCAG.ratio(Chrome.stroke(.standard), .windowBackgroundColor, in: aqua)
+        )
+    }
 }

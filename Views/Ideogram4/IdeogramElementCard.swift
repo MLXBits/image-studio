@@ -150,7 +150,7 @@ struct IdeogramElementCard: View {
                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                 .background(
                     RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius)
-                        .fill(showPalette ? Color.secondary.opacity(0.18) : .clear)
+                        .fill(showPalette ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear))
                 )
         }
         .buttonStyle(.iconButton)

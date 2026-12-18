@@ -209,7 +209,7 @@ struct PreviewPaneView: View {
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
-                                .background(.secondary.opacity(0.1), in: Circle())
+                                .background(.fill.tertiary, in: Circle())
                         }
                         .buttonStyle(.iconButton)
                         .accessibilityLabel("Previous image")
@@ -222,7 +222,7 @@ struct PreviewPaneView: View {
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
-                                .background(.secondary.opacity(0.1), in: Circle())
+                                .background(.fill.tertiary, in: Circle())
                         }
                         .buttonStyle(.iconButton)
                         .accessibilityLabel("Next image")

@@ -74,8 +74,7 @@ struct ColorPaletteEditor: View {
         .padding(.trailing, 2)
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(Color.primary.opacity(0.06))
-        .clipShape(Capsule())
+        .background(.fill.quaternary, in: Capsule())
         .help(hex.uppercased())
     }
 

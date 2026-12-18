@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// A titled, bordered container that visually delineates a section from its
-/// parent without compounding background fills. Header uses the app's standard
-/// caption/medium/secondary label idiom plus an optional `InfoButton` and an
-/// optional trailing accessory (e.g. a count or "not set" hint).
+/// parent without compounding background fills. The header is the panel's section
+/// header (subheadline semibold) plus an optional `InfoButton` and an optional
+/// trailing accessory (e.g. a count or "not set" hint).
 struct SectionCard<Content: View, Trailing: View>: View {
     let title: String
     var info: String?
@@ -14,9 +14,7 @@ struct SectionCard<Content: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 Text(title)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 if let info {
                     InfoButton(title: title, description: info)
@@ -28,10 +26,8 @@ struct SectionCard<Content: View, Trailing: View>: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
-        )
+        .chromeBorder()
+        .panelContainer()
     }
 
     init(
@@ -69,9 +65,7 @@ struct CollapsibleSectionCard<Content: View, Trailing: View>: View {
                 // so their own taps (e.g. the info popover) don't flip the section.
                 DisclosureHeader(isExpanded: $isExpanded) {
                     Text(title)
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.semibold))
                 }
 
                 if let info {
@@ -87,10 +81,8 @@ struct CollapsibleSectionCard<Content: View, Trailing: View>: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
-        )
+        .chromeBorder()
+        .panelContainer()
     }
 
     init(

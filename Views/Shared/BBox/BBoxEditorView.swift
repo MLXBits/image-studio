@@ -215,7 +215,7 @@ struct BBoxEditorView<Element: BBoxCanvasElement, CreateForm: View, Card: View>:
                         } else {
                             Color(nsColor: .windowBackgroundColor)
                                 .frame(width: canvasSize.width, height: canvasSize.height)
-                                .shadow(color: .black.opacity(0.15), radius: 4, x: 0, y: 2)
+                                .shadow(color: ColorRole.scrim.opacity(0.15), radius: 4, x: 0, y: 2)
                         }
 
                         // Composition guides sit above the background but below the

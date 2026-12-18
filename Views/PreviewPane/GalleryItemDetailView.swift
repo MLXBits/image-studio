@@ -42,7 +42,7 @@ struct GalleryItemDetailView: View {
         let info = ImageMetadataInfo(galleryItem: item)
         VStack(spacing: 0) {
             ZStack {
-                Color.black.opacity(0.05)
+                ColorRole.imageWell
                 if let img = image {
                     Image(nsImage: img)
                         .resizable()

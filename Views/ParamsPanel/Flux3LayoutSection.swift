@@ -129,7 +129,7 @@ struct Flux3LayoutSection: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.secondary.opacity(0.2), lineWidth: 1)
+                .strokeBorder(.separator, lineWidth: 1)
         )
     }
 

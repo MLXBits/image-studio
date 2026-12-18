@@ -197,7 +197,7 @@ struct CompareView: View {
     private func pane(item: GalleryItem, image: NSImage?, description: String, isCandidate: Bool) -> some View {
         let tint: Color = isCandidate ? .orange : .accentColor
         return ZStack {
-            Color.primary.opacity(0.03)
+            ColorRole.imageWell
             GeometryReader { geo in
                 Group {
                     if let image {

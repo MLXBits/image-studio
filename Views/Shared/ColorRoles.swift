@@ -132,3 +132,65 @@ enum Radius {
     /// button's hover fill so the two agree.
     static let nestedMinimum: CGFloat = IconButtonMetrics.cornerRadius
 }
+
+// MARK: - Chrome
+
+/// Card, section and well edges and fills: system levels, a step stronger under
+/// Increase Contrast. Edges here are never the only cue for a state, so they follow
+/// the system rather than a 3:1 target (B14a, amended 2026-12-18).
+nonisolated enum Chrome {
+    static func stroke(_ contrast: ColorSchemeContrast) -> NSColor {
+        contrast == .increased ? .secondaryLabelColor : .separatorColor
+    }
+
+    static func fill(_ contrast: ColorSchemeContrast) -> NSColor {
+        contrast == .increased ? .tertiarySystemFill : .quaternarySystemFill
+    }
+}
+
+extension ColorRole {
+    /// Behind an image in the preview, gallery detail and Compare, in every state.
+    static let imageWell = Color(nsColor: .quaternarySystemFill)
+    /// A control's hover fill.
+    static let hoverFill = Color(nsColor: .tertiarySystemFill)
+}
+
+private struct ChromeBackground<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.background(Color(nsColor: Chrome.fill(contrast)), in: shape)
+    }
+}
+
+private struct ChromeBorder<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.overlay(shape.strokeBorder(Color(nsColor: Chrome.stroke(contrast)), lineWidth: 1))
+    }
+}
+
+extension View {
+    /// Makes this view the container its concentric children measure from. Without
+    /// it a `ConcentricRectangle` inside draws square corners.
+    func panelContainer() -> some View {
+        containerShape(RoundedRectangle(cornerRadius: Radius.container))
+    }
+
+    /// The chrome fill in `shape` (a container by default).
+    func chromeBackground(
+        in shape: some InsettableShape = RoundedRectangle(cornerRadius: Radius.container)
+    ) -> some View {
+        modifier(ChromeBackground(shape: shape))
+    }
+
+    /// The chrome hairline on `shape` (a container by default).
+    func chromeBorder(
+        in shape: some InsettableShape = RoundedRectangle(cornerRadius: Radius.container)
+    ) -> some View {
+        modifier(ChromeBorder(shape: shape))
+    }
+}

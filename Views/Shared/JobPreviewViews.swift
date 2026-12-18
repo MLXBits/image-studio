@@ -23,7 +23,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                 logView
             } else {
                 ZStack {
-                    Color(nsColor: .windowBackgroundColor)
+                    ColorRole.imageWell
                     if let img = displayedImage {
                         Image(nsImage: img)
                             .resizable()
@@ -169,7 +169,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Color.black.opacity(0.05)
+                ColorRole.imageWell
                 if let img = image {
                     Image(nsImage: img).resizable().scaledToFit()
                         .accessibilityLabel(infoOf(job).imageDescription)

@@ -368,7 +368,7 @@ struct TemplateEditSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
+                        .strokeBorder(.separator, lineWidth: 1)
                 )
                 .overlay(alignment: .topLeading) {
                     if positiveTemplate.isEmpty {
@@ -401,7 +401,7 @@ struct TemplateEditSheet: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
+                        .strokeBorder(.separator, lineWidth: 1)
                 )
                 .overlay(alignment: .topLeading) {
                     if negativeTemplate.isEmpty {

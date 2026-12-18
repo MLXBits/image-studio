@@ -10,10 +10,9 @@ struct SectionContainerView<Content: View, Accessory: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             if let title {
                 HStack(spacing: 4) {
+                    // Headers outrank the content below them (HIG-W8-07).
                     Text(title)
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                     if let info {
                         InfoButton(title: title, description: info)
@@ -25,8 +24,8 @@ struct SectionContainerView<Content: View, Accessory: View>: View {
             content
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
-                .background(Color.primary.opacity(0.06))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .chromeBackground()
+                .panelContainer()
         }
     }
 
