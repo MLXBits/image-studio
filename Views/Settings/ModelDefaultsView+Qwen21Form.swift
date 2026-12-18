@@ -39,7 +39,6 @@ extension ModelDefaultsView {
                 lowRamToggle(model: model, current: d.lowRam)
             } footer: {
                 Text("BF16, Q8 and Q4 each download their own mflux-community repo the first time they're used.")
-                    .font(.caption).foregroundStyle(.tertiary)
             }
 
             canvasSection(

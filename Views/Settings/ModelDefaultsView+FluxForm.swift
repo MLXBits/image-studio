@@ -90,7 +90,6 @@ extension ModelDefaultsView {
                         Text("Prompt upsampler")
                     } footer: {
                         Text("Needed only for Upsample prompt. Both FLUX 3 models share it.")
-                            .font(.caption).foregroundStyle(.tertiary)
                     }
                 }
             }

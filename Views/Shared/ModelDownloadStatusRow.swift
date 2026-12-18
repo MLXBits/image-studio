@@ -20,7 +20,7 @@ struct ModelDownloadStatusRow: View {
                 }
                 Text("Downloading \(model) (first use only). It keeps going if you close this window.")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .truncationMode(.middle)
             }

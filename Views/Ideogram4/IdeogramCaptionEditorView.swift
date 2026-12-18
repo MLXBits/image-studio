@@ -137,7 +137,7 @@ struct IdeogramCaptionEditorView: View {
                     if styleIsEmpty {
                         Text("not set")
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                 },
                 content: { styleFields.padding(.leading, 4) }
@@ -174,7 +174,7 @@ struct IdeogramCaptionEditorView: View {
                         trailing: {
                             Text("\(caption.compositionalDeconstruction.elements.count) elements")
                                 .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.secondary)
                         },
                         content: { elementList }
                     )

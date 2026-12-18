@@ -124,7 +124,7 @@ struct IdeogramElementCard: View {
                     // on a bounding-box icon instead of a cryptic numeric label.
                     Image(systemName: "viewfinder")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                         .help("Bounding box (0–1000): "
                             + "x \(el.bbox[1])–\(el.bbox[3]), y \(el.bbox[0])–\(el.bbox[2])")

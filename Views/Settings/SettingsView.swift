@@ -94,7 +94,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.menu)
                     Text("Steps, guidance, quantize, low RAM, and canvas size are configured per-model in the Models tab.")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(.caption).foregroundStyle(.secondary)
                 } header: {
                     Text("Model")
                 }
@@ -120,7 +120,7 @@ struct SettingsView: View {
                         megapixel ceiling still apply on top.
                         """
                     )
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Section {
@@ -162,7 +162,7 @@ struct SettingsView: View {
                         or drag out carry whatever the file holds. Older images can include folder paths.
                         """
                     )
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(.caption).foregroundStyle(.secondary)
                 }
 
                 NotificationSettingsSection()
@@ -224,7 +224,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Tip: if iCloud Drive syncs your Desktop and Documents, choose a folder "
                         + "outside them so generated images aren't uploaded.")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .formStyle(.grouped)
@@ -348,7 +348,6 @@ struct SettingsView: View {
                     Text("Updates")
                 } footer: {
                     Text("Asks GitHub whether a newer release exists. The request carries no personal data.")
-                        .font(.caption).foregroundStyle(.tertiary)
                 }
             }
 
@@ -370,7 +369,7 @@ struct SettingsView: View {
                     "Limits how much GPU memory MLX keeps in its buffer pool between operations. " +
                         "0 = unlimited (default). Set to 4–8 GB if other apps are competing for memory."
                 )
-                .font(.caption).foregroundStyle(.tertiary)
+                .font(.caption).foregroundStyle(.secondary)
             }
 
             PromptLLMSettingsView()
@@ -405,7 +404,6 @@ struct SettingsView: View {
                 Text("Keep Model Warm")
             } footer: {
                 warmModelFooter
-                    .font(.caption).foregroundStyle(.tertiary)
             }
 
             Section("UI") {

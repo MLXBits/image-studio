@@ -108,7 +108,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                     Text(timing)
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
         } else if let weightFetch = weightFetch() {

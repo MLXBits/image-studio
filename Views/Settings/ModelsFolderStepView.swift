@@ -31,7 +31,7 @@ struct ModelsFolderStepView: View {
                 if let existingCache {
                     Text(existingCache.path)
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.head)
                 }

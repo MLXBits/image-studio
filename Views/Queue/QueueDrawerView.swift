@@ -276,7 +276,7 @@ private struct JobStatusIcon: View {
         case .pending:
             Image(systemName: "clock")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
 
         case .running:
             ProgressView()

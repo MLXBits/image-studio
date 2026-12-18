@@ -89,7 +89,7 @@ struct PromptHistoryPickerView: View {
         HStack {
             Text("Prompts are saved when a job is queued")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Spacer()
             // No Done: a click outside or Esc closes the popover, and Return in
             // the search field mustn't (HIG-W4-08).
@@ -176,7 +176,7 @@ struct PromptHistoryPickerView: View {
                         }
                     }
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.leading, 12)

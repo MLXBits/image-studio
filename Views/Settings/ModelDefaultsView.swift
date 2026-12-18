@@ -220,7 +220,7 @@ struct ModelDefaultsView: View {
                 Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4).
                 """)
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .tint(.accentColor)
                 .fixedSize(horizontal: false, vertical: true)
             } else {
@@ -229,7 +229,7 @@ struct ModelDefaultsView: View {
                         + " The memory estimate above reflects your current quantize setting."
                 )
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }

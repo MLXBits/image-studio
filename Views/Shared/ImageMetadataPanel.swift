@@ -52,7 +52,7 @@ struct ImageMetadataPanel: View {
             HStack(alignment: .top, spacing: 8) {
                 Text("Prompt")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .frame(width: 60, alignment: .leading)
                 Text(info.prompt.isEmpty ? "–" : info.prompt)
                     .font(.caption)
@@ -96,7 +96,7 @@ struct ImageMetadataPanel: View {
                     } label: {
                         Image(systemName: "doc.on.doc")
                             .font(.caption)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.iconButtonCompact)
                     .help("Copy prompt")
@@ -164,7 +164,7 @@ struct ImageMetadataPanel: View {
         } label: {
             Image(systemName: settingsCopied ? "checkmark" : "list.clipboard")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .buttonStyle(.iconButtonCompact)
         .help("Copy these settings (everything but the prompt) to the clipboard")
@@ -199,7 +199,7 @@ struct ImageMetadataPanel: View {
             if let path = info.filePath {
                 Text((path as NSString).lastPathComponent)
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -279,7 +279,7 @@ struct ImageMetadataPanel: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text("Seed")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             if let seed = info.seed {
                 Button {
                     NSPasteboard.general.clearContents()
@@ -306,7 +306,7 @@ struct ImageMetadataPanel: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text("LoRAs")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Text(loraSummary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -319,7 +319,7 @@ struct ImageMetadataPanel: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(label)
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Text(value)
                 .font(.caption)
                 .foregroundStyle(.secondary)

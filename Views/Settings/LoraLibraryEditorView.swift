@@ -338,7 +338,7 @@ struct LoraStacksEditorView: View {
             if stacks.isEmpty {
                 Text("No saved stacks for \(family.displayName) yet.")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 24)
             } else {

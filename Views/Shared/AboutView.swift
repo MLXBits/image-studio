@@ -52,7 +52,7 @@ struct AboutView: View {
 
             Text("© MLXBits")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .padding(28)
         .frame(width: 360)
@@ -91,7 +91,7 @@ struct AboutView: View {
                 StatusLabel("Couldn't check for updates", role: .warning, font: .callout)
                 Text(error)
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("Try Again") { Task { await updates.check() } }
                     .controlSize(.small)

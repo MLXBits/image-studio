@@ -80,7 +80,7 @@ extension View {
 struct BackgroundDownloadCaption: View {
     var body: some View {
         Text("You can close this window \u{2014} the download continues.")
-            .font(.caption2).foregroundStyle(.tertiary)
+            .font(.caption2).foregroundStyle(.secondary)
     }
 }
 

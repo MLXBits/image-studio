@@ -342,7 +342,7 @@ struct TemplateEditSheet: View {
                     .foregroundStyle(.secondary)
                 Text("— one line, shown as a hint in the picker")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             TextField("e.g. Headshots, editorial, social media", text: $useCases)
                 .textFieldStyle(.roundedBorder)
@@ -357,7 +357,7 @@ struct TemplateEditSheet: View {
                     .foregroundStyle(.secondary)
                 Text("— use {prompt} as placeholder for your text")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             TextEditor(text: $positiveTemplate)
                 .font(.body)
@@ -390,7 +390,7 @@ struct TemplateEditSheet: View {
                     .foregroundStyle(.secondary)
                 Text("— optional, only used by models that support negative prompts")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             TextEditor(text: $negativeTemplate)
                 .font(.body)

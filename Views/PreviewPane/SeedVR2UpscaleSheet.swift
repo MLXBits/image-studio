@@ -103,7 +103,7 @@ struct SeedVR2UpscaleSheet: View {
             Slider(value: $softness, in: 0 ... 1, step: 0.05)
                 .accessibilityLabel("Softness")
             Text("0 keeps maximum detail; higher values smooth noise and artifacts.")
-                .font(.caption2).foregroundStyle(.tertiary)
+                .font(.caption2).foregroundStyle(.secondary)
         }
     }
 

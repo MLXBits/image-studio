@@ -48,7 +48,7 @@ struct PromptLLMSettingsView: View {
                 "Powers the Scenario Generator in the Flux and Krea 2 prompt panels, "
                     + "and generates the structured captions Ideogram 4 expects."
             )
-            .font(.caption).foregroundStyle(.tertiary)
+            .font(.caption).foregroundStyle(.secondary)
         }
     }
 

@@ -66,7 +66,7 @@ struct Flux3LayoutSection: View {
         return HStack(spacing: 2) {
             Text(count == 1 ? "1 box" : "\(count) boxes")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Button {
                 confirmingRemoveAll = true
             } label: {

@@ -16,7 +16,7 @@ extension ModelDefaultsView {
                 "Prompt-free super-resolution applied to gallery images via the "
                     + "Upscale action. These are the defaults the Upscale sheet opens with."
             )
-            .font(.caption).foregroundStyle(.tertiary)
+            .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding()
@@ -47,7 +47,7 @@ extension ModelDefaultsView {
                         "Runs on ComfyUI's built-in SeedVR2 nodes, with model files picked from the server. Scale, softness, "
                             + "model size and seed carry over unchanged; quantize doesn't apply, since the server file sets the precision."
                     )
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(.caption).foregroundStyle(.secondary)
                 }
             }
 

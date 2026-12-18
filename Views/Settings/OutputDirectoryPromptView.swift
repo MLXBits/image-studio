@@ -50,7 +50,7 @@ struct OutputDirectoryPromptView: View {
                 if settings.outputDir.isEmpty {
                     Text("No folder selected")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 } else {
                     HStack(spacing: 6) {
                         StatusGlyph(.ready)
