@@ -118,7 +118,8 @@ struct PromptTemplatePickerView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.regularMaterial)
+                // Opaque: nothing under a popover's list is an image.
+                .background(.background)
                 .accessibilityAddTraits(.isHeader)
         }
     }

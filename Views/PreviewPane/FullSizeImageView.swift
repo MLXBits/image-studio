@@ -92,6 +92,7 @@ struct FullSizeImageView: View {
                         ZoomReadoutText(readout: readout)
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .glassEffect(.clear, in: Capsule())
+                            .mediaDimming(in: Capsule())
                             .padding(8)
                     }
                 }
@@ -170,8 +171,9 @@ struct FullSizeImageView: View {
         )
         .font(.callout)
         .padding(.horizontal, 10).padding(.vertical, 2)
-        // Clear glass over media (HIG-W3-24).
+        // Clear glass over media (HIG-W3-24), on the HIG's dimming layer.
         .glassEffect(.clear, in: Capsule())
+        .mediaDimming(in: Capsule())
     }
 
     /// The image menu: the pill's and the keys' actions, for the pointer and
@@ -220,6 +222,7 @@ struct FullSizeImageView: View {
                 .foregroundStyle(.primary)
                 .frame(width: Self.navButtonSize, height: Self.navButtonSize)
                 .glassEffect(.clear, in: Circle())
+                .mediaDimming(in: Circle())
         }
         .buttonStyle(IconButtonStyle(side: Self.navButtonSize, circular: true))
         .accessibilityLabel(label)

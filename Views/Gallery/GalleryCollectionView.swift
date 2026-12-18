@@ -18,6 +18,7 @@ private struct ThumbnailCellView: View, Equatable {
     /// Not key: the selection draws in grey, as Finder's does. Secondary label
     /// grey, not the unemphasized fill, which is too pale for a stroke in Light mode.
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var isKey: Bool {
         activeState == .key
@@ -39,9 +40,12 @@ private struct ThumbnailCellView: View, Equatable {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay {
-            Color.black.opacity(state.dimsUnselected && !state.isSelected && !state.isInMultiSelection ? 0.45 : 0)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .allowsHitTesting(false)
+            ColorRole.scrim.opacity(
+                state.dimsUnselected && !state.isSelected && !state.isInMultiSelection
+                    ? Scrim.opacity(base: 0.45, reduceTransparency: reduceTransparency) : 0
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .allowsHitTesting(false)
         }
         .background(
             RoundedRectangle(cornerRadius: 6)
@@ -56,7 +60,7 @@ private struct ThumbnailCellView: View, Equatable {
         .overlay {
             if state.isMenuTarget {
                 RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                    .strokeBorder(ColorRole.accent, lineWidth: 2)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -64,9 +68,11 @@ private struct ThumbnailCellView: View, Equatable {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(
-                        isKey ? Color(nsColor: .alternateSelectedControlTextColor) : .white,
+                        isKey ? Color(nsColor: .alternateSelectedControlTextColor) : Color(nsColor: .labelColor),
                         selectionColor
                     )
+                    // Dark, so the label colour is light over any image.
+                    .environment(\.colorScheme, .dark)
                     .font(.body).padding(4)
             }
         }
@@ -80,9 +86,9 @@ private struct ThumbnailCellView: View, Equatable {
     private var flagBadge: some View {
         switch item.flag {
         case .pick:
-            cullBadge(systemName: "flag.fill", tint: .green)
+            cullBadge(systemName: "flag.fill", tint: ColorRole.pick)
         case .reject:
-            cullBadge(systemName: "xmark", tint: .red)
+            cullBadge(systemName: "xmark", tint: ColorRole.reject)
         case nil:
             EmptyView()
         }
@@ -97,20 +103,21 @@ private struct ThumbnailCellView: View, Equatable {
                         .font(.system(size: 7))
                 }
             }
-            .foregroundStyle(.yellow)
+            .foregroundStyle(ColorRole.rating)
             .padding(.horizontal, 4).padding(.vertical, 2)
-            .background(.black.opacity(0.45), in: Capsule())
+            .imageBadge()
             .padding(4)
         }
     }
 
+    /// The role's glyph on the dark badge material, not white on a solid hue: white on
+    /// green measured 2.22:1 (HIG-W8-27).
     private func cullBadge(systemName: String, tint: Color) -> some View {
         Image(systemName: systemName)
             .font(.caption2.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(tint)
             .padding(3)
-            .background(tint, in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1))
+            .imageBadge(in: Circle())
             .padding(4)
     }
 }

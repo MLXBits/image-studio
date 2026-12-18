@@ -511,18 +511,11 @@ struct GenerationGalleryView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             // A warning wraps to a few lines in a narrow gallery: a capsule's ends would cut its corners.
-            .background(.regularMaterial, in: toastShape)
-            .overlay(toastShape.strokeBorder(Color.secondary.opacity(0.2)))
+            .toastChrome(wraps: statusIsWarning)
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
-    }
-
-    /// A one-line confirmation keeps its capsule look (half its ~32pt height); a
-    /// warning gets corners its wrapped lines fit inside.
-    private var toastShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: statusIsWarning ? 10 : 16, style: .continuous)
     }
 
     // MARK: - New group popover
@@ -1290,5 +1283,19 @@ private struct AdaptiveLabelStyle: LabelStyle {
 private enum GalleryUndoName {
     static var trash: String {
         String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
+    }
+}
+
+private extension View {
+    /// The status toast's material and hairline. A one-line confirmation is a capsule;
+    /// a warning, which wraps, gets container corners its lines fit inside.
+    @ViewBuilder
+    func toastChrome(wraps: Bool) -> some View {
+        if wraps {
+            let shape = RoundedRectangle(cornerRadius: Radius.container, style: .continuous)
+            background(.regularMaterial, in: shape).chromeBorder(in: shape)
+        } else {
+            background(.regularMaterial, in: Capsule()).chromeBorder(in: Capsule())
+        }
     }
 }

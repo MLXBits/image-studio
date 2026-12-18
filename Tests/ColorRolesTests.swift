@@ -54,4 +54,10 @@ struct ColorRolesTests {
                 > WCAG.ratio(Chrome.stroke(.standard), .windowBackgroundColor, in: aqua)
         )
     }
+
+    @Test func reduceTransparencyMakesScrimsOpaque() {
+        #expect(Scrim.opacity(base: 0.35, reduceTransparency: false) == 0.35)
+        #expect(Scrim.opacity(base: 0.35, reduceTransparency: true) == 0.75)
+        #expect(Scrim.opacity(base: 0.9, reduceTransparency: true) == 0.9)
+    }
 }

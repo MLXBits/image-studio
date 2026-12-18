@@ -123,6 +123,16 @@ enum ColorRole {
     nonisolated static let editKeep = Color(hue: 0.62, saturation: 0.65, brightness: 0.90)
 }
 
+// MARK: - Over images
+
+/// Dimming layers over images: their base opacity, raised under Reduce Transparency
+/// so whatever sits on them reads over a white image.
+nonisolated enum Scrim {
+    static func opacity(base: Double, reduceTransparency: Bool) -> Double {
+        reduceTransparency ? max(base, 0.75) : base
+    }
+}
+
 // MARK: - Shape
 
 enum Radius {

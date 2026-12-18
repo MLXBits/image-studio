@@ -193,9 +193,10 @@ struct CompareView: View {
         }
     }
 
-    /// One side: the Select image (accent) or the Candidate (orange).
+    /// One side: the Select image (selected colour) or the Candidate (label colour).
+    /// Both outlines are 2pt: the edge is the only cue for which pane is which.
     private func pane(item: GalleryItem, image: NSImage?, description: String, isCandidate: Bool) -> some View {
-        let tint: Color = isCandidate ? .orange : .accentColor
+        let tint = isCandidate ? Color(nsColor: .labelColor) : ColorRole.selected
         return ZStack {
             ColorRole.imageWell
             GeometryReader { geo in
@@ -233,7 +234,7 @@ struct CompareView: View {
         .clipped()
         .overlay(
             RoundedRectangle(cornerRadius: 4)
-                .strokeBorder(tint.opacity(isCandidate ? 0.9 : 0.5), lineWidth: isCandidate ? 2 : 1)
+                .strokeBorder(tint, lineWidth: 2)
         )
     }
 
@@ -242,7 +243,8 @@ struct CompareView: View {
             let label = Text(isCandidate ? "Candidate" : "Select").font(.caption.weight(.semibold))
                 .padding(.horizontal, 7).padding(.vertical, 3)
             if isCandidate {
-                label.foregroundStyle(.white).background(Color.orange.opacity(0.85), in: Capsule())
+                // Neutral: orange is Warning's alone.
+                label.foregroundStyle(.primary).imageBadge()
             } else {
                 label.selectionChip(isOn: true, in: Capsule())
             }
@@ -252,28 +254,28 @@ struct CompareView: View {
         .frame(minHeight: 22)
     }
 
-    /// The flag and stars on a dark capsule, as on the gallery's thumbnails: yellow
-    /// stars have no contrast against the Light surround on their own.
+    /// The flag and stars on the dark badge material, as on the gallery's thumbnails:
+    /// the rating hue has too little contrast against the Light surround on its own.
     @ViewBuilder
     private func flagStarReadout(item: GalleryItem) -> some View {
         if item.flag != nil || item.rating > 0 {
             HStack(spacing: 6) {
                 switch item.flag {
-                case .pick: Image(systemName: "flag.fill").foregroundStyle(.green)
-                case .reject: Image(systemName: "xmark").foregroundStyle(.red)
+                case .pick: Image(systemName: "flag.fill").foregroundStyle(ColorRole.pick)
+                case .reject: Image(systemName: "xmark").foregroundStyle(ColorRole.reject)
                 case nil: EmptyView()
                 }
                 if item.rating > 0 {
                     HStack(spacing: 1) {
                         ForEach(0 ..< item.rating, id: \.self) { _ in
-                            Image(systemName: "star.fill").foregroundStyle(.yellow)
+                            Image(systemName: "star.fill").foregroundStyle(ColorRole.rating)
                         }
                     }
                 }
             }
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 7).padding(.vertical, 4)
-            .background(.black.opacity(0.7), in: Capsule())
+            .imageBadge()
         }
     }
 
