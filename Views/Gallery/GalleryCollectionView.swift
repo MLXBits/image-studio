@@ -18,7 +18,6 @@ private struct ThumbnailCellView: View, Equatable {
     /// Not key: the selection draws in grey, as Finder's does. Secondary label
     /// grey, not the unemphasized fill, which is too pale for a stroke in Light mode.
     @Environment(\.controlActiveState) private var activeState
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var isKey: Bool {
         activeState == .key
@@ -40,12 +39,10 @@ private struct ThumbnailCellView: View, Equatable {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
         .overlay {
-            ColorRole.scrim.opacity(
-                state.dimsUnselected && !state.isSelected && !state.isInMultiSelection
-                    ? Scrim.opacity(base: 0.45, reduceTransparency: reduceTransparency) : 0
-            )
-            .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
-            .allowsHitTesting(false)
+            // Dims images, backs nothing: Reduce Transparency leaves it alone.
+            ColorRole.scrim.opacity(state.dimsUnselected && !state.isSelected && !state.isInMultiSelection ? 0.45 : 0)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
+                .allowsHitTesting(false)
         }
         .background(
             RoundedRectangle(cornerRadius: Radius.nestedMinimum)
@@ -67,12 +64,8 @@ private struct ThumbnailCellView: View, Equatable {
             if state.isInMultiSelection {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(
-                        isKey ? Color(nsColor: .alternateSelectedControlTextColor) : Color(nsColor: .labelColor),
-                        selectionColor
-                    )
-                    // Dark, so the label colour is light over any image.
-                    .environment(\.colorScheme, .dark)
+                    // White on the selection disc, key or not (the disc is grey when not key).
+                    .foregroundStyle(Color(nsColor: .alternateSelectedControlTextColor), selectionColor)
                     .font(.body).padding(4)
             }
         }

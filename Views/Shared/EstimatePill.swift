@@ -4,11 +4,6 @@ import SwiftUI
 /// pills, and the Models window's per-quant download and RAM labels. The text stays
 /// `.secondary`; only the leading glyph takes a status role (HIG-W8-05).
 struct EstimatePill: View {
-    /// The glyph colour for a RAM fit.
-    static func glyphColor(for fit: RAMFit) -> Color {
-        fit.role.color
-    }
-
     let text: LocalizedStringKey
     let systemImage: String
     /// The glyph's status, or nil for a plain estimate.

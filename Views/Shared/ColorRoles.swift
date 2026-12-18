@@ -100,7 +100,7 @@ enum ColorRole {
     /// The user's accent; the `AccentColor` set applies only under Multicolor. Never
     /// name the asset directly: that pins purple over the user's choice.
     static let accent = Color.accentColor
-    /// A selected item: gallery selection, the selected swatch, Compare's Select pane.
+    /// A selected item while its window is key: Compare's Select pane.
     static let selected = Color(nsColor: .selectedContentBackgroundColor)
     /// The surround the full-size viewer and Compare draw around images. It follows
     /// the appearance: the window background in Light mode, black in Dark mode, the

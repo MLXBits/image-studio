@@ -134,7 +134,7 @@ custom_rules:
   # The two box-canvas files are B16's: their colours over images move then.
   raw_colour:
     name: "Raw colour"
-    regex: '(Color|[?:(,]\s*)\.(red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray)\b|Color\((hue|red|white):|\.(primary|secondary)\.opacity\('
+    regex: '(Color|[?:(,=\[{]\s*|return\s+)\.(red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray)\b|Color\((hue|red|white):|\.(primary|secondary)\.opacity\(|\.system(Red|Orange|Yellow|Green|Mint|Teal|Cyan|Blue|Indigo|Purple|Pink|Brown|Gray)\b'
     included:
       - "App/.*\\.swift"
       - "Views/.*\\.swift"

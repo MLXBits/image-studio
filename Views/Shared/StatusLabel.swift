@@ -15,7 +15,7 @@ struct StatusLabel: View {
             text.foregroundStyle(role == .error ? .primary : .secondary)
         } icon: {
             if let systemImage {
-                Image(systemName: systemImage).foregroundStyle(role.color)
+                Image(systemName: systemImage).foregroundStyle(role.color).accessibilityHidden(true)
             } else {
                 StatusGlyph(role)
             }

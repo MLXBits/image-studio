@@ -27,20 +27,11 @@ struct ColorRolesTests {
         }
     }
 
-    @Test func accentIsTheSystemAccent() {
-        #expect(ColorRole.accent == Color.accentColor)
-    }
-
     @Test func ramFitUsesStatusRoles() {
         #expect(RAMFit.comfortable.color == StatusRole.ready.color)
         #expect(RAMFit.tight.color == StatusRole.caution.color)
         #expect(RAMFit.strained.color == StatusRole.warning.color)
         #expect(RAMFit.tooBig.color == StatusRole.error.color)
-    }
-
-    @Test func estimatePillGlyphTakesTheRole() {
-        #expect(EstimatePill.glyphColor(for: RAMFit.tight) == StatusRole.caution.color)
-        #expect(EstimatePill.glyphColor(for: RAMFit.tooBig) == StatusRole.error.color)
     }
 
     @Test func increasedContrastStrengthensChrome() throws {

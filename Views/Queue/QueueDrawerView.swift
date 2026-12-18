@@ -283,13 +283,16 @@ private struct JobStatusIcon: View {
                 .controlSize(.mini)
                 .frame(width: 14, height: 14)
 
+        // Not StatusGlyph, which hides itself: this glyph carries the row's status label.
         case .completed:
-            StatusGlyph(.ready)
+            Image(systemName: StatusRole.ready.systemImage)
                 .font(.caption)
+                .foregroundStyle(StatusRole.ready.color)
 
         case .failed:
-            StatusGlyph(.error)
+            Image(systemName: StatusRole.error.systemImage)
                 .font(.caption)
+                .foregroundStyle(StatusRole.error.color)
 
         case .cancelled:
             Image(systemName: "stop.circle.fill")

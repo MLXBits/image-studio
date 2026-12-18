@@ -25,6 +25,7 @@ struct SectionContainerView<Content: View, Accessory: View>: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
                 .chromeBackground()
+                .clipShape(RoundedRectangle(cornerRadius: Radius.container))
                 .panelContainer()
         }
     }

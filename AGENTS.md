@@ -301,8 +301,9 @@ and `Views/`. Its two excluded files, the box canvas
   `chromeBackground()`, which step up under Increase Contrast. Only an edge that
   is the sole cue for a state (selection rings, Compare's panes) needs 3:1.
 - **Over images:** a badge goes on `imageBadge()`, clear glass on
-  `mediaDimming(in:)`. Any other dimming layer takes `Scrim.opacity`, so it turns
-  near-opaque under Reduce Transparency.
+  `mediaDimming(in:)`. Another dimming layer that backs text or controls takes
+  `Scrim.opacity`, so it turns near-opaque under Reduce Transparency; one that
+  only dims an image keeps its opacity.
 - **Radius:** containers `Radius.container` (8), shapes inside them and small
   standalone thumbnails `Radius.nestedMinimum` (5). A container calls
   `panelContainer()`; a `ConcentricRectangle` with no container shape above it

@@ -34,6 +34,7 @@ struct CompareView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(GalleryStore.self) private var gallery
+    @Environment(\.controlActiveState) private var activeState
     @State private var selectImage: NSImage?
     @State private var candidateImage: NSImage?
     @State private var zoom = ImageZoomState()
@@ -196,7 +197,9 @@ struct CompareView: View {
     /// One side: the Select image (selected colour) or the Candidate (label colour).
     /// Both outlines are 2pt: the edge is the only cue for which pane is which.
     private func pane(item: GalleryItem, image: NSImage?, description: String, isCandidate: Bool) -> some View {
-        let tint = isCandidate ? Color(nsColor: .labelColor) : ColorRole.selected
+        // Not key, Select goes grey with its chip, as the gallery's selection does.
+        let selected = activeState == .key ? ColorRole.selected : Color(nsColor: .secondaryLabelColor)
+        let tint = isCandidate ? Color(nsColor: .labelColor) : selected
         return ZStack {
             ColorRole.imageWell
             GeometryReader { geo in
