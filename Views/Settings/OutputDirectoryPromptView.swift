@@ -53,7 +53,7 @@ struct OutputDirectoryPromptView: View {
                         .foregroundStyle(.tertiary)
                 } else {
                     HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        StatusGlyph(.ready)
                         Text(settings.outputDir)
                             .font(.caption)
                             .lineLimit(1)
@@ -62,9 +62,7 @@ struct OutputDirectoryPromptView: View {
                 }
 
                 if let error {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+                    StatusLabel(verbatim: error, role: .warning)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }

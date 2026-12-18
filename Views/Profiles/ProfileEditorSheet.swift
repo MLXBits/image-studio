@@ -113,9 +113,7 @@ struct ProfileEditorSheet: View {
     @ViewBuilder
     private func problem(_ message: String?) -> some View {
         if let message {
-            Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(.caption)
-                .foregroundStyle(.orange)
+            StatusLabel(verbatim: message, role: .warning)
         }
     }
 

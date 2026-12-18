@@ -219,7 +219,7 @@ struct DimensionPickerView: View {
                                 .font(.caption)
                         }
                         .buttonStyle(.iconButton)
-                        .foregroundStyle(aspectLocked ? Color.orange : Color.secondary)
+                        .foregroundStyle(aspectLocked ? ColorRole.accent : Color.secondary)
                         .iconLabel("Lock Aspect Ratio", help: aspectLocked ? "Unlock aspect ratio" : "Lock aspect ratio")
                         .accessibilitySelected(aspectLocked)
 
@@ -238,7 +238,7 @@ struct DimensionPickerView: View {
                                 .font(.caption)
                         }
                         .buttonStyle(.iconButton)
-                        .foregroundStyle(halfRes ? Color.yellow : Color.secondary)
+                        .foregroundStyle(halfRes ? ColorRole.accent : Color.secondary)
                         .disabled(!aspectLocked)
                         .iconLabel(
                             "Rapid Iteration",

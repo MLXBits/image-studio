@@ -100,9 +100,10 @@ struct PidDecodeToggleView: View {
                     Spacer(minLength: 4)
 
                     if pidDecode, isBelowRecommended {
-                        Image(systemName: "exclamationmark.triangle.fill")
+                        // Not StatusGlyph: this glyph is the only cue, so VoiceOver keeps it.
+                        Image(systemName: StatusRole.warning.systemImage)
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(StatusRole.warning.color)
                             .help("Below the recommended 0.25 MP minimum — PiD will invent detail "
                                 + "rather than resolve it. Try 512×512 or larger.")
                     }

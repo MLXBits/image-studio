@@ -183,7 +183,6 @@ struct ModelDefaultsView: View {
         let vramGB = selectedModel.approximateRAMGB(quantize: quantize, settings: settings)
         let quantLabel = quantize == 0 ? selectedModel.baseWeightLabel : "Q\(quantize)"
         let fit = RAMFit.of(ramGB: vramGB, physicalGB: RAMFit.physicalGB)
-        let vramColor = fit.color
 
         return VStack(alignment: .leading, spacing: 6) {
             Text(selectedModel.displayName)
@@ -198,15 +197,11 @@ struct ModelDefaultsView: View {
                 .foregroundStyle(.secondary)
 
                 if vramGB > 0 {
-                    Label(
-                        "≈\(String(format: "%.0f", vramGB)) GB with \(quantLabel)",
-                        systemImage: differentiateWithoutColor ? fit.systemImage : "memorychip"
+                    EstimatePill(
+                        text: "≈\(String(format: "%.0f", vramGB)) GB with \(quantLabel)",
+                        systemImage: differentiateWithoutColor ? fit.systemImage : "memorychip",
+                        role: fit.role
                     )
-                    .font(.caption)
-                    .foregroundStyle(vramColor)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(vramColor.opacity(0.1), in: Capsule())
                     .help(fit.tooltip)
                     .accessibilityValue(fit.tooltip)
                 }

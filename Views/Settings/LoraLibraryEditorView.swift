@@ -126,9 +126,7 @@ struct LoraLibraryEditorView: View {
                 }
                 if isLost(entry) {
                     HStack(spacing: 6) {
-                        Label("Access lost", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.orange)
+                        StatusLabel("Access lost", role: .warning, font: .caption2)
                         Button("Locate…") { Task { await locate(entry) } }
                             .buttonStyle(.link)
                             .font(.caption2)
@@ -377,8 +375,8 @@ struct LoraStacksEditorView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     if !missing.isEmpty {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                        Image(systemName: StatusRole.warning.systemImage)
+                            .foregroundStyle(StatusRole.warning.color)
                             .help("Not on server: \(missing.map(\.displayName).joined(separator: ", "))")
                     }
                     Text(stack.displayName)

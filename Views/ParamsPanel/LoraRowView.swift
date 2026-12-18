@@ -54,18 +54,14 @@ struct LoraRowView: View {
             }
             if isLost {
                 HStack(spacing: 6) {
-                    Label("Access lost", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
+                    StatusLabel("Access lost", role: .warning, font: .caption2)
                     Button("Locate…", action: onLocate)
                         .buttonStyle(.link)
                         .font(.caption2)
                 }
             }
             if isNotOnServer {
-                Label("Not on server", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
+                StatusLabel("Not on server", role: .warning, font: .caption2)
                     .help("This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it.")
             }
             HStack(spacing: 6) {

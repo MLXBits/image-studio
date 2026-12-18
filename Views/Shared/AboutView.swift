@@ -88,9 +88,7 @@ struct AboutView: View {
             }
         } else if let error = updates.lastError {
             VStack(spacing: 8) {
-                Label("Couldn't check for updates", systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                StatusLabel("Couldn't check for updates", role: .warning, font: .callout)
                 Text(error)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
@@ -100,8 +98,7 @@ struct AboutView: View {
             }
         } else {
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                StatusGlyph(.ready)
                 Text("You're up to date")
                     .font(.callout)
                     .foregroundStyle(.secondary)

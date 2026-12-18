@@ -14,16 +14,16 @@ struct CullControls: View {
         HStack(spacing: 8) {
             Button { onSetFlag(flag == .pick ? nil : .pick) } label: {
                 Image(systemName: flag == .pick ? "flag.fill" : "flag")
-                    .foregroundStyle(flag == .pick ? .green : .secondary)
+                    .foregroundStyle(flag == .pick ? ColorRole.pick : .secondary)
             }
             .buttonStyle(.iconButton)
             .iconLabel("Pick", help: "Pick (P)")
             .accessibilitySelected(flag == .pick)
 
             Button { onSetFlag(flag == .reject ? nil : .reject) } label: {
-                // Filled when rejected: the red alone doesn't say it.
+                // Filled when rejected: the hue alone doesn't say it.
                 Image(systemName: flag == .reject ? "xmark.circle.fill" : "xmark")
-                    .foregroundStyle(flag == .reject ? .red : .secondary)
+                    .foregroundStyle(flag == .reject ? ColorRole.reject : .secondary)
             }
             .buttonStyle(.iconButton)
             .iconLabel("Reject", help: "Reject (X)")
@@ -37,7 +37,7 @@ struct CullControls: View {
                 ForEach(1 ... 5, id: \.self) { star in
                     Button { onSetRating(rating == star ? star - 1 : star) } label: {
                         Image(systemName: star <= rating ? "star.fill" : "star")
-                            .foregroundStyle(star <= rating ? .yellow : .secondary)
+                            .foregroundStyle(star <= rating ? ColorRole.rating : .secondary)
                     }
                     .buttonStyle(.iconButtonCompact)
                     .iconLabel("Rate \(star)")

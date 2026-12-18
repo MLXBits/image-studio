@@ -176,8 +176,8 @@ extension ModelDefaultsView {
                 Text("\(count) model files found.")
                     .font(.caption).foregroundStyle(.secondary)
             case let .failed(message):
-                Text("Discovery failed: \(message)")
-                    .font(.caption).foregroundStyle(.red).lineLimit(1).truncationMode(.tail)
+                StatusLabel("Discovery failed: \(message)", role: .error)
+                    .lineLimit(1).truncationMode(.tail)
             }
         }
     }

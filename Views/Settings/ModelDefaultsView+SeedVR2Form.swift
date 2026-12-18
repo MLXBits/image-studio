@@ -96,7 +96,7 @@ extension ModelDefaultsView {
             if let files = ComfyUIClient.pickSeedVR2Files(unets: models.unets, vaes: models.vaes, is7B: is7B) {
                 Text(files.unet).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             } else if case .loaded = models.status {
-                Text("Not found on server").font(.caption).foregroundStyle(.red)
+                StatusLabel("Not found on server", role: .error)
             } else {
                 Text("—").font(.caption).foregroundStyle(.secondary)
             }

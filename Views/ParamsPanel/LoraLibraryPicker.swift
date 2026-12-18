@@ -221,9 +221,11 @@ struct LoraLibraryPicker: View {
                         .lineLimit(1).truncationMode(.middle)
                 }
                 if !missing.isEmpty {
-                    Text("Not on server: \(missing.map(\.displayName).joined(separator: ", "))")
-                        .font(.caption2).foregroundStyle(.orange)
-                        .lineLimit(2).truncationMode(.middle)
+                    StatusLabel(
+                        "Not on server: \(missing.map(\.displayName).joined(separator: ", "))",
+                        role: .warning, font: .caption2
+                    )
+                    .lineLimit(2).truncationMode(.middle)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

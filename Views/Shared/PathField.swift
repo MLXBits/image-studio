@@ -42,9 +42,7 @@ struct GrantHint: View {
     var body: some View {
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         if FileAccessPath.isLocal(trimmed), !settings.fileAccess.canReach(trimmed) {
-            Label("The app can't open this folder. \(remedy)", systemImage: "lock.fill")
-                .font(.caption)
-                .foregroundStyle(.orange)
+            StatusLabel("The app can't open this folder. \(remedy)", role: .warning, systemImage: "lock.fill")
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

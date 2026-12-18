@@ -284,9 +284,10 @@ struct ScenarioGeneratorView: View {
                 minHeight: 80
             )
             if session.wildcardMode, !WildcardExpander.containsWildcards(session.result) {
-                Text("No valid {a|b|c} groups in this result — it will run as a single prompt.")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
+                StatusLabel(
+                    "No valid {a|b|c} groups in this result — it will run as a single prompt.",
+                    role: .warning, font: .caption2
+                )
             }
         }
     }

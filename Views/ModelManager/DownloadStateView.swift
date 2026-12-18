@@ -23,8 +23,7 @@ struct DownloadStateView: View {
             }
 
         case .failed:
-            Label("Failed", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption).foregroundStyle(.red)
+            StatusLabel("Failed", role: .error)
                 .fixedSize()
             Button("Retry", action: start)
                 .modelManagerButton()
@@ -93,7 +92,7 @@ struct DownloadFailureView: View {
     @State private var showingLog = false
 
     var body: some View {
-        Text(message).font(.caption).foregroundStyle(.red)
+        StatusLabel(verbatim: message, role: .error)
         if let log {
             Button("Show Log…") { showingLog = true }
                 .font(.caption)

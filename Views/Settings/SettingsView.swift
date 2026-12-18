@@ -198,23 +198,19 @@ struct SettingsView: View {
                         Text(reason).font(.caption).foregroundStyle(.secondary)
                     }
                     if let libraryError {
-                        Label(libraryError, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption).foregroundStyle(.orange)
+                        StatusLabel(verbatim: libraryError, role: .warning)
                     } else if s.outputDir.isEmpty {
-                        Label("No library folder set — images won't be saved.", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption).foregroundStyle(.orange)
+                        StatusLabel("No library folder set — images won't be saved.", role: .warning)
                     } else if profiles.libraryStatus == .noAccess {
-                        Label(
+                        StatusLabel(
                             "Choose this folder again with Change… to give the app access.",
-                            systemImage: "lock.fill"
+                            role: .warning, systemImage: "lock.fill"
                         )
-                        .font(.caption).foregroundStyle(.orange)
                     } else if profiles.isLibraryMissing {
-                        Label(
+                        StatusLabel(
                             "This folder isn't there — reconnect its drive or choose another.",
-                            systemImage: "exclamationmark.triangle.fill"
+                            role: .warning
                         )
-                        .font(.caption).foregroundStyle(.orange)
                     }
                     LabeledContent("Default folder") {
                         FolderComboBox(

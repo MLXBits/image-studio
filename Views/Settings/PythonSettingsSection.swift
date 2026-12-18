@@ -34,13 +34,13 @@ struct PythonSettingsSection: View {
     private var bundledRow: some View {
         HStack(spacing: 6) {
             if let manifest = RuntimeManifest.bundled {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                StatusGlyph(.ready)
                 Text("Bundled Python \(manifest.python) · mflux \(manifest.version(of: "mflux") ?? "unknown")")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+                StatusGlyph(.error)
                 Text(ToolchainError.runtimeMissing.localizedDescription)
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.primary)
             }
         }
     }
@@ -105,9 +105,8 @@ struct PythonSettingsSection: View {
 
     private func statusLine(ok: Bool, _ text: String) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .foregroundStyle(ok ? Color.green : Color.red)
-            Text(text).font(.caption).foregroundStyle(.secondary)
+            StatusGlyph(ok ? .ready : .error)
+            Text(text).font(.caption).foregroundStyle(ok ? .secondary : .primary)
                 .lineLimit(2).truncationMode(.middle)
         }
     }

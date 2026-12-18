@@ -136,13 +136,13 @@ struct ModelButton: View {
                 if index > 0 {
                     Text("·")
                 }
+                // The fit's hue goes on its glyph; the text stays secondary (HIG-W8-23).
                 HStack(spacing: 2) {
                     if let image = symbol(for: segment) {
-                        Image(systemName: image)
+                        Image(systemName: image).foregroundStyle(color(for: segment.tone))
                     }
                     Text(segment.text).truncationMode(.middle)
                 }
-                .foregroundStyle(color(for: segment.tone))
             }
         }
         .font(.caption)

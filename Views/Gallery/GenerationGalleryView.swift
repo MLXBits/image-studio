@@ -502,9 +502,7 @@ struct GenerationGalleryView: View {
     private var statusToast: some View {
         if let statusMessage {
             HStack(spacing: 6) {
-                Image(systemName: statusIsWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .foregroundStyle(statusIsWarning ? .yellow : .green)
-                    .accessibilityHidden(true)
+                StatusGlyph(statusIsWarning ? .warning : .ready)
                 Text(statusMessage)
                     .font(.caption)
                     .multilineTextAlignment(.leading)
@@ -537,9 +535,7 @@ struct GenerationGalleryView: View {
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
             if let problem = newGroupProblem {
-                Text(problem)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                StatusLabel(verbatim: problem, role: .error)
                     .frame(width: 200, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

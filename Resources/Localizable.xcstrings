@@ -3954,6 +3954,15 @@
           }
         }
       }
+    },
+    "≈%lld GB cached" : {
+
+    },
+    "≈%lld GB download" : {
+
+    },
+    "≈%lld GB RAM" : {
+
     }
   },
   "version" : "1.0"

@@ -73,12 +73,10 @@ extension ModelDefaultsView {
                     Text(model.displayName)
                 } footer: {
                     if !fluxFilesComplete(model) {
-                        Label(
+                        StatusLabel(
                             "Remote routing stays off until all three files are set for this variant.",
-                            systemImage: "exclamationmark.triangle.fill"
+                            role: .warning
                         )
-                        .font(.caption)
-                        .foregroundStyle(.orange)
                     }
                 }
                 if model.isFlux3 {

@@ -1,13 +1,18 @@
 import SwiftUI
 
 nonisolated extension RAMFit {
-    var color: Color {
+    /// The fit's status role: its hue. `systemImage` keeps the four shapes.
+    var role: StatusRole {
         switch self {
-        case .comfortable: StatusRole.ready.color
-        case .tight: StatusRole.caution.color
-        case .strained: StatusRole.warning.color
-        case .tooBig: StatusRole.error.color
+        case .comfortable: .ready
+        case .tight: .caution
+        case .strained: .warning
+        case .tooBig: .error
         }
+    }
+
+    var color: Color {
+        role.color
     }
 
     /// A shape per tier, for when colour can't carry the fit: shown with

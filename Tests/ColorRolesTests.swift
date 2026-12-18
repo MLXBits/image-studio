@@ -37,4 +37,9 @@ struct ColorRolesTests {
         #expect(RAMFit.strained.color == StatusRole.warning.color)
         #expect(RAMFit.tooBig.color == StatusRole.error.color)
     }
+
+    @Test func estimatePillGlyphTakesTheRole() {
+        #expect(EstimatePill.glyphColor(for: RAMFit.tight) == StatusRole.caution.color)
+        #expect(EstimatePill.glyphColor(for: RAMFit.tooBig) == StatusRole.error.color)
+    }
 }

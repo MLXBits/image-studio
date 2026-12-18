@@ -285,14 +285,12 @@ private struct JobStatusIcon: View {
                 .frame(width: 14, height: 14)
 
         case .completed:
-            Image(systemName: "checkmark.circle.fill")
+            StatusGlyph(.ready)
                 .font(.caption)
-                .foregroundStyle(.green)
 
         case .failed:
-            Image(systemName: "exclamationmark.circle.fill")
+            StatusGlyph(.error)
                 .font(.caption)
-                .foregroundStyle(.red)
 
         case .cancelled:
             Image(systemName: "stop.circle.fill")

@@ -72,16 +72,20 @@ struct ModelManagerRowDetail: View {
     }
 }
 
-/// The green capsule that marks a cached quant or tool in the sidebar.
+/// The neutral capsule that marks a cached quant or tool in the sidebar: a Ready
+/// check before the label, the label itself `.secondary` (HIG-W8-05).
 struct CachedChip: View {
     let label: String
 
     var body: some View {
-        Text(label)
-            .font(.caption2)
-            .padding(.horizontal, 6).padding(.vertical, 1)
-            .background(.green.opacity(0.15), in: Capsule())
-            .foregroundStyle(.green)
-            .accessibilityLabel("\(label) cached")
+        HStack(spacing: 2) {
+            Image(systemName: "checkmark").foregroundStyle(StatusRole.ready.color)
+            Text(verbatim: label).foregroundStyle(.secondary)
+        }
+        .font(.caption2)
+        .padding(.horizontal, 6).padding(.vertical, 1)
+        .background(.fill.tertiary, in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) cached")
     }
 }

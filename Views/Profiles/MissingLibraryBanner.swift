@@ -11,7 +11,7 @@ struct MissingLibraryBanner: View {
         if profiles.isLibraryMissing {
             HStack(spacing: 8) {
                 Image(systemName: "externaldrive.badge.exclamationmark")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(StatusRole.warning.color)
                     .font(.caption)
                     .accessibilityHidden(true)
                 Text(error ?? message)
