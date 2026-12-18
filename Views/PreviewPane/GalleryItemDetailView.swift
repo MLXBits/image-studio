@@ -54,7 +54,7 @@ struct GalleryItemDetailView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.container))
             .padding()
             .onTapGesture(count: 2) {
                 if let img = image {

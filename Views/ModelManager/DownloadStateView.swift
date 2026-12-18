@@ -72,7 +72,10 @@ extension View {
     func cachedRowHighlight(_ cached: Bool) -> some View {
         padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(cached ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
+            .background(
+                cached ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear),
+                in: RoundedRectangle(cornerRadius: Radius.container)
+            )
     }
 }
 

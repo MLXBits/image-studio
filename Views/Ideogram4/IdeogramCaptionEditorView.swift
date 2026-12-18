@@ -160,9 +160,9 @@ struct IdeogramCaptionEditorView: View {
                         cameraStyle: $caption.styleDescription
                     )
                     .frame(height: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.container))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: Radius.container)
                             .strokeBorder(.separator, lineWidth: 1)
                     )
                 }

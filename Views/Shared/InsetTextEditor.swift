@@ -268,9 +268,9 @@ struct GrowingPromptField: View {
                 }
             }
             .background(Color(nsColor: .textBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                     .strokeBorder(
                         ghostSuffix.isEmpty ? Color(nsColor: .separatorColor) : ColorRole.accent.opacity(0.4),
                         lineWidth: 1

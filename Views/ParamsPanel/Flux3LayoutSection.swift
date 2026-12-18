@@ -126,9 +126,9 @@ struct Flux3LayoutSection: View {
         // Generate and Edit edit different lists: a mode switch starts with no selection.
         .id(isEdit)
         .frame(height: 200)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.container))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: Radius.container)
                 .strokeBorder(.separator, lineWidth: 1)
         )
     }

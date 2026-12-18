@@ -86,7 +86,7 @@ struct LoraRowView: View {
             }
         }
         .padding(8)
-        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
         .onChange(of: lora.strength) { _, v in
             let rounded = round(v / 0.05) * 0.05
             if abs(v - rounded) > 1e-10 {

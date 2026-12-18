@@ -38,28 +38,28 @@ private struct ThumbnailCellView: View, Equatable {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
         .overlay {
             ColorRole.scrim.opacity(
                 state.dimsUnselected && !state.isSelected && !state.isInMultiSelection
                     ? Scrim.opacity(base: 0.45, reduceTransparency: reduceTransparency) : 0
             )
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
             .allowsHitTesting(false)
         }
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                 .fill(selectionColor).blur(radius: 8)
                 .opacity(state.isSelected && isKey ? 0.7 : 0).padding(-3)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                 .stroke(state.isSelected || state.isInMultiSelection ? selectionColor : Color.clear, lineWidth: 3)
         )
         // The image a context menu acts on, when it isn't the selection (Finder's ring).
         .overlay {
             if state.isMenuTarget {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                     .strokeBorder(ColorRole.accent, lineWidth: 2)
             }
         }

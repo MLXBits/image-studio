@@ -34,7 +34,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.container))
                 .padding()
             }
 
@@ -179,7 +179,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.container))
             .padding()
             .onTapGesture(count: 2) {
                 if let image {

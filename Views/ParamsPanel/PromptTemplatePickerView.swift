@@ -200,7 +200,7 @@ struct PromptTemplatePickerView: View {
             }
         }
         .frame(width: 48, height: 48)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
     }
 
     private func placeholderIcon(for category: TemplateCategory) -> some View {
@@ -366,9 +366,9 @@ struct TemplateEditSheet: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .background(Color(nsColor: .textBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
+                    RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                         .strokeBorder(.separator, lineWidth: 1)
                 )
                 .overlay(alignment: .topLeading) {
@@ -399,9 +399,9 @@ struct TemplateEditSheet: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .background(Color(nsColor: .textBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
+                    RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                         .strokeBorder(.separator, lineWidth: 1)
                 )
                 .overlay(alignment: .topLeading) {
@@ -429,7 +429,7 @@ struct TemplateEditSheet: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                     Button {
                         exampleImagePath = ""
                     } label: {

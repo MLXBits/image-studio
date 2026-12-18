@@ -233,7 +233,7 @@ struct CompareView: View {
         }
         .clipped()
         .overlay(
-            RoundedRectangle(cornerRadius: 4)
+            RoundedRectangle(cornerRadius: Radius.container)
                 .strokeBorder(tint, lineWidth: 2)
         )
     }

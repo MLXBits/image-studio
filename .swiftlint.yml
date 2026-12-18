@@ -126,3 +126,21 @@ type_contents_order:
     - initializer
     - view_life_cycle_method
     - other_method
+
+# ── Custom rules ───────────────────────────────────────────────────────────────
+
+custom_rules:
+  # Every colour comes from Views/Shared/ColorRoles.swift (AGENTS.md › Colours).
+  # The two box-canvas files are B16's: their colours over images move then.
+  raw_colour:
+    name: "Raw colour"
+    regex: '(Color|[?:(,]\s*)\.(red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray)\b|Color\((hue|red|white):|\.(primary|secondary)\.opacity\('
+    included:
+      - "App/.*\\.swift"
+      - "Views/.*\\.swift"
+    excluded:
+      - "Views/Shared/ColorRoles\\.swift"
+      - "Views/Shared/BBox/BBoxEditorView\\+Canvas\\.swift"  # B16
+      - "Views/Shared/BBox/BBoxGeometry\\.swift"  # B16
+    message: "Use a ColorRole (AGENTS.md › Colours). B16 owns the excluded canvas files."
+    severity: error

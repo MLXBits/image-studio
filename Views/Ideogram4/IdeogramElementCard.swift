@@ -115,7 +115,7 @@ struct IdeogramElementCard: View {
                     .foregroundStyle(tagColor)
                     .frame(width: 18, height: 18)
                     .background(tagBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                     .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                     .help(el.type == .text ? "Text" : "Object")
 

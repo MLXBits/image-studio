@@ -37,7 +37,7 @@ private struct SelectionChipModifier<S: Shape>: ViewModifier {
 extension View {
     /// Gives any view the shared chip look. Sets no font and no frame.
     func selectionChip(isOn: Bool) -> some View {
-        selectionChip(isOn: isOn, in: RoundedRectangle(cornerRadius: 6))
+        selectionChip(isOn: isOn, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
     }
 
     func selectionChip(isOn: Bool, in shape: some Shape) -> some View {

@@ -297,12 +297,12 @@ struct DimensionPickerView: View {
         let boxH: CGFloat = ratio >= 1 ? maxSide / ratio : maxSide
 
         return ZStack {
-            RoundedRectangle(cornerRadius: 3)
+            RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                 .fill(.fill.quaternary)
             CanvasGridLines(cols: 3, rows: 3)
                 .stroke(.separator, lineWidth: 0.5)
-                .clipShape(RoundedRectangle(cornerRadius: 3))
-            RoundedRectangle(cornerRadius: 3)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
+            RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                 .strokeBorder(.tertiary, lineWidth: 1)
         }
         .frame(width: boxW, height: boxH)
