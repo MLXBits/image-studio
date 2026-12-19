@@ -1,19 +1,14 @@
 {
   "images" : [
     {
-      "filename" : "template_neonglow@3x 2.png",
+      "filename" : "template_neonglow.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "template_neonglow@3x 1.png",
+      "filename" : "template_neonglow@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
-    },
-    {
-      "filename" : "template_neonglow@3x.png",
-      "idiom" : "universal",
-      "scale" : "3x"
     }
   ],
   "info" : {
