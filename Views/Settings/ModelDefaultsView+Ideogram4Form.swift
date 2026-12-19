@@ -33,7 +33,7 @@ extension ModelDefaultsView {
             set: { settings.ideogram4CfgEnd = $0 >= 1.0 ? nil : $0 }
         )
         Section("Generation") {
-            LabeledContent("Default Preset") {
+            LabeledContent("Default preset") {
                 Picker("", selection: settingsBinding(\.ideogram4Preset)) {
                     ForEach(Ideogram4Preset.allCases, id: \.self) { preset in
                         Text(preset.labelWithSteps).tag(preset)

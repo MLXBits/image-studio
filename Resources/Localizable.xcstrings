@@ -612,7 +612,7 @@
     "Add a reference image to generate in Edit mode." : {
 
     },
-    "Add color" : {
+    "Add Color" : {
 
     },
     "Add Custom Template" : {
@@ -744,7 +744,7 @@
     "Batch" : {
 
     },
-    "Batch Size Shortcut" : {
+    "Batch size shortcut" : {
 
     },
     "Batches use random seeds: clear the fixed seed first" : {
@@ -1228,7 +1228,7 @@
         }
       }
     },
-    "Custom Size" : {
+    "Custom size" : {
 
     },
     "Date Added" : {
@@ -1271,7 +1271,7 @@
     "Default negative prompt for %@" : {
 
     },
-    "Default Preset" : {
+    "Default preset" : {
 
     },
     "Default quality" : {
@@ -1482,7 +1482,7 @@
     "Emit {a|b|c} wildcard variations" : {
 
     },
-    "Empty stack" : {
+    "Empty Stack" : {
 
     },
     "Enable PiD" : {
@@ -1627,7 +1627,7 @@
     "Freeing…" : {
       "comment" : "A residency pill while its server unloads"
     },
-    "From current default LoRAs" : {
+    "From Current Default LoRAs" : {
 
     },
     "GB" : {
@@ -1994,7 +1994,7 @@
     "LoRA Library" : {
 
     },
-    "LoRA Settings View" : {
+    "LoRA settings view" : {
 
     },
     "LoRAs" : {
@@ -2614,7 +2614,7 @@
     "Profile" : {
 
     },
-    "Profiles unavailable" : {
+    "Profiles Unavailable" : {
 
     },
     "Promote the candidate to the select (⏎)" : {
@@ -2859,7 +2859,7 @@
     "Reading library…" : {
 
     },
-    "Ready to generate" : {
+    "Ready to Generate" : {
 
     },
     "Recent Searches" : {
@@ -3885,7 +3885,7 @@
     "Upscale all selected images with SeedVR2" : {
 
     },
-    "Upscale defaults" : {
+    "Upscale Defaults" : {
 
     },
     "Upscale failed" : {
@@ -3931,7 +3931,7 @@
     "Use Bundled" : {
 
     },
-    "Use by Default" : {
+    "Use by default" : {
 
     },
     "Use Cases" : {
@@ -3979,7 +3979,7 @@
     "visible text..." : {
 
     },
-    "Waiting in queue" : {
+    "Waiting in Queue" : {
 
     },
     "Where mflux stores converted weight files." : {

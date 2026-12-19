@@ -32,7 +32,7 @@ struct ColorPaletteEditor: View {
                 rowIDs = PaletteRowIDs.reconciled(rowIDs, count: colors.count) + [UUID()]
                 colors.append("#808080")
             } label: {
-                Label("Add color", systemImage: "plus.circle.fill")
+                Label("Add Color", systemImage: "plus.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(minHeight: IconButtonMetrics.compact)

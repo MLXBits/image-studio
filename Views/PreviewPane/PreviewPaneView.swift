@@ -262,7 +262,7 @@ struct PreviewPaneView: View {
     /// glyph and title sizes from the system (HIG-W8-20).
     private var idleView: some View {
         ContentUnavailableView {
-            Label("Ready to generate", systemImage: "wand.and.sparkles")
+            Label("Ready to Generate", systemImage: "wand.and.sparkles")
         } description: {
             Text("Write a prompt and press \(KeyboardShortcutCatalog.generate.symbols)")
         }
@@ -282,7 +282,7 @@ struct PreviewPaneView: View {
 
     private func queuedView(displayName: String) -> some View {
         ContentUnavailableView {
-            Label("Waiting in queue", systemImage: "clock")
+            Label("Waiting in Queue", systemImage: "clock")
         } description: {
             Text(displayName)
         }

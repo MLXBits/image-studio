@@ -133,7 +133,7 @@ struct LoraLibraryEditorView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Edit") { editing = entry }
+            Button("Edit…") { editing = entry }
             // Hidden, not omitted, so Edit stays aligned.
             let removable = isRemovable(entry)
             Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
@@ -148,7 +148,7 @@ struct LoraLibraryEditorView: View {
 
     @ViewBuilder private func menu(for entry: LibraryLora) -> some View {
         Button("Edit…") { editing = entry }
-        Toggle("Use by Default", isOn: Binding(
+        Toggle("Use by default", isOn: Binding(
             get: { entry.isDefault },
             set: { on in
                 var updated = entry
@@ -322,9 +322,9 @@ struct LoraStacksEditorView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Menu {
-                    Button("Empty stack") { editing = LoraStack(modelFamily: family) }
+                    Button("Empty Stack") { editing = LoraStack(modelFamily: family) }
                     let defaults = libraryStore.defaultLoras(for: family)
-                    Button("From current default LoRAs") {
+                    Button("From Current Default LoRAs") {
                         editing = LoraStack(modelFamily: family, loras: defaults)
                     }
                     .disabled(defaults.isEmpty)
@@ -395,7 +395,7 @@ struct LoraStacksEditorView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Edit") { editing = stack }
+            Button("Edit…") { editing = stack }
             Button {
                 deleting = stack
             } label: {

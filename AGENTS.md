@@ -324,6 +324,16 @@ Hugging Face, FLUX.3, image-to-image, Settings paths, Retry, Show in Finder.
   literal. A string that is on disk, goes to a CLI or is only logged keeps its spelling
   with `// swiftlint:disable:next drifting_term` and the reason.
 
+Capitalisation (HIG-W8-14):
+
+- **Title case:** buttons, menu items, tabs, section headers, window and sheet titles,
+  empty-state titles ("No Images Yet", "Empty Stack"). Short prepositions and
+  articles stay lowercase ("Move to Trash", "Skip for Now").
+- **Sentence case:** form labels, toggle labels, descriptions, footers, help text
+  ("Batch size shortcut", "Use by default").
+- A button or menu item that opens a sheet, window or panel ends in "…" ("Edit…").
+- A button starts with a verb.
+
 ## Sheets, popovers and panels
 
 Pick the surface by what the user does while it is up (HIG audit B9):

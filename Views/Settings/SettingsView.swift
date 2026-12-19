@@ -115,8 +115,8 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    LabeledContent("Batch Size Shortcut") {
-                        Picker("Batch Size Shortcut", selection: $s.batchShortcutPreset) {
+                    LabeledContent("Batch size shortcut") {
+                        Picker("Batch size shortcut", selection: $s.batchShortcutPreset) {
                             Text("3").tag(3)
                             Text("5").tag(5)
                             Text("10").tag(10)
@@ -129,7 +129,7 @@ struct SettingsView: View {
                     // A row of its own: beside the picker it was too wide to share the
                     // label's line, and the form wrapped the controls below it.
                     if s.batchShortcutPreset == 0 {
-                        LabeledContent("Custom Size") {
+                        LabeledContent("Custom size") {
                             HStack(spacing: 8) {
                                 CustomBatchSizeField(count: $s.batchShortcutCustomCount)
                             }
@@ -229,7 +229,7 @@ struct SettingsView: View {
             // The family is a menu, not a segmented control: five equal-width segments sized to
             // "Qwen Image 2.1" overflow the 560pt window, which centres the column and clips both edges.
             HStack {
-                Picker("LoRA Settings View", selection: $loraTabMode) {
+                Picker("LoRA settings view", selection: $loraTabMode) {
                     ForEach(LoraTabMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
