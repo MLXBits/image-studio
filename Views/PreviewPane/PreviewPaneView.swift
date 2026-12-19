@@ -205,12 +205,12 @@ struct PreviewPaneView: View {
                 HStack(spacing: 0) {
                     if hasPrev {
                         navButton(Symbol.previous, label: "Previous image") { onNavigatePrev?() }
-                            .padding(.leading, 14)
+                            .padding(.leading, ImageWell.navInset)
                     }
                     Spacer()
                     if hasNext {
                         navButton(Symbol.next, label: "Next image") { onNavigateNext?() }
-                            .padding(.trailing, 14)
+                            .padding(.trailing, ImageWell.navInset)
                     }
                 }
                 .frame(maxWidth: .infinity)

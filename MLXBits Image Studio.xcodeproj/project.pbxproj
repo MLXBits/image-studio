@@ -98,6 +98,7 @@
 		26DBA64F521BB9CA740B15A8 /* ModelGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA8A7CCF3AB8478A31ACD834 /* ModelGuide.swift */; };
 		26F1710E4965C930FF46FFE6 /* ComfyProgressTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AAB5462216579DACD7C1668 /* ComfyProgressTrackerTests.swift */; };
 		279ADE989286BD5B331EDC20 /* GalleryMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D201B512D884A367C3E3910 /* GalleryMessages.swift */; };
+		27D5E79AB12C3AFB5DBDDAE6 /* ImageWell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB78C0EEEFBC4355ADBB29B /* ImageWell.swift */; };
 		27D8E92053910D81D8B9F214 /* BBoxGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72AD288A744F81C0E6AD323D /* BBoxGeometry.swift */; };
 		281711E6E2FF4B5B0E742953 /* ModelDefaultsView+FormKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07D1607090AF3726CB37B85 /* ModelDefaultsView+FormKind.swift */; };
 		28A278E311B31F4464A171CC /* LogTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB287891C14528C187C1AC45 /* LogTextView.swift */; };
@@ -552,6 +553,7 @@
 		FA8C9AA718CA49C3BBB57095 /* krea2_scenario_prompt_example.md in Resources */ = {isa = PBXBuildFile; fileRef = 6EAF1C67E02A6EFACEB795A8 /* krea2_scenario_prompt_example.md */; };
 		FAC13B48B9A8AF5D644C38A1 /* ImageFileLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F6FB4E2FC985A9EBC645BAD /* ImageFileLock.swift */; };
 		FAC99B1AC789A1B22208EA2E /* GalleryCullingXattrTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 628CEB3E5A2C743C5B5BD0F0 /* GalleryCullingXattrTests.swift */; };
+		FB2FD9696CA2731BD3A6981A /* ImageWellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DBEFA98581A6B1E87BA3914 /* ImageWellTests.swift */; };
 		FBE7C9BEA7C1289E0364B41C /* BindingElementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC0DB8209324E7627CD54505 /* BindingElementTests.swift */; };
 		FC22CFBC7296E87094AAC39A /* SliderValueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CF43E96AF181F886C6BF4BF /* SliderValueTests.swift */; };
 		FC4F0096A6D7242749B7B338 /* ComfyRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28053E21204B0AE33C77E21B /* ComfyRoute.swift */; };
@@ -670,6 +672,7 @@
 		29D3BBBE4093E4979C254751 /* TestHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHostTests.swift; sourceTree = "<group>"; };
 		2A3BE455AF3243D4863BDCEF /* ImageMetadataWriterTests+ImageIO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImageMetadataWriterTests+ImageIO.swift"; sourceTree = "<group>"; };
 		2A71F66A5F3EF44432933701 /* TermsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TermsTests.swift; sourceTree = "<group>"; };
+		2AB78C0EEEFBC4355ADBB29B /* ImageWell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageWell.swift; sourceTree = "<group>"; };
 		2AE98217BB7E746782344AB9 /* EventLocationHitTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLocationHitTest.swift; sourceTree = "<group>"; };
 		2B35B01141A73113FEFB7B60 /* ScenarioGeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenarioGeneratorTests.swift; sourceTree = "<group>"; };
 		2BA48867ECF692828F7C8E03 /* ImageMetadataWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageMetadataWriter.swift; sourceTree = "<group>"; };
@@ -892,6 +895,7 @@
 		8C75181524607F27642D8BCF /* DropAcceptance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropAcceptance.swift; sourceTree = "<group>"; };
 		8D2E98CB964515D6007C88B4 /* StyleChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StyleChips.swift; sourceTree = "<group>"; };
 		8DB456E628824B578B6A4293 /* Binding+Element.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Binding+Element.swift"; sourceTree = "<group>"; };
+		8DBEFA98581A6B1E87BA3914 /* ImageWellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageWellTests.swift; sourceTree = "<group>"; };
 		8DEFE47F8E8040C0FB6721D6 /* AspectPresetGridTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AspectPresetGridTests.swift; sourceTree = "<group>"; };
 		8E065B51F10EB3D494A5138B /* MegapixelField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MegapixelField.swift; sourceTree = "<group>"; };
 		8E6D7302AA8AB9D18EDACD05 /* PaneLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneLayout.swift; sourceTree = "<group>"; };
@@ -1332,6 +1336,7 @@
 				8B2A8574EE932E2F7883D31C /* ImageMetadataInfo.swift */,
 				D776D62562D137DBCD692E19 /* ImageMetadataPanel.swift */,
 				E8ABD38DDA54CEA5A4DDC2C4 /* ImageShare.swift */,
+				2AB78C0EEEFBC4355ADBB29B /* ImageWell.swift */,
 				C2D77F184D7A70B4668B21CA /* Img2ImgInputView.swift */,
 				A0CBC2E2A6CCF99FAB3F5B32 /* InfoButton.swift */,
 				AADB0159980B7D99BDE55C34 /* InsetTextEditor.swift */,
@@ -1485,6 +1490,7 @@
 				BFF8695D43491FE4C5488DD1 /* ImageMetadataWriterTests+Attributes.swift */,
 				2A3BE455AF3243D4863BDCEF /* ImageMetadataWriterTests+ImageIO.swift */,
 				444B5198F2FA32283F0BA8FC /* ImagePasteboardTests.swift */,
+				8DBEFA98581A6B1E87BA3914 /* ImageWellTests.swift */,
 				2E61E787BC7111EA7A105BB1 /* ImageZoomStateTests.swift */,
 				27CD3F3AF985E21EA6FE1CD7 /* JobAccessPathsTests.swift */,
 				AA1D533A5756E598F492A769 /* JobCodableTests.swift */,
@@ -2251,6 +2257,7 @@
 				D64DBE13C04DBF794D2EEFD7 /* ImageMetadataWriter.swift in Sources */,
 				C4868184D5FE8BBD4CA73D13 /* ImagePasteboard.swift in Sources */,
 				60FC6F8B8D2821EA7A08241B /* ImageShare.swift in Sources */,
+				27D5E79AB12C3AFB5DBDDAE6 /* ImageWell.swift in Sources */,
 				CE75497921DCA53F9677935E /* ImageZoomState.swift in Sources */,
 				6A56BDEE0CD9F7BA5BCA8E13 /* Img2ImgInputView.swift in Sources */,
 				F14D3C7DD61093CF32259D13 /* InfoButton.swift in Sources */,
@@ -2553,6 +2560,7 @@
 				B0419914D8CFC469B8BD60F3 /* ImageMetadataWriterTests+ImageIO.swift in Sources */,
 				871C1A0DA2FE3E6A7D6182DE /* ImageMetadataWriterTests.swift in Sources */,
 				513E46C0C240CF89D450518F /* ImagePasteboardTests.swift in Sources */,
+				FB2FD9696CA2731BD3A6981A /* ImageWellTests.swift in Sources */,
 				504EE57B79A818894974C2C9 /* ImageZoomStateTests.swift in Sources */,
 				4ACF9E2BEFDDD9B271BE7DB4 /* JobAccessPathsTests.swift in Sources */,
 				7C8E12507285BB5EB27CF4EB /* JobCodableTests.swift in Sources */,
