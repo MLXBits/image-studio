@@ -111,7 +111,7 @@ struct GuidanceSlider: View {
         HStack(spacing: 6) {
             Slider(value: $guidance, in: 1.0 ... 15.0, step: 0.5)
                 .accessibilityLabel("Guidance")
-                .accessibilityValue(String(format: "%.1f", guidance))
+                .accessibilityValue(guidance.formatted(.number.precision(.fractionLength(1))))
                 .accessibilityHint(hint)
             SliderValueField(value: $guidance, range: 1.0 ... 15.0, step: 0.5, fractionDigits: 1, label: "Guidance value")
         }

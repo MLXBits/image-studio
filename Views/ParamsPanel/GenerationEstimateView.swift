@@ -24,7 +24,7 @@ struct GenerationEstimateView: View {
     }
 
     private var megapixelNumber: String {
-        String(format: megapixels < 1 ? "%.2f" : "%.1f", megapixels)
+        megapixels.formatted(.number.precision(.fractionLength(megapixels < 1 ? 2 : 1)))
     }
 
     private var megapixelText: String {
@@ -59,7 +59,7 @@ struct GenerationEstimateView: View {
             TextField("", text: $megapixelInput)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Megapixels")
-                .font(.system(.caption2, design: .monospaced))
+                .font(.caption2.monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .frame(width: 44)
                 .focused($megapixelFocused)

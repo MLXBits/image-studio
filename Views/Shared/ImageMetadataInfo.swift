@@ -24,7 +24,7 @@ struct ImageMetadataInfo {
     /// decimal so 512×512 reads "0.26 MP" rather than rounding to "0.3 MP".
     var megapixelText: String {
         let mp = Double(width * height) / 1_000_000
-        return String(format: mp < 1 ? "%.2f MP" : "%.1f MP", mp)
+        return "\(mp.formatted(.number.precision(.fractionLength(mp < 1 ? 2 : 1)))) MP"
     }
 
     /// "1 box" or "N boxes"; nil when there is no layout.
@@ -226,7 +226,7 @@ struct ImageMetadataInfo {
         } else {
             // Pre-inheritance sidecar (or a source that carried none): show the
             // upscale parameters directly, as before.
-            prompt = "Upscale \(meta.scale)× · softness \(String(format: "%.2f", meta.softness))"
+            prompt = "Upscale \(meta.scale)× · softness \(meta.softness.formatted(.number.precision(.fractionLength(2))))"
             negativePrompt = ""
             modelName = modelLabel
             seed = meta.seed
@@ -254,7 +254,7 @@ struct ImageMetadataInfo {
             loras = src.loras
             resolutionNote = "from \(src.width)×\(src.height)"
         } else {
-            prompt = "Upscale \(job.scale)× · softness \(String(format: "%.2f", job.softness))"
+            prompt = "Upscale \(job.scale)× · softness \(job.softness.formatted(.number.precision(.fractionLength(2))))"
             negativePrompt = ""
             modelName = job.modelLabel
             seed = job.resolvedSeed ?? job.seed
@@ -309,7 +309,7 @@ struct ImageMetadataInfo {
         var note = "PiD \(PidDecode.scaleFactor)× from \(width)×\(height)"
         // Only when it applied: a run at 0 is the default and adds nothing to read.
         if let degradeSigma, degradeSigma > 0 {
-            note += String(format: ", degrade σ %.2f", degradeSigma)
+            note += ", degrade σ \(degradeSigma.formatted(.number.precision(.fractionLength(2))))"
         }
         resolutionNote = note
         width *= PidDecode.scaleFactor
@@ -349,12 +349,13 @@ extension ImageMetadataInfo {
 }
 
 extension ImageMetadataInfo {
-    /// The Time row: whole minutes and seconds from `started` to `ended`, or nil
-    /// when either is unknown (sidecars from before start times were recorded).
-    static func elapsed(from started: Date?, to ended: Date?) -> String? {
+    /// The Time row: whole minutes and seconds from `started` to `ended`, in the
+    /// locale's duration format, or nil when either is unknown (sidecars from before
+    /// start times were recorded).
+    static func elapsed(from started: Date?, to ended: Date?, locale: Locale = .current) -> String? {
         guard let started, let ended else { return nil }
         let secs = Int(ended.timeIntervalSince(started))
-        return "\(secs / 60)m \(secs % 60)s"
+        return Duration.seconds(secs).formatted(.units(allowed: [.minutes, .seconds], width: .narrow).locale(locale))
     }
 }
 

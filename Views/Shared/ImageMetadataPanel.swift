@@ -130,7 +130,7 @@ struct ImageMetadataPanel: View {
                     seedField
                     metaField("Steps", "\(info.steps)")
                     if info.guidance != 1.0 {
-                        metaField("Guidance", String(format: "%.2f", info.guidance))
+                        metaField("Guidance", info.guidance.formatted(.number.precision(.fractionLength(2))))
                     }
                     if let t = info.generationTime {
                         metaField("Time", t)

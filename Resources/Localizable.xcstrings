@@ -158,6 +158,9 @@
         }
       }
     },
+    "%@ on disk" : {
+
+    },
     "%@ repo ID or local path" : {
 
     },

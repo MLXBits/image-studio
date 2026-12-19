@@ -46,7 +46,7 @@ struct DimensionSliderRow: View {
                 TextField("", text: $text)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel(label)
-                    .font(.system(.body, design: .monospaced))
+                    .font(.body.monospacedDigit())
                     .multilineTextAlignment(.trailing)
                     .frame(width: 60)
                     .focused($focused)

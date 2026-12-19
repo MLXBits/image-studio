@@ -198,7 +198,7 @@ struct ModelDefaultsView: View {
 
                 if vramGB > 0 {
                     EstimatePill(
-                        text: "≈\(String(format: "%.0f", vramGB)) GB with \(quantLabel)",
+                        text: "≈\(vramGB.formatted(.number.precision(.fractionLength(0)))) GB with \(quantLabel)",
                         systemImage: differentiateWithoutColor ? fit.systemImage : "memorychip",
                         role: fit.role
                     )

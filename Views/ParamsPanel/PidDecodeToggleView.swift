@@ -41,7 +41,7 @@ struct PidDecodeToggleView: View {
     }
 
     private static func format(_ value: Double) -> String {
-        String(format: "%.2f", value)
+        value.formatted(.number.precision(.fractionLength(2)))
     }
 
     @Binding var pidDecode: Bool
@@ -93,7 +93,7 @@ struct PidDecodeToggleView: View {
 
                     if pidDecode {
                         Text("→ \(width * PidDecode.scaleFactor)×\(height * PidDecode.scaleFactor)")
-                            .font(.system(.caption, design: .monospaced))
+                            .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
 
@@ -143,7 +143,7 @@ struct PidDecodeToggleView: View {
                 TextField("", text: $sigmaText)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Degrade sigma")
-                    .font(.system(.subheadline, design: .monospaced))
+                    .font(.subheadline.monospacedDigit())
                     .multilineTextAlignment(.trailing)
                     .frame(width: 48)
                     .focused($sigmaFocused)
@@ -155,7 +155,7 @@ struct PidDecodeToggleView: View {
                     }
             }
             .accessibilityLabel("PiD degrade sigma")
-            .accessibilityValue(String(format: "%.2f", pidDegradeSigma))
+            .accessibilityValue(Self.format(pidDegradeSigma))
             // Keep the buffer in step with changes made by the arrows, a metadata replay,
             // or the last-used form restore — but never while the user is mid-edit.
             .onAppear { sigmaText = Self.format(pidDegradeSigma) }

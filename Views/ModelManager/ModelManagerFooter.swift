@@ -14,7 +14,7 @@ struct ModelManagerFooter: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(String(format: "%.1f GB on disk", Double(bytes) / 1_073_741_824))
+            Text("\(bytes.formatted(.byteCount(style: .file))) on disk")
                 .font(.caption).foregroundStyle(.secondary)
                 .lineLimit(1)
                 .help("Models in \(Self.tilde(hubDir)), and older copies in \(Self.tilde(savedDir))")
