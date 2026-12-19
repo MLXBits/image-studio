@@ -204,29 +204,13 @@ struct PreviewPaneView: View {
             if hasPrev || hasNext {
                 HStack(spacing: 0) {
                     if hasPrev {
-                        Button { onNavigatePrev?() } label: {
-                            Image(systemName: Symbol.previous)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
-                                .background(.fill.tertiary, in: Circle())
-                        }
-                        .buttonStyle(.iconButton)
-                        .accessibilityLabel("Previous image")
-                        .padding(.leading, 14)
+                        navButton(Symbol.previous, label: "Previous image") { onNavigatePrev?() }
+                            .padding(.leading, 14)
                     }
                     Spacer()
                     if hasNext {
-                        Button { onNavigateNext?() } label: {
-                            Image(systemName: Symbol.next)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
-                                .background(.fill.tertiary, in: Circle())
-                        }
-                        .buttonStyle(.iconButton)
-                        .accessibilityLabel("Next image")
-                        .padding(.trailing, 14)
+                        navButton(Symbol.next, label: "Next image") { onNavigateNext?() }
+                            .padding(.trailing, 14)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -366,5 +350,22 @@ enum PreviewEscape {
         }
         let responder = keyWindow?.firstResponder
         return !(responder is NSText || responder is KeyView || responder is NSTableView)
+    }
+}
+
+private extension PreviewPaneView {
+    /// Previous or next over the shown image: clear glass with its dimming layer, as
+    /// the full-size viewer's arrows, so the glyph reads over a bright image.
+    func navButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
+                .glassEffect(.clear, in: Circle())
+                .mediaDimming(in: Circle())
+        }
+        .buttonStyle(.iconButton)
+        .accessibilityLabel(label)
     }
 }
