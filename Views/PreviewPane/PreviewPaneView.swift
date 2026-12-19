@@ -253,7 +253,7 @@ struct PreviewPaneView: View {
     }
 
     private var cancelledView: some View {
-        ContentUnavailableView("Cancelled", systemImage: "stop.circle")
+        ContentUnavailableView("Cancelled", systemImage: Symbol.cancelJob)
     }
 
     /// The model page a failed run links to when its log names no repo: the

@@ -270,8 +270,10 @@ job `stop.circle`, retry `arrow.clockwise`, reset `arrow.uturn.backward`, settin
 `chevron.backward` / `chevron.forward`, a sequence `arrow.forward`. A failed check is
 `StatusRole.error`'s glyph. Direction arrows are backward and forward so they flip
 right to left, and ← and → step through images with `ArrowStep`, in reading order.
-The `legacy_symbol` lint rule rejects `doc.on.doc`, `doc.on.clipboard`, `gear` and
-the fixed `left` / `right` arrows.
+Refresh (fetching a list again) is `arrow.clockwise` too, as `Symbol.refresh`; a
+collapsed disclosure is `Symbol.collapsed`. The `legacy_symbol` lint rule rejects a
+mapped glyph, or a variant of one (`trash.fill`), named anywhere but `Symbols.swift`,
+plus `doc.on.doc`, `doc.on.clipboard`, `gear` and the fixed `left` / `right` arrows.
 
 Two traps that produced most of the original ~45 undersized targets:
 
@@ -357,7 +359,8 @@ Capitalisation (HIG-W8-14):
   rating badge shows "★ 5" in its smallest cells).
 - **`.system(size:)` only for a hero glyph or media chrome**, with
   `// swiftlint:disable:next fixed_font_size` and the reason. The `fixed_font_size`
-  rule enforces it; the box canvas is B16's.
+  rule enforces it, for `.custom(_:size:)` and a literal `NSFont` size too; the box
+  canvas is B16's.
 - **Numbers** take tabular digits in SF Pro: `.font(.body.monospacedDigit())`. SF Mono
   (`design: .monospaced`) is for code, logs, JSON, hex, paths and tags.
 - **Formatting:** disk sizes `bytes.formatted(.byteCount(style: .file))` (Finder's

@@ -26,7 +26,7 @@
 
 1. **A lint rule firing on a string that is on disk or goes to a CLI** (`HF_TOKEN`, an `hf` repo path, a `@AppStorage` value): it must keep its spelling with a `swiftlint:disable:next` and a reason, never be "fixed". Task 1 Step 7 and Task 3 Step 6 audit every hit before enabling.
 2. **The Settings tab's on-disk value changing** when it gains a title: `@AppStorage("settingsTab")` would reset every user's last tab. Pinned by `settingsTabRawValuesAreOnDisk` (Task 1).
-3. **A decimal comma reaching the CLI or the clipboard metadata** after `String(format:)` becomes `.formatted`: only on-screen text and accessibility values change; strings built for `buildArgs` or the "Copy metadata" text keep POSIX formatting. Task 4 Step 4 lists which sites stay.
+3. **A decimal comma reaching the CLI or the clipboard metadata** after `String(format:)` becomes `.formatted`: on-screen text, accessibility values and copied metadata follow the locale; strings built for `buildArgs` and sidecars keep POSIX formatting. Task 4 Step 4 lists which sites stay. (Amended after the final review: copied metadata was first kept POSIX, which mixed "0,26" with "3.50" in one copy.)
 4. **A row overflowing the 305pt budget** after font changes (style chips, steps + seed, dimension header): the panel clips every label's leading edge. Task 5 Step 5 probes them.
 5. **Arrow keys under right-to-left**: ← must mean previous in LTR and next in RTL in the viewer and Compare. Pinned by `ArrowStepTests` (Task 3).
 
@@ -188,7 +188,7 @@
   - Numbers in SF Mono → `.monospacedDigit()` on the text style (e.g. `.font(.body.monospacedDigit())`). Code, logs, JSON, hex and paths keep `design: .monospaced` (`NotepadView`, `ErrorBox`, `FailedJobView`, `ColorPaletteEditor`).
   - `ModelManagerFooter:17` → `Text("\(bytes.formatted(.byteCount(style: .file))) on disk")`.
   - On-screen and accessibility decimals (`GenerationEstimateView:27`, `PidDecodeToggleView:44,158`, `ImageMetadataInfo:27,229,257,312`, `ImageMetadataPanel:133`, `Img2ImgInputView:130` → `.formatted(.percent…)`, `PanelSections:114`, `ModelDefaultsView:201`) → `.formatted(.number.precision(.fractionLength(n)))` with the same `n` as today.
-  - **Stay as `String(format:)`:** `ImageMetadataPanel.swift:183,274` (Copy-metadata text, pasted into other tools), `ColorPaletteEditor.swift:184` (hex), and anything that reaches `buildArgs` — check `PidDecodeToggleView:44`'s callers before changing it.
+  - **Stay as `String(format:)`:** `ColorPaletteEditor.swift:184` (hex), and anything that reaches `buildArgs` or a sidecar — check `PidDecodeToggleView:44`'s callers before changing it. Copied metadata (`ImageMetadataPanel.swift:183,274`) follows the locale through `DisplayNumber` (amended after the final review).
   - Catalog download and RAM sizes (`ModelSelection.swift:112`, `QuantRowView.swift:32-39`) are approximate GB estimates from the catalog, not byte counts: they stay.
 - [ ] **Step 5: Lint gate, build, `scripts/sync-strings.sh`, tests.**
 - [ ] **Step 6: Commit** — `"HIG B14b: SF Pro tabular digits for numbers, Finder-matching sizes, locale-aware decimals and durations (HIG-W8-08, HIG-W8-17)"`

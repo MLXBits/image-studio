@@ -33,7 +33,7 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             generationTab
-                .tabItem { Label(SettingsTab.generation.title, systemImage: "wand.and.stars") }
+                .tabItem { Label(SettingsTab.generation.title, systemImage: Symbol.generate) }
                 .tag(SettingsTab.generation)
 
             ModelDefaultsView()
@@ -46,7 +46,7 @@ struct SettingsView: View {
                 .tag(SettingsTab.loras)
 
             advancedTab
-                .tabItem { Label(SettingsTab.advanced.title, systemImage: "gearshape") }
+                .tabItem { Label(SettingsTab.advanced.title, systemImage: Symbol.settings) }
                 .tag(SettingsTab.advanced)
         }
         // Taller on demand: the grouped forms and the LoRA library scroll less
@@ -242,7 +242,7 @@ struct SettingsView: View {
                     Button {
                         refreshServerLoras()
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        Image(systemName: Symbol.refresh)
                     }
                     .buttonStyle(.iconButton)
                     .disabled(comfyModels.status == .loading)

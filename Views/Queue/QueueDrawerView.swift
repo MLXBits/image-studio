@@ -295,7 +295,7 @@ private struct JobStatusIcon: View {
                 .foregroundStyle(StatusRole.error.color)
 
         case .cancelled:
-            Image(systemName: "stop.circle.fill")
+            Image(systemName: Symbol.cancelJob)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

@@ -168,7 +168,7 @@ the AGENTS.md rule is the guard.
 Call sites switch to the constants for the mapped concepts. The 17 `xmark.circle.fill` uses
 are classified one by one into clear / close / cancel / remove / failed.
 
-**`legacy_symbol` lint rule**: rejects `"doc.on.doc"`, `"doc.on.clipboard"`, `"gear"`
+**`legacy_symbol` lint rule** (widened after the CodeRabbit review: it also rejects every mapped glyph and its variants, such as `"trash.fill"`, outside `Symbols.swift`): rejects `"doc.on.doc"`, `"doc.on.clipboard"`, `"gear"`
 (exact), `"chevron.left"`, `"chevron.right"`, `"arrow.right"`, `"arrow.left"` (exact names,
 so `arrow.left.arrow.right` passes) in `App/` and `Views/`. Full map adherence isn't lintable;
 the constants file is the guard.
@@ -218,7 +218,7 @@ Rules (into AGENTS.md as a short "Type" section):
   with `imageScale`); `PreviewPaneView` 15pt chevrons → `.body.weight(.semibold)`;
   `IdeogramElementCard` 10pt rounded → `.caption2.weight(.bold)`, keeping `design: .rounded` via
   `Font.system(.caption2, design: .rounded)`.
-- **`fixed_font_size` lint rule**: rejects `\.system\(size:` in `App/` and `Views/`, excluding
+- **`fixed_font_size` lint rule**: rejects `\.system\(size:` (and, after the CodeRabbit review, `.custom(_:size:)` and a literal `NSFont` size) in `App/` and `Views/`, excluding
   the two B16 canvas files. The allowed hero sites carry `// swiftlint:disable:next
   fixed_font_size` with a reason.
 - No `dynamicTypeSize` caps: they have no effect on macOS today and would be dead code.

@@ -168,15 +168,17 @@ custom_rules:
     severity: error
 
   # One symbol per concept from Views/Shared/Symbols.swift (AGENTS.md › Icon
-  # buttons and hit targets › Symbol map; HIG-W8-09). Copy and paste use their
-  # current names, and a direction arrow flips right to left (HIG-W8-19).
+  # buttons and hit targets › Symbol map; HIG-W8-09): a mapped glyph, or a variant
+  # of one, is named only there. Copy and paste use their current names, and a
+  # direction arrow flips right to left (HIG-W8-19).
   legacy_symbol:
     name: "Legacy or fixed-direction symbol"
-    regex: '"(doc\.on\.doc|doc\.on\.clipboard|gear|chevron\.left|chevron\.right|arrow\.left|arrow\.right)"'
+    regex: '"(doc\.on\.doc|doc\.on\.clipboard|gear|chevron\.left|chevron\.right|arrow\.left|arrow\.right|trash(\.fill|\.circle(\.fill)?)?|minus\.circle(\.fill)?|xmark\.circle(\.fill)?|stop\.circle(\.fill)?|arrow\.clockwise(\.circle(\.fill)?)?|arrow\.counterclockwise(\.circle(\.fill)?)?|arrow\.uturn\.backward(\.circle(\.fill)?)?|gearshape(\.fill|\.2(\.fill)?)?|wand\.and\.(stars|sparkles)(\.inverse)?|heart(\.fill|\.circle(\.fill)?)?|document\.on\.(document|clipboard)(\.fill)?|chevron\.(backward|forward)|arrow\.forward)"'
     included:
       - "App/.*\\.swift"
       - "Views/.*\\.swift"
     excluded:
+      - "Views/Shared/Symbols\\.swift"
       - "Views/Shared/BBox/BBoxEditorView\\+Canvas\\.swift"  # B16
       - "Views/Shared/BBox/BBoxGeometry\\.swift"  # B16
     message: "Use Symbols.swift (AGENTS.md › Symbol map); a direction arrow is backward/forward so it flips."
@@ -187,7 +189,7 @@ custom_rules:
   # `swiftlint:disable:next fixed_font_size` and the reason. The canvas is B16's.
   fixed_font_size:
     name: "Fixed font size"
-    regex: '\.system\(size:'
+    regex: '\.system\(size:|\.custom\([^)]*size:|NSFont\.\w+\(ofSize: *[0-9]'
     included:
       - "App/.*\\.swift"
       - "Views/.*\\.swift"

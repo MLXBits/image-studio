@@ -17,6 +17,8 @@ nonisolated enum Symbol {
     static let cancelJob = "stop.circle"
     /// Runs a failed or cancelled job again.
     static let retry = "arrow.clockwise"
+    /// Fetches a list again (models on a server or endpoint).
+    static let refresh = "arrow.clockwise"
     /// Puts a value back to its default.
     static let reset = "arrow.uturn.backward"
     static let settings = "gearshape"
@@ -27,6 +29,8 @@ nonisolated enum Symbol {
     /// Previous and next in reading order; both flip right to left.
     static let previous = "chevron.backward"
     static let next = "chevron.forward"
+    /// A collapsed disclosure; it flips right to left. Expanded is `chevron.down`.
+    static let collapsed = "chevron.forward"
     /// "This, then that": flips right to left.
     static let sequence = "arrow.forward"
 }

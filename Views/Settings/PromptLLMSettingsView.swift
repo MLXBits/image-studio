@@ -257,7 +257,7 @@ struct PromptLLMSettingsView: View {
                         commitAPIKey()
                         Task { await refreshModels() }
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        Image(systemName: Symbol.refresh)
                     }
                     .buttonStyle(.borderless)
                     .iconLabel("Reload Models", help: "Reload the model list from the endpoint")
