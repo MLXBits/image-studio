@@ -43,13 +43,13 @@ struct IdeogramCaptionEditorView: View {
                 // Two buttons, not a menu: a split-button main click would run Copy and
                 // clobber the system clipboard, so each action is its own explicit button.
                 Button { copyJSON() } label: {
-                    Image(systemName: "doc.on.doc").font(.caption)
+                    Image(systemName: Symbol.copy).font(.caption)
                 }
                 .buttonStyle(.iconButton)
                 .iconLabel("Copy JSON", help: "Copy the caption as Ideogram 4 JSON")
 
                 Button { pasteJSON() } label: {
-                    Image(systemName: "doc.on.clipboard").font(.caption)
+                    Image(systemName: Symbol.paste).font(.caption)
                 }
                 .buttonStyle(.iconButton)
                 .iconLabel(

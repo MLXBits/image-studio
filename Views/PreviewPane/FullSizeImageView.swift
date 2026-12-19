@@ -31,6 +31,7 @@ struct FullSizeImageView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(GalleryStore.self) private var gallery
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var monitors = EventMonitors()
     @State private var hostWindow = WindowRef()
     @State private var chromeVisible: Bool = true
@@ -77,7 +78,7 @@ struct FullSizeImageView: View {
             VStack {
                 HStack {
                     Button { onDismiss() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.close)
                             .font(.title2)
                             .symbolRenderingMode(.hierarchical)
                             .foregroundStyle(.primary)
@@ -105,12 +106,12 @@ struct FullSizeImageView: View {
             if hasPrev || hasNext {
                 HStack(spacing: 0) {
                     if hasPrev {
-                        navButton("chevron.left", label: "Previous image", prev: true)
+                        navButton(Symbol.previous, label: "Previous image", prev: true)
                             .padding(.leading, 20)
                     }
                     Spacer()
                     if hasNext {
-                        navButton("chevron.right", label: "Next image", prev: false)
+                        navButton(Symbol.next, label: "Next image", prev: false)
                             .padding(.trailing, 20)
                     }
                 }
@@ -297,13 +298,8 @@ struct FullSizeImageView: View {
             onDismiss()
             return nil
         }
-        switch event.keyCode {
-        case 123: // Left
-            navigate(prev: true); return nil
-        case 124: // Right
-            navigate(prev: false); return nil
-        default:
-            break
+        if let step = ArrowStep.step(keyCode: event.keyCode, layoutDirection: layoutDirection) {
+            navigate(prev: step < 0); return nil
         }
         // Culling keys — only when this overlay owns a gallery item (callbacks set).
         guard onFlag != nil || onRating != nil, let key = CullKey(event) else { return event }

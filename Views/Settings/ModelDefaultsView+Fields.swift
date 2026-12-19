@@ -229,7 +229,7 @@ extension ModelDefaultsView {
     /// A small × button to clear an override back to the model default
     func resetButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: "xmark.circle.fill")
+            Image(systemName: Symbol.clear)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

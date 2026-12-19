@@ -87,7 +87,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
 
     /// Quiet: the bar and status line below say how the run is going.
     private var generatingPlaceholder: some View {
-        Image(systemName: "wand.and.stars")
+        Image(systemName: Symbol.generate)
             .font(.largeTitle)
             .foregroundStyle(.quaternary)
             .accessibilityLabel(Text(placeholder))

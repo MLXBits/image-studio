@@ -74,7 +74,7 @@ struct Flux3LayoutElementCard: View {
 
             VStack(spacing: 4) {
                 Button(action: context.onRemove) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: Symbol.remove)
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }

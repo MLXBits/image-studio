@@ -9,7 +9,7 @@ struct SupportNudgeBanner: View {
     var body: some View {
         if support.showsNudge {
             HStack(spacing: 8) {
-                Image(systemName: "heart.fill")
+                Image(systemName: Symbol.support)
                     .foregroundStyle(ColorRole.supportHeart)
                     .font(.caption)
                     .accessibilityHidden(true)

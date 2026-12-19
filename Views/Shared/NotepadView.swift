@@ -74,7 +74,7 @@ struct NotepadView: View {
                     copied = false
                 }
             } label: {
-                Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : Symbol.copy)
             }
             .disabled(settings.notepadText.isEmpty)
             .help("Copy the entire note to the clipboard")

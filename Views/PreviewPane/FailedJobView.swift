@@ -102,14 +102,14 @@ struct FailedJobView: View {
     private var actionButtons: some View {
         HStack(spacing: 8) {
             if let onRetry {
-                Button("Retry", systemImage: "arrow.clockwise", action: onRetry)
+                Button("Retry", systemImage: Symbol.retry, action: onRetry)
             }
             if let onApplySettings {
                 Button("Apply Settings", systemImage: "slider.horizontal.3", action: onApplySettings)
                     .help("Apply this job's settings to the form")
             }
             // A checkmark for a moment, as the other copy buttons do (HIG-W5-19).
-            Button(logCopied ? "Copied" : "Copy Log", systemImage: logCopied ? "checkmark" : "doc.on.doc") {
+            Button(logCopied ? "Copied" : "Copy Log", systemImage: logCopied ? "checkmark" : Symbol.copy) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(logText, forType: .string)
                 logCopied = true

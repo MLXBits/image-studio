@@ -261,6 +261,18 @@ Button { … } label: { Image(systemName: "dice").font(.caption) }
 - For a label of content-driven width (icon + count, a progress readout), pin only
   the height: `.frame(minWidth:minHeight:) + .contentShape(Rectangle())`.
 
+**Symbol map** (HIG-W8-09). A concept on this list uses its `Symbol` constant
+(`Views/Shared/Symbols.swift`), never the name: delete `trash`, remove from a list
+`minus.circle`, clear a field `xmark.circle.fill`, close an overlay `xmark`, cancel a
+job `stop.circle`, retry `arrow.clockwise`, reset `arrow.uturn.backward`, settings
+`gearshape`, generate `wand.and.stars`, support `heart.fill`, copy
+`document.on.document`, paste `document.on.clipboard`, previous and next
+`chevron.backward` / `chevron.forward`, a sequence `arrow.forward`. A failed check is
+`StatusRole.error`'s glyph. Direction arrows are backward and forward so they flip
+right to left, and ← and → step through images with `ArrowStep`, in reading order.
+The `legacy_symbol` lint rule rejects `doc.on.doc`, `doc.on.clipboard`, `gear` and
+the fixed `left` / `right` arrows.
+
 Two traps that produced most of the original ~45 undersized targets:
 
 - **`.padding()` after `.buttonStyle(...)` is not hit area.** It offsets layout, so

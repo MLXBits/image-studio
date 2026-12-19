@@ -39,7 +39,7 @@ struct Img2ImgInputView: View {
                     Button {
                         imagePath = ""
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.clear)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -83,7 +83,7 @@ struct Img2ImgInputView: View {
 
             if clipboardHasImage {
                 Button { pasteImage() } label: {
-                    Image(systemName: "doc.on.clipboard")
+                    Image(systemName: Symbol.paste)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 4)
                 }

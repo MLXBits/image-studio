@@ -164,7 +164,7 @@ struct EditImageListView: View {
 
             if clipboardHasImage {
                 Button { paste() } label: {
-                    Image(systemName: "doc.on.clipboard")
+                    Image(systemName: Symbol.paste)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 4)
                 }
@@ -206,7 +206,7 @@ struct EditImageListView: View {
             Button {
                 paths.remove(at: index)
             } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                Image(systemName: Symbol.remove).foregroundStyle(.secondary)
             }
             .buttonStyle(.iconButton)
             .accessibilityLabel("Remove image")

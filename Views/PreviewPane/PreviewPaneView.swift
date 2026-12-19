@@ -187,7 +187,7 @@ struct PreviewPaneView: View {
 
                 if showsClearButton {
                     Button { onClear() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.clear)
                             .font(.title3)
                             .symbolRenderingMode(.hierarchical)
                             .foregroundStyle(.secondary)
@@ -205,7 +205,7 @@ struct PreviewPaneView: View {
                 HStack(spacing: 0) {
                     if hasPrev {
                         Button { onNavigatePrev?() } label: {
-                            Image(systemName: "chevron.left")
+                            Image(systemName: Symbol.previous)
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
@@ -218,7 +218,7 @@ struct PreviewPaneView: View {
                     Spacer()
                     if hasNext {
                         Button { onNavigateNext?() } label: {
-                            Image(systemName: "chevron.right")
+                            Image(systemName: Symbol.next)
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
@@ -262,7 +262,7 @@ struct PreviewPaneView: View {
     /// glyph and title sizes from the system (HIG-W8-20).
     private var idleView: some View {
         ContentUnavailableView {
-            Label("Ready to Generate", systemImage: "wand.and.sparkles")
+            Label("Ready to Generate", systemImage: Symbol.generate)
         } description: {
             Text("Write a prompt and press \(KeyboardShortcutCatalog.generate.symbols)")
         }

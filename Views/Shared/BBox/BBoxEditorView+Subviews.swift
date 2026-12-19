@@ -126,7 +126,7 @@ extension BBoxEditorView {
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 74)
                 .controlSize(.small)
-            Image(systemName: "arrow.right").font(.caption2).foregroundStyle(.secondary)
+            Image(systemName: Symbol.sequence).font(.caption2).foregroundStyle(.secondary)
             TextField("feet", text: $anchorLabelB)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 74)

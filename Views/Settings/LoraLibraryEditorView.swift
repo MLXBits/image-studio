@@ -136,7 +136,7 @@ struct LoraLibraryEditorView: View {
             Button("Edit…") { editing = entry }
             // Hidden, not omitted, so Edit stays aligned.
             let removable = isRemovable(entry)
-            Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            Button { deleting = entry } label: { Image(systemName: Symbol.remove).foregroundStyle(.secondary) }
                 .buttonStyle(.iconButtonCompact)
                 .iconLabel("Remove \(entry.displayName)")
                 .opacity(removable ? 1 : 0)
@@ -399,7 +399,7 @@ struct LoraStacksEditorView: View {
             Button {
                 deleting = stack
             } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                Image(systemName: Symbol.remove).foregroundStyle(.secondary)
             }
             .buttonStyle(.iconButtonCompact)
             .iconLabel("Remove \(stack.displayName)")

@@ -97,7 +97,7 @@ struct IdeogramElementCard: View {
             // action buttons, the type chip, and the bbox icon are evenly distributed.
             VStack(spacing: 4) {
                 Button(action: onRemove) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: Symbol.remove)
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }

@@ -208,7 +208,7 @@ nonisolated extension ImageMenuModel {
         let title = context.count > 1
             ? String(localized: "Copy \(context.count) Images", comment: "Image menus: copies the selected images")
             : String(localized: "Copy Image", comment: "Image menus: copies the image")
-        return item(.copyImage, title, systemImage: "doc.on.doc")
+        return item(.copyImage, title, systemImage: Symbol.copy)
     }
 
     /// The image's prompt and seed, when it has them, and its path.
@@ -242,7 +242,7 @@ nonisolated extension ImageMenuModel {
         let title = context.count > 1
             ? String(localized: "Move \(context.count) Images to Trash", comment: "Gallery context menu, several images")
             : String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
-        return item(.moveToTrash, title, systemImage: "trash")
+        return item(.moveToTrash, title, systemImage: Symbol.delete)
     }
 
     /// Default, the other folders and New Folder…. A folder is left out only when

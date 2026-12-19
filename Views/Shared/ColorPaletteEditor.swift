@@ -62,7 +62,7 @@ struct ColorPaletteEditor: View {
                 rowIDs.remove(at: idx)
                 colors.remove(at: idx)
             } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: Symbol.remove)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

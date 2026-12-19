@@ -226,7 +226,7 @@ struct PromptTemplatePickerView: View {
             Button {
                 deleteCustomTemplate(id: template.id)
             } label: {
-                Image(systemName: "trash")
+                Image(systemName: Symbol.delete)
                     .font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
@@ -433,7 +433,7 @@ struct TemplateEditSheet: View {
                     Button {
                         exampleImagePath = ""
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.clear)
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.iconButton)

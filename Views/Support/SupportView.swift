@@ -10,7 +10,7 @@ struct SupportView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "heart.circle.fill")
+            Image(systemName: Symbol.support)
                 .font(.system(size: 44))
                 .foregroundStyle(ColorRole.supportHeart)
                 .accessibilityHidden(true)

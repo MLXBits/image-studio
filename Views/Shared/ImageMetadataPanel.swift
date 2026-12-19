@@ -94,7 +94,7 @@ struct ImageMetadataPanel: View {
                     Button {
                         PathCopy.copy(info.prompt)
                     } label: {
-                        Image(systemName: "doc.on.doc")
+                        Image(systemName: Symbol.copy)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -233,7 +233,7 @@ struct ImageMetadataPanel: View {
                 Button {
                     ImageFileCommands.copy([path], settings: settings, gallery: gallery)
                 } label: {
-                    Image(systemName: "doc.on.doc")
+                    Image(systemName: Symbol.copy)
                 }
                 .buttonStyle(.bordered)
                 .help("Copy image to clipboard")

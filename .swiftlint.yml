@@ -166,3 +166,18 @@ custom_rules:
       - "Views/Shared/Terms\\.swift"
     message: "Use the word in GLOSSARY.md › Words in the UI (Terms.swift for brand names and Settings paths)."
     severity: error
+
+  # One symbol per concept from Views/Shared/Symbols.swift (AGENTS.md › Icon
+  # buttons and hit targets › Symbol map; HIG-W8-09). Copy and paste use their
+  # current names, and a direction arrow flips right to left (HIG-W8-19).
+  legacy_symbol:
+    name: "Legacy or fixed-direction symbol"
+    regex: '"(doc\.on\.doc|doc\.on\.clipboard|gear|chevron\.left|chevron\.right|arrow\.left|arrow\.right)"'
+    included:
+      - "App/.*\\.swift"
+      - "Views/.*\\.swift"
+    excluded:
+      - "Views/Shared/BBox/BBoxEditorView\\+Canvas\\.swift"  # B16
+      - "Views/Shared/BBox/BBoxGeometry\\.swift"  # B16
+    message: "Use Symbols.swift (AGENTS.md › Symbol map); a direction arrow is backward/forward so it flips."
+    severity: error
