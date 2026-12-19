@@ -346,6 +346,25 @@ Capitalisation (HIG-W8-14):
 - A button or menu item that opens a sheet, window or panel ends in "…" ("Edit…").
 - A button starts with a verb.
 
+## Type
+
+- **Text styles everywhere** (`.body`, `.callout`, `.caption`, `.caption2` …). They are
+  what follows system font changes. macOS has no Dynamic Type for other apps' text:
+  the Accessibility "Text size" slider reaches only Apple's listed apps, and nothing
+  can read it. So don't add `dynamicTypeSize` caps; they do nothing here.
+- **`.caption2` (10pt) is the floor.** Nothing smaller, glyphs included. Where a row
+  of glyphs can outgrow its space, fall back with `ViewThatFits` (the gallery's
+  rating badge shows "★ 5" in its smallest cells).
+- **`.system(size:)` only for a hero glyph or media chrome**, with
+  `// swiftlint:disable:next fixed_font_size` and the reason. The `fixed_font_size`
+  rule enforces it; the box canvas is B16's.
+- **Numbers** take tabular digits in SF Pro: `.font(.body.monospacedDigit())`. SF Mono
+  (`design: .monospaced`) is for code, logs, JSON, hex, paths and tags.
+- **Formatting:** disk sizes `bytes.formatted(.byteCount(style: .file))` (Finder's
+  decimal GB), durations through `Duration.formatted`, decimals through
+  `.formatted(.number.precision(.fractionLength(n)))`. Strings that go to a CLI or
+  into copied metadata keep `String(format:)`, so a decimal comma never leaks.
+
 ## Sheets, popovers and panels
 
 Pick the surface by what the user does while it is up (HIG audit B9):

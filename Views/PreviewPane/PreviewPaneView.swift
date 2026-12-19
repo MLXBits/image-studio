@@ -206,7 +206,7 @@ struct PreviewPaneView: View {
                     if hasPrev {
                         Button { onNavigatePrev?() } label: {
                             Image(systemName: Symbol.previous)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                                 .background(.fill.tertiary, in: Circle())
@@ -219,7 +219,7 @@ struct PreviewPaneView: View {
                     if hasNext {
                         Button { onNavigateNext?() } label: {
                             Image(systemName: Symbol.next)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                                 .background(.fill.tertiary, in: Circle())

@@ -181,3 +181,17 @@ custom_rules:
       - "Views/Shared/BBox/BBoxGeometry\\.swift"  # B16
     message: "Use Symbols.swift (AGENTS.md › Symbol map); a direction arrow is backward/forward so it flips."
     severity: error
+
+  # Text styles everywhere, `.caption2` (10pt) as the floor (AGENTS.md › Type;
+  # HIG-W7-15). A hero glyph or media chrome keeps a fixed size with a
+  # `swiftlint:disable:next fixed_font_size` and the reason. The canvas is B16's.
+  fixed_font_size:
+    name: "Fixed font size"
+    regex: '\.system\(size:'
+    included:
+      - "App/.*\\.swift"
+      - "Views/.*\\.swift"
+    excluded:
+      - "Views/Shared/BBox/BBoxEditorView\\+Canvas\\.swift"  # B16
+    message: "Use a text style; .caption2 is the floor (AGENTS.md › Type)."
+    severity: error

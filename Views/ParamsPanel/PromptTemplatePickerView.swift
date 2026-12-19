@@ -163,7 +163,7 @@ struct PromptTemplatePickerView: View {
                     editButtons(for: template)
                 }
                 Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 16))
+                    .font(.title3)
                     .foregroundStyle(isActive ? ColorRole.accent : Color.secondary)
                     .accessibilityHidden(true)
             }
@@ -205,7 +205,7 @@ struct PromptTemplatePickerView: View {
 
     private func placeholderIcon(for category: TemplateCategory) -> some View {
         Image(systemName: categorySymbol(for: category))
-            .font(.system(size: 18))
+            .font(.title2)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.fill.quaternary)

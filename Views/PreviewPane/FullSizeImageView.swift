@@ -219,7 +219,8 @@ struct FullSizeImageView: View {
     private func navButton(_ systemImage: String, label: String, prev: Bool) -> some View {
         Button { navigate(prev: prev) } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .medium))
+                // swiftlint:disable:next fixed_font_size
+                .font(.system(size: 20, weight: .medium)) // media chrome, sized to its 44pt target
                 .foregroundStyle(.primary)
                 .frame(width: Self.navButtonSize, height: Self.navButtonSize)
                 .glassEffect(.clear, in: Circle())

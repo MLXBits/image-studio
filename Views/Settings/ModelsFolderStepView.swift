@@ -14,7 +14,8 @@ struct ModelsFolderStepView: View {
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "shippingbox")
-                .font(.system(size: 44))
+                // swiftlint:disable:next fixed_font_size
+                .font(.system(size: 44)) // 44pt hero glyph above the page's title
                 .foregroundStyle(.secondary)
 
             VStack(spacing: 6) {

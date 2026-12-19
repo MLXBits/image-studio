@@ -90,12 +90,19 @@ private struct ThumbnailCellView: View, Equatable {
     @ViewBuilder
     private var ratingBadge: some View {
         if item.rating > 0 {
-            HStack(spacing: 1) {
-                ForEach(0 ..< item.rating, id: \.self) { _ in
+            // Five 10pt stars outgrow the smallest cell; there the count says it.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 1) {
+                    ForEach(0 ..< item.rating, id: \.self) { _ in
+                        Image(systemName: "star.fill")
+                    }
+                }
+                HStack(spacing: 2) {
                     Image(systemName: "star.fill")
-                        .font(.system(size: 7))
+                    Text(item.rating, format: .number)
                 }
             }
+            .font(.caption2.monospacedDigit())
             .foregroundStyle(ColorRole.rating)
             .padding(.horizontal, 4).padding(.vertical, 2)
             .imageBadge()
