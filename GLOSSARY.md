@@ -50,5 +50,33 @@ Replay that keeps the recorded seed, to reproduce or adjust the image.
 _Avoid_: Load Settings
 
 **Source image**:
-An image the user hands to the active model as input: its img2img image, or one of its edit references. The active model decides which input it fills, whatever family made the image.
+An image the user hands to the active model as input: its image-to-image source, or one of its edit references. The active model decides which input it fills, whatever family made the image.
 _Avoid_: img2img input (only one of the two inputs)
+
+## Words in the UI
+
+How UI text writes these, everywhere (HIG-W8-13). Brand names and Settings paths come from `Views/Shared/Terms.swift`; the `drifting_term` lint rule rejects the avoided forms in string literals.
+
+**Hugging Face**:
+The model hub. Two words, in every string; "Hugging Face token", not "HF token".
+_Avoid_: HuggingFace, HF
+
+**FLUX.3**:
+The model line, as its maker writes it: "FLUX.3 Klein". Swift names (`isFlux3`) are code, not UI.
+_Avoid_: FLUX 3
+
+**Image-to-image**:
+The mode that starts from a source image. In prose "image-to-image"; in a menu item "Use as Image-to-Image Source". The params panel's control is "Image Input".
+_Avoid_: img2img, img-2-img (in UI text)
+
+**Settings path**:
+A pointer into Settings, written "Settings ▸ Advanced ▸ Python" and built with `SettingsPath.text(_:_:)`, so a renamed tab renames every pointer.
+_Avoid_: →, ›, > as the separator; a hand-written "Settings ▸ …"
+
+**Retry**:
+Running a failed or cancelled job, or a failed request, again.
+_Avoid_: Try Again, Re-queue
+
+**Show in Finder**:
+Opening a file's folder in Finder with the file selected.
+_Avoid_: Reveal in Finder, Reveal

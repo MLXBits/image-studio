@@ -144,3 +144,25 @@ custom_rules:
       - "Views/Shared/BBox/BBoxGeometry\\.swift"  # B16
     message: "Use a ColorRole (AGENTS.md › Colours). B16 owns the excluded canvas files."
     severity: error
+
+  # One word per thing in UI text (GLOSSARY.md › Words in the UI; HIG-W8-13).
+  # Brand names and Settings paths (SettingsPath) come from Views/Shared/Terms.swift,
+  # so a renamed tab renames every pointer to it. A string
+  # that is on disk, goes to a CLI or is only logged keeps its spelling with a
+  # `swiftlint:disable:next drifting_term` and the reason.
+  drifting_term:
+    name: "Drifting term"
+    regex: 'HuggingFace|\bHF\b|FLUX 3|img-2-img|\b(img2img|Img2Img)\b|Reveal in Finder|Re-queue|Try Again|(?<!System )Settings (→|›|>|▸)'
+    match_kinds:
+      - string
+    included:
+      - "App/.*\\.swift"
+      - "Views/.*\\.swift"
+      - "Models/.*\\.swift"
+      - "Stores/.*\\.swift"
+      - "Runner/.*\\.swift"
+      - "Utilities/.*\\.swift"
+    excluded:
+      - "Views/Shared/Terms\\.swift"
+    message: "Use the word in GLOSSARY.md › Words in the UI (Terms.swift for brand names and Settings paths)."
+    severity: error

@@ -72,8 +72,8 @@ nonisolated extension FluxModelVariant {
                 """,
                 greatAt: ["Layout control", "Exact colors", "Structured captions"],
                 note: """
-                The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a Hugging \
-                Face token in Settings ▸ Advanced. BF16 is not gated.
+                The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a \
+                \(Terms.huggingFace) token in \(SettingsPath.text(.advanced)). BF16 is not gated.
                 """
             )
         case .krea2:

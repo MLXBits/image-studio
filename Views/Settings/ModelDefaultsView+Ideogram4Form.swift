@@ -59,7 +59,7 @@ extension ModelDefaultsView {
                 repo: repoBinding,
                 placeholder: "mflux-community/ideogram-4-mflux-bf16",
                 infoTitle: "Model source override",
-                infoDescription: "HF repo ID or absolute local path to Ideogram 4 weights."
+                infoDescription: "\(Terms.huggingFace) repo ID or absolute local path to Ideogram 4 weights."
                     + " Leave empty to use the mflux-community repo for the precision."
             ) { Task { await browseModelDir(binding: repoBinding) } }
 

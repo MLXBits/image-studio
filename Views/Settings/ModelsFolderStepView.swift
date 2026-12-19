@@ -52,7 +52,7 @@ struct ModelsFolderStepView: View {
     private var explanation: String {
         existingCache == nil
             ? "Models download into the app's own storage. To keep them on another drive, choose a folder. "
-            + "You can change this later in Settings ▸ Advanced."
+            + String(localized: "You can change this later in \(SettingsPath.text(.advanced)).", comment: "First-run models folder step")
             : "Models you've already downloaded with other tools are reused instead of downloaded again. "
             + "Click Choose in the next window to give the app access."
     }

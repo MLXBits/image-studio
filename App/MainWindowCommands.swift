@@ -152,7 +152,7 @@ extension KeyboardShortcutCatalog {
 
     static let generating = Section("Generating", [
         Entry("Generate, or add to the queue while a job runs", generate),
-        Entry("Generate a batch (size set in Settings ▸ Generation)", generateBatch),
+        Entry("Generate a batch (size set in \(SettingsPath.text(.generation)))", generateBatch),
         Entry("Stop the running job and cancel all pending jobs", stopAll),
         Entry("Choose an input image", chooseInputImage),
         Entry("Paste an image from the clipboard as the input image", pasteImage),

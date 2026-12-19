@@ -187,7 +187,7 @@ struct GemmaDetailView: View {
                 )
             }
             if settings.hfOffline, !cached, phase == nil {
-                Text("Offline mode is on (Settings ▸ Advanced)").font(.caption).foregroundStyle(.secondary)
+                Text("Offline mode is on (\(SettingsPath.text(.advanced)))").font(.caption).foregroundStyle(.secondary)
             }
             if case let .failed(message)? = phase {
                 DownloadFailureView(message: message, log: nil)

@@ -72,7 +72,7 @@ struct PromptLLMSettingsView: View {
                     }
                 }
             }
-            Text("HF repo ID or local path for the Gemma model.")
+            Text("\(Terms.huggingFace) repo ID or local path for the Gemma model.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             GrantHint(path: s.gemmaModelPath)

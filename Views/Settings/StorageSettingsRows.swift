@@ -21,7 +21,7 @@ struct StorageSettingsRows: View {
             Text(BuildFlavor.isAppStore
                 ? "Where models are downloaded. Choose your Hugging Face cache (~/.cache/huggingface) "
                 + "to share models with other tools."
-                : "Where HuggingFace caches downloaded model files. Default: ~/.cache/huggingface")
+                : "Where \(Terms.huggingFace) caches downloaded model files. Default: ~/.cache/huggingface")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

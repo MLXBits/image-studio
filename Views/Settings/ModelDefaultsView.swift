@@ -63,7 +63,7 @@ struct ModelDefaultsView: View {
 
     private var modelList: some View {
         List(selection: $selection) {
-            Section("FLUX 3") {
+            Section(Terms.flux3) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(FluxModelVariant.flux3Klein.displayName).font(.callout)
                     Text("Distilled · \(FluxModelVariant.flux3Klein.defaultSteps) steps")
@@ -214,8 +214,8 @@ struct ModelDefaultsView: View {
                 // clickable. The mflux-community Q8/Q4 repos are gated, each on its own
                 // card; the BF16 one is not.
                 Text("""
-                Q8 and Q4 are gated — accept access on each repo, then set your HF token in \
-                Settings → Advanced. \
+                Q8 and Q4 are gated — accept access on each repo, then set your \(Terms.huggingFace) token in \
+                \(SettingsPath.text(.advanced)). \
                 Q8: [mflux-community/ideogram-4-mflux-q8](https://huggingface.co/mflux-community/ideogram-4-mflux-q8). \
                 Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4).
                 """)

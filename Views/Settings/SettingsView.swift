@@ -5,16 +5,6 @@ extension Notification.Name {
 }
 
 struct SettingsView: View {
-    enum SettingsTab: String, CaseIterable, Identifiable {
-        case generation = "Generation"
-        case models = "Models"
-        case loras = "LoRAs"
-        case advanced = "Advanced"
-        var id: String {
-            rawValue
-        }
-    }
-
     private enum LoraTabMode: String, CaseIterable, Identifiable {
         case library = "Library"
         case stacks = "Stacks"
@@ -43,20 +33,20 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             generationTab
-                .tabItem { Label("Generation", systemImage: "wand.and.stars") }
+                .tabItem { Label(SettingsTab.generation.title, systemImage: "wand.and.stars") }
                 .tag(SettingsTab.generation)
 
             ModelDefaultsView()
                 .environment(settings)
-                .tabItem { Label("Models", systemImage: "cpu") }
+                .tabItem { Label(SettingsTab.models.title, systemImage: "cpu") }
                 .tag(SettingsTab.models)
 
             lorasTab
-                .tabItem { Label("LoRAs", systemImage: "square.stack.3d.up") }
+                .tabItem { Label(SettingsTab.loras.title, systemImage: "square.stack.3d.up") }
                 .tag(SettingsTab.loras)
 
             advancedTab
-                .tabItem { Label("Advanced", systemImage: "gearshape") }
+                .tabItem { Label(SettingsTab.advanced.title, systemImage: "gearshape") }
                 .tag(SettingsTab.advanced)
         }
         // Taller on demand: the grouped forms and the LoRA library scroll less
@@ -117,7 +107,7 @@ struct SettingsView: View {
                         """
                         The aspect-ratio buttons in the parameters size the canvas to this total \
                         area, keeping the ratio. \(bolt) switches them to the rapid-iteration target — \
-                        draft fast, then upscale with img-2-img. Each model's step size and \
+                        draft fast, then upscale with image-to-image. Each model's step size and \
                         megapixel ceiling still apply on top.
                         """
                     )
@@ -291,7 +281,7 @@ struct SettingsView: View {
         return Form {
             PythonSettingsSection()
 
-            Section("HuggingFace") {
+            Section(Terms.huggingFace) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         // Saved on Return, focus loss, a pause in typing or closing, not

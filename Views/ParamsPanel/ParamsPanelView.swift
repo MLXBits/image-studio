@@ -141,12 +141,12 @@ struct ParamsPanelView: View {
         } else if params.loadsAs.isFlux3 {
             SectionContainerView(
                 title: "Image Input",
-                info: "FLUX 3 Image Klein has no image-to-image mode — reference images are only used in Edit mode."
+                info: "\(Terms.flux3) Image Klein has no image-to-image mode — reference images are only used in Edit mode."
             ) {
                 // A custom checkpoint's form has no Generate/Edit switch.
                 Text(params.model == .custom
-                    ? "No img2img for FLUX 3."
-                    : "No img2img for FLUX 3. Switch to Edit above to use reference images.")
+                    ? "No image-to-image for \(Terms.flux3)."
+                    : "No image-to-image for \(Terms.flux3). Switch to Edit above to use reference images.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -173,7 +173,7 @@ struct ParamsPanelView: View {
                         estimate: fluxEstimate
                     )
                 } else {
-                    Text("FLUX 3 edits take the first reference image's size.")
+                    Text("\(Terms.flux3) edits take the first reference image's size.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -308,9 +308,8 @@ struct ParamsPanelView: View {
             blocked
                 ? "Layout boxes are on: the upsampler would remove their tags. Remove the boxes to upsample."
                 : ready
-                ? "The server's FLUX 3 prompt upsampler expands the prompt into a detailed caption before encoding. "
-                + "Slower."
-                : "Set the prompt upsampler's CLIP file under FLUX.3 Klein in Settings ▸ Models first."
+                ? "The server's \(Terms.flux3) prompt upsampler expands the prompt into a detailed caption before encoding. Slower."
+                : "Set the prompt upsampler's CLIP file under \(Terms.flux3) Klein in \(SettingsPath.text(.models)) first."
         )
     }
 
@@ -341,7 +340,7 @@ struct ParamsPanelView: View {
 
     private var modePickerRow: some View {
         let info = "Generate: create or modify images from text + optional reference"
-            + " (img2img).\n\nEdit: compose multiple images with instructions — e.g. two"
+            + " (image-to-image).\n\nEdit: compose multiple images with instructions — e.g. two"
             + " images plus \"make her wear the glasses\". Works with a single image too."
         return SectionContainerView(title: "Generation Mode", info: info) {
             Picker("Generation Mode", selection: $params.isEditMode) {

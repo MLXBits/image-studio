@@ -14,7 +14,10 @@ nonisolated enum ToolchainError: LocalizedError, Equatable {
         case .runtimeMissing:
             "Python runtime missing from this build. Reinstall the app."
         case let .customPythonMissing(path):
-            "Custom Python not found at \(path). Fix or clear it in Settings → Advanced."
+            String(
+                localized: "Custom Python not found at \(path). Fix or clear it in \(SettingsPath.text(.advanced)).",
+                comment: "Run error. The arguments are a path and a Settings path."
+            )
         }
     }
 }

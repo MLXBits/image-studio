@@ -4,20 +4,85 @@
     "" : {
 
     },
+    "–" : {
+
+    },
+    "—" : {
+
+    },
+    "— one line, shown as a hint in the picker" : {
+
+    },
+    "— optional, only used by models that support negative prompts" : {
+
+    },
+    "— use {prompt} as placeholder for your text" : {
+
+    },
+    "·" : {
+
+    },
+    "· used %lld×" : {
+
+    },
+    "“%@” contains %@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash." : {
+      "comment" : "Refusal. The arguments are a folder name and an image file name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” contains %2$@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash."
+          }
+        }
+      }
+    },
+    "“%@” contains %@, which is in use as a source image. Clear it from the drop area first." : {
+      "comment" : "Gallery refusal. The arguments are a folder name and an image file name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” contains %2$@, which is in use as a source image. Clear it from the drop area first."
+          }
+        }
+      }
+    },
+    "“Default” is the library's own folder." : {
+      "comment" : "New Folder popover: reserved name"
+    },
+    "“Default” is the library's own folder. Choose another name." : {
+      "comment" : "Rename refused: the name is reserved"
+    },
+    "{prompt}, your style additions here…" : {
+
+    },
     "%" : {
 
     },
     "%@\n\nReconnect the drive it's on, or choose the folder again for this profile." : {
 
     },
-    "%@ GB resident" : {
-
+    "%@ · %@" : {
+      "comment" : "Download progress: bytes landed, then the time taken",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
     },
-    "%@ Gallery" : {
-
-    },
-    "%@ LoRA Library" : {
-
+    "%@ %@" : {
+      "comment" : "Dimensions info text: the size text, then the area cap",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
     },
     "%@ are still in the library." : {
       "comment" : "Trash failed. The argument is a list of file names."
@@ -46,11 +111,20 @@
     "%@ download" : {
 
     },
+    "%@ edits take the first reference image's size." : {
+
+    },
     "%@ failed" : {
       "comment" : "Job-failed notification title: a model family"
     },
     "%@ finished" : {
       "comment" : "Job-finish notification title: a model family"
+    },
+    "%@ Gallery" : {
+
+    },
+    "%@ GB resident" : {
+
     },
     "%@ generates this many images at once." : {
 
@@ -67,6 +141,9 @@
     "%@ is still in the library." : {
       "comment" : "Trash failed. The argument is a file name."
     },
+    "%@ LoRA Library" : {
+
+    },
     "%@ moved, but its settings file stayed in the old folder." : {
       "comment" : "Move half done. The argument is a file name."
     },
@@ -80,6 +157,12 @@
           }
         }
       }
+    },
+    "%@ repo ID or local path" : {
+
+    },
+    "%@ repo ID or local path for the Gemma model." : {
+
     },
     "%@ still has its prompt and settings. Check that the file isn't locked and that you can change its folder." : {
       "comment" : "Remove failed. The argument is a file name."
@@ -101,28 +184,6 @@
     },
     "%@ weren't exported. Check that you can write to the folder you chose." : {
       "comment" : "Export failed. The argument is a list of file names."
-    },
-    "%@ · %@" : {
-      "comment" : "Download progress: bytes landed, then the time taken",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · %2$@"
-          }
-        }
-      }
-    },
-    "%@ %@" : {
-      "comment" : "Dimensions info text: the size text, then the area cap",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      }
     },
     "%@. %@" : {
       "comment" : "VoiceOver: a job finished; its title, then its detail",
@@ -151,6 +212,43 @@
         }
       }
     },
+    "%lld × %lld = %@ total pixels." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$lld = %3$@ total pixels."
+          }
+        }
+      }
+    },
+    "%lld × %lld. Type a megapixel count to resize at the locked aspect ratio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld × %2$lld. Type a megapixel count to resize at the locked aspect ratio."
+          }
+        }
+      }
+    },
+    "%lld boxes" : {
+
+    },
+    "%lld by %lld pixels" : {
+      "comment" : "Image size, spoken by VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld by %2$lld pixels"
+          }
+        }
+      }
+    },
+    "%lld elements" : {
+
+    },
     "%lld Images" : {
       "localizations" : {
         "en" : {
@@ -172,23 +270,6 @@
           }
         }
       }
-    },
-    "%lld boxes" : {
-
-    },
-    "%lld by %lld pixels" : {
-      "comment" : "Image size, spoken by VoiceOver",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld by %2$lld pixels"
-          }
-        }
-      }
-    },
-    "%lld elements" : {
-
     },
     "%lld images left" : {
       "localizations" : {
@@ -358,28 +439,15 @@
         }
       }
     },
-    "%lld × %lld = %@ total pixels." : {
+    "%lld–%lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld × %2$lld = %3$@ total pixels."
+            "value" : "%1$lld–%2$lld"
           }
         }
       }
-    },
-    "%lld × %lld. Type a megapixel count to resize at the locked aspect ratio." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld × %2$lld. Type a megapixel count to resize at the locked aspect ratio."
-          }
-        }
-      }
-    },
-    "%lld+" : {
-
     },
     "%lld/%lld images" : {
       "localizations" : {
@@ -391,15 +459,56 @@
         }
       }
     },
-    "%lld–%lld" : {
+    "%lld+" : {
+
+    },
+    "•" : {
+
+    },
+    "© MLXBits" : {
+
+    },
+    "←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · scroll to pan · ⌘-scroll to zoom · Esc close" : {
+
+    },
+    "→ %lld×%lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld–%2$lld"
+            "value" : "→ %1$lld×%2$lld"
           }
         }
       }
+    },
+    "~%lld / %lld tokens" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "~%1$lld / %2$lld tokens"
+          }
+        }
+      }
+    },
+    "≈%@ GB with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "≈%1$@ GB with %2$@"
+          }
+        }
+      }
+    },
+    "≈%lld GB cached" : {
+
+    },
+    "≈%lld GB download" : {
+
+    },
+    "≈%lld GB RAM" : {
+
     },
     "0" : {
 
@@ -410,19 +519,16 @@
     "1 box" : {
 
     },
-    "10" : {
-
-    },
     "2×" : {
 
     },
     "3" : {
 
     },
-    "3B — fast" : {
+    "3×" : {
 
     },
-    "3×" : {
+    "3B — fast" : {
 
     },
     "4-bit" : {
@@ -440,14 +546,11 @@
     "8-bit" : {
 
     },
-    "99/99 images" : {
+    "10" : {
 
     },
-    "A LoRA couldn't be applied." : {
-      "comment" : "Failure notification: the cause"
-    },
-    "A LoRA couldn't be applied. Check that it was made for this model, or turn it off, then retry." : {
-      "comment" : "Failed run: the cause and the next step"
+    "99/99 images" : {
+
     },
     "A fixed seed is set — every generation reuses it." : {
 
@@ -455,13 +558,16 @@
     "A folder with that name already exists." : {
       "comment" : "New folder refused"
     },
+    "A LoRA couldn't be applied." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "A LoRA couldn't be applied. Check that it was made for this model, or turn it off, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
     "A new seed for every image" : {
 
     },
     "A warm model stays loaded between runs, so back-to-back generations skip loading it. Low-RAM runs, FLUX custom checkpoints and edits with no reference image still load the model each time. 0 min keeps it loaded however long the app is idle." : {
-
-    },
-    "API key (optional)" : {
 
     },
     "About %@" : {
@@ -488,43 +594,16 @@
     "Action" : {
 
     },
-    "Actual Size" : {
+    "Actual size" : {
 
     },
-    "Actual size" : {
+    "Actual Size" : {
 
     },
     "Add" : {
       "comment" : "Open panel button"
     },
     "Add <%@> to the prompt" : {
-
-    },
-    "Add Custom Template" : {
-
-    },
-    "Add Element" : {
-
-    },
-    "Add Image…" : {
-
-    },
-    "Add Library LoRA" : {
-
-    },
-    "Add LoRA" : {
-
-    },
-    "Add Reference Images…" : {
-
-    },
-    "Add Style Template" : {
-
-    },
-    "Add Tag to Prompt" : {
-
-    },
-    "Add Token in Settings…" : {
 
     },
     "Add a color" : {
@@ -536,6 +615,12 @@
     "Add color" : {
 
     },
+    "Add Custom Template" : {
+
+    },
+    "Add Element" : {
+
+    },
     "Add element (centered default)" : {
 
     },
@@ -545,11 +630,29 @@
     "Add from library or apply a stack" : {
 
     },
+    "Add Image…" : {
+
+    },
+    "Add Library LoRA" : {
+
+    },
+    "Add LoRA" : {
+
+    },
     "Add reference image" : {
 
     },
     "Add reference images for Edit mode." : {
       "comment" : "Open panel message: Edit references"
+    },
+    "Add Reference Images…" : {
+
+    },
+    "Add Style Template" : {
+
+    },
+    "Add Tag to Prompt" : {
+
     },
     "Add the new box" : {
 
@@ -558,6 +661,9 @@
 
     },
     "Add to Queue" : {
+
+    },
+    "Add Token in Settings…" : {
 
     },
     "Additional seeds (space-separated)" : {
@@ -570,7 +676,7 @@
       "comment" : "Image menus: edits an Ideogram image's boxes over it"
     },
     "Advanced" : {
-
+      "comment" : "Settings tab"
     },
     "Already in the prompt" : {
 
@@ -590,6 +696,9 @@
     "Any shot size" : {
 
     },
+    "API key (optional)" : {
+
+    },
     "Applied automatically when this model is selected" : {
 
     },
@@ -597,6 +706,9 @@
       "comment" : "Info text for the CFG truncation setting"
     },
     "Apply" : {
+
+    },
+    "Apply “%@” layout?" : {
 
     },
     "Apply Settings" : {
@@ -608,9 +720,6 @@
     "Apply this job's settings to the form" : {
 
     },
-    "Apply “%@” layout?" : {
-
-    },
     "Art Style" : {
 
     },
@@ -620,22 +729,16 @@
     "Auto-apply to every new %@ generation" : {
 
     },
-    "BF16" : {
-
-    },
-    "BF16, Q8 and Q4 each download their own mflux-community repo the first time they're used." : {
-
-    },
     "Backend" : {
-
-    },
-    "Base URL of an OpenAI-compatible endpoint (e.g. LM Studio)." : {
 
     },
     "Base · %lld steps" : {
 
     },
     "Base · %lld steps · BF16/Q8/Q4" : {
+
+    },
+    "Base URL of an OpenAI-compatible endpoint (e.g. LM Studio)." : {
 
     },
     "Batch" : {
@@ -645,6 +748,12 @@
 
     },
     "Batches use random seeds: clear the fixed seed first" : {
+
+    },
+    "BF16" : {
+
+    },
+    "BF16, Q8 and Q4 each download their own mflux-community repo the first time they're used." : {
 
     },
     "Bounding Boxes" : {
@@ -671,9 +780,6 @@
           }
         }
       }
-    },
-    "CFG truncation" : {
-      "comment" : "Info title for the CFG truncation setting"
     },
     "Camera" : {
 
@@ -711,19 +817,22 @@
     "Caption" : {
 
     },
-    "Change Folder…" : {
-
+    "CFG truncation" : {
+      "comment" : "Info title for the CFG truncation setting"
     },
-    "Changes aren't being saved, so they'll be lost when you quit." : {
+    "Change Folder…" : {
 
     },
     "Change…" : {
 
     },
-    "Check for Updates…" : {
+    "Changes aren't being saved, so they'll be lost when you quit." : {
 
     },
     "Check for updates when the app opens" : {
+
+    },
+    "Check for Updates…" : {
 
     },
     "Checking for updates…" : {
@@ -738,6 +847,21 @@
     "Choose" : {
       "comment" : "Open panel button"
     },
+    "Choose a local model folder" : {
+
+    },
+    "Choose a Python interpreter." : {
+      "comment" : "Open panel message"
+    },
+    "Choose an image that shows this style." : {
+      "comment" : "Open panel message: template example image"
+    },
+    "Choose an image to start from." : {
+      "comment" : "Open panel message: image-to-image source"
+    },
+    "Choose an input image" : {
+
+    },
     "Choose Folder…" : {
 
     },
@@ -745,21 +869,6 @@
 
     },
     "Choose Input Image…" : {
-
-    },
-    "Choose a Python interpreter." : {
-      "comment" : "Open panel message"
-    },
-    "Choose a local model folder" : {
-
-    },
-    "Choose an image that shows this style." : {
-      "comment" : "Open panel message: template example image"
-    },
-    "Choose an image to start from." : {
-      "comment" : "Open panel message: img2img source"
-    },
-    "Choose an input image" : {
 
     },
     "Choose output folder" : {
@@ -777,6 +886,9 @@
     "Clear" : {
 
     },
+    "Clear filters" : {
+
+    },
     "Clear Filters" : {
 
     },
@@ -791,9 +903,6 @@
     },
     "Clear Recent Searches" : {
       "comment" : "Search field menu item"
-    },
-    "Clear filters" : {
-
     },
     "Clear selection" : {
 
@@ -816,6 +925,9 @@
     "Close" : {
       "comment" : "Closes what it is on: a sheet, the viewer, or the viewer's menu"
     },
+    "Close compare" : {
+
+    },
     "Close Compare" : {
       "comment" : "Compare's menu: closes Compare"
     },
@@ -826,9 +938,6 @@
 
     },
     "Close Notepad" : {
-
-    },
-    "Close compare" : {
 
     },
     "Close preview" : {
@@ -872,6 +981,9 @@
     },
     "Confirm, or Done" : {
 
+    },
+    "connected" : {
+      "comment" : "ComfyUI pill's tooltip: reachable, nothing measured yet"
     },
     "Connected — %lld model%@ available" : {
       "localizations" : {
@@ -924,11 +1036,20 @@
         }
       }
     },
+    "Copy image" : {
+
+    },
     "Copy Image" : {
       "comment" : "Image menus: copies the image"
     },
+    "Copy image to clipboard" : {
+
+    },
     "Copy Info" : {
       "comment" : "Image menus: the submenu that copies a prompt, seed or path"
+    },
+    "Copy its prompt" : {
+
     },
     "Copy JSON" : {
 
@@ -939,22 +1060,13 @@
     "Copy Path" : {
       "comment" : "Path control context menu"
     },
+    "Copy prompt" : {
+
+    },
     "Copy Prompt" : {
 
     },
     "Copy Seed" : {
-
-    },
-    "Copy image" : {
-
-    },
-    "Copy image to clipboard" : {
-
-    },
-    "Copy its prompt" : {
-
-    },
-    "Copy prompt" : {
 
     },
     "Copy seed %lld" : {
@@ -977,6 +1089,9 @@
     },
     "Couldn't Add the Image" : {
       "comment" : "Alert title"
+    },
+    "Couldn't check for updates" : {
+
     },
     "Couldn't Copy %lld Images" : {
       "comment" : "Alert title. The argument is how many images weren't copied.",
@@ -1027,6 +1142,9 @@
     "Couldn't Export the Image" : {
       "comment" : "Alert title"
     },
+    "Couldn't list models from this endpoint — enter the id by hand." : {
+
+    },
     "Couldn't Make the Folder" : {
       "comment" : "Alert title"
     },
@@ -1051,6 +1169,9 @@
     "Couldn't Put Back the Originals" : {
       "comment" : "Alert title: undo of Remove Prompt and Settings failed"
     },
+    "Couldn't reach the ComfyUI server (%@). Is it running?" : {
+      "comment" : "ComfyUI failure. The argument is the system's reason, such as a timeout."
+    },
     "Couldn't Remove Prompt and Settings" : {
       "comment" : "Alert title"
     },
@@ -1072,22 +1193,22 @@
     "Couldn't Save the Queue" : {
       "comment" : "Alert title"
     },
-    "Couldn't check for updates" : {
-
-    },
-    "Couldn't list models from this endpoint — enter the id by hand." : {
-
-    },
-    "Couldn't reach the ComfyUI server (%@). Is it running?" : {
-      "comment" : "ComfyUI failure. The argument is the system's reason, such as a timeout."
-    },
     "Create" : {
 
     },
     "Custom" : {
 
     },
+    "Custom · " : {
+
+    },
+    "Custom · %@" : {
+
+    },
     "Custom Batch Size" : {
+
+    },
+    "Custom model repo or path" : {
 
     },
     "Custom Python" : {
@@ -1096,16 +1217,18 @@
     "Custom Python (advanced)" : {
 
     },
+    "Custom Python not found at %@. Fix or clear it in %@." : {
+      "comment" : "Run error. The arguments are a path and a Settings path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Custom Python not found at %1$@. Fix or clear it in %2$@."
+          }
+        }
+      }
+    },
     "Custom Size" : {
-
-    },
-    "Custom model repo or path" : {
-
-    },
-    "Custom · " : {
-
-    },
-    "Custom · %@" : {
 
     },
     "Date Added" : {
@@ -1124,12 +1247,6 @@
         }
       }
     },
-    "Default LoRA — auto-apply to every new %@ generation" : {
-
-    },
-    "Default Preset" : {
-
-    },
     "Default folder" : {
 
     },
@@ -1142,6 +1259,9 @@
     "Default image size for new Ideogram 4 jobs." : {
 
     },
+    "Default LoRA — auto-apply to every new %@ generation" : {
+
+    },
     "Default low RAM mode for %@" : {
 
     },
@@ -1149,6 +1269,9 @@
 
     },
     "Default negative prompt for %@" : {
+
+    },
+    "Default Preset" : {
 
     },
     "Default quality" : {
@@ -1175,11 +1298,11 @@
     "Delete %@" : {
 
     },
-    "Delete Template" : {
-      "comment" : "Undo action name: a style template"
-    },
     "Delete template" : {
 
+    },
+    "Delete Template" : {
+      "comment" : "Undo action name: a style template"
     },
     "Delete the %@ weights for %@?" : {
       "localizations" : {
@@ -1204,6 +1327,12 @@
 
     },
     "Depth of field" : {
+
+    },
+    "describe the element..." : {
+
+    },
+    "describe the element…" : {
 
     },
     "Description" : {
@@ -1266,10 +1395,10 @@
     "Downloads on first upscale" : {
 
     },
-    "Drag to resize. Snaps to nearest %lld pixels." : {
+    "drag the pins on the selected box" : {
 
     },
-    "Draw Box" : {
+    "Drag to resize. Snaps to nearest %lld pixels." : {
 
     },
     "Draw a box on the canvas" : {
@@ -1278,10 +1407,28 @@
     "Draw bbox (drag on canvas)" : {
 
     },
+    "Draw Box" : {
+
+    },
     "Drop a PNG, JPEG, WebP, HEIC, TIFF or GIF image." : {
       "comment" : "Drop failed: the next step"
     },
     "Duplicate" : {
+
+    },
+    "e.g. 42 137 8001" : {
+
+    },
+    "e.g. Headshots, editorial, social media" : {
+
+    },
+    "e.g. Moody Portrait" : {
+
+    },
+    "e.g. neon glow, cyberpunk" : {
+
+    },
+    "e.g. Work" : {
 
     },
     "Edit" : {
@@ -1290,10 +1437,19 @@
     "Edit %@" : {
 
     },
+    "Edit bounding boxes" : {
+
+    },
+    "Edit element colors (%lld)" : {
+
+    },
     "Edit Library LoRA" : {
 
     },
     "Edit Stack" : {
+
+    },
+    "Edit style selection" : {
 
     },
     "Edit Styles" : {
@@ -1302,22 +1458,13 @@
     "Edit System Prompt…" : {
 
     },
-    "Edit Template" : {
-
-    },
-    "Edit bounding boxes" : {
-
-    },
-    "Edit element colors (%lld)" : {
-
-    },
-    "Edit style selection" : {
-
-    },
     "Edit template" : {
 
     },
-    "Edit this stack in Settings › LoRAs › Stacks to replace the missing LoRAs" : {
+    "Edit Template" : {
+
+    },
+    "Edit this stack in %@ to replace the missing LoRAs" : {
 
     },
     "Edit…" : {
@@ -1344,10 +1491,13 @@
     "Enhance prompt" : {
 
     },
-    "Enter a URL to discover available models." : {
-
+    "Enhance prompt needs the prompt enhancer's CLIP file, set in %@." : {
+      "comment" : "Run error. The argument is a Settings path."
     },
     "Enter a new name for \"%@\"." : {
+
+    },
+    "Enter a URL to discover available models." : {
 
     },
     "Error Details" : {
@@ -1405,16 +1555,10 @@
     "Extend the selection" : {
 
     },
-    "FLUX 3" : {
-
-    },
-    "FLUX 3 edits take the first reference image's size." : {
-
-    },
-    "FLUX.2" : {
-
-    },
     "Failed" : {
+
+    },
+    "feet" : {
 
     },
     "Files already downloaded are kept. The file in progress starts over next time." : {
@@ -1438,10 +1582,10 @@
     "Fix the folder name to generate." : {
 
     },
-    "Fixed Seed" : {
+    "Fixed at 1.0 (distilled)" : {
 
     },
-    "Fixed at 1.0 (distilled)" : {
+    "Fixed Seed" : {
 
     },
     "Flag" : {
@@ -1460,6 +1604,9 @@
 
     },
     "Flag the candidate as pick" : {
+
+    },
+    "FLUX.2" : {
 
     },
     "Folder name" : {
@@ -1489,13 +1636,30 @@
     "Gemma Log" : {
 
     },
+    "Gemma model not found at %@. Check the model path in %@ (it powers captions and the Scenario Generator)." : {
+      "comment" : "Error. The arguments are a path and a Settings path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gemma model not found at %1$@. Check the model path in %2$@ (it powers captions and the Scenario Generator)."
+          }
+        }
+      }
+    },
     "Generate" : {
+
+    },
+    "Generate (%@)" : {
 
     },
     "Generate %lld" : {
 
     },
-    "Generate (%@)" : {
+    "Generate a Batch" : {
+      "comment" : "Tooltip: the chevron beside Generate"
+    },
+    "Generate a batch (size set in %@)" : {
 
     },
     "Generate Batch" : {
@@ -1503,12 +1667,6 @@
     },
     "Generate Caption" : {
       "comment" : "Undo action name: Gemma filled the caption"
-    },
-    "Generate a Batch" : {
-      "comment" : "Tooltip: the chevron beside Generate"
-    },
-    "Generate a batch (size set in Settings ▸ Generation)" : {
-
     },
     "Generate with Gemma" : {
 
@@ -1549,15 +1707,15 @@
 
     },
     "Generation" : {
+      "comment" : "Settings tab"
+    },
+    "Generation failed" : {
 
     },
     "Generation Log" : {
 
     },
     "Generation Mode" : {
-
-    },
-    "Generation failed" : {
 
     },
     "Great at" : {
@@ -1572,7 +1730,7 @@
     "Guides" : {
 
     },
-    "HF repo ID or local path for the Gemma model." : {
+    "head" : {
 
     },
     "Help" : {
@@ -1593,28 +1751,34 @@
     "Hide Sidebar" : {
 
     },
-    "Hide the Scenario Generator (%@)" : {
+    "Hide the parameters (%@)" : {
 
     },
-    "Hide the parameters (%@)" : {
+    "Hide the Scenario Generator (%@)" : {
 
     },
     "Highest Rated" : {
 
     },
+    "horizon · %@" : {
+
+    },
     "How much the reference image influences the output. Higher = closer to the original." : {
 
     },
-    "Hugging Face has no model by that name that you can see. Check the name, or if the model is private, add an access token in Settings ▸ Advanced." : {
+    "http://192.168.x.x:8188" : {
+
+    },
+    "http://localhost:1234/v1" : {
+
+    },
+    "Hugging Face has no model by that name that you can see. Check the name, or if the model is private, add an access token in %@." : {
       "comment" : "Failed run: the cause and the next step"
     },
     "Hugging Face token required" : {
 
     },
-    "HuggingFace" : {
-
-    },
-    "HuggingFace repo ID or local path" : {
+    "huggingface.co/settings/tokens" : {
 
     },
     "Ideogram" : {
@@ -1622,6 +1786,16 @@
     },
     "Ideogram 4" : {
 
+    },
+    "Ideogram 4's Q8 and Q4 repos are gated. Request access on the repo page, then set your %@ token in %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ideogram 4's Q8 and Q4 repos are gated. Request access on the repo page, then set your %1$@ token in %2$@."
+          }
+        }
+      }
     },
     "Image" : {
       "comment" : "Export: file name for an image whose own name is unusable"
@@ -1636,10 +1810,10 @@
         }
       }
     },
-    "Image Files" : {
+    "Image action · 3B/7B · BF16/Q8/Q4" : {
 
     },
-    "Image action · 3B/7B · BF16/Q8/Q4" : {
+    "Image Files" : {
 
     },
     "Image in progress" : {
@@ -1684,10 +1858,10 @@
     "Keep Model Warm" : {
 
     },
-    "Keep Models in the App" : {
+    "Keep model warm between generations" : {
 
     },
-    "Keep model warm between generations" : {
+    "Keep Models in the App" : {
 
     },
     "Kept %lld images flagged as picks. Clear the flag (press P) first." : {
@@ -1745,10 +1919,10 @@
     "Krea 2 Turbo" : {
 
     },
-    "LM Studio is unloading its models." : {
+    "Larger gallery thumbnails" : {
 
     },
-    "Larger gallery thumbnails" : {
+    "Layout boxes are on: the upsampler would remove their tags. Remove the boxes to upsample." : {
 
     },
     "Layouts" : {
@@ -1772,20 +1946,20 @@
     "Library: %@" : {
 
     },
-    "LoRA Library" : {
-
-    },
-    "LoRA Settings View" : {
-
-    },
-    "LoRAs" : {
+    "LM Studio is unloading its models." : {
 
     },
     "Load all generation settings (including seed) without changing the prompt" : {
 
     },
+    "loaded" : {
+      "comment" : "Model state, spoken by VoiceOver"
+    },
     "Loaded in LM Studio: %@. Eject unloads them." : {
 
+    },
+    "loading" : {
+      "comment" : "Model state, spoken by VoiceOver"
     },
     "Loading model…" : {
 
@@ -1802,10 +1976,10 @@
     "Locate…" : {
 
     },
-    "Lock Aspect Ratio" : {
+    "Lock aspect ratio" : {
 
     },
-    "Lock aspect ratio" : {
+    "Lock Aspect Ratio" : {
 
     },
     "Log copied" : {
@@ -1817,19 +1991,16 @@
     "Log font size value" : {
 
     },
+    "LoRA Library" : {
+
+    },
+    "LoRA Settings View" : {
+
+    },
+    "LoRAs" : {
+      "comment" : "Settings tab"
+    },
     "Low RAM mode" : {
-
-    },
-    "MLX" : {
-
-    },
-    "MLXBits Image Studio" : {
-
-    },
-    "MLXBits Image Studio Help" : {
-
-    },
-    "MP" : {
 
     },
     "Make Select" : {
@@ -1872,10 +2043,28 @@
     "Metal cache limit" : {
 
     },
+    "mflux (local)" : {
+
+    },
+    "min" : {
+
+    },
     "Minimum rating" : {
 
     },
     "Missing from defaults" : {
+
+    },
+    "MLX" : {
+
+    },
+    "mlx-community/gemma-3-12b-it-4bit" : {
+
+    },
+    "MLXBits Image Studio" : {
+
+    },
+    "MLXBits Image Studio Help" : {
 
     },
     "Model" : {
@@ -1894,7 +2083,7 @@
 
     },
     "Models" : {
-
+      "comment" : "Settings tab"
     },
     "Models in %@, and older copies in %@" : {
       "localizations" : {
@@ -1908,6 +2097,9 @@
     },
     "Move" : {
       "comment" : "Undo action name: moving images to another folder"
+    },
+    "Move “%@” to the Trash?" : {
+
     },
     "Move %lld Images to Trash" : {
       "comment" : "Gallery context menu, several images",
@@ -1954,6 +2146,12 @@
         }
       }
     },
+    "Move all rejected images to the Trash" : {
+
+    },
+    "Move between images (← and → stay within a folder)" : {
+
+    },
     "Move Down" : {
 
     },
@@ -1963,26 +2161,14 @@
     "Move Folder to Trash…" : {
 
     },
-    "Move Rejected Images to Trash" : {
-      "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
-    },
-    "Move To" : {
-      "comment" : "Image menus: the folders to move images to"
-    },
-    "Move Up" : {
-
-    },
-    "Move all rejected images to the Trash" : {
-
-    },
-    "Move between images (← and → stay within a folder)" : {
-
-    },
     "Move image %lld down" : {
 
     },
     "Move image %lld up" : {
 
+    },
+    "Move Rejected Images to Trash" : {
+      "comment" : "Image menu command (⌘⌫), also its Edit ▸ Undo action name"
     },
     "Move the %lld rejected images to the Trash (%@)" : {
       "localizations" : {
@@ -2025,10 +2211,16 @@
     "Move the selection to the Trash" : {
 
     },
+    "Move To" : {
+      "comment" : "Image menus: the folders to move images to"
+    },
     "Move to Trash" : {
       "comment" : "Moves images to the Trash: menu item and undo action name"
     },
-    "Move “%@” to the Trash?" : {
+    "Move Up" : {
+
+    },
+    "MP" : {
 
     },
     "Name" : {
@@ -2037,7 +2229,7 @@
     "Named LoRA combinations. Apply a whole stack to a job in one click from the LoRA picker." : {
 
     },
-    "Needed only for Upsample prompt. Both FLUX 3 models share it." : {
+    "Needed only for Upsample prompt. Both %@ models share it." : {
 
     },
     "Negative Prompt" : {
@@ -2046,13 +2238,22 @@
     "Negative Template" : {
 
     },
+    "New adds an element, Remove takes one out, Move shifts one, and Keep pins one in place." : {
+
+    },
     "New Box" : {
 
     },
     "New Element" : {
 
     },
+    "New folder" : {
+
+    },
     "New Folder" : {
+
+    },
+    "New folder (any selected images move into it)" : {
 
     },
     "New Folder…" : {
@@ -2070,15 +2271,6 @@
     "New Template" : {
 
     },
-    "New adds an element, Remove takes one out, Move shifts one, and Keep pins one in place." : {
-
-    },
-    "New folder" : {
-
-    },
-    "New folder (any selected images move into it)" : {
-
-    },
     "Newest First" : {
 
     },
@@ -2088,41 +2280,43 @@
     "Next image" : {
 
     },
-    "No Images Yet" : {
-
-    },
-    "No Jobs" : {
-
-    },
-    "No Matching Images" : {
-
-    },
-    "No Recent Searches" : {
-      "comment" : "Search field menu item"
-    },
-    "No Thanks" : {
-
-    },
     "No elements yet" : {
 
     },
     "No folder selected" : {
 
     },
-    "No img2img for FLUX 3." : {
+    "No image-to-image for %@." : {
 
     },
-    "No img2img for FLUX 3. Switch to Edit above to use reference images." : {
+    "No image-to-image for %@. Switch to Edit above to use reference images." : {
 
     },
-    "No library LoRAs or stacks for %@. Add them in Settings › LoRAs." : {
-      "comment" : "LoRA picker, empty: no LoRAs or stacks for this family. The argument is the model family."
+    "No Images Yet" : {
+
+    },
+    "No Jobs" : {
+
     },
     "No library folder set — images won't be saved." : {
 
     },
+    "No library LoRAs or stacks for %@. Add them in %@." : {
+      "comment" : "LoRA picker, empty: no LoRAs or stacks for this family. The argument is the model family.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No library LoRAs or stacks for %1$@. Add them in %2$@."
+          }
+        }
+      }
+    },
     "No matches." : {
       "comment" : "LoRA picker: the search matched nothing"
+    },
+    "No Matching Images" : {
+
     },
     "No models downloaded" : {
 
@@ -2133,11 +2327,17 @@
     "No prompts yet — generate an image and its prompt will appear here." : {
 
     },
+    "No Recent Searches" : {
+      "comment" : "Search field menu item"
+    },
     "No saved stacks for %@ yet." : {
 
     },
     "No server LoRAs discovered for %@. Point Settings at a ComfyUI URL and it will catalog them automatically." : {
       "comment" : "LoRA picker, empty: ComfyUI routing found no LoRAs. The argument is the model family."
+    },
+    "No Thanks" : {
+
     },
     "No valid {a|b|c} groups in this result — it will run as a single prompt." : {
 
@@ -2150,6 +2350,12 @@
     },
     "Not found on server" : {
 
+    },
+    "not in prompt" : {
+
+    },
+    "not loaded" : {
+      "comment" : "Model state, spoken by VoiceOver"
     },
     "Not on server" : {
 
@@ -2168,6 +2374,9 @@
     },
     "Not saved: this build can't use the Keychain. It works until you quit." : {
       "comment" : "Settings: a token or API key couldn't be saved because the build isn't signed for the Keychain"
+    },
+    "not set" : {
+
     },
     "Not used by Queue — each image gets its own roll" : {
 
@@ -2208,9 +2417,6 @@
     "O" : {
 
     },
-    "OK" : {
-
-    },
     "Object" : {
 
     },
@@ -2223,7 +2429,10 @@
     "Offline mode" : {
 
     },
-    "Offline mode is on (Settings ▸ Advanced)" : {
+    "Offline mode is on (%@)" : {
+
+    },
+    "OK" : {
 
     },
     "Oldest First" : {
@@ -2241,13 +2450,13 @@
     "Open Models Window" : {
 
     },
-    "Open Settings" : {
-
-    },
     "Open or close the Models window" : {
 
     },
     "Open or close the notepad" : {
+
+    },
+    "Open Settings" : {
 
     },
     "Open the app for details." : {
@@ -2259,7 +2468,7 @@
     "Open this app's page in System Settings ▸ Notifications" : {
 
     },
-    "Opens a file picker to select an image for img2img generation" : {
+    "Opens a file picker to select an image for image-to-image generation" : {
 
     },
     "Opens a folder picker. Generated images will be saved here." : {
@@ -2269,6 +2478,18 @@
 
     },
     "Optional — defaults to file name" : {
+
+    },
+    "or" : {
+
+    },
+    "org/repo or /path/to/lora.safetensors" : {
+
+    },
+    "org/repo or /path/to/model" : {
+
+    },
+    "org/repo or /path/to/weights" : {
 
     },
     "Orientation Anchor" : {
@@ -2286,13 +2507,13 @@
     "Output folder" : {
       "comment" : "Accessibility name of the output folder combo box"
     },
-    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (%@) on, both configurable in Settings › Generation. Width and height snap to multiples of %lld. The grid preview shows a preset's shape on hover." : {
+    "Output image size. Preset buttons set common aspect ratios at %@ MP — %@ MP with rapid iteration (%@) on, both configurable in %@. Width and height snap to multiples of %lld. The grid preview shows a preset's shape on hover." : {
       "comment" : "Dimensions info text: the two megapixel targets, the rapid-iteration bolt, then the size step",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (%3$@) on, both configurable in Settings › Generation. Width and height snap to multiples of %4$lld. The grid preview shows a preset's shape on hover."
+            "value" : "Output image size. Preset buttons set common aspect ratios at %1$@ MP — %2$@ MP with rapid iteration (%3$@) on, both configurable in %4$@. Width and height snap to multiples of %5$lld. The grid preview shows a preset's shape on hover."
           }
         }
       }
@@ -2309,12 +2530,6 @@
     "Pan a zoomed pair" : {
 
     },
-    "Paste Caption" : {
-      "comment" : "Undo action name: caption JSON pasted"
-    },
-    "Paste JSON" : {
-
-    },
     "Paste an image from the clipboard as the input image" : {
 
     },
@@ -2324,10 +2539,16 @@
     "Paste as Reference Image" : {
 
     },
+    "Paste Caption" : {
+      "comment" : "Undo action name: caption JSON pasted"
+    },
     "Paste image from clipboard" : {
 
     },
     "Paste image from clipboard (%@)" : {
+
+    },
+    "Paste JSON" : {
 
     },
     "Paste token here…" : {
@@ -2337,9 +2558,6 @@
 
     },
     "Photo: uses camera/lens field. Art Style: uses style description field. These are mutually exclusive." : {
-
-    },
-    "PiD degrade sigma" : {
 
     },
     "Pick" : {
@@ -2354,6 +2572,9 @@
     "Picked" : {
       "comment" : "VoiceOver: a gallery image flagged as a pick"
     },
+    "PiD degrade sigma" : {
+
+    },
     "Pin" : {
 
     },
@@ -2364,6 +2585,9 @@
       "comment" : "Keyboard Shortcuts: a trackpad pinch"
     },
     "Plain text mode" : {
+
+    },
+    "portrait, film" : {
 
     },
     "Positive Template" : {
@@ -2414,6 +2638,9 @@
     "Prompts are saved when a job is queued" : {
 
     },
+    "pt" : {
+
+    },
     "Python" : {
 
     },
@@ -2426,8 +2653,15 @@
     "Q8" : {
 
     },
-    "Q8 and Q4 are gated — accept access on each repo, then set your HF token in Settings → Advanced. Q8: [mflux-community/ideogram-4-mflux-q8](https://huggingface.co/mflux-community/ideogram-4-mflux-q8). Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4)." : {
-
+    "Q8 and Q4 are gated — accept access on each repo, then set your %@ token in %@. Q8: [mflux-community/ideogram-4-mflux-q8](https://huggingface.co/mflux-community/ideogram-4-mflux-q8). Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Q8 and Q4 are gated — accept access on each repo, then set your %1$@ token in %2$@. Q8: [mflux-community/ideogram-4-mflux-q8](https://huggingface.co/mflux-community/ideogram-4-mflux-q8). Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4)."
+          }
+        }
+      }
     },
     "Quantization" : {
 
@@ -2556,27 +2790,24 @@
     "Qwen3-VL rewrites the edit instruction against the references before encoding. Slower." : {
 
     },
-    "RRGGBB" : {
-
-    },
     "Random" : {
 
     },
     "Random Seed" : {
 
     },
-    "Rapid Iteration" : {
-
-    },
     "Rapid iteration" : {
 
     },
-    "Rapid iteration: generate at %@ MP instead of %@ MP, and upscale later with img-2-img mode." : {
+    "Rapid Iteration" : {
+
+    },
+    "Rapid iteration: generate at %@ MP instead of %@ MP, and upscale later with image-to-image." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Rapid iteration: generate at %1$@ MP instead of %2$@ MP, and upscale later with img-2-img mode."
+            "value" : "Rapid iteration: generate at %1$@ MP instead of %2$@ MP, and upscale later with image-to-image."
           }
         }
       }
@@ -2620,12 +2851,6 @@
 
     },
     "Re-generate this image with a new, random seed." : {
-
-    },
-    "Re-queue job" : {
-
-    },
-    "Re-queue this job" : {
 
     },
     "Re-read the server's LoRA list: adds new files, and marks removed ones so you can remove them here" : {
@@ -2697,38 +2922,20 @@
     "Remove" : {
 
     },
+    "Remove “%@” from the library?" : {
+
+    },
+    "Remove “%@”?" : {
+
+    },
+    "Remove “%@”…" : {
+
+    },
     "Remove %@" : {
 
     },
     "Remove All" : {
 
-    },
-    "Remove Box" : {
-
-    },
-    "Remove Color" : {
-
-    },
-    "Remove Element" : {
-
-    },
-    "Remove Example Image" : {
-
-    },
-    "Remove Finished Jobs…" : {
-
-    },
-    "Remove Flag" : {
-      "comment" : "Undo action name: clearing pick or reject flags"
-    },
-    "Remove Profile" : {
-
-    },
-    "Remove Prompt and Settings" : {
-      "comment" : "Undo action name, and the gallery command"
-    },
-    "Remove Rating" : {
-      "comment" : "VoiceOver action on a gallery image"
     },
     "Remove all %lld boxes?" : {
 
@@ -2745,11 +2952,29 @@
     "Remove all unpinned prompts" : {
 
     },
+    "Remove Box" : {
+
+    },
+    "Remove Color" : {
+
+    },
+    "Remove Element" : {
+
+    },
+    "Remove Example Image" : {
+
+    },
     "Remove finished jobs" : {
 
     },
     "Remove finished jobs?" : {
 
+    },
+    "Remove Finished Jobs…" : {
+
+    },
+    "Remove Flag" : {
+      "comment" : "Undo action name: clearing pick or reject flags"
     },
     "Remove from History" : {
       "comment" : "Undo action name: one prompt"
@@ -2757,8 +2982,17 @@
     "Remove image" : {
 
     },
+    "Remove Profile" : {
+
+    },
+    "Remove Prompt and Settings" : {
+      "comment" : "Undo action name, and the gallery command"
+    },
     "Remove prompt and settings when sharing" : {
 
+    },
+    "Remove Rating" : {
+      "comment" : "VoiceOver action on a gallery image"
     },
     "Remove reference image" : {
 
@@ -2781,13 +3015,7 @@
     "Remove the selected box" : {
 
     },
-    "Remove “%@” from the library?" : {
-
-    },
-    "Remove “%@”?" : {
-
-    },
-    "Remove “%@”…" : {
+    "Remove…" : {
 
     },
     "Removed the prompt and settings from %lld images." : {
@@ -2836,10 +3064,10 @@
         }
       }
     },
-    "Remove…" : {
+    "Rename" : {
 
     },
-    "Rename" : {
+    "Rename “%@”…" : {
 
     },
     "Rename Folder" : {
@@ -2849,9 +3077,6 @@
 
     },
     "Rename Profile" : {
-
-    },
-    "Rename “%@”…" : {
 
     },
     "Reorder" : {
@@ -2884,16 +3109,16 @@
     "Reset the caption?" : {
 
     },
-    "Reset to Defaults…" : {
-
-    },
     "Reset to built-in default" : {
 
     },
-    "Resets the entire form below, use to start over from scratch" : {
+    "Reset to Defaults…" : {
 
     },
     "Reset…" : {
+
+    },
+    "Resets the entire form below, use to start over from scratch" : {
 
     },
     "Restore" : {
@@ -2914,23 +3139,32 @@
     "Retry All Failed Jobs" : {
 
     },
-    "Roll Seed" : {
+    "Retry job" : {
 
     },
     "Roll one prompt per image, then queue them" : {
 
     },
+    "Roll Seed" : {
+
+    },
     "Rough estimate — extrapolated from a different image size." : {
+
+    },
+    "RRGGBB" : {
 
     },
     "Rule-of-thirds guides" : {
 
     },
+    "Run every failed job again" : {
+      "comment" : "Tooltip: the queue footer's Retry All Failed button"
+    },
     "Run Next" : {
 
     },
-    "Run every failed job again" : {
-      "comment" : "Tooltip: the queue footer's Retry All Failed button"
+    "Run this job again" : {
+
     },
     "Save" : {
 
@@ -2941,10 +3175,10 @@
     "Saved stacks drop it, unless another library entry uses the same file. The file on disk is not deleted." : {
 
     },
-    "Saves to Pictures ▸ MLXBits Image Studio" : {
+    "Saves to ~/MLXBits Image Studio — not inside Pictures or Documents" : {
 
     },
-    "Saves to ~/MLXBits Image Studio — not inside Pictures or Documents" : {
+    "Saves to Pictures ▸ MLXBits Image Studio" : {
 
     },
     "Scale" : {
@@ -2980,10 +3214,10 @@
     "Select" : {
 
     },
-    "Select Box" : {
+    "Select a Model" : {
 
     },
-    "Select a Model" : {
+    "Select Box" : {
 
     },
     "Select every image shown" : {
@@ -3007,6 +3241,16 @@
     "Set the candidate's star rating" : {
 
     },
+    "Set the prompt upsampler's CLIP file under %@ Klein in %@ first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Set the prompt upsampler's CLIP file under %1$@ Klein in %2$@ first."
+          }
+        }
+      }
+    },
     "Set the star rating" : {
 
     },
@@ -3014,7 +3258,7 @@
 
     },
     "Settings" : {
-
+      "comment" : "First step of a Settings path, as in Settings ▸ Advanced"
     },
     "Settings copied" : {
 
@@ -3063,30 +3307,6 @@
     "Show Gemma generation log" : {
 
     },
-    "Show Library Folder in Finder" : {
-
-    },
-    "Show Log" : {
-      "comment" : "Image menus: shows the generation log"
-    },
-    "Show Log…" : {
-
-    },
-    "Show Notepad" : {
-
-    },
-    "Show Parameters" : {
-
-    },
-    "Show Queue" : {
-      "comment" : "Opens the queue"
-    },
-    "Show Scenario Generator" : {
-
-    },
-    "Show Sidebar" : {
-
-    },
     "Show generation log" : {
 
     },
@@ -3096,13 +3316,22 @@
     "Show less" : {
 
     },
+    "Show Library Folder in Finder" : {
+
+    },
+    "Show Log" : {
+      "comment" : "Image menus: shows the generation log"
+    },
+    "Show Log…" : {
+
+    },
     "Show more" : {
 
     },
-    "Show or hide the Models window's sidebar" : {
+    "Show Notepad" : {
 
     },
-    "Show or hide the Scenario Generator" : {
+    "Show or hide the Models window's sidebar" : {
 
     },
     "Show or hide the parameters" : {
@@ -3111,19 +3340,34 @@
     "Show or hide the queue" : {
 
     },
+    "Show or hide the Scenario Generator" : {
+
+    },
     "Show or hide this list" : {
 
+    },
+    "Show Parameters" : {
+
+    },
+    "Show Queue" : {
+      "comment" : "Opens the queue"
     },
     "Show queue (%@)" : {
 
     },
-    "Show the Scenario Generator (%@)" : {
+    "Show Scenario Generator" : {
+
+    },
+    "Show Sidebar" : {
 
     },
     "Show the parameters (%@)" : {
 
     },
     "Show the previous or next candidate" : {
+
+    },
+    "Show the Scenario Generator (%@)" : {
 
     },
     "Shows more information" : {
@@ -3147,7 +3391,7 @@
     "Softness value" : {
 
     },
-    "Some files this run needs aren't downloaded. Download the model in the Models window; if Offline mode is on in Settings ▸ Advanced, turn it off so runs can fetch them. Then retry." : {
+    "Some files this run needs aren't downloaded. Download the model in the Models window; if Offline mode is on in %@, turn it off so runs can fetch them. Then retry." : {
       "comment" : "Failed run: the cause and the next step"
     },
     "Some of the model's files aren't downloaded." : {
@@ -3172,7 +3416,7 @@
 
     },
     "Stacks" : {
-
+      "comment" : "A section of the LoRAs settings tab"
     },
     "Step %lld/%lld" : {
       "localizations" : {
@@ -3289,22 +3533,10 @@
     "Text to render (optional)" : {
 
     },
-    "The ComfyUI server didn't answer." : {
-      "comment" : "Failure notification: the cause"
-    },
-    "The ComfyUI server didn't answer. Check that it's running and that its address in Settings ▸ Models is right, then retry." : {
-      "comment" : "Failed run: the cause and the next step"
-    },
-    "The Mac ran out of memory." : {
-      "comment" : "Failure notification: the cause"
-    },
-    "The Scenario Generator's instructions are missing from the app. Reinstall the app." : {
-      "comment" : "Scenario generation failed"
-    },
     "The app can't open this folder. %@" : {
 
     },
-    "The aspect-ratio buttons in the parameters size the canvas to this total area, keeping the ratio. %@ switches them to the rapid-iteration target — draft fast, then upscale with img-2-img. Each model's step size and megapixel ceiling still apply on top." : {
+    "The aspect-ratio buttons in the parameters size the canvas to this total area, keeping the ratio. %@ switches them to the rapid-iteration target — draft fast, then upscale with image-to-image. Each model's step size and megapixel ceiling still apply on top." : {
 
     },
     "The caption generator's instructions are missing from the app. Reinstall the app." : {
@@ -3321,6 +3553,23 @@
     },
     "The clipboard is empty." : {
       "comment" : "Paste JSON failed"
+    },
+    "The ComfyUI server didn't answer." : {
+      "comment" : "Failure notification: the cause"
+    },
+    "The ComfyUI server didn't answer. Check that it's running and that its address in %@ is right, then retry." : {
+      "comment" : "Failed run: the cause and the next step"
+    },
+    "The Custom Python's mflux has no %@. Update mflux there, or use the bundled Python (%@)." : {
+      "comment" : "Run error: the Custom Python lacks a tool. The arguments are the tool's name and a Settings path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The Custom Python's mflux has no %1$@. Update mflux there, or use the bundled Python (%2$@)."
+          }
+        }
+      }
     },
     "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
 
@@ -3404,6 +3653,9 @@
     },
     "The language model's caption didn't follow Ideogram's format. Try again." : {
       "comment" : "Caption generation failed"
+    },
+    "The Mac ran out of memory." : {
+      "comment" : "Failure notification: the cause"
     },
     "The model couldn't be downloaded." : {
       "comment" : "Failure notification: the cause"
@@ -3495,6 +3747,9 @@
     "The same seed and prompt make the same image every time. Turn on Random for a new seed each run." : {
       "comment" : "Seed info text"
     },
+    "The Scenario Generator's instructions are missing from the app. Reinstall the app." : {
+      "comment" : "Scenario generation failed"
+    },
     "The search or filters hide all %lld images." : {
 
     },
@@ -3503,6 +3758,9 @@
     },
     "The server hit an internal error. Its console, where ComfyUI is running, shows which node or field failed." : {
       "comment" : "ComfyUI failure: where to look"
+    },
+    "The server's %@ prompt upsampler expands the prompt into a detailed caption before encoding. Slower." : {
+
     },
     "The server's prompt enhancer rewrites the prompt before encoding. Slower." : {
 
@@ -3519,16 +3777,16 @@
     "Things to avoid (optional)…" : {
 
     },
-    "This Mac has %@ GB of memory. A warm 9B model leaves little for other apps." : {
-
-    },
     "This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it." : {
 
     },
     "This folder isn't there — reconnect its drive or choose another." : {
 
     },
-    "This model is gated on Hugging Face. Accept its terms on the model page and add an access token in Settings ▸ Advanced, then retry." : {
+    "This Mac has %@ GB of memory. A warm 9B model leaves little for other apps." : {
+
+    },
+    "This model is gated on Hugging Face. Accept its terms on the model page and add an access token in %@, then retry." : {
       "comment" : "Failed run: the cause and the next step"
     },
     "Tips aren't available on this Mac. Purchases may be turned off in Screen Time." : {
@@ -3550,9 +3808,6 @@
       "comment" : "Dimensions info text, appended when the model caps the total area"
     },
     "Trigger: %@" : {
-
-    },
-    "Try Again" : {
 
     },
     "Turbo · %lld steps · BF16/Q8/Q4" : {
@@ -3579,6 +3834,12 @@
     "Undo" : {
 
     },
+    "Unload all ComfyUI models" : {
+
+    },
+    "Unload all models" : {
+
+    },
     "Unload ComfyUI Models" : {
 
     },
@@ -3586,12 +3847,6 @@
 
     },
     "Unload Warm Model" : {
-
-    },
-    "Unload all ComfyUI models" : {
-
-    },
-    "Unload all models" : {
 
     },
     "Unlock aspect ratio" : {
@@ -3610,13 +3865,21 @@
     "Upsample prompt" : {
 
     },
+    "Upsample prompt needs the %@ prompt upsampler's CLIP file, set under either %@ Klein model in %@." : {
+      "comment" : "Run error",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Upsample prompt needs the %1$@ prompt upsampler's CLIP file, set under either %2$@ Klein model in %3$@."
+          }
+        }
+      }
+    },
     "Upscale" : {
 
     },
     "Upscale %lld" : {
-
-    },
-    "Upscale Log" : {
 
     },
     "Upscale all selected images with SeedVR2" : {
@@ -3626,6 +3889,9 @@
 
     },
     "Upscale failed" : {
+
+    },
+    "Upscale Log" : {
 
     },
     "Upscale with SeedVR2" : {
@@ -3653,13 +3919,28 @@
         }
       }
     },
+    "Use as image-to-image source" : {
+      "comment" : "Icon button help and accessibility label"
+    },
+    "Use as Image-to-Image Source" : {
+      "comment" : "Menu item"
+    },
+    "Use as Source" : {
+
+    },
     "Use Bundled" : {
+
+    },
+    "Use by Default" : {
 
     },
     "Use Cases" : {
 
     },
     "Use It…" : {
+
+    },
+    "Use only models already downloaded. Nothing is fetched from Hugging Face." : {
 
     },
     "Use Prompt" : {
@@ -3670,15 +3951,6 @@
     },
     "Use Scenario" : {
       "comment" : "Undo action name"
-    },
-    "Use as Source" : {
-
-    },
-    "Use by Default" : {
-
-    },
-    "Use only models already downloaded. Nothing is fetched from Hugging Face." : {
-
     },
     "Use the default" : {
 
@@ -3692,16 +3964,19 @@
     "View Full Size" : {
       "comment" : "Opens the full-size viewer: menu item and VoiceOver action"
     },
+    "View full size, or close the viewer" : {
+
+    },
     "View Log" : {
 
     },
     "View Release" : {
 
     },
-    "View full size, or close the viewer" : {
+    "View the image full size (or double-click it)" : {
 
     },
-    "View the image full size (or double-click it)" : {
+    "visible text..." : {
 
     },
     "Waiting in queue" : {
@@ -3737,6 +4012,9 @@
     "You already have boxes on the canvas." : {
 
     },
+    "You can change this later in %@." : {
+      "comment" : "First-run models folder step"
+    },
     "You can close this window — the download continues." : {
 
     },
@@ -3767,212 +4045,22 @@
     "Zoom" : {
 
     },
-    "Zoom In" : {
-
-    },
-    "Zoom Out" : {
-
-    },
     "Zoom in" : {
+
+    },
+    "Zoom In" : {
 
     },
     "Zoom out" : {
 
     },
-    "Zoom to Fit" : {
+    "Zoom Out" : {
 
     },
     "Zoom to fit" : {
 
     },
-    "connected" : {
-      "comment" : "ComfyUI pill's tooltip: reachable, nothing measured yet"
-    },
-    "describe the element..." : {
-
-    },
-    "describe the element…" : {
-
-    },
-    "drag the pins on the selected box" : {
-
-    },
-    "e.g. 42 137 8001" : {
-
-    },
-    "e.g. Headshots, editorial, social media" : {
-
-    },
-    "e.g. Moody Portrait" : {
-
-    },
-    "e.g. Work" : {
-
-    },
-    "e.g. neon glow, cyberpunk" : {
-
-    },
-    "feet" : {
-
-    },
-    "head" : {
-
-    },
-    "horizon · %@" : {
-
-    },
-    "http://192.168.x.x:8188" : {
-
-    },
-    "http://localhost:1234/v1" : {
-
-    },
-    "huggingface.co/settings/tokens" : {
-
-    },
-    "loaded" : {
-      "comment" : "Model state, spoken by VoiceOver"
-    },
-    "loading" : {
-      "comment" : "Model state, spoken by VoiceOver"
-    },
-    "mflux (local)" : {
-
-    },
-    "min" : {
-
-    },
-    "mlx-community/gemma-3-12b-it-4bit" : {
-
-    },
-    "not in prompt" : {
-
-    },
-    "not loaded" : {
-      "comment" : "Model state, spoken by VoiceOver"
-    },
-    "not set" : {
-
-    },
-    "or" : {
-
-    },
-    "org/repo or /path/to/lora.safetensors" : {
-
-    },
-    "org/repo or /path/to/model" : {
-
-    },
-    "org/repo or /path/to/weights" : {
-
-    },
-    "portrait, film" : {
-
-    },
-    "pt" : {
-
-    },
-    "visible text..." : {
-
-    },
-    "{prompt}, your style additions here…" : {
-
-    },
-    "~%lld / %lld tokens" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "~%1$lld / %2$lld tokens"
-          }
-        }
-      }
-    },
-    "© MLXBits" : {
-
-    },
-    "·" : {
-
-    },
-    "· used %lld×" : {
-
-    },
-    "–" : {
-
-    },
-    "—" : {
-
-    },
-    "— one line, shown as a hint in the picker" : {
-
-    },
-    "— optional, only used by models that support negative prompts" : {
-
-    },
-    "— use {prompt} as placeholder for your text" : {
-
-    },
-    "“%@” contains %@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash." : {
-      "comment" : "Refusal. The arguments are a folder name and an image file name.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "“%1$@” contains %2$@, which is flagged as a pick. Clear the flag (press P again) before moving the folder to the Trash."
-          }
-        }
-      }
-    },
-    "“%@” contains %@, which is in use as a source image. Clear it from the drop area first." : {
-      "comment" : "Gallery refusal. The arguments are a folder name and an image file name.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "“%1$@” contains %2$@, which is in use as a source image. Clear it from the drop area first."
-          }
-        }
-      }
-    },
-    "“Default” is the library's own folder." : {
-      "comment" : "New Folder popover: reserved name"
-    },
-    "“Default” is the library's own folder. Choose another name." : {
-      "comment" : "Rename refused: the name is reserved"
-    },
-    "•" : {
-
-    },
-    "←/→ cycle candidate · ⏎ make select · P pick · X reject · 0–5 rate candidate · scroll to pan · ⌘-scroll to zoom · Esc close" : {
-
-    },
-    "→ %lld×%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "→ %1$lld×%2$lld"
-          }
-        }
-      }
-    },
-    "≈%@ GB with %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "≈%1$@ GB with %2$@"
-          }
-        }
-      }
-    },
-    "≈%lld GB cached" : {
-
-    },
-    "≈%lld GB download" : {
-
-    },
-    "≈%lld GB RAM" : {
+    "Zoom to Fit" : {
 
     }
   },

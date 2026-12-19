@@ -207,7 +207,7 @@ private struct LibraryLoraEditSheet: View {
                     .textFieldStyle(.roundedBorder)
             }
 
-            field("HuggingFace repo ID or local path") {
+            field("\(Terms.huggingFace) repo ID or local path") {
                 HStack {
                     TextField("org/repo or /path/to/lora.safetensors", text: $draft.path)
                         .textFieldStyle(.roundedBorder)

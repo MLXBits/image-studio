@@ -227,8 +227,8 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButtonCompact)
-                .help("Re-queue this job")
-                .accessibilityLabel("Re-queue job")
+                .help("Run this job again")
+                .accessibilityLabel("Retry job")
             }
         }
         .padding(.vertical, 2)

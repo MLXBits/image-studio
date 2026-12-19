@@ -8,6 +8,11 @@ struct LoraLibraryPicker: View {
         case entry(LibraryLora.ID)
     }
 
+    /// "Settings ▸ LoRAs ▸ Stacks", where a stack's LoRAs are edited.
+    private static var stacksPath: String {
+        SettingsPath.text(.loras, String(localized: "Stacks", comment: "A section of the LoRAs settings tab"))
+    }
+
     let library: LoraLibraryStore
     let family: ModelFamily
     /// The paths in the LoRA list, which may be scrolled out of sight under the
@@ -67,7 +72,7 @@ struct LoraLibraryPicker: View {
         }
         if library.entries(for: family).isEmpty && library.stacks(for: family).isEmpty {
             return LocalizedStringResource(
-                "No library LoRAs or stacks for \(family.displayName). Add them in Settings › LoRAs.",
+                "No library LoRAs or stacks for \(family.displayName). Add them in \(SettingsPath.text(.loras)).",
                 comment: "LoRA picker, empty: no LoRAs or stacks for this family. The argument is the model family."
             )
         }
@@ -229,7 +234,8 @@ struct LoraLibraryPicker: View {
                 .help(
                     missing.isEmpty
                         ? Text(verbatim: "")
-                        : Text("Edit this stack in Settings › LoRAs › Stacks to replace the missing LoRAs")
+                        :
+                        Text("Edit this stack in \(Self.stacksPath) to replace the missing LoRAs")
                 )
         }
         .padding(.vertical, 4)

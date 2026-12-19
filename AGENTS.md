@@ -309,6 +309,21 @@ and `Views/`. Its two excluded files, the box canvas
   `panelContainer()`; a `ConcentricRectangle` with no container shape above it
   draws square corners.
 
+## Words
+
+UI text uses one word per thing. The words are in `GLOSSARY.md` › Words in the UI:
+Hugging Face, FLUX.3, image-to-image, Settings paths, Retry, Show in Finder.
+
+- Brand names come from `Terms` (`Views/Shared/Terms.swift`), interpolated into a
+  localized literal: `Text("Set your \(Terms.huggingFace) token")`. They are never
+  translated.
+- A pointer into Settings is `SettingsPath.text(.advanced, String(localized: "Python"))`,
+  which writes "Settings ▸ Advanced ▸ Python". Tab names come from
+  `SettingsView.SettingsTab.title`; the raw values are on disk.
+- The `drifting_term` lint rule fails the gate on an avoided form inside a string
+  literal. A string that is on disk, goes to a CLI or is only logged keeps its spelling
+  with `// swiftlint:disable:next drifting_term` and the reason.
+
 ## Sheets, popovers and panels
 
 Pick the surface by what the user does while it is up (HIG audit B9):

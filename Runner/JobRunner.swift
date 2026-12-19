@@ -457,8 +457,13 @@ final class JobRunner<Spec: JobRunnerSpec> {
         // SeedVR2 aren't gated by availableModels, so say which one is missing here
         // rather than let run_tool exit 127 with "no installed tool".
         guard settings.toolchain.hasTool(tool) else {
-            let message = "The Custom Python's mflux has no \(tool.rawValue). "
-                + "Update mflux there, or use the bundled Python (Settings → Advanced)."
+            let message = String(
+                localized: """
+                The Custom Python's mflux has no \(tool.rawValue). Update mflux there, or use the bundled \
+                Python (\(SettingsPath.text(.advanced))).
+                """,
+                comment: "Run error: the Custom Python lacks a tool. The arguments are the tool's name and a Settings path."
+            )
             job.log += "⚠️  \(message)\n"
             finishJob(job, status: .failed(message), stepDir: stepDir)
             return

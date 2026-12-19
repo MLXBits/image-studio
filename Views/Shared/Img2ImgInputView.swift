@@ -79,7 +79,7 @@ struct Img2ImgInputView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .accessibilityLabel("Choose reference image")
-            .accessibilityHint("Opens a file picker to select an image for img2img generation")
+            .accessibilityHint("Opens a file picker to select an image for image-to-image generation")
 
             if clipboardHasImage {
                 Button { pasteImage() } label: {
@@ -150,7 +150,7 @@ struct Img2ImgInputView: View {
 
     private func browseImage() async {
         let urls = await SourceImagePanel.choose(
-            message: String(localized: "Choose an image to start from.", comment: "Open panel message: img2img source"),
+            message: String(localized: "Choose an image to start from.", comment: "Open panel message: image-to-image source"),
             prompt: String(localized: "Choose", comment: "Open panel button"),
             library: settings.outputDir
         )
