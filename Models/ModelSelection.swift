@@ -100,7 +100,7 @@ struct ModelButtonCaption: Equatable {
         }
         var segments = [Segment(text: input.quantLabel)]
         if let warm = input.warmGB {
-            segments.append(Segment(text: String(format: "%.1f GB warm", warm)))
+            segments.append(Segment(text: "\(DisplayNumber.text(warm, fractionDigits: 1)) GB warm"))
             return segments
         }
         if input.ramGB > 0 {

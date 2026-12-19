@@ -130,7 +130,7 @@ struct ImageMetadataPanel: View {
                     seedField
                     metaField("Steps", "\(info.steps)")
                     if info.guidance != 1.0 {
-                        metaField("Guidance", info.guidance.formatted(.number.precision(.fractionLength(2))))
+                        metaField("Guidance", DisplayNumber.text(info.guidance, fractionDigits: 2))
                     }
                     if let t = info.generationTime {
                         metaField("Time", t)
@@ -180,7 +180,7 @@ struct ImageMetadataPanel: View {
             "Steps: \(info.steps)",
         ]
         if info.guidance != 1.0 {
-            lines.append("Guidance: \(String(format: "%.2f", info.guidance))")
+            lines.append("Guidance: \(DisplayNumber.text(info.guidance, fractionDigits: 2))")
         }
         if let t = info.generationTime {
             lines.append("Time: \(t)")
@@ -271,7 +271,7 @@ struct ImageMetadataPanel: View {
 
     private var loraSummary: String {
         enabledLoras
-            .map { "\($0.displayName) (\(String(format: "%.2f", $0.strength)))" }
+            .map { "\($0.displayName) (\(DisplayNumber.text($0.strength, fractionDigits: 2)))" }
             .joined(separator: ", ")
     }
 

@@ -141,7 +141,10 @@ struct ParamsPanelView: View {
         } else if params.loadsAs.isFlux3 {
             SectionContainerView(
                 title: "Image Input",
-                info: "\(Terms.flux3) Image Klein has no image-to-image mode — reference images are only used in Edit mode."
+                info: String(
+                    localized: "\(Terms.flux3) Image Klein has no image-to-image mode — reference images are only used in Edit mode.",
+                    comment: "Info popover for the Image Input section. The argument is the model line's name."
+                )
             ) {
                 // A custom checkpoint's form has no Generate/Edit switch.
                 Text(params.model == .custom
@@ -339,9 +342,12 @@ struct ParamsPanelView: View {
     // MARK: - Mode picker (Generate vs Edit, Flux.2 only)
 
     private var modePickerRow: some View {
-        let info = "Generate: create or modify images from text + optional reference"
-            + " (image-to-image).\n\nEdit: compose multiple images with instructions — e.g. two"
-            + " images plus \"make her wear the glasses\". Works with a single image too."
+        let info = String(localized: """
+        Generate: create or modify images from text + optional reference (image-to-image).
+
+        Edit: compose multiple images with instructions — e.g. two images plus "make her wear \
+        the glasses". Works with a single image too.
+        """, comment: "Info popover for the Generation Mode section")
         return SectionContainerView(title: "Generation Mode", info: info) {
             Picker("Generation Mode", selection: $params.isEditMode) {
                 Text("Generate").tag(false)

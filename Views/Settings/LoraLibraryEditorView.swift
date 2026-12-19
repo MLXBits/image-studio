@@ -399,10 +399,10 @@ struct LoraStacksEditorView: View {
             Button {
                 deleting = stack
             } label: {
-                Image(systemName: Symbol.remove).foregroundStyle(.secondary)
+                Image(systemName: Symbol.delete).foregroundStyle(.secondary)
             }
             .buttonStyle(.iconButtonCompact)
-            .iconLabel("Remove \(stack.displayName)")
+            .iconLabel("Delete \(stack.displayName)…")
         }
         .padding(.vertical, 4)
     }

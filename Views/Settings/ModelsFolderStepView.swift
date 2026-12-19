@@ -52,10 +52,14 @@ struct ModelsFolderStepView: View {
 
     private var explanation: String {
         existingCache == nil
-            ? "Models download into the app's own storage. To keep them on another drive, choose a folder. "
-            + String(localized: "You can change this later in \(SettingsPath.text(.advanced)).", comment: "First-run models folder step")
-            : "Models you've already downloaded with other tools are reused instead of downloaded again. "
-            + "Click Choose in the next window to give the app access."
+            ? String(localized: """
+            Models download into the app's own storage. To keep them on another drive, choose a folder. \
+            You can change this later in \(SettingsPath.text(.advanced)).
+            """, comment: "First-run models folder step. The argument is a Settings path.")
+            : String(localized: """
+            Models you've already downloaded with other tools are reused instead of downloaded again. \
+            Click Choose in the next window to give the app access.
+            """, comment: "First-run models folder step, when another tool's model cache exists")
     }
 
     private func choose() async {

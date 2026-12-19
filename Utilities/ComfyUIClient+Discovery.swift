@@ -20,7 +20,7 @@ extension ComfyUIClient {
         /// One-line summary for the Settings "Test Connection" button.
         var summary: String {
             let gpu = gpuNames.isEmpty ? "no GPU reported" : gpuNames.joined(separator: ", ")
-            let vram = vramTotalGb.map { String(format: " · %.1f GB VRAM", $0) } ?? ""
+            let vram = vramTotalGb.map { " · \(DisplayNumber.text($0, fractionDigits: 1)) GB VRAM" } ?? ""
             return "ComfyUI \(serverVersion ?? "unknown") on \(os ?? "?") — \(gpu)\(vram)"
         }
     }

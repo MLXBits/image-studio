@@ -117,9 +117,11 @@ extension ModelDefaultsView {
                     Button("Browse…") { Task { await browseModelDir(binding: bound) } }
                     InfoButton(
                         title: "Model source override",
-                        description: "\(Terms.huggingFace) repo ID (e.g. mlx-community/flux2-klein-9b-8bit) " +
-                            "or absolute local path. When set, replaces the mflux default for this model. " +
-                            "The --quantize flag is not passed — the repo's own weight metadata is used."
+                        description: String(localized: """
+                        \(Terms.huggingFace) repo ID (e.g. mlx-community/flux2-klein-9b-8bit) or absolute local \
+                        path. When set, replaces the mflux default for this model. The --quantize flag is not \
+                        passed — the repo's own weight metadata is used.
+                        """, comment: "Info popover: the model source override")
                     )
                 }
             }

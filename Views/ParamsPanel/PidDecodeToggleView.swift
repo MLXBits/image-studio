@@ -41,7 +41,7 @@ struct PidDecodeToggleView: View {
     }
 
     private static func format(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(2)))
+        DisplayNumber.text(value, fractionDigits: 2)
     }
 
     @Binding var pidDecode: Bool

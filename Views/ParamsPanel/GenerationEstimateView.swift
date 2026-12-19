@@ -24,7 +24,7 @@ struct GenerationEstimateView: View {
     }
 
     private var megapixelNumber: String {
-        megapixels.formatted(.number.precision(.fractionLength(megapixels < 1 ? 2 : 1)))
+        DisplayNumber.text(megapixels, fractionDigits: megapixels < 1 ? 2 : 1)
     }
 
     private var megapixelText: String {

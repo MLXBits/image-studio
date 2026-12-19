@@ -362,8 +362,9 @@ Capitalisation (HIG-W8-14):
   (`design: .monospaced`) is for code, logs, JSON, hex, paths and tags.
 - **Formatting:** disk sizes `bytes.formatted(.byteCount(style: .file))` (Finder's
   decimal GB), durations through `Duration.formatted`, decimals through
-  `.formatted(.number.precision(.fractionLength(n)))`. Strings that go to a CLI or
-  into copied metadata keep `String(format:)`, so a decimal comma never leaks.
+  `DisplayNumber.text(_:fractionDigits:)`, on screen and in copied metadata alike.
+  CLI arguments and sidecars keep `String(format:)`, so a decimal comma never
+  reaches mflux.
 
 ## Sheets, popovers and panels
 

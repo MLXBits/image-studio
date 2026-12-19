@@ -77,7 +77,7 @@ final class SeedVR2Job: Identifiable {
     }
 
     var displayName: String {
-        "\(modelLabel) · \(scale)× · softness \(String(format: "%.2f", softness))"
+        "\(modelLabel) · \(scale)× · softness \(DisplayNumber.text(softness, fractionDigits: 2))"
     }
 
     init(

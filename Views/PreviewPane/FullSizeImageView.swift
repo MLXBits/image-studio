@@ -78,10 +78,14 @@ struct FullSizeImageView: View {
             VStack {
                 HStack {
                     Button { onDismiss() } label: {
+                        // On a disc of clear glass and dimming, as the nav arrows are,
+                        // so the bare glyph reads over a bright image.
                         Image(systemName: Symbol.close)
-                            .font(.title2)
-                            .symbolRenderingMode(.hierarchical)
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.primary)
+                            .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
+                            .glassEffect(.clear, in: Circle())
+                            .mediaDimming(in: Circle())
                     }
                     .buttonStyle(.iconButton)
                     .accessibilityLabel("Close")

@@ -129,6 +129,9 @@
     "%@ generates this many images at once." : {
 
     },
+    "%@ Image Klein has no image-to-image mode — reference images are only used in Edit mode." : {
+      "comment" : "Info popover for the Image Input section. The argument is the model line's name."
+    },
     "%@ is flagged as a pick. Clear the flag (press P again) before moving it to the Trash." : {
       "comment" : "Refusal. The argument is an image file name."
     },
@@ -160,6 +163,12 @@
     },
     "%@ on disk" : {
 
+    },
+    "%@ repo ID (e.g. mlx-community/flux2-klein-9b-8bit) or absolute local path. When set, replaces the mflux default for this model. The --quantize flag is not passed — the repo's own weight metadata is used." : {
+      "comment" : "Info popover: the model source override"
+    },
+    "%@ repo ID or absolute local path to Ideogram 4 weights. Leave empty to use the mflux-community repo for the precision." : {
+      "comment" : "Info popover: the Ideogram 4 model source override"
     },
     "%@ repo ID or local path" : {
 
@@ -1301,6 +1310,9 @@
     "Delete %@" : {
 
     },
+    "Delete %@…" : {
+
+    },
     "Delete template" : {
 
     },
@@ -1676,6 +1688,9 @@
     },
     "Generate, or add to the queue while a job runs" : {
 
+    },
+    "Generate: create or modify images from text + optional reference (image-to-image).\n\nEdit: compose multiple images with instructions — e.g. two images plus \"make her wear the glasses\". Works with a single image too." : {
+      "comment" : "Info popover for the Generation Mode section"
     },
     "Generating" : {
       "comment" : "Dock menu: a job is finishing"
@@ -2088,6 +2103,9 @@
     "Models" : {
       "comment" : "Settings tab"
     },
+    "Models download into the app's own storage. To keep them on another drive, choose a folder. You can change this later in %@." : {
+      "comment" : "First-run models folder step. The argument is a Settings path."
+    },
     "Models in %@, and older copies in %@" : {
       "localizations" : {
         "en" : {
@@ -2097,6 +2115,9 @@
           }
         }
       }
+    },
+    "Models you've already downloaded with other tools are reused instead of downloaded again. Click Choose in the next window to give the app access." : {
+      "comment" : "First-run models folder step, when another tool's model cache exists"
     },
     "Move" : {
       "comment" : "Undo action name: moving images to another folder"
@@ -3985,11 +4006,17 @@
     "Waiting in Queue" : {
 
     },
+    "Where %@ caches downloaded model files. Default: ~/.cache/huggingface" : {
+      "comment" : "Settings: the models folder's description"
+    },
     "Where mflux stores converted weight files." : {
 
     },
     "Where mflux stores converted weight files. Default: ~/Library/Caches/mflux" : {
 
+    },
+    "Where models are downloaded. Choose your %@ cache (~/.cache/huggingface) to share models with other tools." : {
+      "comment" : "Settings: the models folder's description (App Store build)"
     },
     "Where should MLXBits Image Studio save your images?" : {
 
@@ -4014,9 +4041,6 @@
     },
     "You already have boxes on the canvas." : {
 
-    },
-    "You can change this later in %@." : {
-      "comment" : "First-run models folder step"
     },
     "You can close this window — the download continues." : {
 

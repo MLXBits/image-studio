@@ -24,7 +24,7 @@ struct ImageMetadataInfo {
     /// decimal so 512×512 reads "0.26 MP" rather than rounding to "0.3 MP".
     var megapixelText: String {
         let mp = Double(width * height) / 1_000_000
-        return "\(mp.formatted(.number.precision(.fractionLength(mp < 1 ? 2 : 1)))) MP"
+        return "\(DisplayNumber.text(mp, fractionDigits: mp < 1 ? 2 : 1)) MP"
     }
 
     /// "1 box" or "N boxes"; nil when there is no layout.
@@ -226,7 +226,7 @@ struct ImageMetadataInfo {
         } else {
             // Pre-inheritance sidecar (or a source that carried none): show the
             // upscale parameters directly, as before.
-            prompt = "Upscale \(meta.scale)× · softness \(meta.softness.formatted(.number.precision(.fractionLength(2))))"
+            prompt = "Upscale \(meta.scale)× · softness \(DisplayNumber.text(meta.softness, fractionDigits: 2))"
             negativePrompt = ""
             modelName = modelLabel
             seed = meta.seed
@@ -254,7 +254,7 @@ struct ImageMetadataInfo {
             loras = src.loras
             resolutionNote = "from \(src.width)×\(src.height)"
         } else {
-            prompt = "Upscale \(job.scale)× · softness \(job.softness.formatted(.number.precision(.fractionLength(2))))"
+            prompt = "Upscale \(job.scale)× · softness \(DisplayNumber.text(job.softness, fractionDigits: 2))"
             negativePrompt = ""
             modelName = job.modelLabel
             seed = job.resolvedSeed ?? job.seed
@@ -309,7 +309,7 @@ struct ImageMetadataInfo {
         var note = "PiD \(PidDecode.scaleFactor)× from \(width)×\(height)"
         // Only when it applied: a run at 0 is the default and adds nothing to read.
         if let degradeSigma, degradeSigma > 0 {
-            note += ", degrade σ \(degradeSigma.formatted(.number.precision(.fractionLength(2))))"
+            note += ", degrade σ \(DisplayNumber.text(degradeSigma, fractionDigits: 2))"
         }
         resolutionNote = note
         width *= PidDecode.scaleFactor
