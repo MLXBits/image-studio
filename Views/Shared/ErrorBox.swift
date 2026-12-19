@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An inline failure: the plain sentence in red, and the raw output (a
+/// An inline failure: the plain sentence beside the Error glyph, and the raw output (a
 /// traceback, a model's reply) behind a Details disclosure, or a Show Details
 /// sheet when it is long (HIG-W8-15).
 struct ErrorBox: View {
@@ -13,9 +13,7 @@ struct ErrorBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(report.message)
-                .font(.caption)
-                .foregroundStyle(.red)
+            StatusLabel(verbatim: report.message, role: .error)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             // No scroll view inside the panel's own: short details grow in place,
@@ -41,7 +39,6 @@ struct ErrorBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(6)
-        .background(Color.red.opacity(0.07))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: Radius.container))
     }
 }

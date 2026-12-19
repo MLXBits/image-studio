@@ -94,7 +94,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.menu)
                     Text("Steps, guidance, quantize, low RAM, and canvas size are configured per-model in the Models tab.")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(.caption).foregroundStyle(.secondary)
                 } header: {
                     Text("Model")
                 }
@@ -112,15 +112,16 @@ struct SettingsView: View {
                     Text("Canvas Presets")
                 } footer: {
                     // One literal, so the String Catalog has it (a `+` concatenation is a String).
+                    let bolt = Text(Image(systemName: "bolt.fill")).foregroundStyle(ColorRole.accent)
                     Text(
                         """
                         The aspect-ratio buttons in the parameters size the canvas to this total \
-                        area, keeping the ratio. ⚡ switches them to the rapid-iteration target — \
+                        area, keeping the ratio. \(bolt) switches them to the rapid-iteration target — \
                         draft fast, then upscale with img-2-img. Each model's step size and \
                         megapixel ceiling still apply on top.
                         """
                     )
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Section {
@@ -162,7 +163,7 @@ struct SettingsView: View {
                         or drag out carry whatever the file holds. Older images can include folder paths.
                         """
                     )
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(.caption).foregroundStyle(.secondary)
                 }
 
                 NotificationSettingsSection()
@@ -198,23 +199,19 @@ struct SettingsView: View {
                         Text(reason).font(.caption).foregroundStyle(.secondary)
                     }
                     if let libraryError {
-                        Label(libraryError, systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption).foregroundStyle(.orange)
+                        StatusLabel(verbatim: libraryError, role: .warning)
                     } else if s.outputDir.isEmpty {
-                        Label("No library folder set — images won't be saved.", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption).foregroundStyle(.orange)
+                        StatusLabel("No library folder set — images won't be saved.", role: .warning)
                     } else if profiles.libraryStatus == .noAccess {
-                        Label(
+                        StatusLabel(
                             "Choose this folder again with Change… to give the app access.",
-                            systemImage: "lock.fill"
+                            role: .warning, systemImage: "lock.fill"
                         )
-                        .font(.caption).foregroundStyle(.orange)
                     } else if profiles.isLibraryMissing {
-                        Label(
+                        StatusLabel(
                             "This folder isn't there — reconnect its drive or choose another.",
-                            systemImage: "exclamationmark.triangle.fill"
+                            role: .warning
                         )
-                        .font(.caption).foregroundStyle(.orange)
                     }
                     LabeledContent("Default folder") {
                         FolderComboBox(
@@ -228,7 +225,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Tip: if iCloud Drive syncs your Desktop and Documents, choose a folder "
                         + "outside them so generated images aren't uploaded.")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .formStyle(.grouped)
@@ -352,7 +349,6 @@ struct SettingsView: View {
                     Text("Updates")
                 } footer: {
                     Text("Asks GitHub whether a newer release exists. The request carries no personal data.")
-                        .font(.caption).foregroundStyle(.tertiary)
                 }
             }
 
@@ -374,7 +370,7 @@ struct SettingsView: View {
                     "Limits how much GPU memory MLX keeps in its buffer pool between operations. " +
                         "0 = unlimited (default). Set to 4–8 GB if other apps are competing for memory."
                 )
-                .font(.caption).foregroundStyle(.tertiary)
+                .font(.caption).foregroundStyle(.secondary)
             }
 
             PromptLLMSettingsView()
@@ -409,7 +405,6 @@ struct SettingsView: View {
                 Text("Keep Model Warm")
             } footer: {
                 warmModelFooter
-                    .font(.caption).foregroundStyle(.tertiary)
             }
 
             Section("UI") {

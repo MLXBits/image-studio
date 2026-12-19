@@ -398,14 +398,18 @@ struct ParamsPanelView: View {
 }
 
 extension View {
-    /// Highlights a drop target with an accent-colored rounded overlay while `active`.
-    /// Shared by the img2img input and the edit reference list.
-    func dropHighlight(_ active: Bool) -> some View {
+    /// Marks a whole drop target while `active`: a 2pt accent ring on its shape, the
+    /// app's one drop-target look (HIG-W8-26). Shared by the img2img input, the edit
+    /// reference list and the gallery's folder headers. An insertion point between
+    /// items is a line instead (the edit list's).
+    func dropHighlight(
+        _ active: Bool,
+        in shape: some InsettableShape = RoundedRectangle(cornerRadius: Radius.container)
+    ) -> some View {
         overlay {
             if active {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.accentColor.opacity(0.45))
-                    .padding(-10)
+                shape
+                    .strokeBorder(ColorRole.accent, lineWidth: 2)
                     .allowsHitTesting(false)
             }
         }

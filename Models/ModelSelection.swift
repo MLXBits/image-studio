@@ -104,7 +104,9 @@ struct ModelButtonCaption: Equatable {
             return segments
         }
         if input.ramGB > 0 {
-            segments.append(Segment(text: "≈\(Int(input.ramGB.rounded())) GB RAM", tone: .fit(input.fit)))
+            segments.append(Segment(
+                text: "≈\(Int(input.ramGB.rounded())) GB RAM", systemImage: "memorychip", tone: .fit(input.fit)
+            ))
         }
         if let download = input.downloadGB {
             segments.append(Segment(text: "\(Int(download.rounded())) GB", systemImage: "arrow.down.circle"))

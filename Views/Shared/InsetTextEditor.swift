@@ -268,11 +268,11 @@ struct GrowingPromptField: View {
                 }
             }
             .background(Color(nsColor: .textBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                     .strokeBorder(
-                        ghostSuffix.isEmpty ? Color.secondary.opacity(0.25) : Color.accentColor.opacity(0.4),
+                        ghostSuffix.isEmpty ? Color(nsColor: .separatorColor) : ColorRole.accent.opacity(0.4),
                         lineWidth: 1
                     )
             )
@@ -299,10 +299,18 @@ struct GrowingPromptField: View {
                         + "may differ slightly."
                 )
             }
-            Text("~\(count) / \(cap) tokens")
-                .font(.caption2)
-                .monospacedDigit()
-                .foregroundStyle(over ? Color.red : (near ? Color.orange : Color.secondary))
+            // The count stays secondary; a status glyph marks near and over (HIG-W8-23).
+            HStack(spacing: 2) {
+                if over {
+                    StatusGlyph(.error)
+                } else if near {
+                    StatusGlyph(.warning)
+                }
+                Text("~\(count) / \(cap) tokens")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .font(.caption2)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(

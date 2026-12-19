@@ -42,7 +42,7 @@ struct NotificationSettingsSection: View {
                 The Dock icon shows the queue's progress either way.
                 """
             )
-            .font(.caption).foregroundStyle(.tertiary)
+            .font(.caption).foregroundStyle(.secondary)
         }
         .task { status = await NotificationPermission.status() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

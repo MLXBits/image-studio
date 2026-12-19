@@ -52,7 +52,7 @@ struct AboutView: View {
 
             Text("© MLXBits")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .padding(28)
         .frame(width: 360)
@@ -74,7 +74,7 @@ struct AboutView: View {
             VStack(spacing: 10) {
                 Label("Version \(updates.latestVersion ?? "") is available", systemImage: "arrow.down.circle.fill")
                     .font(.callout)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.secondary)
                 Button {
                     if let url = updates.releaseURL {
                         openURL(url)
@@ -88,20 +88,17 @@ struct AboutView: View {
             }
         } else if let error = updates.lastError {
             VStack(spacing: 8) {
-                Label("Couldn't check for updates", systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                StatusLabel("Couldn't check for updates", role: .warning, font: .callout)
                 Text(error)
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Button("Try Again") { Task { await updates.check() } }
                     .controlSize(.small)
             }
         } else {
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                StatusGlyph(.ready)
                 Text("You're up to date")
                     .font(.callout)
                     .foregroundStyle(.secondary)

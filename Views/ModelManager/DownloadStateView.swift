@@ -23,8 +23,7 @@ struct DownloadStateView: View {
             }
 
         case .failed:
-            Label("Failed", systemImage: "exclamationmark.triangle.fill")
-                .font(.caption).foregroundStyle(.red)
+            StatusLabel("Failed", role: .error)
                 .fixedSize()
             Button("Retry", action: start)
                 .modelManagerButton()
@@ -68,11 +67,15 @@ struct DownloadRunningView: View {
 }
 
 extension View {
-    /// The faint green wash on a Models window row whose weights are on disk.
+    /// The faint neutral fill on a Models window row whose weights are on disk; the
+    /// row's Ready glyph says why (HIG-W8-05).
     func cachedRowHighlight(_ cached: Bool) -> some View {
         padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(cached ? Color.green.opacity(0.07) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .background(
+                cached ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear),
+                in: RoundedRectangle(cornerRadius: Radius.container)
+            )
     }
 }
 
@@ -80,7 +83,7 @@ extension View {
 struct BackgroundDownloadCaption: View {
     var body: some View {
         Text("You can close this window \u{2014} the download continues.")
-            .font(.caption2).foregroundStyle(.tertiary)
+            .font(.caption2).foregroundStyle(.secondary)
     }
 }
 
@@ -93,7 +96,7 @@ struct DownloadFailureView: View {
     @State private var showingLog = false
 
     var body: some View {
-        Text(message).font(.caption).foregroundStyle(.red)
+        StatusLabel(verbatim: message, role: .error)
         if let log {
             Button("Show Log…") { showingLog = true }
                 .font(.caption)

@@ -191,7 +191,7 @@ struct EditImageListView: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 36, height: 36)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                     .thumbnailPreview(imagePath: path)
                     .dragsOut(path: path, removeSettings: settings.removeSettingsWhenSharing)
                     .wellThumbnailCommands(
@@ -213,7 +213,7 @@ struct EditImageListView: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
-        .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 6))
+        .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
         // A drop on a row lands there: a row dragged by its thumbnail moves, a new
         // image is inserted before it (HIG-W6-11).
         .imageDropTarget(isTargeted: Binding(

@@ -66,7 +66,7 @@ struct Flux3LayoutSection: View {
         return HStack(spacing: 2) {
             Text(count == 1 ? "1 box" : "\(count) boxes")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Button {
                 confirmingRemoveAll = true
             } label: {
@@ -126,10 +126,10 @@ struct Flux3LayoutSection: View {
         // Generate and Edit edit different lists: a mode switch starts with no selection.
         .id(isEdit)
         .frame(height: 200)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.container))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.secondary.opacity(0.2), lineWidth: 1)
+            RoundedRectangle(cornerRadius: Radius.container)
+                .strokeBorder(.separator, lineWidth: 1)
         )
     }
 

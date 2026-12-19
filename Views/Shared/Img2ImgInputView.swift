@@ -103,7 +103,7 @@ struct Img2ImgInputView: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 48, height: 48)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                     .thumbnailPreview(imagePath: imagePath)
                     .dragsOut(path: imagePath, removeSettings: settings.removeSettingsWhenSharing)
                     .wellThumbnailCommands(

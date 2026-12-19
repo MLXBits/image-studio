@@ -13,17 +13,9 @@ struct RatingChip: View {
     let rating: LoraRating
     var body: some View {
         if rating != .unrated {
-            Text(rating.label)
-                .font(.caption2.weight(.medium))
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(color.opacity(0.2), in: Capsule())
-                .foregroundStyle(color)
+            // The word says the rating; no hue (HIG-W8-25).
+            NeutralChip(verbatim: rating.label)
         }
-    }
-
-    private var color: Color {
-        rating == .nsfw ? .pink : .green
     }
 }
 
@@ -31,12 +23,7 @@ struct TagChips: View {
     let tags: [String]
     var body: some View {
         ForEach(tags, id: \.self) { tag in
-            Text(tag)
-                .font(.caption2)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(.fill.tertiary, in: Capsule())
-                .foregroundStyle(.secondary)
+            NeutralChip(verbatim: tag)
         }
     }
 }

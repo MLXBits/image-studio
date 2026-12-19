@@ -108,12 +108,11 @@ struct LoraLibraryEditorView: View {
                         .truncationMode(.middle)
                     if entry.isServerLoRA {
                         let gone = libraryStore.isGoneFromServer(entry, configuredURL: settings.comfyURL)
-                        Text(gone ? "Not on server" : "Server")
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background((gone ? Color.orange : .blue).opacity(0.2), in: Capsule())
-                            .foregroundStyle(gone ? .orange : .blue)
+                        if gone {
+                            NeutralChip("Not on server", role: .warning)
+                        } else {
+                            NeutralChip("Server")
+                        }
                     }
                     RatingChip(rating: entry.rating)
                     TagChips(tags: entry.tags)
@@ -126,9 +125,7 @@ struct LoraLibraryEditorView: View {
                 }
                 if isLost(entry) {
                     HStack(spacing: 6) {
-                        Label("Access lost", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption2)
-                            .foregroundStyle(.orange)
+                        StatusLabel("Access lost", role: .warning, font: .caption2)
                         Button("Locate…") { Task { await locate(entry) } }
                             .buttonStyle(.link)
                             .font(.caption2)
@@ -139,7 +136,7 @@ struct LoraLibraryEditorView: View {
             Button("Edit") { editing = entry }
             // Hidden, not omitted, so Edit stays aligned.
             let removable = isRemovable(entry)
-            Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.red) }
+            Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                 .buttonStyle(.iconButtonCompact)
                 .iconLabel("Remove \(entry.displayName)")
                 .opacity(removable ? 1 : 0)
@@ -341,7 +338,7 @@ struct LoraStacksEditorView: View {
             if stacks.isEmpty {
                 Text("No saved stacks for \(family.displayName) yet.")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 24)
             } else {
@@ -377,18 +374,14 @@ struct LoraStacksEditorView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     if !missing.isEmpty {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                        Image(systemName: StatusRole.warning.systemImage)
+                            .foregroundStyle(StatusRole.warning.color)
                             .help("Not on server: \(missing.map(\.displayName).joined(separator: ", "))")
                     }
                     Text(stack.displayName)
                         .font(.callout)
                         .lineLimit(1)
-                    Text("\(stack.loras.count)")
-                        .font(.caption2)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(.blue.opacity(0.2), in: Capsule())
+                    NeutralChip("\(stack.loras.count)")
                     RatingChip(rating: stack.rating)
                     TagChips(tags: stack.tags)
                 }
@@ -406,7 +399,7 @@ struct LoraStacksEditorView: View {
             Button {
                 deleting = stack
             } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
             }
             .buttonStyle(.iconButtonCompact)
             .iconLabel("Remove \(stack.displayName)")

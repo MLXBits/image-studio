@@ -32,41 +32,40 @@ private struct ThumbnailCellView: View, Equatable {
             if let img = item.thumbnailImage {
                 Image(nsImage: img).resizable().scaledToFit()
             } else {
-                Color.secondary.opacity(0.15)
+                ColorRole.imageWell
                     .overlay { Image(systemName: "photo").font(.title2).foregroundStyle(.tertiary) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
         .overlay {
-            Color.black.opacity(state.dimsUnselected && !state.isSelected && !state.isInMultiSelection ? 0.45 : 0)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+            // Dims images, backs nothing: Reduce Transparency leaves it alone.
+            ColorRole.scrim.opacity(state.dimsUnselected && !state.isSelected && !state.isInMultiSelection ? 0.45 : 0)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                 .allowsHitTesting(false)
         }
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                 .fill(selectionColor).blur(radius: 8)
                 .opacity(state.isSelected && isKey ? 0.7 : 0).padding(-3)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: Radius.nestedMinimum)
                 .stroke(state.isSelected || state.isInMultiSelection ? selectionColor : Color.clear, lineWidth: 3)
         )
         // The image a context menu acts on, when it isn't the selection (Finder's ring).
         .overlay {
             if state.isMenuTarget {
-                RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(Color.accentColor, lineWidth: 2)
+                RoundedRectangle(cornerRadius: Radius.nestedMinimum)
+                    .strokeBorder(ColorRole.accent, lineWidth: 2)
             }
         }
         .overlay(alignment: .topLeading) {
             if state.isInMultiSelection {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(
-                        isKey ? Color(nsColor: .alternateSelectedControlTextColor) : .white,
-                        selectionColor
-                    )
+                    // White on the selection disc, key or not (the disc is grey when not key).
+                    .foregroundStyle(Color(nsColor: .alternateSelectedControlTextColor), selectionColor)
                     .font(.body).padding(4)
             }
         }
@@ -80,9 +79,9 @@ private struct ThumbnailCellView: View, Equatable {
     private var flagBadge: some View {
         switch item.flag {
         case .pick:
-            cullBadge(systemName: "flag.fill", tint: .green)
+            cullBadge(systemName: "flag.fill", tint: ColorRole.pick)
         case .reject:
-            cullBadge(systemName: "xmark", tint: .red)
+            cullBadge(systemName: "xmark", tint: ColorRole.reject)
         case nil:
             EmptyView()
         }
@@ -97,20 +96,21 @@ private struct ThumbnailCellView: View, Equatable {
                         .font(.system(size: 7))
                 }
             }
-            .foregroundStyle(.yellow)
+            .foregroundStyle(ColorRole.rating)
             .padding(.horizontal, 4).padding(.vertical, 2)
-            .background(.black.opacity(0.45), in: Capsule())
+            .imageBadge()
             .padding(4)
         }
     }
 
+    /// The role's glyph on the dark badge material, not white on a solid hue: white on
+    /// green measured 2.22:1 (HIG-W8-27).
     private func cullBadge(systemName: String, tint: Color) -> some View {
         Image(systemName: systemName)
             .font(.caption2.weight(.bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(tint)
             .padding(3)
-            .background(tint, in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1))
+            .imageBadge(in: Circle())
             .padding(4)
     }
 }
@@ -179,25 +179,18 @@ private struct SectionHeaderContent: View {
                     .foregroundStyle(.tertiary)
                 Image(systemName: isDropTarget ? "folder.fill" : "folder")
                     .font(.caption2)
-                    .foregroundStyle(isDropTarget ? Color.accentColor : .secondary)
+                    .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 Text(name)
                     .font(.caption).fontWeight(.medium)
-                    .foregroundStyle(isDropTarget ? Color.accentColor : .primary)
                 Spacer()
-                Text("\(count)")
-                    .font(.caption2).foregroundStyle(.secondary)
-                    .padding(.horizontal, 5).padding(.vertical, 2)
-                    .background(.secondary.opacity(0.12), in: Capsule())
+                NeutralChip("\(count)")
             }
             .padding(.vertical, 5)
             .padding(.leading, 8)
             .padding(.trailing, 18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(isDropTarget ? Color.accentColor.opacity(0.12) : Color.clear)
-            )
+            .dropHighlight(isDropTarget, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

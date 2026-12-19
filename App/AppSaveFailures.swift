@@ -61,10 +61,8 @@ struct SaveFailureBanner: View {
     var body: some View {
         if failures.isFailing, failures.alert == nil {
             HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.yellow)
+                StatusGlyph(.warning)
                     .font(.caption)
-                    .accessibilityHidden(true)
                 Text("Changes aren't being saved, so they'll be lost when you quit.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

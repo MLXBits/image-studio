@@ -275,6 +275,40 @@ status glyphs, whole-row `contentShape(Rectangle())` headers, and the full-size
 viewer's 44pt nav arrows (fullscreen media chrome; the standard is a floor, not a
 cap — see the comment in `FullSizeImageView.swift`).
 
+## Colours
+
+Every colour comes from `Views/Shared/ColorRoles.swift` (HIG audit B14a). Views
+name a role, never a hue; the `raw_colour` SwiftLint rule fails the lint gate on
+`.red`, `Color(hue:)`, `.secondary.opacity(…)` and the like anywhere else in `App/`
+and `Views/`. Its two excluded files, the box canvas
+(`BBoxEditorView+Canvas.swift`, `BBoxGeometry.swift`), are B16's to move.
+
+- **Source:** a system semantic colour or fill style first (`.secondary`,
+  `.separator`, `.fill.tertiary`, `selectedContentBackgroundColor`). A Color Set
+  in `App/Assets.xcassets` only where the system has none, with Any, Dark, High
+  Contrast and Dark High Contrast variants. Its role lives in `ColorRoles.swift`;
+  `ColorRolesTests` holds each status hue to 3:1 on the window in Light and Dark.
+- **Accent:** `ColorRole.accent` (`Color.accentColor`) marks On, selection, the
+  primary action and drop targets. The `AccentColor` set is the app's purple
+  under Multicolor only; naming it directly pins purple over the user's accent.
+- **Status:** one hue and one glyph per role, `StatusRole`: Ready, Warning (orange
+  is Warning's alone), Caution (RAM "tight", stars), Error. Text beside a status
+  stays a label level: use `StatusLabel` or `StatusGlyph`, and `NeutralChip` for
+  counts, tags and categories.
+- **Text:** information reads in `.primary` or `.secondary`. `.tertiary` is for
+  placeholders and decoration.
+- **Edges:** card, section and well edges use `chromeBorder()` /
+  `chromeBackground()`, which step up under Increase Contrast. Only an edge that
+  is the sole cue for a state (selection rings, Compare's panes) needs 3:1.
+- **Over images:** a badge goes on `imageBadge()`, clear glass on
+  `mediaDimming(in:)`. Another dimming layer that backs text or controls takes
+  `Scrim.opacity`, so it turns near-opaque under Reduce Transparency; one that
+  only dims an image keeps its opacity.
+- **Radius:** containers `Radius.container` (8), shapes inside them and small
+  standalone thumbnails `Radius.nestedMinimum` (5). A container calls
+  `panelContainer()`; a `ConcentricRectangle` with no container shape above it
+  draws square corners.
+
 ## Sheets, popovers and panels
 
 Pick the surface by what the user does while it is up (HIG audit B9):

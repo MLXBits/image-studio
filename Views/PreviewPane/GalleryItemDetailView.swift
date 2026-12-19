@@ -42,7 +42,7 @@ struct GalleryItemDetailView: View {
         let info = ImageMetadataInfo(galleryItem: item)
         VStack(spacing: 0) {
             ZStack {
-                Color.black.opacity(0.05)
+                ColorRole.imageWell
                 if let img = image {
                     Image(nsImage: img)
                         .resizable()
@@ -54,7 +54,7 @@ struct GalleryItemDetailView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.container))
             .padding()
             .onTapGesture(count: 2) {
                 if let img = image {

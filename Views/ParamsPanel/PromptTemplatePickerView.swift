@@ -118,7 +118,8 @@ struct PromptTemplatePickerView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.regularMaterial)
+                // Opaque: nothing under a popover's list is an image.
+                .background(.background)
                 .accessibilityAddTraits(.isHeader)
         }
     }
@@ -163,14 +164,13 @@ struct PromptTemplatePickerView: View {
                 }
                 Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 16))
-                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary.opacity(0.4))
+                    .foregroundStyle(isActive ? ColorRole.accent : Color.secondary)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: IconButtonMetrics.compact)
             .padding(.top, 5)
         }
         .padding(.trailing, 12)
-        .background(isActive ? Color.accentColor.opacity(0.08) : Color.clear)
         // A click anywhere else in the row toggles it too, as before; the edit
         // buttons take their own clicks.
         .contentShape(Rectangle())
@@ -200,7 +200,7 @@ struct PromptTemplatePickerView: View {
             }
         }
         .frame(width: 48, height: 48)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
     }
 
     private func placeholderIcon(for category: TemplateCategory) -> some View {
@@ -230,7 +230,7 @@ struct PromptTemplatePickerView: View {
                     .font(.caption)
             }
             .buttonStyle(.iconButtonCompact)
-            .foregroundStyle(.red.opacity(0.7))
+            .foregroundStyle(.secondary)
             .iconLabel("Delete \(template.name)", help: "Delete template")
         }
     }
@@ -343,7 +343,7 @@ struct TemplateEditSheet: View {
                     .foregroundStyle(.secondary)
                 Text("— one line, shown as a hint in the picker")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             TextField("e.g. Headshots, editorial, social media", text: $useCases)
                 .textFieldStyle(.roundedBorder)
@@ -358,7 +358,7 @@ struct TemplateEditSheet: View {
                     .foregroundStyle(.secondary)
                 Text("— use {prompt} as placeholder for your text")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             TextEditor(text: $positiveTemplate)
                 .font(.body)
@@ -366,10 +366,10 @@ struct TemplateEditSheet: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .background(Color(nsColor: .textBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Radius.nestedMinimum)
+                        .strokeBorder(.separator, lineWidth: 1)
                 )
                 .overlay(alignment: .topLeading) {
                     if positiveTemplate.isEmpty {
@@ -391,7 +391,7 @@ struct TemplateEditSheet: View {
                     .foregroundStyle(.secondary)
                 Text("— optional, only used by models that support negative prompts")
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
             TextEditor(text: $negativeTemplate)
                 .font(.body)
@@ -399,10 +399,10 @@ struct TemplateEditSheet: View {
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .background(Color(nsColor: .textBackgroundColor))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(Color.secondary.opacity(0.25), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Radius.nestedMinimum)
+                        .strokeBorder(.separator, lineWidth: 1)
                 )
                 .overlay(alignment: .topLeading) {
                     if negativeTemplate.isEmpty {
@@ -429,7 +429,7 @@ struct TemplateEditSheet: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                     Button {
                         exampleImagePath = ""
                     } label: {

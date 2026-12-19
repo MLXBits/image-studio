@@ -73,12 +73,10 @@ extension ModelDefaultsView {
                     Text(model.displayName)
                 } footer: {
                     if !fluxFilesComplete(model) {
-                        Label(
+                        StatusLabel(
                             "Remote routing stays off until all three files are set for this variant.",
-                            systemImage: "exclamationmark.triangle.fill"
+                            role: .warning
                         )
-                        .font(.caption)
-                        .foregroundStyle(.orange)
                     }
                 }
                 if model.isFlux3 {
@@ -92,7 +90,6 @@ extension ModelDefaultsView {
                         Text("Prompt upsampler")
                     } footer: {
                         Text("Needed only for Upsample prompt. Both FLUX 3 models share it.")
-                            .font(.caption).foregroundStyle(.tertiary)
                     }
                 }
             }

@@ -74,8 +74,7 @@ struct ColorPaletteEditor: View {
         .padding(.trailing, 2)
         .padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(Color.primary.opacity(0.06))
-        .clipShape(Capsule())
+        .background(.fill.quaternary, in: Capsule())
         .help(hex.uppercased())
     }
 
@@ -90,7 +89,7 @@ struct ColorPaletteEditor: View {
     /// is written once the row is removed.
     private func wellBinding(id: UUID) -> Binding<Color> {
         Binding {
-            index(of: id).flatMap { Color(hexString: colors[$0]) } ?? .black
+            index(of: id).flatMap { Color(hexString: colors[$0]) } ?? .primary
         } set: { picked in
             if let idx = index(of: id) {
                 colors[idx] = picked.hexString
@@ -132,7 +131,7 @@ private struct HexInputField: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay {
                 if rejected {
-                    RoundedRectangle(cornerRadius: 3).stroke(Color.red, lineWidth: 1).padding(-2)
+                    RoundedRectangle(cornerRadius: Radius.nestedMinimum).stroke(StatusRole.error.color, lineWidth: 1).padding(-2)
                 }
             }
             .commitsOnFocusLoss(focus: $focused, commit)

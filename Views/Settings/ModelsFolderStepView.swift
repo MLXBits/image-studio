@@ -15,7 +15,7 @@ struct ModelsFolderStepView: View {
         VStack(spacing: 20) {
             Image(systemName: "shippingbox")
                 .font(.system(size: 44))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.secondary)
 
             VStack(spacing: 6) {
                 (existingCache == nil
@@ -31,7 +31,7 @@ struct ModelsFolderStepView: View {
                 if let existingCache {
                     Text(existingCache.path)
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.head)
                 }

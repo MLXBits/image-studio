@@ -37,11 +37,7 @@ struct LoraManagerView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         if !loras.isEmpty {
-            Text("\(loras.count)")
-                .font(.caption2)
-                .padding(.horizontal, 5)
-                .padding(.vertical, 1)
-                .background(.blue.opacity(0.2), in: Capsule())
+            NeutralChip("\(loras.count)")
         }
         Spacer()
     }

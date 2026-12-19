@@ -29,7 +29,7 @@ struct OutputDirectoryPromptView: View {
         VStack(spacing: 20) {
             Image(systemName: "folder.badge.plus")
                 .font(.system(size: 44))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.secondary)
 
             VStack(spacing: 6) {
                 Text("Where should MLXBits Image Studio save your images?")
@@ -50,10 +50,10 @@ struct OutputDirectoryPromptView: View {
                 if settings.outputDir.isEmpty {
                     Text("No folder selected")
                         .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 } else {
                     HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        StatusGlyph(.ready)
                         Text(settings.outputDir)
                             .font(.caption)
                             .lineLimit(1)
@@ -62,9 +62,7 @@ struct OutputDirectoryPromptView: View {
                 }
 
                 if let error {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+                    StatusLabel(verbatim: error, role: .warning)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }

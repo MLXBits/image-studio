@@ -75,8 +75,8 @@ private struct Keycaps: View {
                             .frame(minWidth: 14)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.tertiary, lineWidth: 0.5))
+                            .background(.quaternary, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.nestedMinimum).strokeBorder(.tertiary, lineWidth: 0.5))
                     }
                 }
             }

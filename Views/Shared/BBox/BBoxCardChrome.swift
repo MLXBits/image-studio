@@ -10,21 +10,23 @@ private struct BBoxCardChrome: ViewModifier {
     let isSelected: Bool
     let name: Text
     let onSelect: (() -> Void)?
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         content
             .padding(.vertical, 4)
             .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(isSelected ? tint.opacity(0.12) : Color.secondary.opacity(0.04))
+                RoundedRectangle(cornerRadius: Radius.container)
+                    .fill(isSelected ? tint.opacity(0.12) : Color(nsColor: Chrome.fill(contrast)))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: Radius.container)
                     .strokeBorder(
-                        isSelected ? tint : Color.secondary.opacity(0.2),
+                        isSelected ? tint : Color(nsColor: Chrome.stroke(contrast)),
                         lineWidth: isSelected ? 2 : 1
                     )
             )
+            .panelContainer()
             .modifier(SelectOnTap(name: name, isSelected: isSelected, action: onSelect))
     }
 }

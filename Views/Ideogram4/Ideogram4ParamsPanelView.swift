@@ -199,8 +199,7 @@ struct Ideogram4ParamsPanelView: View {
 
     private var hfTokenWarning: some View {
         HStack(alignment: .top, spacing: 6) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.yellow)
+            StatusGlyph(.warning)
                 .font(.caption)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
@@ -216,8 +215,8 @@ struct Ideogram4ParamsPanelView: View {
             }
         }
         .padding(8)
-        .background(Color.yellow.opacity(0.1))
-        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: Radius.container))
     }
 }
 

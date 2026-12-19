@@ -70,7 +70,8 @@ struct ModelSelectionTests {
     @Test func aColdCachedModelShowsItsRAM() {
         #expect(ModelButtonCaption.segments(for: input()) == [
             .init(text: "Q8"),
-            .init(text: "≈22 GB RAM", tone: .fit(.comfortable)),
+            // Always a glyph: the fit's hue rides on it, the text stays secondary (B14a).
+            .init(text: "≈22 GB RAM", systemImage: "memorychip", tone: .fit(.comfortable)),
         ])
     }
 

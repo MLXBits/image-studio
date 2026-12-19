@@ -161,7 +161,7 @@ private struct ResidencyPill<Label: View, Accessory: View>: View {
         HStack(spacing: 6) {
             Image(systemName: systemImage)
                 .font(.caption)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.secondary)
                 // Compact, the icon stands for the label, so VoiceOver reads the tooltip's text.
                 .accessibilityLabel(help)
                 .accessibilityHidden(!compact)

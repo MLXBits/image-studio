@@ -23,7 +23,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                 logView
             } else {
                 ZStack {
-                    Color(nsColor: .windowBackgroundColor)
+                    ColorRole.imageWell
                     if let img = displayedImage {
                         Image(nsImage: img)
                             .resizable()
@@ -34,7 +34,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.container))
                 .padding()
             }
 
@@ -108,7 +108,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                     Text(timing)
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
         } else if let weightFetch = weightFetch() {
@@ -169,7 +169,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Color.black.opacity(0.05)
+                ColorRole.imageWell
                 if let img = image {
                     Image(nsImage: img).resizable().scaledToFit()
                         .accessibilityLabel(infoOf(job).imageDescription)
@@ -179,7 +179,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.container))
             .padding()
             .onTapGesture(count: 2) {
                 if let image {

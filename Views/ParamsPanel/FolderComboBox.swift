@@ -26,9 +26,7 @@ struct FolderComboBox: View {
                 }
             }
             if let problem = BoardName.problem(text) {
-                Text(problem)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                StatusLabel(verbatim: problem, role: .error)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -61,10 +61,7 @@ struct ModelManagerDetailView: View {
             Text("Great at").font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 ForEach(guide.greatAt, id: \.self) { tag in
-                    Text(tag)
-                        .font(.caption)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(.secondary.opacity(0.12), in: Capsule())
+                    NeutralChip(verbatim: tag)
                 }
             }
         }

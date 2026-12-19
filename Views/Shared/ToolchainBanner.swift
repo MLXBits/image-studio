@@ -10,10 +10,8 @@ struct ToolchainBanner: View {
     @ViewBuilder private var content: some View {
         if let problem = settings.toolchain.problem {
             HStack(spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
+                StatusGlyph(.warning)
                     .font(.caption)
-                    .accessibilityHidden(true)
                 Text(problem.localizedDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)

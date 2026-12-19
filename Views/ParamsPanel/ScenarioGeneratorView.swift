@@ -181,7 +181,7 @@ struct ScenarioGeneratorView: View {
     private var outlineSection: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Outline")
-                .font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.secondary)
             GrowingPromptField(
                 text: $session.outline,
                 placeholder: "Rough concept — e.g. two people, candlelit bedroom, after a party…",
@@ -195,7 +195,7 @@ struct ScenarioGeneratorView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 3) {
                 Text("Invent details for")
-                    .font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(.secondary)
                 InfoButton(
                     title: "Detail Categories",
                     description: "Checked categories are invented/diversified by the model. "
@@ -272,7 +272,7 @@ struct ScenarioGeneratorView: View {
     private var resultPreview: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Result")
-                .font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.secondary)
             // Same auto-growing editor as the Outline: it expands with the generated
             // text (the surrounding ScrollView absorbs overflow) and stays editable so
             // the expanded prompt can be tweaked before "Use".
@@ -284,9 +284,10 @@ struct ScenarioGeneratorView: View {
                 minHeight: 80
             )
             if session.wildcardMode, !WildcardExpander.containsWildcards(session.result) {
-                Text("No valid {a|b|c} groups in this result — it will run as a single prompt.")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
+                StatusLabel(
+                    "No valid {a|b|c} groups in this result — it will run as a single prompt.",
+                    role: .warning, font: .caption2
+                )
             }
         }
     }
@@ -345,9 +346,9 @@ struct ScenarioGeneratorButton: View {
     var body: some View {
         Button { generator?.toggle() } label: {
             Image(systemName: "wand.and.stars")
-                .font(.system(size: 10))
+                .font(.caption)
         }
-        // Compact: sits inline in the Prompt section header beside .caption2 labels.
+        // Compact: sits inline in the Prompt section header.
         .buttonStyle(.iconButtonCompact)
         .foregroundStyle(.secondary)
         .iconLabel(

@@ -121,7 +121,7 @@ extension BBoxEditorView {
     /// Editable labels for the orientation anchor endpoints.
     var orientationBar: some View {
         HStack(spacing: 6) {
-            Image(systemName: "figure.stand").font(.caption2).foregroundStyle(.pink)
+            Image(systemName: "figure.stand").font(.caption2).foregroundStyle(.secondary)
             TextField("head", text: $anchorLabelA)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 74)
@@ -133,7 +133,7 @@ extension BBoxEditorView {
                 .controlSize(.small)
             Text("drag the pins on the selected box")
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Spacer()
         }
         .padding(.top, 5)
@@ -194,8 +194,8 @@ extension BBoxEditorView {
             if elements.isEmpty {
                 VStack(spacing: 4) {
                     Spacer()
-                    Text("No elements yet").font(.callout).foregroundStyle(.tertiary)
-                    Text("Draw a box on the canvas").font(.caption2).foregroundStyle(.tertiary)
+                    Text("No elements yet").font(.callout).foregroundStyle(.secondary)
+                    Text("Draw a box on the canvas").font(.caption2).foregroundStyle(.secondary)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

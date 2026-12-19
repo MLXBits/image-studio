@@ -49,7 +49,8 @@ struct StyleChips: View {
     private func styleChip(name: String, templateID: UUID?) -> some View {
         HStack(spacing: 3) {
             Text(name)
-                .font(.system(size: 10))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
             if let id = templateID {
                 Button {
@@ -67,7 +68,7 @@ struct StyleChips: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 3)
-        .background(Color.accentColor.opacity(0.12), in: Capsule())
-        .foregroundStyle(Color.accentColor)
+        // The neutral chip's look (NeutralChip), with room for the remove button.
+        .background(.fill.tertiary, in: Capsule())
     }
 }

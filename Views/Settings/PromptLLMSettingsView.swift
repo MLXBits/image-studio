@@ -48,7 +48,7 @@ struct PromptLLMSettingsView: View {
                 "Powers the Scenario Generator in the Flux and Krea 2 prompt panels, "
                     + "and generates the structured captions Ideogram 4 expects."
             )
-            .font(.caption).foregroundStyle(.tertiary)
+            .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -80,8 +80,7 @@ struct PromptLLMSettingsView: View {
         .padding(.vertical, 2)
 
         HStack(spacing: 6) {
-            Image(systemName: manifest != nil ? "checkmark.circle.fill" : "xmark.circle.fill")
-                .foregroundStyle(manifest != nil ? Color.green : Color.red)
+            StatusGlyph(manifest != nil ? .ready : .error)
             Text(manifest.map {
                 "Runs on the bundled Python (mlx-lm \($0.version(of: "mlx-lm") ?? "?"), "
                     + "mlx-vlm \($0.version(of: "mlx-vlm") ?? "?"))"
@@ -185,14 +184,14 @@ struct PromptLLMSettingsView: View {
             }
         case let .ok(count):
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                StatusGlyph(.ready)
                 Text("Connected — \(count) model\(count == 1 ? "" : "s") available")
                     .font(.caption).foregroundStyle(.secondary)
             }
         case let .failed(message):
             HStack(spacing: 6) {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
-                Text(message).font(.caption).foregroundStyle(.secondary)
+                StatusGlyph(.error)
+                Text(message).font(.caption).foregroundStyle(.primary)
                     .lineLimit(2).truncationMode(.tail)
             }
         }

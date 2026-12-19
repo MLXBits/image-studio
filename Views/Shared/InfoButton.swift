@@ -4,7 +4,7 @@ import SwiftUI
 /// help longer than a tooltip holds.
 struct InfoButton: View {
     let title: String
-    let description: String
+    let description: Text
     var actionLabel: String = ""
     var action: (() -> Void)?
     @State private var showing = false
@@ -15,7 +15,7 @@ struct InfoButton: View {
         } label: {
             Image(systemName: "info.circle")
                 .font(.caption)
-                .foregroundStyle(.secondary.opacity(0.7))
+                .foregroundStyle(.secondary)
         }
         // Compact: ⓘ sits inline beside .caption2 field labels throughout the params
         // panels, where a 28pt frame would stretch the label rows.
@@ -28,7 +28,7 @@ struct InfoButton: View {
                     .fontWeight(.semibold)
                     .font(.callout)
                 Divider()
-                Text(description)
+                description
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -41,12 +41,19 @@ struct InfoButton: View {
                         Label(actionLabel, systemImage: "folder")
                             .font(.caption)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
+                    .buttonStyle(.link)
                 }
             }
             .padding(14)
             .frame(width: 260)
         }
+    }
+}
+
+/// The memberwise init takes a `Text` description, which can carry an inline symbol
+/// such as the accent bolt for rapid iteration.
+extension InfoButton {
+    init(title: String, description: String, actionLabel: String = "", action: (() -> Void)? = nil) {
+        self.init(title: title, description: Text(description), actionLabel: actionLabel, action: action)
     }
 }

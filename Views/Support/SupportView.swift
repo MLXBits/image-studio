@@ -12,7 +12,7 @@ struct SupportView: View {
         VStack(spacing: 16) {
             Image(systemName: "heart.circle.fill")
                 .font(.system(size: 44))
-                .foregroundStyle(.pink)
+                .foregroundStyle(ColorRole.supportHeart)
                 .accessibilityHidden(true)
             Text("Support MLXBits Image Studio")
                 .font(.title3.bold())

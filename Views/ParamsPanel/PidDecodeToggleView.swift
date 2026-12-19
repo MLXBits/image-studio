@@ -88,21 +88,22 @@ struct PidDecodeToggleView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .center, spacing: 6) {
                     Toggle("Enable PiD", isOn: $pidDecode)
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .toggleStyle(.checkbox)
 
                     if pidDecode {
                         Text("→ \(width * PidDecode.scaleFactor)×\(height * PidDecode.scaleFactor)")
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(.caption, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
 
                     Spacer(minLength: 4)
 
                     if pidDecode, isBelowRecommended {
-                        Image(systemName: "exclamationmark.triangle.fill")
+                        // Not StatusGlyph: this glyph is the only cue, so VoiceOver keeps it.
+                        Image(systemName: StatusRole.warning.systemImage)
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(StatusRole.warning.color)
                             .help("Below the recommended 0.25 MP minimum — PiD will invent detail "
                                 + "rather than resolve it. Try 512×512 or larger.")
                     }
@@ -127,7 +128,7 @@ struct PidDecodeToggleView: View {
     private var degradeSigmaRow: some View {
         HStack(alignment: .center, spacing: 6) {
             Text("Degrade σ")
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
 
             // The arrows drive a snapped binding: repeated 0.05 increments accumulate binary
@@ -142,7 +143,7 @@ struct PidDecodeToggleView: View {
                 TextField("", text: $sigmaText)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Degrade sigma")
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.system(.subheadline, design: .monospaced))
                     .multilineTextAlignment(.trailing)
                     .frame(width: 48)
                     .focused($sigmaFocused)

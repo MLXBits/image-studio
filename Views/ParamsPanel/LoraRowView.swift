@@ -46,7 +46,7 @@ struct LoraRowView: View {
                     .iconLabel("Move Down")
                     Button { onDelete() } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.red)
+                            .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.iconButtonCompact)
                     .iconLabel("Remove \(name)")
@@ -54,18 +54,14 @@ struct LoraRowView: View {
             }
             if isLost {
                 HStack(spacing: 6) {
-                    Label("Access lost", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
+                    StatusLabel("Access lost", role: .warning, font: .caption2)
                     Button("Locate…", action: onLocate)
                         .buttonStyle(.link)
                         .font(.caption2)
                 }
             }
             if isNotOnServer {
-                Label("Not on server", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption2)
-                    .foregroundStyle(.orange)
+                StatusLabel("Not on server", role: .warning, font: .caption2)
                     .help("This family routes to ComfyUI, and the server doesn't report this LoRA. Replace or remove it.")
             }
             HStack(spacing: 6) {
@@ -90,7 +86,7 @@ struct LoraRowView: View {
             }
         }
         .padding(8)
-        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: 8))
+        .background(.fill.secondary, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
         .onChange(of: lora.strength) { _, v in
             let rounded = round(v / 0.05) * 0.05
             if abs(v - rounded) > 1e-10 {

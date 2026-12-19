@@ -32,7 +32,7 @@ extension ModelDefaultsView {
         } header: {
             Text("Canvas")
         } footer: {
-            Text(note).font(.caption).foregroundStyle(.tertiary)
+            Text(note)
         }
     }
 
@@ -56,7 +56,7 @@ extension ModelDefaultsView {
             LabeledContent("Guidance") {
                 Text("Fixed at 1.0 (distilled)")
                     .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -73,7 +73,6 @@ extension ModelDefaultsView {
     /// The footer under a ComfyUI family's server files.
     func comfyFilesFooter(_ extra: String? = nil) -> some View {
         Text(Self.comfyFilesFooterText(extra))
-            .font(.caption).foregroundStyle(.tertiary)
     }
 
     /// Replaces the mflux rows while a family runs on ComfyUI, which takes them per job from the panel.
@@ -99,7 +98,6 @@ private struct ResetDefaultsSection: View {
     var body: some View {
         Section {
             Button("Reset to Defaults…", role: .destructive) { confirming = true }
-                .foregroundStyle(.red)
                 .accessibilityLabel("Reset \(name) to built-in defaults")
                 .confirmationDialog("Reset \(name) to its defaults?", isPresented: $confirming, titleVisibility: .visible) {
                     Button("Reset", role: .destructive, action: reset)

@@ -182,11 +182,7 @@ struct LoraLibraryPicker: View {
                 HStack(spacing: 6) {
                     Text(entry.displayName).font(.callout).lineLimit(1).truncationMode(.middle)
                     if entry.isServerLoRA {
-                        Text("Server")
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(Color.blue.opacity(0.2), in: Capsule())
-                            .foregroundStyle(.blue)
+                        NeutralChip("Server")
                     }
                 }
                 if !entry.triggerWords.isEmpty {
@@ -210,10 +206,7 @@ struct LoraLibraryPicker: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(stack.displayName).font(.callout).lineLimit(1)
-                    Text("\(stack.loras.count)")
-                        .font(.caption2)
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(.blue.opacity(0.2), in: Capsule())
+                    NeutralChip("\(stack.loras.count)")
                 }
                 let names = stack.loras.map(\.displayName).joined(separator: ", ")
                 if !names.isEmpty {
@@ -221,9 +214,11 @@ struct LoraLibraryPicker: View {
                         .lineLimit(1).truncationMode(.middle)
                 }
                 if !missing.isEmpty {
-                    Text("Not on server: \(missing.map(\.displayName).joined(separator: ", "))")
-                        .font(.caption2).foregroundStyle(.orange)
-                        .lineLimit(2).truncationMode(.middle)
+                    StatusLabel(
+                        "Not on server: \(missing.map(\.displayName).joined(separator: ", "))",
+                        role: .warning, font: .caption2
+                    )
+                    .lineLimit(2).truncationMode(.middle)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

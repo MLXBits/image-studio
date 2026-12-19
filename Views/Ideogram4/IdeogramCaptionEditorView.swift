@@ -137,7 +137,7 @@ struct IdeogramCaptionEditorView: View {
                     if styleIsEmpty {
                         Text("not set")
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                     }
                 },
                 content: { styleFields.padding(.leading, 4) }
@@ -160,10 +160,10 @@ struct IdeogramCaptionEditorView: View {
                         cameraStyle: $caption.styleDescription
                     )
                     .frame(height: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.container))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(Color.secondary.opacity(0.2), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: Radius.container)
+                            .strokeBorder(.separator, lineWidth: 1)
                     )
                 }
 
@@ -174,7 +174,7 @@ struct IdeogramCaptionEditorView: View {
                         trailing: {
                             Text("\(caption.compositionalDeconstruction.elements.count) elements")
                                 .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(.secondary)
                         },
                         content: { elementList }
                     )

@@ -27,6 +27,8 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "26.0"
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    # The app's accent under Multicolor (HIG B14a); any other system accent wins.
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     CODE_SIGN_STYLE: Automatic
     ENABLE_HARDENED_RUNTIME: YES
     # Xcode 27's recommended settings. Script sandboxing stays off, stated so

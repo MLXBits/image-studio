@@ -51,7 +51,7 @@ private struct IconButtonBody: View {
             .frame(width: side, height: side)
             .background {
                 RoundedRectangle(cornerRadius: circular ? side / 2 : IconButtonMetrics.cornerRadius)
-                    .fill(Color.primary.opacity(hovering && isEnabled ? 0.08 : 0))
+                    .fill(hovering && isEnabled ? ColorRole.hoverFill : .clear)
             }
             // Must come after the frame: this is what makes the empty area around the
             // glyph clickable rather than the glyph's own path.

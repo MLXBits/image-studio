@@ -10,10 +10,10 @@ struct KeychainSaveWarning: View {
         Label {
             Text(problem.message)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
+            StatusGlyph(.warning)
         }
         .font(.caption)
-        .foregroundStyle(.orange)
+        .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
         // The warning appears after focus has moved on (a pause in typing, or
         // leaving the field), so VoiceOver would never reach it on its own.

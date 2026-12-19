@@ -416,9 +416,9 @@ struct GenerationGalleryView: View {
                     .frame(height: IconButtonMetrics.compact)
                     .padding(.horizontal, 7)
                     .contentShape(Rectangle())
-                    .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+                    .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                 }
-                .buttonStyle(.plain).foregroundStyle(.red)
+                .buttonStyle(.plain).foregroundStyle(.secondary)
                 .help("Move the \(rejectCount) rejected images to the Trash (\(KeyboardShortcutCatalog.deleteRejected.symbols))")
                 .accessibilityLabel("Move \(rejectCount) rejected images to the Trash")
             }
@@ -502,9 +502,7 @@ struct GenerationGalleryView: View {
     private var statusToast: some View {
         if let statusMessage {
             HStack(spacing: 6) {
-                Image(systemName: statusIsWarning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .foregroundStyle(statusIsWarning ? .yellow : .green)
-                    .accessibilityHidden(true)
+                StatusGlyph(statusIsWarning ? .warning : .ready)
                 Text(statusMessage)
                     .font(.caption)
                     .multilineTextAlignment(.leading)
@@ -513,18 +511,11 @@ struct GenerationGalleryView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             // A warning wraps to a few lines in a narrow gallery: a capsule's ends would cut its corners.
-            .background(.regularMaterial, in: toastShape)
-            .overlay(toastShape.strokeBorder(Color.secondary.opacity(0.2)))
+            .toastChrome(wraps: statusIsWarning)
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }
-    }
-
-    /// A one-line confirmation keeps its capsule look (half its ~32pt height); a
-    /// warning gets corners its wrapped lines fit inside.
-    private var toastShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: statusIsWarning ? 10 : 16, style: .continuous)
     }
 
     // MARK: - New group popover
@@ -537,9 +528,7 @@ struct GenerationGalleryView: View {
                 .frame(width: 200)
                 .onSubmit { confirmNewGroup() }
             if let problem = newGroupProblem {
-                Text(problem)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                StatusLabel(verbatim: problem, role: .error)
                     .frame(width: 200, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -601,7 +590,6 @@ struct GenerationGalleryView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(Color.accentColor.opacity(0.06))
     }
 
     private func batchActionBarContent(showLabels: Bool, boards: [String], shareItems: [OutgoingImage]) -> some View {
@@ -683,7 +671,7 @@ struct GenerationGalleryView: View {
             Button(role: .destructive) { deleteSelection() } label: {
                 Image(systemName: "trash").font(.caption)
             }
-            .buttonStyle(.iconButton).foregroundStyle(.red)
+            .buttonStyle(.iconButton).foregroundStyle(.secondary)
             .help("Move the selected images to the Trash")
             .accessibilityLabel("Move to Trash")
 
@@ -1295,5 +1283,19 @@ private struct AdaptiveLabelStyle: LabelStyle {
 private enum GalleryUndoName {
     static var trash: String {
         String(localized: "Move to Trash", comment: "Moves images to the Trash: menu item and undo action name")
+    }
+}
+
+private extension View {
+    /// The status toast's material and hairline. A one-line confirmation is a capsule;
+    /// a warning, which wraps, gets container corners its lines fit inside.
+    @ViewBuilder
+    func toastChrome(wraps: Bool) -> some View {
+        if wraps {
+            let shape = RoundedRectangle(cornerRadius: Radius.container, style: .continuous)
+            background(.regularMaterial, in: shape).chromeBorder(in: shape)
+        } else {
+            background(.regularMaterial, in: Capsule()).chromeBorder(in: Capsule())
+        }
     }
 }

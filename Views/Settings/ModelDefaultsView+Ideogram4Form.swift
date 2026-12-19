@@ -112,7 +112,6 @@ extension ModelDefaultsView {
             Text("Canvas")
         } footer: {
             Text("Default image size for new Ideogram 4 jobs.")
-                .font(.caption).foregroundStyle(.tertiary)
         }
     }
 

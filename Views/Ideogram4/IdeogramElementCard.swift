@@ -26,11 +26,20 @@ struct IdeogramElementCard: View {
     @State private var showPalette = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Tints the type tag and selection chrome. Defaults to the type's family
-    /// colour (blue text / green object); the bbox viewer overrides with the
-    /// box's per-rectangle shade.
+    /// Tints the type tag. The bbox viewer passes the box's per-rectangle shade;
+    /// otherwise the letter says the type, in a label colour (HIG-W8-25).
     private var tagColor: Color {
-        accentColor ?? (element.type == .text ? .blue : .green)
+        accentColor ?? .secondary
+    }
+
+    /// The tag's backing: a wash of the box's shade, or the neutral chip fill.
+    private var tagBackground: AnyShapeStyle {
+        accentColor.map { AnyShapeStyle($0.opacity(0.12)) } ?? AnyShapeStyle(.fill.tertiary)
+    }
+
+    /// The selection chrome: the box's shade in the bbox viewer, else the accent.
+    private var chromeTint: Color {
+        accentColor ?? ColorRole.accent
     }
 
     /// Hex strings for this element's optional color palette (`[]` when unset).
@@ -41,7 +50,7 @@ struct IdeogramElementCard: View {
     var body: some View {
         card
             .bboxCardChrome(
-                tint: tagColor, isSelected: isSelected,
+                tint: chromeTint, isSelected: isSelected,
                 name: element.type == .text ? Text("Text Element") : Text("Object Element"), onSelect: onSelect
             )
     }
@@ -105,8 +114,8 @@ struct IdeogramElementCard: View {
                     .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(tagColor)
                     .frame(width: 18, height: 18)
-                    .background(tagColor.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .background(tagBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.nestedMinimum))
                     .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                     .help(el.type == .text ? "Text" : "Object")
 
@@ -115,7 +124,7 @@ struct IdeogramElementCard: View {
                     // on a bounding-box icon instead of a cryptic numeric label.
                     Image(systemName: "viewfinder")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                         .help("Bounding box (0–1000): "
                             + "x \(el.bbox[1])–\(el.bbox[3]), y \(el.bbox[0])–\(el.bbox[2])")
@@ -141,7 +150,7 @@ struct IdeogramElementCard: View {
                 .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
                 .background(
                     RoundedRectangle(cornerRadius: IconButtonMetrics.cornerRadius)
-                        .fill(showPalette ? Color.secondary.opacity(0.18) : .clear)
+                        .fill(showPalette ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear))
                 )
         }
         .buttonStyle(.iconButton)

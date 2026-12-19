@@ -26,17 +26,19 @@ struct QuantRowView: View {
             HStack(spacing: 12) {
                 Text(status.label).fontWeight(.medium)
                     .frame(width: 56, alignment: .leading)
-                // Same pills as the model picker: disk turns green once cached, RAM takes the fit colour.
+                // Same pills as the model picker: disk's glyph turns Ready once cached, RAM takes the fit colour.
                 EstimatePill(
-                    text: "≈\(Int(status.sizeGB.rounded())) GB \(status.cached ? "cached" : "download")",
+                    text: status.cached
+                        ? "≈\(Int(status.sizeGB.rounded())) GB cached"
+                        : "≈\(Int(status.sizeGB.rounded())) GB download",
                     systemImage: status.cached ? "internaldrive" : "arrow.down.circle",
-                    color: status.cached ? .green : .secondary
+                    role: status.cached ? .ready : nil
                 )
                 .frame(width: 140, alignment: .leading)
                 EstimatePill(
                     text: "≈\(Int(status.ramGB.rounded())) GB RAM",
                     systemImage: differentiateWithoutColor ? status.fit.systemImage : "memorychip",
-                    color: status.fit.color
+                    role: status.fit.role
                 )
                 .help(status.fit.tooltip)
                 .accessibilityValue(status.fit.tooltip)

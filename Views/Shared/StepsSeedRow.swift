@@ -17,7 +17,7 @@ struct StepsSeedRow: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 3) {
-                    Text("Steps").font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
+                    Text("Steps").font(.callout).foregroundStyle(.secondary)
                     InfoButton(
                         title: "Denoising Steps",
                         description: stepsInfo
@@ -45,7 +45,7 @@ struct StepsSeedRow: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 3) {
-                    Text("Seed").font(.caption2).fontWeight(.medium).foregroundStyle(.secondary)
+                    Text("Seed").font(.callout).foregroundStyle(.secondary)
                     InfoButton(title: "Random Seed", description: seedInfo)
                 }
                 SeedField(seed: $seed)

@@ -38,9 +38,7 @@ struct FailedJobView: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
-                        .accessibilityHidden(true)
+                    StatusGlyph(.error)
                     Text(title)
                         .font(.headline)
                 }
