@@ -211,7 +211,7 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
             Spacer()
             if let onCancel {
                 Button(action: onCancel) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: Symbol.cancelJob)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -222,13 +222,13 @@ private struct FamilyQueueJobRow<Job: QueueListedJob>: View {
             }
             if let onRestart {
                 Button(action: onRestart) {
-                    Image(systemName: "arrow.counterclockwise")
+                    Image(systemName: Symbol.retry)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.iconButtonCompact)
-                .help("Re-queue this job")
-                .accessibilityLabel("Re-queue job")
+                .help("Run this job again")
+                .accessibilityLabel("Retry job")
             }
         }
         .padding(.vertical, 2)
@@ -247,7 +247,7 @@ private struct PurgeFinishedButton: View {
         Button {
             confirming = true
         } label: {
-            Image(systemName: "trash")
+            Image(systemName: Symbol.delete)
                 .font(.caption)
         }
         .buttonStyle(.iconButton)
@@ -295,7 +295,7 @@ private struct JobStatusIcon: View {
                 .foregroundStyle(StatusRole.error.color)
 
         case .cancelled:
-            Image(systemName: "stop.circle.fill")
+            Image(systemName: Symbol.cancelJob)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

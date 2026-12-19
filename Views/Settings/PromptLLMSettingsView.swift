@@ -72,7 +72,7 @@ struct PromptLLMSettingsView: View {
                     }
                 }
             }
-            Text("HF repo ID or local path for the Gemma model.")
+            Text("\(Terms.huggingFace) repo ID or local path for the Gemma model.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             GrantHint(path: s.gemmaModelPath)
@@ -257,7 +257,7 @@ struct PromptLLMSettingsView: View {
                         commitAPIKey()
                         Task { await refreshModels() }
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        Image(systemName: Symbol.refresh)
                     }
                     .buttonStyle(.borderless)
                     .iconLabel("Reload Models", help: "Reload the model list from the endpoint")

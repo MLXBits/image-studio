@@ -31,6 +31,7 @@ struct FullSizeImageView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(GalleryStore.self) private var gallery
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var monitors = EventMonitors()
     @State private var hostWindow = WindowRef()
     @State private var chromeVisible: Bool = true
@@ -77,10 +78,14 @@ struct FullSizeImageView: View {
             VStack {
                 HStack {
                     Button { onDismiss() } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title2)
-                            .symbolRenderingMode(.hierarchical)
+                        // On a disc of clear glass and dimming, as the nav arrows are,
+                        // so the bare glyph reads over a bright image.
+                        Image(systemName: Symbol.close)
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.primary)
+                            .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
+                            .glassEffect(.clear, in: Circle())
+                            .mediaDimming(in: Circle())
                     }
                     .buttonStyle(.iconButton)
                     .accessibilityLabel("Close")
@@ -105,12 +110,12 @@ struct FullSizeImageView: View {
             if hasPrev || hasNext {
                 HStack(spacing: 0) {
                     if hasPrev {
-                        navButton("chevron.left", label: "Previous image", prev: true)
+                        navButton(Symbol.previous, label: "Previous image", prev: true)
                             .padding(.leading, 20)
                     }
                     Spacer()
                     if hasNext {
-                        navButton("chevron.right", label: "Next image", prev: false)
+                        navButton(Symbol.next, label: "Next image", prev: false)
                             .padding(.trailing, 20)
                     }
                 }
@@ -218,7 +223,8 @@ struct FullSizeImageView: View {
     private func navButton(_ systemImage: String, label: String, prev: Bool) -> some View {
         Button { navigate(prev: prev) } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 20, weight: .medium))
+                // swiftlint:disable:next fixed_font_size
+                .font(.system(size: 20, weight: .medium)) // media chrome, sized to its 44pt target
                 .foregroundStyle(.primary)
                 .frame(width: Self.navButtonSize, height: Self.navButtonSize)
                 .glassEffect(.clear, in: Circle())
@@ -297,13 +303,8 @@ struct FullSizeImageView: View {
             onDismiss()
             return nil
         }
-        switch event.keyCode {
-        case 123: // Left
-            navigate(prev: true); return nil
-        case 124: // Right
-            navigate(prev: false); return nil
-        default:
-            break
+        if let step = ArrowStep.step(keyCode: event.keyCode, layoutDirection: layoutDirection) {
+            navigate(prev: step < 0); return nil
         }
         // Culling keys — only when this overlay owns a gallery item (callbacks set).
         guard onFlag != nil || onRating != nil, let key = CullKey(event) else { return event }

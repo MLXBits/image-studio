@@ -34,7 +34,7 @@ enum SourceImageInput: Equatable {
     /// The menu item's title.
     var title: String {
         switch self {
-        case .img2img: "Use as Img2Img Input"
+        case .img2img: String(localized: "Use as Image-to-Image Source", comment: "Menu item")
         case .editReference: "Use as Edit Reference"
         }
     }
@@ -42,7 +42,7 @@ enum SourceImageInput: Equatable {
     /// The icon button's help text and accessibility label.
     var help: String {
         switch self {
-        case .img2img: "Use as img2img input"
+        case .img2img: String(localized: "Use as image-to-image source", comment: "Icon button help and accessibility label")
         case .editReference: "Add as an edit reference"
         }
     }

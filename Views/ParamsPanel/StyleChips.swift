@@ -14,7 +14,7 @@ struct StyleChips: View {
                 HStack(spacing: 0) {
                     Spacer(minLength: 4)
                     Image(systemName: "plus")
-                        .font(.system(size: 9))
+                        .font(.caption2)
                         .iconHitTarget(IconButtonMetrics.compact)
                         .foregroundStyle(.secondary)
                 }
@@ -37,7 +37,7 @@ struct StyleChips: View {
                 }
                 Button { showingPicker = true } label: {
                     Image(systemName: "pencil")
-                        .font(.system(size: 9))
+                        .font(.caption2)
                 }
                 .buttonStyle(.iconButtonCompact)
                 .foregroundStyle(.secondary)
@@ -57,7 +57,7 @@ struct StyleChips: View {
                     settings.activeTemplateIDs.removeAll { $0 == id }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                 }
                 // Compact so the target stays inside the chip instead of overflowing
                 // into its neighbours.

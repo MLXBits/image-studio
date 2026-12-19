@@ -97,7 +97,7 @@ struct IdeogramElementCard: View {
             // action buttons, the type chip, and the bbox icon are evenly distributed.
             VStack(spacing: 4) {
                 Button(action: onRemove) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: Symbol.remove)
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
@@ -111,7 +111,7 @@ struct IdeogramElementCard: View {
                 paletteButton
 
                 Text(el.type == .text ? "T" : "O")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .font(.system(.caption2, design: .rounded, weight: .bold))
                     .foregroundStyle(tagColor)
                     .frame(width: 18, height: 18)
                     .background(tagBackground)

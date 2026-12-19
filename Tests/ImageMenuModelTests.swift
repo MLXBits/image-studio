@@ -186,7 +186,7 @@ struct ImageMenuModelTests {
         for entry in symbols {
             #expect([ImageMenuAction.copyImage, .share, .moveToTrash].contains(entry.action))
         }
-        #expect(Self.entry("Copy 2 Images", in: [entries])?.systemImage == "doc.on.doc")
+        #expect(Self.entry("Copy 2 Images", in: [entries])?.systemImage == "document.on.document")
         #expect(Self.entry("Share", in: [entries])?.systemImage == "square.and.arrow.up")
         if let trash = entries.first(where: { $0.action == .moveToTrash }) {
             #expect(trash.systemImage == "trash")

@@ -185,7 +185,7 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         noteLayout(job: job)
         if job.upsamplePrompt {
             job.upsamplePrompt = false
-            job.log += "Upsample prompt skipped: local mflux has no FLUX 3 prompt upsampler.\n"
+            job.log += "Upsample prompt skipped: local mflux has no \(Terms.flux3) prompt upsampler.\n"
         }
     }
 
@@ -472,23 +472,6 @@ enum FluxRunnerSpec: @MainActor JobRunnerSpec {
         loras
             .filter { $0.enabled && $0.isValid && $0.modelFamily == .flux }
             .map { ComfyLora(name: resolverServerLoraName($0.path), strength: $0.strength) }
-    }
-}
-
-/// A FLUX remote job that doesn't fit the bundled templates.
-enum FluxComfyGraphError: LocalizedError, Equatable {
-    /// More reference images than the model's remote edit accepts.
-    case tooManyReferences(model: String, got: Int, max: Int)
-    /// Upsample prompt is on, but the FLUX 3 upsampler's CLIP file isn't set.
-    case noUpsamplerClip
-
-    var errorDescription: String? {
-        switch self {
-        case let .tooManyReferences(model, got, max):
-            "\(model) remote editing supports at most \(max) reference images; this job has \(got)."
-        case .noUpsamplerClip:
-            "Upsample prompt needs the FLUX 3 prompt upsampler's CLIP file, set under either FLUX.3 Klein model in Settings ▸ Models."
-        }
     }
 }
 

@@ -5,7 +5,7 @@ struct DisclosureChevron: View {
     let isExpanded: Bool
 
     var body: some View {
-        Image(systemName: isExpanded ? "chevron.down" : "chevron.forward")
+        Image(systemName: isExpanded ? "chevron.down" : Symbol.collapsed)
             .font(.caption2)
             .frame(width: 10)
             .accessibilityHidden(true)

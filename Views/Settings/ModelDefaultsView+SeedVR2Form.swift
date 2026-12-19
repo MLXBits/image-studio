@@ -51,7 +51,7 @@ extension ModelDefaultsView {
                 }
             }
 
-            Section("Upscale defaults") {
+            Section("Upscale Defaults") {
                 Picker("Model", selection: $settings.seedVR2Use7B) {
                     Text("3B — fast").tag(false)
                     Text("7B — quality").tag(true)

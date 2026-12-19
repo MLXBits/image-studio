@@ -206,10 +206,10 @@ struct Ideogram4ParamsPanelView: View {
                 Text("Hugging Face token required")
                     .font(.caption)
                     .fontWeight(.semibold)
-                Text(
-                    "Ideogram 4's Q8 and Q4 repos are gated. Request access on the repo page, "
-                        + "then set your HF token in Settings → Advanced."
-                )
+                Text("""
+                Ideogram 4's Q8 and Q4 repos are gated. Request access on the repo page, \
+                then set your \(Terms.huggingFace) token in \(SettingsPath.text(.advanced)).
+                """)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }

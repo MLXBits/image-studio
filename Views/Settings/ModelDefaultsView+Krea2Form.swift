@@ -83,7 +83,7 @@ extension ModelDefaultsView {
                         models.refresh(baseURL: trimmed)
                     }
                 } label: {
-                    Image(systemName: "arrow.clockwise")
+                    Image(systemName: Symbol.refresh)
                 }
                 .buttonStyle(.iconButtonCompact)
                 .iconLabel("Refresh Server Models", help: "Re-discover available model files on the server")

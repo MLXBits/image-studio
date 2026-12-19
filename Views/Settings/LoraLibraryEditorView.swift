@@ -133,10 +133,10 @@ struct LoraLibraryEditorView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Edit") { editing = entry }
+            Button("Edit…") { editing = entry }
             // Hidden, not omitted, so Edit stays aligned.
             let removable = isRemovable(entry)
-            Button { deleting = entry } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            Button { deleting = entry } label: { Image(systemName: Symbol.remove).foregroundStyle(.secondary) }
                 .buttonStyle(.iconButtonCompact)
                 .iconLabel("Remove \(entry.displayName)")
                 .opacity(removable ? 1 : 0)
@@ -148,7 +148,7 @@ struct LoraLibraryEditorView: View {
 
     @ViewBuilder private func menu(for entry: LibraryLora) -> some View {
         Button("Edit…") { editing = entry }
-        Toggle("Use by Default", isOn: Binding(
+        Toggle("Use by default", isOn: Binding(
             get: { entry.isDefault },
             set: { on in
                 var updated = entry
@@ -207,7 +207,7 @@ private struct LibraryLoraEditSheet: View {
                     .textFieldStyle(.roundedBorder)
             }
 
-            field("HuggingFace repo ID or local path") {
+            field("\(Terms.huggingFace) repo ID or local path") {
                 HStack {
                     TextField("org/repo or /path/to/lora.safetensors", text: $draft.path)
                         .textFieldStyle(.roundedBorder)
@@ -322,9 +322,9 @@ struct LoraStacksEditorView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Menu {
-                    Button("Empty stack") { editing = LoraStack(modelFamily: family) }
+                    Button("Empty Stack") { editing = LoraStack(modelFamily: family) }
                     let defaults = libraryStore.defaultLoras(for: family)
-                    Button("From current default LoRAs") {
+                    Button("From Current Default LoRAs") {
                         editing = LoraStack(modelFamily: family, loras: defaults)
                     }
                     .disabled(defaults.isEmpty)
@@ -395,14 +395,14 @@ struct LoraStacksEditorView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Edit") { editing = stack }
+            Button("Edit…") { editing = stack }
             Button {
                 deleting = stack
             } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                Image(systemName: Symbol.delete).foregroundStyle(.secondary)
             }
             .buttonStyle(.iconButtonCompact)
-            .iconLabel("Remove \(stack.displayName)")
+            .iconLabel("Delete \(stack.displayName)…")
         }
         .padding(.vertical, 4)
     }

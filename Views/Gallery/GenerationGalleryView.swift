@@ -409,7 +409,7 @@ struct GenerationGalleryView: View {
             if rejectCount > 0 {
                 Button(role: .destructive) { deleteAllRejects() } label: {
                     HStack(spacing: 3) {
-                        Image(systemName: "trash")
+                        Image(systemName: Symbol.delete)
                         Text("\(rejectCount)")
                     }
                     .font(.caption)
@@ -669,7 +669,7 @@ struct GenerationGalleryView: View {
             .iconLabel("Share", help: "Share the selected images")
 
             Button(role: .destructive) { deleteSelection() } label: {
-                Image(systemName: "trash").font(.caption)
+                Image(systemName: Symbol.delete).font(.caption)
             }
             .buttonStyle(.iconButton).foregroundStyle(.secondary)
             .help("Move the selected images to the Trash")

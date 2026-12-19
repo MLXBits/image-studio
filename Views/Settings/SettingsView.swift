@@ -5,16 +5,6 @@ extension Notification.Name {
 }
 
 struct SettingsView: View {
-    enum SettingsTab: String, CaseIterable, Identifiable {
-        case generation = "Generation"
-        case models = "Models"
-        case loras = "LoRAs"
-        case advanced = "Advanced"
-        var id: String {
-            rawValue
-        }
-    }
-
     private enum LoraTabMode: String, CaseIterable, Identifiable {
         case library = "Library"
         case stacks = "Stacks"
@@ -43,20 +33,20 @@ struct SettingsView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             generationTab
-                .tabItem { Label("Generation", systemImage: "wand.and.stars") }
+                .tabItem { Label(SettingsTab.generation.title, systemImage: Symbol.generate) }
                 .tag(SettingsTab.generation)
 
             ModelDefaultsView()
                 .environment(settings)
-                .tabItem { Label("Models", systemImage: "cpu") }
+                .tabItem { Label(SettingsTab.models.title, systemImage: "cpu") }
                 .tag(SettingsTab.models)
 
             lorasTab
-                .tabItem { Label("LoRAs", systemImage: "square.stack.3d.up") }
+                .tabItem { Label(SettingsTab.loras.title, systemImage: "square.stack.3d.up") }
                 .tag(SettingsTab.loras)
 
             advancedTab
-                .tabItem { Label("Advanced", systemImage: "gearshape") }
+                .tabItem { Label(SettingsTab.advanced.title, systemImage: Symbol.settings) }
                 .tag(SettingsTab.advanced)
         }
         // Taller on demand: the grouped forms and the LoRA library scroll less
@@ -117,7 +107,7 @@ struct SettingsView: View {
                         """
                         The aspect-ratio buttons in the parameters size the canvas to this total \
                         area, keeping the ratio. \(bolt) switches them to the rapid-iteration target — \
-                        draft fast, then upscale with img-2-img. Each model's step size and \
+                        draft fast, then upscale with image-to-image. Each model's step size and \
                         megapixel ceiling still apply on top.
                         """
                     )
@@ -125,8 +115,8 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    LabeledContent("Batch Size Shortcut") {
-                        Picker("Batch Size Shortcut", selection: $s.batchShortcutPreset) {
+                    LabeledContent("Batch size shortcut") {
+                        Picker("Batch size shortcut", selection: $s.batchShortcutPreset) {
                             Text("3").tag(3)
                             Text("5").tag(5)
                             Text("10").tag(10)
@@ -139,7 +129,7 @@ struct SettingsView: View {
                     // A row of its own: beside the picker it was too wide to share the
                     // label's line, and the form wrapped the controls below it.
                     if s.batchShortcutPreset == 0 {
-                        LabeledContent("Custom Size") {
+                        LabeledContent("Custom size") {
                             HStack(spacing: 8) {
                                 CustomBatchSizeField(count: $s.batchShortcutCustomCount)
                             }
@@ -239,7 +229,7 @@ struct SettingsView: View {
             // The family is a menu, not a segmented control: five equal-width segments sized to
             // "Qwen Image 2.1" overflow the 560pt window, which centres the column and clips both edges.
             HStack {
-                Picker("LoRA Settings View", selection: $loraTabMode) {
+                Picker("LoRA settings view", selection: $loraTabMode) {
                     ForEach(LoraTabMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -252,7 +242,7 @@ struct SettingsView: View {
                     Button {
                         refreshServerLoras()
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        Image(systemName: Symbol.refresh)
                     }
                     .buttonStyle(.iconButton)
                     .disabled(comfyModels.status == .loading)
@@ -291,7 +281,7 @@ struct SettingsView: View {
         return Form {
             PythonSettingsSection()
 
-            Section("HuggingFace") {
+            Section(Terms.huggingFace) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         // Saved on Return, focus loss, a pause in typing or closing, not

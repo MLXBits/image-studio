@@ -93,7 +93,7 @@ struct AboutView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                Button("Try Again") { Task { await updates.check() } }
+                Button("Retry") { Task { await updates.check() } }
                     .controlSize(.small)
             }
         } else {

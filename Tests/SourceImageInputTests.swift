@@ -59,7 +59,7 @@ struct SourceImageInputTests {
     }
 
     @Test func theTitleNamesTheInput() {
-        #expect(SourceImageInput.img2img.title == "Use as Img2Img Input")
+        #expect(SourceImageInput.img2img.title == "Use as Image-to-Image Source")
         #expect(SourceImageInput.editReference.title == "Use as Edit Reference")
     }
 }

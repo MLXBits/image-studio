@@ -35,7 +35,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.container))
-                .padding()
+                .padding(ImageWell.inset)
             }
 
             VStack(spacing: 8) {
@@ -87,7 +87,7 @@ struct JobStepwisePreviewView<Job: GeneratedJob>: View {
 
     /// Quiet: the bar and status line below say how the run is going.
     private var generatingPlaceholder: some View {
-        Image(systemName: "wand.and.stars")
+        Image(systemName: Symbol.generate)
             .font(.largeTitle)
             .foregroundStyle(.quaternary)
             .accessibilityLabel(Text(placeholder))
@@ -180,7 +180,7 @@ struct JobCompletedPreviewView<Job: GeneratedJob>: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Radius.container))
-            .padding()
+            .padding(ImageWell.inset)
             .onTapGesture(count: 2) {
                 if let image {
                     onShowFullSize?(image, infoOf(job).imageDescription, job.outputPath)

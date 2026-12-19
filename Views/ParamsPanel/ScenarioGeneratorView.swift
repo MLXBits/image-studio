@@ -345,7 +345,7 @@ struct ScenarioGeneratorButton: View {
 
     var body: some View {
         Button { generator?.toggle() } label: {
-            Image(systemName: "wand.and.stars")
+            Image(systemName: Symbol.generate)
                 .font(.caption)
         }
         // Compact: sits inline in the Prompt section header.

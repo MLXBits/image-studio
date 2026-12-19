@@ -89,7 +89,7 @@ extension ModelDefaultsView {
                     } header: {
                         Text("Prompt upsampler")
                     } footer: {
-                        Text("Needed only for Upsample prompt. Both FLUX 3 models share it.")
+                        Text("Needed only for Upsample prompt. Both \(Terms.flux3) models share it.")
                     }
                 }
             }

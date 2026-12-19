@@ -14,7 +14,7 @@ struct GenerateToolbarButton: View {
 
     var body: some View {
         Button(action: generate) {
-            Label(title.title, systemImage: "wand.and.stars")
+            Label(title.title, systemImage: Symbol.generate)
         }
         // On the button itself: the toolbar's icon-only style overrides a style set on the label.
         .labelStyle(.titleAndIcon)

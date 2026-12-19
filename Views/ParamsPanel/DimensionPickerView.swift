@@ -148,7 +148,7 @@ struct DimensionPickerView: View {
         let text = Text(
             """
             Output image size. Preset buttons set common aspect ratios at \(target) MP — \
-            \(rapid) MP with rapid iteration (\(bolt)) on, both configurable in Settings › Generation. \
+            \(rapid) MP with rapid iteration (\(bolt)) on, both configurable in \(SettingsPath.text(.generation)). \
             Width and height snap to multiples of \(constraints.step). \
             The grid preview shows a preset's shape on hover.
             """,
@@ -246,7 +246,7 @@ struct DimensionPickerView: View {
                             help: """
                             Rapid iteration: generate at \(mpText(settings.rapidTargetMegapixels)) MP \
                             instead of \(mpText(settings.targetMegapixels)) MP, \
-                            and upscale later with img-2-img mode.
+                            and upscale later with image-to-image.
                             """
                         )
                         .accessibilitySelected(halfRes)

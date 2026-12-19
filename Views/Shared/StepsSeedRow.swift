@@ -26,7 +26,7 @@ struct StepsSeedRow: View {
                 Stepper(value: $steps, in: 1 ... model.maxSteps) {
                     TextField("", value: $steps, format: .number)
                         .textFieldStyle(.roundedBorder)
-                        .font(.system(.body, design: .monospaced))
+                        .font(.body.monospacedDigit())
                         .multilineTextAlignment(.trailing)
                         .frame(width: 60)
                         .commitsOnFocusLoss {
@@ -66,7 +66,7 @@ struct SeedField: View {
         HStack(spacing: 4) {
             TextField("Random", value: $draft, format: .number.grouping(.never))
                 .textFieldStyle(.roundedBorder)
-                .font(.system(.body, design: .monospaced))
+                .font(.body.monospacedDigit())
                 .frame(width: 100)
                 .accessibilityLabel("Seed")
                 .commitsOnFocusLoss {

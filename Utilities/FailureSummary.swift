@@ -167,7 +167,7 @@ nonisolated enum FailureSummary {
             String(
                 localized: """
                 Some files this run needs aren't downloaded. Download the model in the Models window; \
-                if Offline mode is on in Settings ▸ Advanced, turn it off so runs can fetch them. Then retry.
+                if Offline mode is on in \(SettingsPath.text(.advanced)), turn it off so runs can fetch them. Then retry.
                 """,
                 comment: "Failed run: the cause and the next step"
             )
@@ -180,7 +180,7 @@ nonisolated enum FailureSummary {
             String(
                 localized: """
                 Hugging Face has no model by that name that you can see. Check the name, or if the model is \
-                private, add an access token in Settings ▸ Advanced.
+                private, add an access token in \(SettingsPath.text(.advanced)).
                 """,
                 comment: "Failed run: the cause and the next step"
             )
@@ -188,7 +188,7 @@ nonisolated enum FailureSummary {
             String(
                 localized: """
                 This model is gated on Hugging Face. Accept its terms on the model page and add an access \
-                token in Settings ▸ Advanced, then retry.
+                token in \(SettingsPath.text(.advanced)), then retry.
                 """,
                 comment: "Failed run: the cause and the next step"
             )
@@ -206,7 +206,7 @@ nonisolated enum FailureSummary {
             String(
                 localized: """
                 The ComfyUI server didn't answer. Check that it's running and that its address in \
-                Settings ▸ Models is right, then retry.
+                \(SettingsPath.text(.models)) is right, then retry.
                 """,
                 comment: "Failed run: the cause and the next step"
             )

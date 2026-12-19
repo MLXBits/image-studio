@@ -1033,7 +1033,7 @@ struct ContentView: View {
                 Button {
                     forms.clearFixedSeeds()
                 } label: {
-                    Image(systemName: "xmark.circle.fill").font(.caption2)
+                    Image(systemName: Symbol.clear).font(.caption2)
                 }
                 // Compact so the target stays inside the pill.
                 .buttonStyle(.iconButtonCompact)

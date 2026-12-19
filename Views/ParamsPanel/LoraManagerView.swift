@@ -126,7 +126,7 @@ struct LoraManagerView: View {
             Text("Add LoRA").font(.headline)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("HuggingFace repo ID or local path")
+                Text("\(Terms.huggingFace) repo ID or local path")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     TextField("org/repo or /path/to/lora.safetensors", text: $newPath)

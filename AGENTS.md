@@ -261,6 +261,20 @@ Button { … } label: { Image(systemName: "dice").font(.caption) }
 - For a label of content-driven width (icon + count, a progress readout), pin only
   the height: `.frame(minWidth:minHeight:) + .contentShape(Rectangle())`.
 
+**Symbol map** (HIG-W8-09). A concept on this list uses its `Symbol` constant
+(`Views/Shared/Symbols.swift`), never the name: delete `trash`, remove from a list
+`minus.circle`, clear a field `xmark.circle.fill`, close an overlay `xmark`, cancel a
+job `stop.circle`, retry `arrow.clockwise`, reset `arrow.uturn.backward`, settings
+`gearshape`, generate `wand.and.stars`, support `heart.fill`, copy
+`document.on.document`, paste `document.on.clipboard`, previous and next
+`chevron.backward` / `chevron.forward`, a sequence `arrow.forward`. A failed check is
+`StatusRole.error`'s glyph. Direction arrows are backward and forward so they flip
+right to left, and ← and → step through images with `ArrowStep`, in reading order.
+Refresh (fetching a list again) is `arrow.clockwise` too, as `Symbol.refresh`; a
+collapsed disclosure is `Symbol.collapsed`. The `legacy_symbol` lint rule rejects a
+mapped glyph, or a variant of one (`trash.fill`), named anywhere but `Symbols.swift`,
+plus `doc.on.doc`, `doc.on.clipboard`, `gear` and the fixed `left` / `right` arrows.
+
 Two traps that produced most of the original ~45 undersized targets:
 
 - **`.padding()` after `.buttonStyle(...)` is not hit area.** It offsets layout, so
@@ -308,6 +322,52 @@ and `Views/`. Its two excluded files, the box canvas
   standalone thumbnails `Radius.nestedMinimum` (5). A container calls
   `panelContainer()`; a `ConcentricRectangle` with no container shape above it
   draws square corners.
+
+## Words
+
+UI text uses one word per thing. The words are in `GLOSSARY.md` › Words in the UI:
+Hugging Face, FLUX.3, image-to-image, Settings paths, Retry, Show in Finder.
+
+- Brand names come from `Terms` (`Views/Shared/Terms.swift`), interpolated into a
+  localized literal: `Text("Set your \(Terms.huggingFace) token")`. They are never
+  translated.
+- A pointer into Settings is `SettingsPath.text(.advanced, String(localized: "Python"))`,
+  which writes "Settings ▸ Advanced ▸ Python". Tab names come from
+  `SettingsView.SettingsTab.title`; the raw values are on disk.
+- The `drifting_term` lint rule fails the gate on an avoided form inside a string
+  literal. A string that is on disk, goes to a CLI or is only logged keeps its spelling
+  with `// swiftlint:disable:next drifting_term` and the reason.
+
+Capitalisation (HIG-W8-14):
+
+- **Title case:** buttons, menu items, tabs, section headers, window and sheet titles,
+  empty-state titles ("No Images Yet", "Empty Stack"). Short prepositions and
+  articles stay lowercase ("Move to Trash", "Skip for Now").
+- **Sentence case:** form labels, toggle labels, descriptions, footers, help text
+  ("Batch size shortcut", "Use by default").
+- A button or menu item that opens a sheet, window or panel ends in "…" ("Edit…").
+- A button starts with a verb.
+
+## Type
+
+- **Text styles everywhere** (`.body`, `.callout`, `.caption`, `.caption2` …). They are
+  what follows system font changes. macOS has no Dynamic Type for other apps' text:
+  the Accessibility "Text size" slider reaches only Apple's listed apps, and nothing
+  can read it. So don't add `dynamicTypeSize` caps; they do nothing here.
+- **`.caption2` (10pt) is the floor.** Nothing smaller, glyphs included. Where a row
+  of glyphs can outgrow its space, fall back with `ViewThatFits` (the gallery's
+  rating badge shows "★ 5" in its smallest cells).
+- **`.system(size:)` only for a hero glyph or media chrome**, with
+  `// swiftlint:disable:next fixed_font_size` and the reason. The `fixed_font_size`
+  rule enforces it, for `.custom(_:size:)` and a literal `NSFont` size too; the box
+  canvas is B16's.
+- **Numbers** take tabular digits in SF Pro: `.font(.body.monospacedDigit())`. SF Mono
+  (`design: .monospaced`) is for code, logs, JSON, hex, paths and tags.
+- **Formatting:** disk sizes `bytes.formatted(.byteCount(style: .file))` (Finder's
+  decimal GB), durations through `Duration.formatted`, decimals through
+  `DisplayNumber.text(_:fractionDigits:)`, on screen and in copied metadata alike.
+  CLI arguments and sidecars keep `String(format:)`, so a decimal comma never
+  reaches mflux.
 
 ## Sheets, popovers and panels
 

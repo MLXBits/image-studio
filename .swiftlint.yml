@@ -144,3 +144,56 @@ custom_rules:
       - "Views/Shared/BBox/BBoxGeometry\\.swift"  # B16
     message: "Use a ColorRole (AGENTS.md › Colours). B16 owns the excluded canvas files."
     severity: error
+
+  # One word per thing in UI text (GLOSSARY.md › Words in the UI; HIG-W8-13).
+  # Brand names and Settings paths (SettingsPath) come from Views/Shared/Terms.swift,
+  # so a renamed tab renames every pointer to it. A string
+  # that is on disk, goes to a CLI or is only logged keeps its spelling with a
+  # `swiftlint:disable:next drifting_term` and the reason.
+  drifting_term:
+    name: "Drifting term"
+    regex: 'HuggingFace|\bHF\b|FLUX 3|img-2-img|\b(img2img|Img2Img)\b|Reveal in Finder|Re-queue|Try Again|(?<!System )Settings (→|›|>|▸)'
+    match_kinds:
+      - string
+    included:
+      - "App/.*\\.swift"
+      - "Views/.*\\.swift"
+      - "Models/.*\\.swift"
+      - "Stores/.*\\.swift"
+      - "Runner/.*\\.swift"
+      - "Utilities/.*\\.swift"
+    excluded:
+      - "Views/Shared/Terms\\.swift"
+    message: "Use the word in GLOSSARY.md › Words in the UI (Terms.swift for brand names and Settings paths)."
+    severity: error
+
+  # One symbol per concept from Views/Shared/Symbols.swift (AGENTS.md › Icon
+  # buttons and hit targets › Symbol map; HIG-W8-09): a mapped glyph, or a variant
+  # of one, is named only there. Copy and paste use their current names, and a
+  # direction arrow flips right to left (HIG-W8-19).
+  legacy_symbol:
+    name: "Legacy or fixed-direction symbol"
+    regex: '"(doc\.on\.doc|doc\.on\.clipboard|gear|chevron\.left|chevron\.right|arrow\.left|arrow\.right|trash(\.fill|\.circle(\.fill)?)?|minus\.circle(\.fill)?|xmark\.circle(\.fill)?|stop\.circle(\.fill)?|arrow\.clockwise(\.circle(\.fill)?)?|arrow\.counterclockwise(\.circle(\.fill)?)?|arrow\.uturn\.backward(\.circle(\.fill)?)?|gearshape(\.fill|\.2(\.fill)?)?|wand\.and\.(stars|sparkles)(\.inverse)?|heart(\.fill|\.circle(\.fill)?)?|document\.on\.(document|clipboard)(\.fill)?|chevron\.(backward|forward)|arrow\.forward)"'
+    included:
+      - "App/.*\\.swift"
+      - "Views/.*\\.swift"
+    excluded:
+      - "Views/Shared/Symbols\\.swift"
+      - "Views/Shared/BBox/BBoxEditorView\\+Canvas\\.swift"  # B16
+      - "Views/Shared/BBox/BBoxGeometry\\.swift"  # B16
+    message: "Use Symbols.swift (AGENTS.md › Symbol map); a direction arrow is backward/forward so it flips."
+    severity: error
+
+  # Text styles everywhere, `.caption2` (10pt) as the floor (AGENTS.md › Type;
+  # HIG-W7-15). A hero glyph or media chrome keeps a fixed size with a
+  # `swiftlint:disable:next fixed_font_size` and the reason. The canvas is B16's.
+  fixed_font_size:
+    name: "Fixed font size"
+    regex: '\.system\(size:|\.custom\([^)]*size:|NSFont\.\w+\(ofSize: *[0-9]'
+    included:
+      - "App/.*\\.swift"
+      - "Views/.*\\.swift"
+    excluded:
+      - "Views/Shared/BBox/BBoxEditorView\\+Canvas\\.swift"  # B16
+    message: "Use a text style; .caption2 is the floor (AGENTS.md › Type)."
+    severity: error

@@ -18,7 +18,7 @@ struct FolderComboBox: View {
                     Button {
                         text = ""
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.clear)
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.iconButton)

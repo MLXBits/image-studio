@@ -187,7 +187,7 @@ struct PreviewPaneView: View {
 
                 if showsClearButton {
                     Button { onClear() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.clear)
                             .font(.title3)
                             .symbolRenderingMode(.hierarchical)
                             .foregroundStyle(.secondary)
@@ -204,29 +204,13 @@ struct PreviewPaneView: View {
             if hasPrev || hasNext {
                 HStack(spacing: 0) {
                     if hasPrev {
-                        Button { onNavigatePrev?() } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
-                                .background(.fill.tertiary, in: Circle())
-                        }
-                        .buttonStyle(.iconButton)
-                        .accessibilityLabel("Previous image")
-                        .padding(.leading, 14)
+                        navButton(Symbol.previous, label: "Previous image") { onNavigatePrev?() }
+                            .padding(.leading, ImageWell.navInset)
                     }
                     Spacer()
                     if hasNext {
-                        Button { onNavigateNext?() } label: {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
-                                .background(.fill.tertiary, in: Circle())
-                        }
-                        .buttonStyle(.iconButton)
-                        .accessibilityLabel("Next image")
-                        .padding(.trailing, 14)
+                        navButton(Symbol.next, label: "Next image") { onNavigateNext?() }
+                            .padding(.trailing, ImageWell.navInset)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -262,14 +246,14 @@ struct PreviewPaneView: View {
     /// glyph and title sizes from the system (HIG-W8-20).
     private var idleView: some View {
         ContentUnavailableView {
-            Label("Ready to generate", systemImage: "wand.and.sparkles")
+            Label("Ready to Generate", systemImage: Symbol.generate)
         } description: {
             Text("Write a prompt and press \(KeyboardShortcutCatalog.generate.symbols)")
         }
     }
 
     private var cancelledView: some View {
-        ContentUnavailableView("Cancelled", systemImage: "stop.circle")
+        ContentUnavailableView("Cancelled", systemImage: Symbol.cancelJob)
     }
 
     /// The model page a failed run links to when its log names no repo: the
@@ -282,7 +266,7 @@ struct PreviewPaneView: View {
 
     private func queuedView(displayName: String) -> some View {
         ContentUnavailableView {
-            Label("Waiting in queue", systemImage: "clock")
+            Label("Waiting in Queue", systemImage: "clock")
         } description: {
             Text(displayName)
         }
@@ -366,5 +350,22 @@ enum PreviewEscape {
         }
         let responder = keyWindow?.firstResponder
         return !(responder is NSText || responder is KeyView || responder is NSTableView)
+    }
+}
+
+private extension PreviewPaneView {
+    /// Previous or next over the shown image: clear glass with its dimming layer, as
+    /// the full-size viewer's arrows, so the glyph reads over a bright image.
+    func navButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(width: IconButtonMetrics.size, height: IconButtonMetrics.size)
+                .glassEffect(.clear, in: Circle())
+                .mediaDimming(in: Circle())
+        }
+        .buttonStyle(.iconButton)
+        .accessibilityLabel(label)
     }
 }

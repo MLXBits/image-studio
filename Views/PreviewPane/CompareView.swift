@@ -35,6 +35,7 @@ struct CompareView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(GalleryStore.self) private var gallery
     @Environment(\.controlActiveState) private var activeState
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var selectImage: NSImage?
     @State private var candidateImage: NSImage?
     @State private var zoom = ImageZoomState()
@@ -102,7 +103,7 @@ struct CompareView: View {
     private var topBar: some View {
         HStack(spacing: 12) {
             Button { onDismiss() } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: Symbol.close)
                     .font(.title3).symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.primary)
             }
@@ -131,14 +132,14 @@ struct CompareView: View {
 
             if canCycle {
                 HStack(spacing: 8) {
-                    Button { cycle(-1) } label: { Image(systemName: "chevron.left") }
+                    Button { cycle(-1) } label: { Image(systemName: Symbol.previous) }
                         .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Previous candidate")
                     if let candidatePosition {
                         Text("\(candidatePosition) / \(candidateCount)")
                             .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
-                    Button { cycle(1) } label: { Image(systemName: "chevron.right") }
+                    Button { cycle(1) } label: { Image(systemName: Symbol.next) }
                         .buttonStyle(.iconButton).foregroundStyle(.primary)
                         .accessibilityLabel("Next candidate")
                 }
@@ -348,12 +349,11 @@ struct CompareView: View {
         }
         switch event.keyCode {
         case 53: onDismiss(); return nil // Escape
-        case 123: if canCycle {
-                cycle(-1)
-            }; return nil // Left
-        case 124: if canCycle {
-                cycle(1)
-            }; return nil // Right
+        case 123, 124: // ← / →, in reading order
+            if canCycle, let step = ArrowStep.step(keyCode: event.keyCode, layoutDirection: layoutDirection) {
+                cycle(step)
+            }
+            return nil
         case 36, 76, 126: onSwap(); return nil // Return / Enter / Up → make select
         default: break
         }

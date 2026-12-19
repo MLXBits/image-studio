@@ -55,7 +55,7 @@ struct GalleryItemDetailView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: Radius.container))
-            .padding()
+            .padding(ImageWell.inset)
             .onTapGesture(count: 2) {
                 if let img = image {
                     onShowFullSize?(img, info.imageDescription, item.path)

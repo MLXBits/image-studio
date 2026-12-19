@@ -19,9 +19,14 @@ struct StorageSettingsRows: View {
                 onReset: { s.hfHome = "" }
             )
             Text(BuildFlavor.isAppStore
-                ? "Where models are downloaded. Choose your Hugging Face cache (~/.cache/huggingface) "
-                + "to share models with other tools."
-                : "Where HuggingFace caches downloaded model files. Default: ~/.cache/huggingface")
+                ? String(localized: """
+                Where models are downloaded. Choose your \(Terms.huggingFace) cache (~/.cache/huggingface) \
+                to share models with other tools.
+                """, comment: "Settings: the models folder's description (App Store build)")
+                : String(
+                    localized: "Where \(Terms.huggingFace) caches downloaded model files. Default: ~/.cache/huggingface",
+                    comment: "Settings: the models folder's description"
+                ))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

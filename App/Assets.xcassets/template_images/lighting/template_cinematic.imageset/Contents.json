@@ -1,19 +1,14 @@
 {
   "images" : [
     {
-      "filename" : "template_cinematic@3x 2.png",
+      "filename" : "template_cinematic.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "template_cinematic@3x 1.png",
+      "filename" : "template_cinematic@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
-    },
-    {
-      "filename" : "template_cinematic@3x.png",
-      "idiom" : "universal",
-      "scale" : "3x"
     }
   ],
   "info" : {

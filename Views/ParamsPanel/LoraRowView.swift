@@ -45,7 +45,7 @@ struct LoraRowView: View {
                     .disabled(!canMoveDown)
                     .iconLabel("Move Down")
                     Button { onDelete() } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.remove)
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.iconButtonCompact)

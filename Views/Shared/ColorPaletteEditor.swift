@@ -32,7 +32,7 @@ struct ColorPaletteEditor: View {
                 rowIDs = PaletteRowIDs.reconciled(rowIDs, count: colors.count) + [UUID()]
                 colors.append("#808080")
             } label: {
-                Label("Add color", systemImage: "plus.circle.fill")
+                Label("Add Color", systemImage: "plus.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(minHeight: IconButtonMetrics.compact)
@@ -62,7 +62,7 @@ struct ColorPaletteEditor: View {
                 rowIDs.remove(at: idx)
                 colors.remove(at: idx)
             } label: {
-                Image(systemName: "xmark.circle.fill")
+                Image(systemName: Symbol.remove)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

@@ -23,7 +23,7 @@ struct ProfileUnavailableView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Profiles unavailable", systemImage: "person.crop.circle.badge.exclamationmark")
+            Label("Profiles Unavailable", systemImage: "person.crop.circle.badge.exclamationmark")
         } description: {
             Text(message)
                 .textSelection(.enabled)

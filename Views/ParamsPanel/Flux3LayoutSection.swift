@@ -70,7 +70,7 @@ struct Flux3LayoutSection: View {
             Button {
                 confirmingRemoveAll = true
             } label: {
-                Image(systemName: "trash")
+                Image(systemName: Symbol.delete)
                     .font(.caption2)
             }
             .buttonStyle(.iconButtonCompact)

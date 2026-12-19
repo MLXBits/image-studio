@@ -39,7 +39,7 @@ struct Img2ImgInputView: View {
                     Button {
                         imagePath = ""
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: Symbol.clear)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -79,11 +79,11 @@ struct Img2ImgInputView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .accessibilityLabel("Choose reference image")
-            .accessibilityHint("Opens a file picker to select an image for img2img generation")
+            .accessibilityHint("Opens a file picker to select an image for image-to-image generation")
 
             if clipboardHasImage {
                 Button { pasteImage() } label: {
-                    Image(systemName: "doc.on.clipboard")
+                    Image(systemName: Symbol.paste)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 4)
                 }
@@ -127,7 +127,7 @@ struct Img2ImgInputView: View {
                     Slider(value: $imageStrength, in: 0.05 ... 0.95)
                         .onChange(of: imageStrength) { _, v in imageStrength = (v * 20).rounded() / 20 }
                         .accessibilityLabel("Image strength")
-                        .accessibilityValue(String(format: "%.0f%%", imageStrength * 100))
+                        .accessibilityValue(imageStrength.formatted(.percent.precision(.fractionLength(0))))
                         .accessibilityHint("How much the reference image influences the output. Higher = closer to the original.")
                     SliderValueField(
                         value: $imageStrength.asPercent, range: 5 ... 95, step: 5, fractionDigits: 0,
@@ -150,7 +150,7 @@ struct Img2ImgInputView: View {
 
     private func browseImage() async {
         let urls = await SourceImagePanel.choose(
-            message: String(localized: "Choose an image to start from.", comment: "Open panel message: img2img source"),
+            message: String(localized: "Choose an image to start from.", comment: "Open panel message: image-to-image source"),
             prompt: String(localized: "Choose", comment: "Open panel button"),
             library: settings.outputDir
         )

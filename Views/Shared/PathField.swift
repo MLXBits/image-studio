@@ -15,7 +15,7 @@ struct PathField: View {
                 PathControlView(path: path, placeholder: placeholder)
                 if let onReset, !path.isEmpty {
                     Button(action: onReset) {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        Image(systemName: Symbol.clear).foregroundStyle(.secondary)
                     }
                     .buttonStyle(.iconButtonCompact)
                     .help("Use the default")

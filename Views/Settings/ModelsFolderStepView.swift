@@ -14,7 +14,8 @@ struct ModelsFolderStepView: View {
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "shippingbox")
-                .font(.system(size: 44))
+                // swiftlint:disable:next fixed_font_size
+                .font(.system(size: 44)) // 44pt hero glyph above the page's title
                 .foregroundStyle(.secondary)
 
             VStack(spacing: 6) {
@@ -51,10 +52,14 @@ struct ModelsFolderStepView: View {
 
     private var explanation: String {
         existingCache == nil
-            ? "Models download into the app's own storage. To keep them on another drive, choose a folder. "
-            + "You can change this later in Settings ▸ Advanced."
-            : "Models you've already downloaded with other tools are reused instead of downloaded again. "
-            + "Click Choose in the next window to give the app access."
+            ? String(localized: """
+            Models download into the app's own storage. To keep them on another drive, choose a folder. \
+            You can change this later in \(SettingsPath.text(.advanced)).
+            """, comment: "First-run models folder step. The argument is a Settings path.")
+            : String(localized: """
+            Models you've already downloaded with other tools are reused instead of downloaded again. \
+            Click Choose in the next window to give the app access.
+            """, comment: "First-run models folder step, when another tool's model cache exists")
     }
 
     private func choose() async {

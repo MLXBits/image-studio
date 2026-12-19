@@ -214,7 +214,7 @@ struct PromptHistoryPickerView: View {
             Button {
                 remove(entry.id)
             } label: {
-                Image(systemName: "trash")
+                Image(systemName: Symbol.delete)
                     .font(.caption)
             }
             .buttonStyle(.iconButtonCompact)

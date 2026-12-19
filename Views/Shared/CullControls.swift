@@ -22,6 +22,8 @@ struct CullControls: View {
 
             Button { onSetFlag(flag == .reject ? nil : .reject) } label: {
                 // Filled when rejected: the hue alone doesn't say it.
+                // The reject flag's on and off states, not a clear or close.
+                // swiftlint:disable:next legacy_symbol
                 Image(systemName: flag == .reject ? "xmark.circle.fill" : "xmark")
                     .foregroundStyle(flag == .reject ? ColorRole.reject : .secondary)
             }

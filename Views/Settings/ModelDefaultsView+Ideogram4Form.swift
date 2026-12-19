@@ -33,7 +33,7 @@ extension ModelDefaultsView {
             set: { settings.ideogram4CfgEnd = $0 >= 1.0 ? nil : $0 }
         )
         Section("Generation") {
-            LabeledContent("Default Preset") {
+            LabeledContent("Default preset") {
                 Picker("", selection: settingsBinding(\.ideogram4Preset)) {
                     ForEach(Ideogram4Preset.allCases, id: \.self) { preset in
                         Text(preset.labelWithSteps).tag(preset)
@@ -59,8 +59,10 @@ extension ModelDefaultsView {
                 repo: repoBinding,
                 placeholder: "mflux-community/ideogram-4-mflux-bf16",
                 infoTitle: "Model source override",
-                infoDescription: "HF repo ID or absolute local path to Ideogram 4 weights."
-                    + " Leave empty to use the mflux-community repo for the precision."
+                infoDescription: String(localized: """
+                \(Terms.huggingFace) repo ID or absolute local path to Ideogram 4 weights. Leave empty to use \
+                the mflux-community repo for the precision.
+                """, comment: "Info popover: the Ideogram 4 model source override")
             ) { Task { await browseModelDir(binding: repoBinding) } }
 
             InfoToggleRow(
