@@ -12,8 +12,8 @@ struct Krea2ParamsPanelView: View {
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
-    private var cfgOn: Bool {
-        params.sendsNegativePrompt
+    private var onComfy: Bool {
+        settings.runsOnComfy(.krea2)
     }
 
     /// Learned-time estimate for the current Krea 2 configuration. Low-RAM is a
@@ -35,11 +35,14 @@ struct Krea2ParamsPanelView: View {
         PromptSection(
             prompt: $params.prompt,
             negativePrompt: $params.negativePrompt,
-            info: "Describe what you want to generate. Krea 2 Turbo runs at CFG 1.0 by default; "
+            info: onComfy
+                ? "Describe what you want to generate. Krea 2 Turbo runs at CFG 1.0 by default; "
+                + "raise Guidance above 1 for stricter adherence. ComfyUI's graph has no negative prompt."
+                : "Describe what you want to generate. Krea 2 Turbo runs at CFG 1.0 by default; "
                 + "raise Guidance above 1 to enable the negative prompt and stricter adherence.",
             tokenSoftCap: FluxModelVariant.krea2.promptTokenSoftCap,
-            showsNegativePrompt: cfgOn,
-            sendsNegativePrompt: params.appliesTemplateNegative(settings: settings),
+            showsNegativePrompt: params.offersNegativePrompt(settings: settings),
+            sendsNegativePrompt: params.offersNegativePrompt(settings: settings),
             negativePromptHint: "Describe elements to avoid (only used when Guidance > 1)"
         )
 
@@ -83,8 +86,9 @@ struct Krea2ParamsPanelView: View {
         SectionContainerView(
             title: "Guidance",
             info: "How closely the model follows your prompt. Krea 2 Turbo is tuned for CFG 1.0; "
-                + "values above 1 enable classifier-free guidance (and the negative prompt) at the "
-                + "cost of a second forward pass per step."
+                + "values above 1 enable classifier-free guidance "
+                + (onComfy ? "" : "(and the negative prompt) ")
+                + "at the cost of a second forward pass per step."
         ) {
             GuidanceSlider(guidance: $params.guidance, hint: "Higher = follows prompt more strictly. 1.0 = turbo default.")
         }

@@ -127,7 +127,9 @@ struct GenerateAction {
         let jobs = PromptFanOut.jobs(prompt: forms.krea2.prompt, scenarioPrompts: scenarioPrompts, count: count) {
             PromptStyling.apply(
                 settings.activeTemplates, prompt: $0, negative: forms.krea2.negativePrompt,
-                sendsNegativePrompt: forms.krea2.appliesTemplateNegative(settings: settings)
+                // Not gated on the backend: it can change while the job waits, and the
+                // local run needs the text. The panel's preview and field follow the route.
+                sendsNegativePrompt: forms.krea2.sendsNegativePrompt
             )
         }.map {
             forms.krea2.makeJob(
