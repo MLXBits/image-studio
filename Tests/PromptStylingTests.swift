@@ -30,7 +30,8 @@ struct PromptStylingTests {
         let jobs = PromptFanOut.jobs(prompt: "a {red|blue} car", scenarioPrompts: nil, count: 1) {
             PromptStyling.apply([golden], prompt: $0, negative: "", sendsNegativePrompt: false)
         }
-        #expect(jobs.map(\.positive) == ["a red car, golden hour", "a blue car, golden hour"])
+        // The expander shuffles option coverage, so compare as a set.
+        #expect(jobs.map(\.positive).sorted() == ["a blue car, golden hour", "a red car, golden hour"])
     }
 
     @Test func ghostIsTheAddedSuffix() {

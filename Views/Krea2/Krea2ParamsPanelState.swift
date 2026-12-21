@@ -64,6 +64,12 @@ final class Krea2ParamsPanelState: PromptImagePanelState {
         guidance != 1.0
     }
 
+    /// Whether a style template's negative text takes effect: CFG on, and not on
+    /// ComfyUI, whose Krea 2 graphs feed the negative input zeroed conditioning.
+    func appliesTemplateNegative(settings: AppSettings) -> Bool {
+        sendsNegativePrompt && !settings.runsOnComfy(.krea2)
+    }
+
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         // Restore the last-used form across launches when present; otherwise fall
         // back to the model defaults from Settings → Models.

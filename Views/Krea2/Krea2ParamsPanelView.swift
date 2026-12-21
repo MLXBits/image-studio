@@ -39,7 +39,7 @@ struct Krea2ParamsPanelView: View {
                 + "raise Guidance above 1 to enable the negative prompt and stricter adherence.",
             tokenSoftCap: FluxModelVariant.krea2.promptTokenSoftCap,
             showsNegativePrompt: cfgOn,
-            sendsNegativePrompt: params.sendsNegativePrompt,
+            sendsNegativePrompt: params.appliesTemplateNegative(settings: settings),
             negativePromptHint: "Describe elements to avoid (only used when Guidance > 1)"
         )
 

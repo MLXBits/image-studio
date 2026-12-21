@@ -127,7 +127,7 @@ struct GenerateAction {
         let jobs = PromptFanOut.jobs(prompt: forms.krea2.prompt, scenarioPrompts: scenarioPrompts, count: count) {
             PromptStyling.apply(
                 settings.activeTemplates, prompt: $0, negative: forms.krea2.negativePrompt,
-                sendsNegativePrompt: forms.krea2.sendsNegativePrompt
+                sendsNegativePrompt: forms.krea2.appliesTemplateNegative(settings: settings)
             )
         }.map {
             forms.krea2.makeJob(
