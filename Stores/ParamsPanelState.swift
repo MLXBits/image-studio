@@ -236,18 +236,10 @@ final class ParamsPanelState {
         templates: [PromptTemplate],
         overriding overridePrompt: String? = nil
     ) -> (positive: String, negative: String) {
-        var finalPrompt = overridePrompt ?? prompt
-        var finalNegative = negativePrompt
-        for template in templates {
-            let applied = template.apply(
-                to: finalPrompt,
-                negativePrompt: finalNegative,
-                supportsNegativePrompt: sendsNegativePrompt
-            )
-            finalPrompt = applied.positive
-            finalNegative = applied.negative
-        }
-        return (finalPrompt, finalNegative)
+        PromptStyling.apply(
+            templates, prompt: overridePrompt ?? prompt, negative: negativePrompt,
+            sendsNegativePrompt: sendsNegativePrompt
+        )
     }
 
     /// Builds a job. `resolvedPrompt` supplies fully-resolved prompt text

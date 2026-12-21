@@ -16,6 +16,12 @@ struct Qwen21ParamsPanelView: View {
         !(params.isEditMode && params.matchReferenceSize)
     }
 
+    /// Styles apply to Generate only: a template's lighting or camera text would
+    /// rewrite the picture an edit instruction means to keep.
+    private var styles: [PromptTemplate] {
+        params.isEditMode ? [] : settings.activeTemplates
+    }
+
     private var estimate: TimingStore.Estimate? {
         timing.estimate(
             model: "qwen21",
@@ -43,6 +49,12 @@ struct Qwen21ParamsPanelView: View {
 
         Divider()
 
+        if !params.isEditMode {
+            StyleSection()
+
+            Divider()
+        }
+
         SectionContainerView(
             title: "Prompt",
             info: params.isEditMode
@@ -57,6 +69,7 @@ struct Qwen21ParamsPanelView: View {
                     label: "Prompt",
                     hint: params.isEditMode
                         ? "Describe the change to the reference images" : "Describe the image you want to generate",
+                    ghostSuffix: PromptStyling.positiveGhost(styles, prompt: params.prompt),
                     tokenSoftCap: FluxModelVariant.qwen21Turbo.promptTokenSoftCap
                 )
                 // Local mflux enhances only edits; ComfyUI's template enhancer also covers Generate.

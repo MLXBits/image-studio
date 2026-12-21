@@ -71,7 +71,11 @@ struct PromptTemplatePickerView: View {
             if !settings.customTemplates.isEmpty {
                 templateSection(
                     category: .custom,
-                    templates: settings.customTemplates,
+                    // A to Z, not creation order. Storage keeps its order, so undoing a delete
+                    // reinserts at the index it left.
+                    templates: settings.customTemplates.sorted {
+                        $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                    },
                     allowsEdit: true
                 )
             }

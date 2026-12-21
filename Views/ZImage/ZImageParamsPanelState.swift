@@ -60,6 +60,11 @@ final class ZImageParamsPanelState: PromptImagePanelState {
     var pidDegradeSigma: Double = 0.0
 
     /// True for the distilled, guidance-free Turbo variant.
+    /// Base sends a negative prompt; distilled Turbo is guidance-free.
+    var sendsNegativePrompt: Bool {
+        !isTurbo
+    }
+
     var isTurbo: Bool {
         variant.isZImageTurbo
     }

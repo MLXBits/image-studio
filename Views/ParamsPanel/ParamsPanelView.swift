@@ -19,14 +19,9 @@ struct ParamsPanelView: View {
     /// Flux's form, bound for the controls drawn here.
     @Bindable private var params: ParamsPanelState
     @Environment(AppSettings.self) private var settings
-    @Environment(\.undoManager) private var undoManager
     @Environment(TimingStore.self) private var timing
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
-    @State private var showingTemplatePicker: Bool = false
-    /// Waits for the template popover to close, then becomes `templateEdit`.
-    @State private var pendingTemplateEdit: TemplateEditRequest?
-    @State private var templateEdit: TemplateEditRequest?
     @StateObject private var clipboardMonitor =
         ClipboardImageMonitor()
 
@@ -90,15 +85,7 @@ struct ParamsPanelView: View {
             Divider()
         }
 
-        // Style
-        SectionContainerView(
-            title: "Style",
-            info: "Stacks preset style additions on your prompt — lighting, camera," +
-                " detail level, shot type. Select multiple. Applied at generation time;" +
-                " your prompt text stays clean."
-        ) {
-            styleRow
-        }
+        StyleSection()
 
         Divider()
 
@@ -227,44 +214,6 @@ struct ParamsPanelView: View {
         .padding(.bottom, 8)
     }
 
-    // MARK: - Style (template) row
-
-    private var styleRow: some View {
-        HStack(alignment: .center, spacing: 6) {
-            // StyleChips is a single stable view at this position so the popover
-            // anchor survives the empty → active transition without dismissing.
-            StyleChips(showingPicker: $showingTemplatePicker)
-                .popover(isPresented: $showingTemplatePicker) { templatePickerPopover }
-                .restoresFocus(afterPopover: showingTemplatePicker)
-                // Generate ▸ Style Templates… (HIG-W2-05).
-                .focusedSceneValue(\.promptTemplates, MenuBarAction { showingTemplatePicker = true })
-        }
-        // The edit sheet is asked for as the popover closes, never from inside
-        // it (HIG-W4-04). Save replaces the template it edits, or adds a new one.
-        .onChange(of: showingTemplatePicker) { _, showing in
-            guard !showing, let request = pendingTemplateEdit else { return }
-            pendingTemplateEdit = nil
-            templateEdit = request
-        }
-        .sheet(item: $templateEdit) { request in
-            TemplateEditSheet(template: request.template, libraryPath: settings.outputDir) { saved in
-                if let index = settings.customTemplates.firstIndex(where: { $0.id == saved.id }) {
-                    settings.customTemplates[index] = saved
-                } else {
-                    settings.customTemplates.append(saved)
-                }
-            }
-        }
-    }
-
-    private var templatePickerPopover: some View {
-        PromptTemplatePickerView(undoManager: undoManager) { template in
-            pendingTemplateEdit = TemplateEditRequest(template: template)
-            showingTemplatePicker = false
-        }
-        .environment(settings)
-    }
-
     // MARK: - Prompt editor (auto-expanding)
     //
     // An invisible Text drives the height: it grows with content (fixedSize vertical),
@@ -316,27 +265,14 @@ struct ParamsPanelView: View {
         )
     }
 
-    /// Chains active templates on the positive prompt and returns the suffix they add.
-    /// Returns "" when templates are inactive or when the result can't be represented
-    /// as a simple suffix (e.g. templates that reorder text around {prompt}).
     private var resolvedPositiveGhost: String {
-        guard !settings.activeTemplates.isEmpty else { return "" }
-        var resolved = params.prompt
-        for template in settings.activeTemplates {
-            resolved = template.apply(to: resolved, negativePrompt: "", supportsNegativePrompt: false).positive
-        }
-        guard resolved.hasPrefix(params.prompt) else { return "" }
-        return String(resolved.dropFirst(params.prompt.count))
+        PromptStyling.positiveGhost(settings.activeTemplates, prompt: params.prompt)
     }
 
     private var resolvedNegativeGhost: String {
-        guard !settings.activeTemplates.isEmpty, params.sendsNegativePrompt else { return "" }
-        var resolved = params.negativePrompt
-        for template in settings.activeTemplates {
-            resolved = template.apply(to: "", negativePrompt: resolved, supportsNegativePrompt: true).negative
-        }
-        guard resolved.hasPrefix(params.negativePrompt) else { return "" }
-        return String(resolved.dropFirst(params.negativePrompt.count))
+        PromptStyling.negativeGhost(
+            settings.activeTemplates, negative: params.negativePrompt, sendsNegativePrompt: params.sendsNegativePrompt
+        )
     }
 
     // MARK: - Mode picker (Generate vs Edit, Flux.2 only)

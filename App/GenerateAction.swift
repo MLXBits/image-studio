@@ -125,7 +125,12 @@ struct GenerateAction {
             settings.recordPromptUse(forms.krea2.prompt)
         }
         let jobs = PromptFanOut.jobs(prompt: forms.krea2.prompt, scenarioPrompts: scenarioPrompts, count: count) {
-            ($0, forms.krea2.negativePrompt)
+            PromptStyling.apply(
+                settings.activeTemplates, prompt: $0, negative: forms.krea2.negativePrompt,
+                // Not gated on the backend: it can change while the job waits, and the
+                // local run needs the text. The panel's preview and field follow the route.
+                sendsNegativePrompt: forms.krea2.sendsNegativePrompt
+            )
         }.map {
             forms.krea2.makeJob(
                 count: $0.count,
@@ -149,7 +154,10 @@ struct GenerateAction {
             settings.recordPromptUse(forms.zimage.prompt)
         }
         let jobs = PromptFanOut.jobs(prompt: forms.zimage.prompt, scenarioPrompts: scenarioPrompts, count: count) {
-            ($0, forms.zimage.negativePrompt)
+            PromptStyling.apply(
+                settings.activeTemplates, prompt: $0, negative: forms.zimage.negativePrompt,
+                sendsNegativePrompt: forms.zimage.sendsNegativePrompt
+            )
         }.map {
             forms.zimage.makeJob(
                 count: $0.count,
@@ -176,7 +184,9 @@ struct GenerateAction {
             settings.recordPromptUse(forms.qwen21.prompt)
         }
         let jobs = PromptFanOut.jobs(prompt: forms.qwen21.prompt, scenarioPrompts: scenarioPrompts, count: count) {
-            ($0, "")
+            // Styles apply to Generate only, as the panel offers them.
+            let templates = forms.qwen21.isEditMode ? [] : settings.activeTemplates
+            return PromptStyling.apply(templates, prompt: $0, negative: "", sendsNegativePrompt: false)
         }.map {
             forms.qwen21.makeJob(
                 count: $0.count,

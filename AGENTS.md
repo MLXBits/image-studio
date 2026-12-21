@@ -468,6 +468,10 @@ nonisolated is not. So:
   unless an annotation makes it true.
 
 ## Conventions and gotchas
+- PR titles and commit subjects start with a conventional type: `feat:`, `fix:`,
+  `chore:`, `docs:`, `refactor:`, `test:`. A squash-merge takes the PR title as the
+  commit subject on `main`, so the title is the one that counts. A batch name can
+  follow the type (`chore: HIG B15 …`).
 - Tests are Swift Testing (`@Test`, `#expect`), not XCTest, and cover pure logic
   only. Do not add UI tests.
 - A field that commits on focus loss goes through `commitsOnFocusLoss` so Generate can flush it (`PendingFieldCommit`).
