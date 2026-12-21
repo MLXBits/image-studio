@@ -23,6 +23,10 @@ struct ZImageParamsPanelView: View {
     }
 
     var body: some View {
+        StyleSection()
+
+        Divider()
+
         PromptSection(
             prompt: $params.prompt,
             negativePrompt: $params.negativePrompt,
@@ -33,6 +37,7 @@ struct ZImageParamsPanelView: View {
                 + "guidance; add a negative prompt to steer away from elements.",
             tokenSoftCap: params.variant.promptTokenSoftCap,
             showsNegativePrompt: !params.isTurbo,
+            sendsNegativePrompt: params.sendsNegativePrompt,
             negativePromptHint: "Describe elements to avoid"
         )
 

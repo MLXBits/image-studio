@@ -59,6 +59,11 @@ final class Krea2ParamsPanelState: PromptImagePanelState {
         .of(prompt: prompt)
     }
 
+    /// Turbo runs at CFG 1.0, which ignores a negative prompt; above 1 it is sent.
+    var sendsNegativePrompt: Bool {
+        guidance != 1.0
+    }
+
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         // Restore the last-used form across launches when present; otherwise fall
         // back to the model defaults from Settings → Models.

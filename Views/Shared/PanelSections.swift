@@ -16,7 +16,11 @@ struct PromptSection: View {
     let info: String
     let tokenSoftCap: Int?
     let showsNegativePrompt: Bool
+    /// Whether the job sends the negative prompt, so a template's negative text is applied.
+    let sendsNegativePrompt: Bool
     let negativePromptHint: String
+
+    @Environment(AppSettings.self) private var settings
 
     var body: some View {
         SectionContainerView(title: "Prompt", info: info + "\n\n" + Self.wildcardHelp) {
@@ -25,6 +29,7 @@ struct PromptSection: View {
                 placeholder: "Describe your image…",
                 label: "Prompt",
                 hint: "Describe the image you want to generate",
+                ghostSuffix: PromptStyling.positiveGhost(settings.activeTemplates, prompt: prompt),
                 tokenSoftCap: tokenSoftCap
             )
             if showsNegativePrompt {
@@ -32,7 +37,10 @@ struct PromptSection: View {
                     text: $negativePrompt,
                     placeholder: "Negative prompt (optional)…",
                     label: "Negative prompt",
-                    hint: negativePromptHint
+                    hint: negativePromptHint,
+                    ghostSuffix: PromptStyling.negativeGhost(
+                        settings.activeTemplates, negative: negativePrompt, sendsNegativePrompt: sendsNegativePrompt
+                    )
                 )
             }
         } accessory: {

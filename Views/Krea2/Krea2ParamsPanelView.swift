@@ -13,7 +13,7 @@ struct Krea2ParamsPanelView: View {
     @Environment(LoraLibraryStore.self) private var loraLibrary
 
     private var cfgOn: Bool {
-        params.guidance != 1.0
+        params.sendsNegativePrompt
     }
 
     /// Learned-time estimate for the current Krea 2 configuration. Low-RAM is a
@@ -28,6 +28,10 @@ struct Krea2ParamsPanelView: View {
     }
 
     var body: some View {
+        StyleSection()
+
+        Divider()
+
         PromptSection(
             prompt: $params.prompt,
             negativePrompt: $params.negativePrompt,
@@ -35,6 +39,7 @@ struct Krea2ParamsPanelView: View {
                 + "raise Guidance above 1 to enable the negative prompt and stricter adherence.",
             tokenSoftCap: FluxModelVariant.krea2.promptTokenSoftCap,
             showsNegativePrompt: cfgOn,
+            sendsNegativePrompt: params.sendsNegativePrompt,
             negativePromptHint: "Describe elements to avoid (only used when Guidance > 1)"
         )
 
