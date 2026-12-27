@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Qwen-Image 2.1 per-model form body
 //
-// Qwen-Image 2.1 Turbo is guidance-free, and each precision is its own published
-// repo, so the form has no guidance and no model-source override.
+// Each Qwen-Image 2.1 precision is its own published repo, so the form has no
+// model-source override: only the backend, the ComfyUI files and Low RAM mode.
 
 extension ModelDefaultsView {
     /// The ComfyUI template's own file names, shown until the server's are picked.
@@ -14,7 +14,6 @@ extension ModelDefaultsView {
 
     func qwen21FormContent(models: ComfyModelStore) -> some View {
         let model = FluxModelVariant.qwen21Turbo
-        let d = settings.defaults(for: model)
         let key = ModelFamily.qwen21.id
         return Form {
             comfyBackendPicker(family: .qwen21)
@@ -33,18 +32,11 @@ extension ModelDefaultsView {
                 }
             }
 
-            Section {
-                stepsPicker(model: model, current: d.steps)
-                quantizePicker(model: model, current: d.quantize)
-                lowRamToggle(model: model, current: d.lowRam)
-            } footer: {
-                Text("BF16, Q8 and Q4 each download their own mflux-community repo the first time they're used.")
+            if settings.comfyBackendEnabled[key] == true {
+                comfyRunsRemotelyNote()
+            } else {
+                localRunSection(model: model, source: false)
             }
-
-            canvasSection(
-                model: model, defaults: d,
-                note: "Generate mode's size. Edit mode sizes from the last reference unless you turn that off in the panel."
-            )
             resetSection(model: model)
         }
         .formStyle(.grouped)

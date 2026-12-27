@@ -56,7 +56,7 @@ extension ModelDefaultsView {
         !settings.runsOnComfy(model)
     }
 
-    func fluxComfyFormContent(model: FluxModelVariant, defaults d: ModelDefaults, models: ComfyModelStore) -> some View {
+    func fluxComfyFormContent(model: FluxModelVariant, models: ComfyModelStore) -> some View {
         let remote = settings.comfyBackendEnabled[ModelFamily.flux.id] == true
         return Form {
             comfyBackendPicker(family: .flux)
@@ -94,19 +94,11 @@ extension ModelDefaultsView {
                 }
             }
 
-            Section {
-                if Self.showsMfluxRows(model, settings: settings) {
-                    stepsPicker(model: model, current: d.steps)
-                    guidanceRow(model: model, current: d.guidance)
-                    quantizePicker(model: model, current: d.quantize)
-                    modelRepoField(model: model, current: d.modelRepoOverride)
-                    lowRamToggle(model: model, current: d.lowRam)
-                } else {
-                    comfyPerJobNote(panel: "FLUX")
-                }
+            if Self.showsMfluxRows(model, settings: settings) {
+                localRunSection(model: model)
+            } else {
+                comfyRunsRemotelyNote()
             }
-
-            canvasSection(model: model, defaults: d)
             resetSection(model: model)
         }
         .formStyle(.grouped)

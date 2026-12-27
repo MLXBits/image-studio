@@ -72,7 +72,7 @@ final class Krea2ParamsPanelState: PromptImagePanelState {
 
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         // Restore the last-used form across launches when present; otherwise fall
-        // back to the model defaults from Settings → Models.
+        // back to the model's built-in starting values.
         if let s = settings.lastForms.krea2 {
             takeSharedFields(from: s)
             loras = s.loras.isEmpty ? library.defaultLoras(for: .krea2) : s.loras

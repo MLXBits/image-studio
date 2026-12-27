@@ -9,7 +9,7 @@ import Observation
 final class UpdateChecker {
     /// `owner/repo` on GitHub whose releases are the source of truth for updates.
     static let repo = "MLXBits/image-studio"
-    /// UserDefaults key for Settings ▸ Advanced "Check for updates when the app
+    /// UserDefaults key for Settings ▸ Downloads "Check for updates when the app
     /// opens". Opening About still checks: that is the user asking.
     static let autoCheckKey = "checkForUpdatesAutomatically"
 

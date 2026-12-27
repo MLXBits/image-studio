@@ -2,8 +2,10 @@ import SwiftUI
 
 /// A folder setting with Browse…. In the App Store build it's picker-only: a
 /// typed path carries no sandbox grant (spec §4), so the path shows read-only,
-/// with an × that resets it to the default.
+/// with an × that resets it to the default. `title` names the field for
+/// VoiceOver and Voice Control; the caller shows it (HIG-W9-04).
 struct PathField: View {
+    let title: LocalizedStringKey
     let placeholder: String
     @Binding var path: String
     let browse: () -> Void
@@ -13,6 +15,7 @@ struct PathField: View {
         HStack(spacing: 6) {
             if BuildFlavor.isAppStore {
                 PathControlView(path: path, placeholder: placeholder)
+                    .accessibilityLabel(title)
                 if let onReset, !path.isEmpty {
                     Button(action: onReset) {
                         Image(systemName: Symbol.clear).foregroundStyle(.secondary)
@@ -24,6 +27,7 @@ struct PathField: View {
             } else {
                 TextField(placeholder, text: $path)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(title)
             }
             Button("Browse…", action: browse)
         }

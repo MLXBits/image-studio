@@ -208,7 +208,7 @@ struct Ideogram4ParamsPanelView: View {
                     .fontWeight(.semibold)
                 Text("""
                 Ideogram 4's Q8 and Q4 repos are gated. Request access on the repo page, \
-                then set your \(Terms.huggingFace) token in \(SettingsPath.text(.advanced)).
+                then set your \(Terms.huggingFace) token in \(SettingsPath.text(.downloads)).
                 """)
                 .font(.caption)
                 .foregroundStyle(.secondary)

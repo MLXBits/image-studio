@@ -49,7 +49,7 @@ final class Qwen21ParamsPanelState {
         .of(prompt: prompt, needsReference: isEditMode && editImagePaths.isEmpty)
     }
 
-    /// Restores the last-used form, else the Settings → Models defaults.
+    /// Restores the last-used form, else the model's built-in starting values.
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         let d = settings.resolvedDefaults(for: Self.model)
         let s = settings.lastForms.qwen21 ?? Qwen21FormState()

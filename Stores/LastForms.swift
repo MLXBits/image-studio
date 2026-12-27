@@ -5,7 +5,7 @@ import Foundation
 /// on its own, so a malformed entry costs only that family.
 ///
 /// Krea 2, Z-Image and Qwen keep their nil for "never saved", so their forms
-/// fall back to the Settings → Models defaults. Flux's and Ideogram's states
+/// fall back to the model's built-in starting values. Flux's and Ideogram's states
 /// hold optionals field by field for the same reason.
 struct LastForms: Codable {
     var flux = FluxFormState()
@@ -82,7 +82,7 @@ struct FluxFormState: Codable {
 }
 
 /// Ideogram 4's last-used form. Its preset, size and precision fall back to the
-/// Settings → Models → Ideogram defaults when unsaved.
+/// model's built-in starting values when unsaved.
 struct Ideogram4FormState: Codable {
     var preset: Ideogram4Preset?
     var width: Int?
@@ -130,11 +130,4 @@ struct LegacyGlobalForms {
     var ideogramWidth: Int?
     var ideogramHeight: Int?
     var ideogramQuantize: Int?
-
-    /// Settings → Models → Ideogram's defaults before any are saved: what that
-    /// form edited until now, or nil when nothing was ever set.
-    var ideogramDefaults: ModelDefaults? {
-        guard ideogramWidth != nil || ideogramHeight != nil || ideogramQuantize != nil else { return nil }
-        return ModelDefaults(quantize: ideogramQuantize, width: ideogramWidth, height: ideogramHeight)
-    }
 }

@@ -91,8 +91,13 @@ protocol FamilyParamsForm: AnyObject {
     /// in Edit mode. A scenario batch brings its own prompts, so Generate
     /// checks it separately.
     var generateBlock: GenerateBlock? { get }
-    /// Restores the last-used form, else the Settings → Models defaults.
+    /// What Reset Parameters to Model Defaults sets, as the form holds it now
+    /// (`ResetParameters.swift`).
+    var startingValues: ModelStartingValues { get set }
+    /// Restores the last-used form, else the model's built-in starting values.
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore)
+    /// The model's built-in starting values, for the fields this form has.
+    func modelStartingValues(settings: AppSettings) -> ModelStartingValues
 }
 
 extension FamilyParamsForm {

@@ -31,12 +31,12 @@ final class Ideogram4ParamsPanelState {
 
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         let last = settings.lastForms.ideogram4
-        let defaults = settings.defaults(for: .ideogram4)
-        preset = last.preset ?? settings.ideogram4Preset
-        width = last.width ?? defaults.width ?? 1024
-        height = last.height ?? defaults.height ?? 1024
+        let start = Self.modelStartingValues(settings: settings)
+        preset = last.preset ?? start.preset ?? .normal
+        width = last.width ?? start.width
+        height = last.height ?? start.height
         // BF16 (0), Q8, or Q4: each an mflux-community repo.
-        quantize = last.quantize ?? defaults.quantize ?? 8
+        quantize = last.quantize ?? start.quantize
         seed = last.seed ?? -1
         lowRam = settings.ideogram4LowRam
         strictValidation = settings.ideogram4StrictValidation

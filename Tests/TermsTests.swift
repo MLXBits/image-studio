@@ -12,7 +12,14 @@ struct TermsTests {
     /// `@AppStorage("settingsTab")` stores the raw value, so renaming one resets
     /// every user's last tab.
     @Test func settingsTabRawValuesAreOnDisk() {
-        #expect(SettingsView.SettingsTab.allCases.map(\.rawValue) == ["Generation", "Models", "LoRAs", "Advanced"])
+        #expect(SettingsView.SettingsTab.allCases.map(\.rawValue) == [
+            "Generation",
+            "Models",
+            "LoRAs",
+            "Downloads",
+            "Prompt Assistant",
+            "Advanced",
+        ])
     }
 
     @Test func brandTerms() {

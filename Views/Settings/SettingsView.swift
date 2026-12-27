@@ -1,7 +1,23 @@
 import SwiftUI
 
 extension Notification.Name {
-    static let openSettingsAdvancedTab = Notification.Name("MLXBitsImageStudio.openSettingsAdvancedTab")
+    /// Switches an open Settings window to a tab; the object is a ``SettingsDestination``.
+    static let openSettingsTab = Notification.Name("MLXBitsImageStudio.openSettingsTab")
+}
+
+/// Where a button elsewhere in the app sends Settings: a tab and, for LoRAs, a family.
+struct SettingsDestination {
+    var tab: SettingsView.SettingsTab
+    var loraFamily: ModelFamily?
+
+    /// Opens Settings here: `openSettings` brings the window up, and the tab switch
+    /// follows on the next turn, once the window is listening.
+    func open(with openSettings: OpenSettingsAction) {
+        openSettings()
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .openSettingsTab, object: self)
+        }
+    }
 }
 
 struct SettingsView: View {
@@ -21,11 +37,9 @@ struct SettingsView: View {
     @Environment(\.openWindow) private var openWindow
     /// Kept between launches (HIG-W1-06).
     @AppStorage("settingsTab") private var selectedTab: SettingsTab = .generation
+    /// The LoRAs tab's family: the main window's when Settings opens.
     @State private var loraFamily: ModelFamily = .flux
     @State private var loraTabMode: LoraTabMode = .library
-    @State private var hfTokenDraft: String = ""
-    @FocusState private var hfTokenFocused: Bool
-    @AppStorage(UpdateChecker.autoCheckKey) private var autoCheckForUpdates = true
     @State private var libraryError: String?
     /// ComfyUI discovery shared by the Models tab (file pickers) and the LoRAs tab (which server LoRAs still exist).
     @State private var comfyModels = ComfyModelStore()
@@ -45,6 +59,15 @@ struct SettingsView: View {
                 .tabItem { Label(SettingsTab.loras.title, systemImage: "square.stack.3d.up") }
                 .tag(SettingsTab.loras)
 
+            DownloadsSettingsTab()
+                .tabItem { Label(SettingsTab.downloads.title, systemImage: "arrow.down.circle") }
+                .tag(SettingsTab.downloads)
+
+            Form { PromptLLMSettingsView() }
+                .formStyle(.grouped)
+                .tabItem { Label(SettingsTab.promptAssistant.title, systemImage: "text.bubble") }
+                .tag(SettingsTab.promptAssistant)
+
             advancedTab
                 .tabItem { Label(SettingsTab.advanced.title, systemImage: Symbol.settings) }
                 .tag(SettingsTab.advanced)
@@ -56,18 +79,32 @@ struct SettingsView: View {
         .environment(comfyModels)
         .onAppear {
             settings.isSettingsWindowOpen = true
+            loraFamily = pickedFamily
             // Runs in the discovery task right after the lists are stored. Cataloging is idempotent (deduped by
             // path), so a rediscovery never clobbers edits; it also records which server LoRAs still exist.
             comfyModels.onLorasDiscovered = { names, baseURL in
                 loraLibrary.catalogServerLoras(names: names, baseURL: baseURL)
             }
         }
+        // The LoRAs tab shows the main window's family, and follows its picker.
+        .onChange(of: pickedFamily) { _, family in loraFamily = family }
         .onExitCommand { NSApp.keyWindow?.performClose(nil) }
         .onDisappear { settings.isSettingsWindowOpen = false }
-        .onReceive(NotificationCenter.default.publisher(for: .openSettingsAdvancedTab)) { _ in
-            selectedTab = .advanced
+        .onReceive(NotificationCenter.default.publisher(for: .openSettingsTab)) { note in
+            guard let destination = note.object as? SettingsDestination else { return }
+            selectedTab = destination.tab
+            if let family = destination.loraFamily {
+                loraFamily = family
+                loraTabMode = .library
+            }
         }
         .errorAlert(settings.saveAlert) { settings.dismissSaveAlerts(like: $0) }
+    }
+
+    /// The family the main window's model picker selects, as it last saved it; a
+    /// custom checkpoint's is the family it loads as.
+    private var pickedFamily: ModelFamily {
+        settings.lastModel == .custom ? settings.lastCustomBaseModel.family : settings.lastModel.family
     }
 
     // MARK: - Generation
@@ -76,19 +113,6 @@ struct SettingsView: View {
         @Bindable var s = settings
         return VStack(spacing: 0) {
             Form {
-                Section {
-                    Picker("Default model", selection: $s.defaultModel) {
-                        ForEach(FluxModelVariant.allModels, id: \.self) { v in
-                            Text(v.displayName).tag(v)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    Text("Steps, guidance, quantize, low RAM, and canvas size are configured per-model in the Models tab.")
-                        .font(.caption).foregroundStyle(.secondary)
-                } header: {
-                    Text("Model")
-                }
-
                 Section {
                     LabeledContent("Default quality") {
                         MegapixelField(title: "Default quality", value: $s.targetMegapixels)
@@ -276,71 +300,11 @@ struct SettingsView: View {
 
     // MARK: - Advanced
 
+    /// How the app runs: Python, MLX's memory, the warm model and the logs.
     private var advancedTab: some View {
         @Bindable var s = settings
         return Form {
             PythonSettingsSection()
-
-            Section(Terms.huggingFace) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        // Saved on Return, focus loss, a pause in typing or closing, not
-                        // per keystroke (each save is a Keychain write). An empty field deletes the token,
-                        // as Clear does (HIG-W9-05).
-                        SecureField("Paste token here…", text: $hfTokenDraft)
-                            .textFieldStyle(.roundedBorder)
-                            .focused($hfTokenFocused)
-                            .onSubmit(commitHFToken)
-                            .onChange(of: hfTokenFocused) { _, focused in
-                                if !focused {
-                                    commitHFToken()
-                                }
-                            }
-                            // Focus is per window: clicking into the main window leaves
-                            // this field focused, so a pause in typing saves too.
-                            .task(id: hfTokenDraft) {
-                                do {
-                                    try await Task.sleep(for: .milliseconds(600))
-                                } catch {
-                                    return // typed again, or the window closed
-                                }
-                                commitHFToken()
-                            }
-                        if !settings.hfToken.isEmpty || !hfTokenDraft.isEmpty {
-                            Button("Clear") {
-                                hfTokenDraft = ""
-                                settings.hfToken = ""
-                            }
-                            .buttonStyle(.borderless)
-                            .foregroundStyle(.secondary)
-                        }
-                    }
-                    HFTokenCaption(problem: settings.hfTokenSaveProblem)
-                }
-                .padding(.vertical, 2)
-                .onAppear { hfTokenDraft = settings.hfToken }
-                .onDisappear(perform: commitHFToken)
-
-                StorageSettingsRows()
-
-                // The environment variable lives in the tooltip, not the label (HIG-W8-15).
-                Toggle(isOn: $s.hfOffline) {
-                    Text("Offline mode")
-                    Text("Use only models already downloaded. Nothing is fetched from Hugging Face.")
-                }
-                .help("Sets HF_HUB_OFFLINE=1 for every model run")
-            }
-
-            // The App Store build updates through the store and never checks GitHub.
-            if !BuildFlavor.isAppStore {
-                Section {
-                    Toggle("Check for updates when the app opens", isOn: $autoCheckForUpdates)
-                } header: {
-                    Text("Updates")
-                } footer: {
-                    Text("Asks GitHub whether a newer release exists. The request carries no personal data.")
-                }
-            }
 
             Section {
                 LabeledContent("Metal cache limit") {
@@ -362,8 +326,6 @@ struct SettingsView: View {
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
-
-            PromptLLMSettingsView()
 
             Section {
                 Toggle("Keep model warm between generations", isOn: $s.keepModelWarm)
@@ -397,7 +359,7 @@ struct SettingsView: View {
                 warmModelFooter
             }
 
-            Section("UI") {
+            Section("Logs") {
                 HStack {
                     Text("Log font size")
                     Slider(value: $s.logFontSize, in: 10 ... 18)
@@ -405,12 +367,6 @@ struct SettingsView: View {
                         .onChange(of: s.logFontSize) { _, v in s.logFontSize = round(v) }
                     SliderValueField(value: $s.logFontSize, range: 10 ... 18, step: 1, fractionDigits: 0, label: "Log font size value")
                     Text("pt")
-                }
-            }
-
-            Section("Support") {
-                LabeledContent("Every feature is free.") {
-                    Button("Support MLXBits Image Studio…") { openWindow(id: SupportView.windowID) }
                 }
             }
         }
@@ -443,20 +399,14 @@ struct SettingsView: View {
 
     // MARK: - Helpers
 
-    private func commitHFToken() {
-        guard KeychainSaveProblem.needsSave(
-            draft: hfTokenDraft, stored: settings.hfToken, lastProblem: settings.hfTokenSaveProblem
-        ) else { return }
-        settings.hfToken = hfTokenDraft
-    }
-
-    /// Grounds the two targets in real numbers, using the default model's constraints —
+    /// Grounds the two targets in real numbers, using the picked model's constraints —
     /// the step size differs per family, so 1 MP is not one size everywhere.
     private func presetSizeExample(for s: AppSettings) -> String {
-        let constraints: DimensionConstraints = s.defaultModel.isFlux ? .flux2 : .legacy
+        let model = s.lastModel
+        let constraints = model.dimensionConstraints
         let full = constraints.dimensions(ratio: 1, megapixels: s.targetMegapixels)
         let rapid = constraints.dimensions(ratio: 1, megapixels: s.rapidTargetMegapixels)
-        return "\(s.defaultModel.displayName) at 1:1 → \(full.width)×\(full.height),"
+        return "\(model.displayName) at 1:1 → \(full.width)×\(full.height),"
             + " \(rapid.width)×\(rapid.height) rapid."
     }
 

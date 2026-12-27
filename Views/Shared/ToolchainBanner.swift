@@ -24,10 +24,7 @@ struct ToolchainBanner: View {
                 switch problem {
                 case .customPythonMissing:
                     Button("Open Settings") {
-                        openSettings()
-                        DispatchQueue.main.async {
-                            NotificationCenter.default.post(name: .openSettingsAdvancedTab, object: nil)
-                        }
+                        SettingsDestination(tab: .advanced).open(with: openSettings)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)

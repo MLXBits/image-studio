@@ -66,6 +66,7 @@ struct ProfileEditorSheet: View {
             if isCreate {
                 field("Library folder") {
                     PathField(
+                        title: "Library folder",
                         placeholder: BuildFlavor.isAppStore ? "No folder chosen" : "/path/to/folder",
                         path: $libraryPath
                     ) { Task { await browse() } }

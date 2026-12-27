@@ -90,6 +90,9 @@ struct GenerateCommands: Commands {
         .disabled(scenarioGenerator == nil || !formIsFree)
         Button("Clear Fixed Seed") { window?.clearFixedSeed?() }
             .disabled(!formIsFree || window?.clearFixedSeed == nil)
+        // Menu only, with no shortcut: a reset you can't trigger by accident (HIG-W9-01).
+        Button("Reset Parameters to Model Defaults") { window?.resetParameters?() }
+            .disabled(!formIsFree || window?.resetParameters == nil)
     }
 
     /// The model button's eject and the residency pills' unload buttons.

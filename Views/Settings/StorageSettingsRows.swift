@@ -1,20 +1,18 @@
 import SwiftUI
 
-/// Settings ▸ Advanced ▸ HuggingFace: where models and mflux's converted
+/// Settings ▸ Downloads ▸ Hugging Face: where models and mflux's converted
 /// weights live. Picker-only in the App Store build, where empty means inside
 /// the app's container (spec §4).
 struct StorageSettingsRows: View {
     @Environment(AppSettings.self) private var settings
 
-    private var placeholder: String {
-        BuildFlavor.isAppStore ? "Inside the app (default)" : ""
-    }
-
     var body: some View {
         @Bindable var s = settings
         VStack(alignment: .leading, spacing: 4) {
+            Text("Models folder")
             PathField(
-                placeholder: placeholder, path: $s.hfHome,
+                title: "Models folder",
+                placeholder: placeholder(dmgDefault: "~/.cache/huggingface"), path: $s.hfHome,
                 browse: { Task { await chooseFolder(for: \.hfHome, title: "Choose Models Folder", start: modelsStart) } },
                 onReset: { s.hfHome = "" }
             )
@@ -33,8 +31,10 @@ struct StorageSettingsRows: View {
         .padding(.vertical, 2)
 
         VStack(alignment: .leading, spacing: 4) {
+            Text("Converted weights folder")
             PathField(
-                placeholder: placeholder, path: $s.mfluxCacheDir,
+                title: "Converted weights folder",
+                placeholder: placeholder(dmgDefault: "~/Library/Caches/mflux"), path: $s.mfluxCacheDir,
                 browse: {
                     Task { await chooseFolder(for: \.mfluxCacheDir, title: "Choose mflux Cache Directory", start: nil) }
                 },
@@ -53,6 +53,11 @@ struct StorageSettingsRows: View {
         settings.hfHome.isEmpty
             ? FileAccessPath.existingHuggingFaceCache()
             : URL(fileURLWithPath: settings.hfHome, isDirectory: true)
+    }
+
+    /// The DMG's field shows the default it falls back to when empty.
+    private func placeholder(dmgDefault: String) -> String {
+        BuildFlavor.isAppStore ? String(localized: "Inside the app (default)") : dmgDefault
     }
 
     private func chooseFolder(

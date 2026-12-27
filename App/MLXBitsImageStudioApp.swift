@@ -48,7 +48,7 @@ struct MLXBitsImageStudioApp: App {
     @State private var openWindows = OpenWindows()
     @State private var support: SupportStore
     @State private var tipJar: TipJarStore
-    /// DMG only: whether launch asks GitHub for a newer release (Settings ▸ Advanced).
+    /// DMG only: whether launch asks GitHub for a newer release (Settings ▸ Downloads).
     @AppStorage(UpdateChecker.autoCheckKey) private var autoCheckForUpdates = true
 
     var body: some Scene {

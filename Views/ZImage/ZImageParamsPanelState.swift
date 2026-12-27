@@ -90,7 +90,7 @@ final class ZImageParamsPanelState: PromptImagePanelState {
 
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         // Restore the last-used form across launches when present; otherwise fall
-        // back to the model defaults from Settings → Models.
+        // back to the model's built-in starting values.
         if let s = settings.lastForms.zimage {
             variant = s.variant.isZImage ? s.variant : .zimageTurbo
             takeSharedFields(from: s)

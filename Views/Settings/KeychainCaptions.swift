@@ -23,7 +23,7 @@ struct KeychainSaveWarning: View {
     }
 }
 
-/// The caption under the HuggingFace token field (Settings ▸ Advanced).
+/// The caption under the Hugging Face token field (Settings ▸ Downloads).
 struct HFTokenCaption: View {
     let problem: KeychainSaveProblem?
 

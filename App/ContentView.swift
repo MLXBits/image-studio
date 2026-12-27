@@ -186,6 +186,7 @@ struct ContentView: View {
             overlayIsUp: isOverlayShowing,
             toggleFullSize: fullSizeToggle,
             clearFixedSeed: seedIsFixed ? { forms.clearFixedSeeds() } : nil,
+            resetParameters: forms.activeDiffersFromModelDefaults(settings: settings) ? { resetParameters() } : nil,
             removeFinishedJobs: { confirmingRemoveFinished = true },
             profileAction: { profileAction = $0 }
         )
@@ -1302,7 +1303,7 @@ struct ContentView: View {
         params.guidance = d.guidance
         params.quantize = d.quantize
         params.lowRam = d.lowRam
-        params.negativePrompt = d.negativePrompt
+        params.negativePrompt = ""
         params.width = d.width
         params.height = d.height
         params.loras = loraLibrary.defaultLoras(for: .flux)
@@ -1596,6 +1597,24 @@ struct ContentView: View {
         showingParams = true
         if let paramsFrame {
             windowFrame.setFrame(paramsFrame)
+        }
+    }
+
+    /// Generate ▸ Reset Parameters to Model Defaults. Menu only, so it can't happen by
+    /// accident; Edit ▸ Undo puts the values back (HIG-W9-01).
+    private func resetParameters() {
+        PendingFieldCommit.flushAndEndEditing()
+        guard let form = forms.active, let before = forms.resetActiveToModelDefaults(settings: settings) else { return }
+        let after = form.startingValues
+        UndoRegistration.register(
+            undoManager,
+            name: String(localized: "Reset Parameters", comment: "Edit ▸ Undo action name for Reset Parameters to Model Defaults"),
+            undo: { form.startingValues = before },
+            redo: { form.startingValues = after }
+        )
+        if !paramsVisible {
+            // The form just changed: show it, rather than change one out of sight (HIG-W5-19).
+            revealParams()
         }
     }
 

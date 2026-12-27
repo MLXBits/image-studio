@@ -129,7 +129,7 @@ final class ParamsPanelState {
         guidance = d.guidance
         seed = -1
         lowRam = d.lowRam
-        negativePrompt = d.negativePrompt
+        negativePrompt = ""
         // Build last-run lookup (safe against duplicate paths). Only include FLUX LoRAs —
         // the last-run list may contain Ideogram entries that the Flux runner must not receive.
         let fluxDefaultLoras = library.defaultLoras(for: .flux)
