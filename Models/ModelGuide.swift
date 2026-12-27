@@ -71,10 +71,13 @@ nonisolated extension FluxModelVariant {
                 regional elements you can place with bounding boxes and color palettes.
                 """,
                 greatAt: ["Layout control", "Exact colors", "Structured captions"],
-                note: """
-                The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a \
-                \(Terms.huggingFace) token in \(SettingsPath.text(.downloads)). BF16 is not gated.
-                """
+                note: String(
+                    localized: """
+                    The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a \
+                    \(Terms.huggingFace) token in \(SettingsPath.text(.downloads)). BF16 is not gated.
+                    """,
+                    comment: "Models window note for Ideogram 4. The first value is Hugging Face; the second a Settings path."
+                )
             )
         case .krea2:
             ModelGuide(

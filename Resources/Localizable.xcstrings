@@ -3762,6 +3762,17 @@
     "The prompt cites this box as <tag>." : {
 
     },
+    "The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a %@ token in %@. BF16 is not gated." : {
+      "comment" : "Models window note for Ideogram 4. The first value is Hugging Face; the second a Settings path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a %1$@ token in %2$@. BF16 is not gated."
+          }
+        }
+      }
+    },
     "The queue works until you quit or switch profiles, but changes since the last save won't be there next time." : {
       "comment" : "Alert message after a failed queue save"
     },
