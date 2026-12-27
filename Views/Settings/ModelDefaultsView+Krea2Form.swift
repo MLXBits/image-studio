@@ -27,7 +27,8 @@ extension ModelDefaultsView {
                 }
             }
 
-            if (settings.comfyBackendEnabled[ModelFamily.krea2.id] ?? false) == false {
+            // A server without a URL or a model file still runs jobs here, so the local rows stay.
+            if !settings.runsOnComfy(model) {
                 localRunSection(model: model)
             } else {
                 comfyRunsRemotelyNote()

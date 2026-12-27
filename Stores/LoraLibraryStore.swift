@@ -44,6 +44,18 @@ final class LoraLibraryStore {
         return (library, stacks)
     }
 
+    /// The paths a library edit moved (Locate…), old to new, matched by entry.
+    static func movedPaths(from old: [LibraryLora], to updated: [LibraryLora]) -> [String: String] {
+        let before = Dictionary(old.map { ($0.id, $0.path) }) { first, _ in first }
+        var moved: [String: String] = [:]
+        for entry in updated {
+            if let path = before[entry.id], path != entry.path {
+                moved[path] = entry.path
+            }
+        }
+        return moved
+    }
+
     /// Checks every entry for the path, since a hand-edited entry can share it with the server's.
     static func isMissingFromServer(_ member: LoraEntry, family: ModelFamily, library: [LibraryLora]) -> Bool {
         !library.contains { $0.path == member.path && $0.isServerLoRA && $0.modelFamily == family }

@@ -75,6 +75,23 @@ struct FamilyForms {
             form(for: family)?.loras = updated.filter { $0.modelFamily == family }
         }
     }
+
+    /// Follows library entries moved with Locate… in Settings, so no form keeps, or saves
+    /// as a stack, a path the library has repaired.
+    func followMovedLoras(_ moved: [String: String]) {
+        guard !moved.isEmpty else { return }
+        for family in ModelFamily.generative {
+            guard let form = form(for: family) else { continue }
+            let followed = form.loras.map { entry in
+                var entry = entry
+                entry.path = moved[entry.path] ?? entry.path
+                return entry
+            }
+            if followed != form.loras {
+                form.loras = followed
+            }
+        }
+    }
 }
 
 /// What every picker family's params form has, so the window reads the active

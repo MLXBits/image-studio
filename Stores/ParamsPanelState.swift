@@ -38,6 +38,11 @@ final class ParamsPanelState {
     var layout: [Flux3LayoutElement] = []
     /// FLUX 3 layout boxes for Edit.
     var editLayout: [Flux3LayoutElement] = []
+    /// The Flux model `steps` and `guidance` were set on, or nil while the form runs as another
+    /// family (``retune(settings:)``).
+    @ObservationIgnored var tuningModel: FluxModelVariant?
+    /// Other Flux models' last steps and guidance.
+    @ObservationIgnored var shelvedTuning: [FluxModelVariant: FluxTuning] = [:]
 
     /// The list the current mode edits: Edit's or Generate's.
     var activeLayout: [Flux3LayoutElement] {
@@ -126,7 +131,9 @@ final class ParamsPanelState {
         board = settings.defaultBoard
         width = last.width ?? d.width
         height = last.height ?? d.height
-        applyTuning(for: loadsAs, settings: settings)
+        steps = d.steps
+        guidance = d.guidance
+        loadTuning(last.tuning, settings: settings)
         seed = -1
         lowRam = settings.resolvedDefaults(for: m).lowRam
         negativePrompt = ""
@@ -159,16 +166,8 @@ final class ParamsPanelState {
             prompt: prompt, loras: loras, width: width, height: height, quantize: quantize,
             upsamplePrompt: upsamplePrompt,
             layout: layout.isEmpty ? nil : layout, editLayout: editLayout.isEmpty ? nil : editLayout,
-            steps: steps, guidance: guidance, tunedFor: loadsAs
+            tuning: savedTuning
         )
-    }
-
-    /// Sets steps and guidance for `target`: the last values used on it, else its starting values.
-    func applyTuning(for target: FluxModelVariant, settings: AppSettings) {
-        let d = settings.resolvedDefaults(for: target)
-        let saved = settings.lastForms.flux.tuning(for: target)
-        steps = saved?.steps ?? d.steps
-        guidance = saved?.guidance ?? d.guidance
     }
 
     /// Re-reads Low RAM for the picked model. Called just before a job is built so a
@@ -199,15 +198,17 @@ final class ParamsPanelState {
     }
 
     func apply(metadata meta: GenerationMetadata, newSeed: Bool) {
-        model = meta.model
-        customModelRepo = meta.customModelRepo
-        customBaseModel = meta.customBaseModel
+        writeTuning {
+            model = meta.model
+            customModelRepo = meta.customModelRepo
+            customBaseModel = meta.customBaseModel
+            steps = meta.steps
+            guidance = meta.guidance
+        }
         prompt = meta.prompt
         negativePrompt = meta.negativePrompt
         width = meta.width
         height = meta.height
-        steps = meta.steps
-        guidance = meta.guidance
         quantize = meta.quantize
         lowRam = meta.lowRam
         imagePath = meta.imagePath

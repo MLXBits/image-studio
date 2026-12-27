@@ -62,8 +62,10 @@ extension ParamsPanelState {
     }
 
     private func set(_ values: ModelStartingValues) {
-        steps = values.steps ?? steps
-        guidance = values.guidance ?? guidance
+        writeTuning {
+            steps = values.steps ?? steps
+            guidance = values.guidance ?? guidance
+        }
         quantize = values.quantize
         width = values.width
         height = values.height

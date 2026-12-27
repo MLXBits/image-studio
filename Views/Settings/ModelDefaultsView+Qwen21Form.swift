@@ -32,7 +32,8 @@ extension ModelDefaultsView {
                 }
             }
 
-            if settings.comfyBackendEnabled[key] == true {
+            // A server without a URL or a model file still runs jobs here, so Low RAM stays.
+            if settings.runsOnComfy(model) {
                 comfyRunsRemotelyNote(hasModelSource: false)
             } else {
                 localRunSection(model: model, source: false)

@@ -1175,9 +1175,9 @@ Use a scratch profile with a throwaway library for every step that moves, rename
 
 1. **Retest: fixed in #180.** **Reset Parameters (HIG-W9-01).** Pick Krea 2, change Steps and the size, type a prompt and add a LoRA. Choose Generate ▸ Reset Parameters to Model Defaults.
    - Pass: Steps, guidance, precision and size return to Krea 2's starting values; the prompt, seed and LoRA stay. Edit ▸ Undo Reset Parameters brings the changed values back. The menu item is disabled when nothing differs.
-   - Repeat on FLUX.2 Klein Base 9B: generate at 28 steps, relaunch. Pass: the panel opens at 28 steps. Pick Klein 4B and back: 4 steps on Klein 4B, 28 again on Base 9B.
+   - Repeat on FLUX.2 Klein Base 9B: generate at 28 steps, relaunch. Pass: the panel opens at 28 steps. Generate once on Klein 4B, then pick Base 9B again: 28 steps (each model keeps its own).
 2. **Retest: fixed in #180.** **One source for starting values (HIG-W9-01).** Open Settings → Models for any model.
-   - Pass: it has no steps, guidance, precision, size or Default model rows, only model source and Low RAM mode (or the server note for a ComfyUI-run model), and its note points at the Generate menu reset.
+   - Pass: it has no steps, guidance, precision, size or Default model rows, and its note points at the Generate menu reset. What stays: model source and Low RAM mode (or the server note for a ComfyUI-run model), plus Ideogram 4's Strict caption validation and CFG truncation, and SeedVR2's upscale defaults.
 3. **Retest: fixed in #151.** **HF token removal (HIG-W9-05).** Paste a token. Select all, delete, close Settings and reopen.
    - Pass: the field is empty, and a gated download fails as unauthenticated.
    - Expected failure: dots come back.

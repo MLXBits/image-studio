@@ -415,6 +415,9 @@ struct ContentView: View {
             }
             .onChange(of: params.model) { _, m in
                 rememberSelectedModel()
+                // Before the guard: a guarded move that wrote no Flux values (another family's
+                // replay or undo) still leaves the Flux pair on the model it was set on.
+                params.retune(settings: settings)
                 // "Use this model" picks a precision with the model. Apply it on the way out, after
                 // the reset below (or the family form's early return) has set that family's default.
                 defer {
@@ -435,6 +438,7 @@ struct ContentView: View {
             // changing that target has to realign the same per-family form state a
             // direct model switch does.
             .onChange(of: params.customBaseModel) { _, target in
+                params.retune(settings: settings)
                 guard params.model == .custom else { return }
                 if suppressedModelObservers.remove(.customBase) != nil {
                     return
@@ -539,6 +543,9 @@ struct ContentView: View {
             .task(id: queues.isAnyRunning) { backendModels.localRunInFlight = queues.isAnyRunning }
             .onChange(of: loraLibrary.allDefaultLoras) { old, updated in
                 forms.followLibraryDefaults(from: old, to: updated)
+            }
+            .onChange(of: loraLibrary.library) { old, updated in
+                forms.followMovedLoras(LoraLibraryStore.movedPaths(from: old, to: updated))
             }
             // A profile switch tears this view down while the outgoing profile
             // is still active, so the unsaved form drafts are kept with it.
@@ -1299,7 +1306,6 @@ struct ContentView: View {
             return
         }
         let d = settings.resolvedDefaults(for: m)
-        params.applyTuning(for: m, settings: settings)
         params.quantize = d.quantize
         params.lowRam = d.lowRam
         params.negativePrompt = ""
@@ -1605,11 +1611,23 @@ struct ContentView: View {
         PendingFieldCommit.flushAndEndEditing()
         guard let form = forms.active, let before = forms.resetActiveToModelDefaults(settings: settings) else { return }
         let after = form.startingValues
+        // Every Flux model shares one form, so undo and redo put the picker back first, as a
+        // replay's undo does: the values land on the model they were set on.
+        let picker = forms.flux
+        let selection = (model: picker.model, repo: picker.customModelRepo, base: picker.customBaseModel)
+        let action = replayAction
+        let put: (ModelStartingValues) -> Void = { values in
+            action.armGuard(model: selection.model, customBase: selection.base)
+            picker.customModelRepo = selection.repo
+            picker.customBaseModel = selection.base
+            picker.model = selection.model
+            form.startingValues = values
+        }
         UndoRegistration.register(
             undoManager,
             name: String(localized: "Reset Parameters", comment: "Edit ▸ Undo action name for Reset Parameters to Model Defaults"),
-            undo: { form.startingValues = before },
-            redo: { form.startingValues = after }
+            undo: { put(before) },
+            redo: { put(after) }
         )
         if !paramsVisible {
             // The form just changed: show it, rather than change one out of sight (HIG-W5-19).

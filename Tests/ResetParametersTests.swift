@@ -91,27 +91,89 @@ struct ResetParametersTests {
         #expect(flux.modelStartingValues(settings: s) == ModelStartingValues(s.resolvedDefaults(for: .flux2KleinBase9B)))
     }
 
-    /// Flux keeps its last steps and guidance across launches, for the model they were set on.
-    @Test func fluxRestoresStepsAndGuidanceOnlyForTheirModel() {
+    /// A Flux form on `model`, as a launch on it leaves the form.
+    private func fluxForm(on model: FluxModelVariant, settings s: AppSettings) -> ParamsPanelState {
+        s.lastModel = model
+        let form = ParamsPanelState()
+        form.applyDefaults(settings: s, library: LoraLibraryStore())
+        return form
+    }
+
+    /// Each Flux model keeps its own steps and guidance, across switches and launches.
+    @Test func eachFluxModelKeepsItsOwnTuning() {
         let s = settings()
-        let used = ParamsPanelState()
-        used.model = .flux2KleinBase9B
-        used.steps = 28
-        used.guidance = 3.0
-        s.lastForms.flux = used.snapshot()
-        s.lastModel = .flux2KleinBase9B
+        let form = fluxForm(on: .flux2KleinBase9B, settings: s)
+        form.steps = 28
+        form.guidance = 3.0
+        form.model = .flux2Klein4B
+        form.retune(settings: s)
+        #expect(form.steps == FluxModelVariant.flux2Klein4B.defaultSteps)
+        form.steps = 6
+        s.lastForms.flux = form.snapshot()
 
-        let restored = ParamsPanelState()
-        restored.applyDefaults(settings: s, library: LoraLibraryStore())
-        #expect(restored.steps == 28)
-        #expect(restored.guidance == 3.0)
+        let relaunched = fluxForm(on: .flux2Klein4B, settings: s)
+        #expect(relaunched.steps == 6)
+        relaunched.model = .flux2KleinBase9B
+        relaunched.retune(settings: s)
+        #expect(relaunched.steps == 28)
+        #expect(relaunched.guidance == 3.0)
+    }
 
-        s.lastModel = .flux2Klein4B
-        let other = ParamsPanelState()
-        other.applyDefaults(settings: s, library: LoraLibraryStore())
-        let d = s.resolvedDefaults(for: .flux2Klein4B)
-        #expect(other.steps == d.steps)
-        #expect(other.guidance == d.guidance)
+    /// A reset is the model's pair from then on: switching away and back keeps it.
+    @Test func aResetSticksAcrossASwitch() throws {
+        let s = settings()
+        let forms = FamilyForms()
+        forms.flux.applyDefaults(settings: s, library: LoraLibraryStore())
+        forms.flux.model = .flux2KleinBase9B
+        forms.flux.retune(settings: s)
+        forms.flux.steps = 28
+        s.lastForms.flux = forms.flux.snapshot()
+        try #require(forms.resetActiveToModelDefaults(settings: s) != nil)
+        forms.flux.model = .flux2Klein4B
+        forms.flux.retune(settings: s)
+        forms.flux.model = .flux2KleinBase9B
+        forms.flux.retune(settings: s)
+        #expect(forms.flux.steps == FluxModelVariant.flux2KleinBase9B.defaultSteps)
+    }
+
+    /// A switch to a custom checkpoint takes its target's pair, and files the outgoing one
+    /// under the model it was set on.
+    @Test func aCustomCheckpointTakesItsTargetsTuning() {
+        let s = settings()
+        let form = fluxForm(on: .flux2Klein4B, settings: s)
+        form.customBaseModel = .flux2KleinBase9B
+        form.model = .custom
+        form.retune(settings: s)
+        #expect(form.steps == FluxModelVariant.flux2KleinBase9B.defaultSteps)
+        let saved = form.snapshot().tuning ?? [:]
+        #expect(saved[FluxModelVariant.flux2Klein4B.rawValue]?.steps == FluxModelVariant.flux2Klein4B.defaultSteps)
+        #expect(saved[FluxModelVariant.flux2KleinBase9B.rawValue]?.steps == FluxModelVariant.flux2KleinBase9B.defaultSteps)
+    }
+
+    /// Undo moves the picker back under the guard, with no retune, then writes the values:
+    /// they land on the restored model, and the outgoing pair stays on its own.
+    @Test func valuesWrittenAfterAGuardedMoveLandOnTheRestoredModel() {
+        let s = settings()
+        let form = fluxForm(on: .flux2Klein4B, settings: s)
+        form.model = .flux2KleinBase9B
+        form.startingValues = ModelStartingValues(steps: 28, guidance: 3.0, quantize: 8, width: 1024, height: 1024)
+        let saved = form.snapshot().tuning ?? [:]
+        #expect(saved[FluxModelVariant.flux2Klein4B.rawValue]?.steps == FluxModelVariant.flux2Klein4B.defaultSteps)
+        #expect(saved[FluxModelVariant.flux2KleinBase9B.rawValue]?.steps == 28)
+        #expect(form.tuningModel == .flux2KleinBase9B)
+    }
+
+    /// Locate… in Settings moves a library path; every form's LoRA follows it.
+    @Test func formsFollowALoraTheLibraryMoved() {
+        let entry = LibraryLora(name: "k", path: "/old/k.safetensors", modelFamily: .krea2)
+        var moved = entry
+        moved.path = "/new/k.safetensors"
+        let paths = LoraLibraryStore.movedPaths(from: [entry], to: [moved])
+        #expect(paths == ["/old/k.safetensors": "/new/k.safetensors"])
+        let forms = FamilyForms()
+        forms.krea2.loras = [LoraEntry(path: "/old/k.safetensors", modelFamily: .krea2)]
+        forms.followMovedLoras(paths)
+        #expect(forms.krea2.loras.first?.path == "/new/k.safetensors")
     }
 
     /// At launch a custom checkpoint starts where the reset would put it.
