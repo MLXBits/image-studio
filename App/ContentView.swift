@@ -1297,6 +1297,8 @@ struct ContentView: View {
     /// What a switch of the model picker to `m` resets: the family form for a non-Flux
     /// model, else `m`'s Flux defaults. A custom checkpoint keeps the form as it is.
     private func resetForm(for m: FluxModelVariant) {
+        // Also here: a launch-time Use request calls this when the model handler may not fire.
+        params.retune(settings: settings)
         if adoptFamilyForm(m) {
             return
         }
@@ -1349,6 +1351,7 @@ struct ContentView: View {
         params.customModelRepo = custom.repo
         params.customBaseModel = custom.loadsAs
         params.model = .custom
+        params.retune(settings: settings)
         _ = adoptFamilyForm(custom.loadsAs)
         params.dropUnusableImg2ImgSource()
     }
