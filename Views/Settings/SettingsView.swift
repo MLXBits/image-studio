@@ -402,7 +402,7 @@ struct SettingsView: View {
     /// Grounds the two targets in real numbers, using the picked model's constraints —
     /// the step size differs per family, so 1 MP is not one size everywhere.
     private func presetSizeExample(for s: AppSettings) -> String {
-        let model = s.lastModel
+        let model = s.lastModel == .custom ? s.lastCustomBaseModel : s.lastModel
         let constraints = model.dimensionConstraints
         let full = constraints.dimensions(ratio: 1, megapixels: s.targetMegapixels)
         let rapid = constraints.dimensions(ratio: 1, megapixels: s.rapidTargetMegapixels)

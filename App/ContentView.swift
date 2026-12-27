@@ -1299,8 +1299,7 @@ struct ContentView: View {
             return
         }
         let d = settings.resolvedDefaults(for: m)
-        params.steps = d.steps
-        params.guidance = d.guidance
+        params.applyTuning(for: m, settings: settings)
         params.quantize = d.quantize
         params.lowRam = d.lowRam
         params.negativePrompt = ""

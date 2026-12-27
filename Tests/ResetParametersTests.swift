@@ -90,4 +90,38 @@ struct ResetParametersTests {
         flux.customBaseModel = .flux2KleinBase9B
         #expect(flux.modelStartingValues(settings: s) == ModelStartingValues(s.resolvedDefaults(for: .flux2KleinBase9B)))
     }
+
+    /// Flux keeps its last steps and guidance across launches, for the model they were set on.
+    @Test func fluxRestoresStepsAndGuidanceOnlyForTheirModel() {
+        let s = settings()
+        let used = ParamsPanelState()
+        used.model = .flux2KleinBase9B
+        used.steps = 28
+        used.guidance = 3.0
+        s.lastForms.flux = used.snapshot()
+        s.lastModel = .flux2KleinBase9B
+
+        let restored = ParamsPanelState()
+        restored.applyDefaults(settings: s, library: LoraLibraryStore())
+        #expect(restored.steps == 28)
+        #expect(restored.guidance == 3.0)
+
+        s.lastModel = .flux2Klein4B
+        let other = ParamsPanelState()
+        other.applyDefaults(settings: s, library: LoraLibraryStore())
+        let d = s.resolvedDefaults(for: .flux2Klein4B)
+        #expect(other.steps == d.steps)
+        #expect(other.guidance == d.guidance)
+    }
+
+    /// At launch a custom checkpoint starts where the reset would put it.
+    @Test func aCustomCheckpointLaunchesOnTheModelItLoadsAs() {
+        let s = settings()
+        s.lastModel = .custom
+        s.lastCustomBaseModel = .flux2Klein9B
+        let forms = FamilyForms()
+        forms.flux.applyDefaults(settings: s, library: LoraLibraryStore())
+        #expect(forms.flux.steps == FluxModelVariant.flux2Klein9B.defaultSteps)
+        #expect(!forms.activeDiffersFromModelDefaults(settings: s))
+    }
 }

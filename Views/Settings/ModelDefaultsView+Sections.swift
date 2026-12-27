@@ -64,10 +64,16 @@ extension ModelDefaultsView {
     }
 
     /// Replaces the local rows while a family runs on ComfyUI.
-    func comfyRunsRemotelyNote() -> some View {
+    func comfyRunsRemotelyNote(hasModelSource: Bool = true) -> some View {
         Section {
-            Text("Runs on the server, so the model source and Low RAM mode don't apply.")
-                .font(.caption).foregroundStyle(.secondary)
+            Group {
+                if hasModelSource {
+                    Text("Runs on the server, so the model source and Low RAM mode don't apply.")
+                } else {
+                    Text("Runs on the server, so Low RAM mode doesn't apply.")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
         } header: {
             Text("On This Mac")
         }

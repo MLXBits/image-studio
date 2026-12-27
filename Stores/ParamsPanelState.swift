@@ -116,19 +116,19 @@ final class ParamsPanelState {
 
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         let m = settings.lastModel
-        let d = settings.resolvedDefaults(for: m)
         model = m
         customModelRepo = settings.lastCustomModelRepo
         customBaseModel = settings.lastCustomBaseModel
+        // A custom checkpoint starts from the model it loads as, as the reset does.
+        let d = settings.resolvedDefaults(for: loadsAs)
         let last = settings.lastForms.flux
         quantize = last.quantize ?? d.quantize
         board = settings.defaultBoard
         width = last.width ?? d.width
         height = last.height ?? d.height
-        steps = d.steps
-        guidance = d.guidance
+        applyTuning(for: loadsAs, settings: settings)
         seed = -1
-        lowRam = d.lowRam
+        lowRam = settings.resolvedDefaults(for: m).lowRam
         negativePrompt = ""
         // Build last-run lookup (safe against duplicate paths). Only include FLUX LoRAs —
         // the last-run list may contain Ideogram entries that the Flux runner must not receive.
@@ -158,8 +158,17 @@ final class ParamsPanelState {
         FluxFormState(
             prompt: prompt, loras: loras, width: width, height: height, quantize: quantize,
             upsamplePrompt: upsamplePrompt,
-            layout: layout.isEmpty ? nil : layout, editLayout: editLayout.isEmpty ? nil : editLayout
+            layout: layout.isEmpty ? nil : layout, editLayout: editLayout.isEmpty ? nil : editLayout,
+            steps: steps, guidance: guidance, tunedFor: loadsAs
         )
+    }
+
+    /// Sets steps and guidance for `target`: the last values used on it, else its starting values.
+    func applyTuning(for target: FluxModelVariant, settings: AppSettings) {
+        let d = settings.resolvedDefaults(for: target)
+        let saved = settings.lastForms.flux.tuning(for: target)
+        steps = saved?.steps ?? d.steps
+        guidance = saved?.guidance ?? d.guidance
     }
 
     /// Re-reads Low RAM for the picked model. Called just before a job is built so a

@@ -33,7 +33,7 @@ extension ModelDefaultsView {
             }
 
             if settings.comfyBackendEnabled[key] == true {
-                comfyRunsRemotelyNote()
+                comfyRunsRemotelyNote(hasModelSource: false)
             } else {
                 localRunSection(model: model, source: false)
             }

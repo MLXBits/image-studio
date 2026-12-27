@@ -1173,12 +1173,11 @@ Use a scratch profile with a throwaway library for every step that moves, rename
 
 ### W9 — Settings, privacy, in-app purchase & generative AI
 
-1. **Settings → Models precedence (HIG-W9-01).** Generate once with Krea 2. Then in Settings → Models → Krea 2, change Steps. Relaunch.
-   - Pass: the panel shows the new Steps.
-   - Expected failure: the old value stays.
-2. **Default model setting (HIG-W9-01).** Settings → Generation, change Default model. Relaunch.
-   - Pass: the picker opens on that model.
-   - Expected failure: it stays on the last-used model.
+1. **Retest: fixed in #180.** **Reset Parameters (HIG-W9-01).** Pick Krea 2, change Steps and the size, type a prompt and add a LoRA. Choose Generate ▸ Reset Parameters to Model Defaults.
+   - Pass: Steps, guidance, precision and size return to Krea 2's starting values; the prompt, seed and LoRA stay. Edit ▸ Undo Reset Parameters brings the changed values back. The menu item is disabled when nothing differs.
+   - Repeat on FLUX.2 Klein Base 9B: generate at 28 steps, relaunch. Pass: the panel opens at 28 steps. Pick Klein 4B and back: 4 steps on Klein 4B, 28 again on Base 9B.
+2. **Retest: fixed in #180.** **One source for starting values (HIG-W9-01).** Open Settings → Models for any model.
+   - Pass: it has no steps, guidance, precision, size or Default model rows, only model source and Low RAM mode (or the server note for a ComfyUI-run model), and its note points at the Generate menu reset.
 3. **Retest: fixed in #151.** **HF token removal (HIG-W9-05).** Paste a token. Select all, delete, close Settings and reopen.
    - Pass: the field is empty, and a gated download fails as unauthenticated.
    - Expected failure: dots come back.
@@ -1188,7 +1187,7 @@ Use a scratch profile with a throwaway library for every step that moves, rename
    - Expected now: the prompt, settings and the provenance tag (DigitalSourceType trainedAlgorithmicMedia; composite for a source-image job) are in the file on both paths, because the app writes them itself.
    - Turn off Settings ▸ "Embed prompt and settings" and generate again. Expected: only the provenance tag, with no prompt or settings.
    - Then run Remove Prompt and Settings (formerly Strip Metadata) on an image from the first step, one that carries its prompt. Check that the prompt is there first, then confirm the prompt and settings are gone but the provenance tag remains.
-5. **Remote LLM labels (HIG-W9-09).** Settings → Prompt LLM → OpenAI-compatible endpoint. Open the caption editor and Scenario panel.
+5. **Remote LLM labels (HIG-W9-09).** Settings → Prompt Assistant → OpenAI-compatible endpoint. Open the caption editor and Scenario panel.
    - Pass: the labels don't claim Gemma, and the UI says the text is sent to the server.
 6. **Retest: fixed in #152.** **Undo after Use (HIG-W9-13).** Type a prompt, open the Scenario Generator, Generate, then click Use. Press ⌘Z in the prompt field.
    - Pass: the original prompt returns.

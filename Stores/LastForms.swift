@@ -53,10 +53,16 @@ struct FluxFormState: Codable {
     var upsamplePrompt: Bool?
     var layout: [Flux3LayoutElement]?
     var editLayout: [Flux3LayoutElement]?
+    /// Steps and guidance, kept only for the model they were set on (`tunedFor`, the
+    /// model the form loads as): a distilled 4-step model and a 50-step base can't share them.
+    var steps: Int?
+    var guidance: Double?
+    var tunedFor: FluxModelVariant?
 
     init(
         prompt: String? = nil, loras: [LoraEntry]? = nil, width: Int? = nil, height: Int? = nil, quantize: Int? = nil,
-        upsamplePrompt: Bool? = nil, layout: [Flux3LayoutElement]? = nil, editLayout: [Flux3LayoutElement]? = nil
+        upsamplePrompt: Bool? = nil, layout: [Flux3LayoutElement]? = nil, editLayout: [Flux3LayoutElement]? = nil,
+        steps: Int? = nil, guidance: Double? = nil, tunedFor: FluxModelVariant? = nil
     ) {
         self.prompt = prompt
         self.loras = loras
@@ -66,6 +72,9 @@ struct FluxFormState: Codable {
         self.upsamplePrompt = upsamplePrompt
         self.layout = layout
         self.editLayout = editLayout
+        self.steps = steps
+        self.guidance = guidance
+        self.tunedFor = tunedFor
     }
 
     init(from decoder: Decoder) throws {
@@ -78,6 +87,15 @@ struct FluxFormState: Codable {
         upsamplePrompt = try? c.decode(Bool.self, forKey: .upsamplePrompt)
         layout = try? c.decode([Flux3LayoutElement].self, forKey: .layout)
         editLayout = try? c.decode([Flux3LayoutElement].self, forKey: .editLayout)
+        steps = try? c.decode(Int.self, forKey: .steps)
+        guidance = try? c.decode(Double.self, forKey: .guidance)
+        tunedFor = try? c.decode(FluxModelVariant.self, forKey: .tunedFor)
+    }
+
+    /// The saved steps and guidance when they were set on `model`, else nil.
+    func tuning(for model: FluxModelVariant) -> (steps: Int, guidance: Double)? {
+        guard tunedFor == model, let steps, let guidance else { return nil }
+        return (model.clampedSteps(steps), guidance)
     }
 }
 
