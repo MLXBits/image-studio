@@ -2,17 +2,16 @@ import SwiftUI
 
 // MARK: - Ideogram 4 default form
 //
-// Ideogram 4 is a preset-based model whose options (presets, BF16/Q8/Q4 quantize,
-// CFG truncation, strict caption validation) diverge from the generic FLUX
-// form, so it lives in its own form built from the shared rows in
-// `ModelDefaultsView+Rows`. New special models should follow this template:
-// one `ModelDefaultsView+<Model>Form.swift` file per model.
+// Ideogram 4's options (CFG truncation, strict caption validation) diverge from
+// the generic FLUX form, so it lives in its own form built from the shared rows
+// in `ModelDefaultsView+Rows`. Its preset, precision and size are the panel's.
+// New special models should follow this template: one
+// `ModelDefaultsView+<Model>Form.swift` file per model.
 
 extension ModelDefaultsView {
     func ideogram4FormContent() -> some View {
         Form {
             ideogramGenerationSection()
-            ideogramCanvasSection()
             ideogramResetSection()
         }
         .formStyle(.grouped)
@@ -33,28 +32,6 @@ extension ModelDefaultsView {
             set: { settings.ideogram4CfgEnd = $0 >= 1.0 ? nil : $0 }
         )
         Section("Generation") {
-            LabeledContent("Default preset") {
-                Picker("", selection: settingsBinding(\.ideogram4Preset)) {
-                    ForEach(Ideogram4Preset.allCases, id: \.self) { preset in
-                        Text(preset.labelWithSteps).tag(preset)
-                    }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .frame(width: 160)
-            }
-
-            LabeledContent("Quantization") {
-                Picker("", selection: ideogramDefault(\.quantize, default: 8)) {
-                    Text("BF16").tag(0)
-                    Text("Q8").tag(8)
-                    Text("Q4").tag(4)
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .frame(width: 80)
-            }
-
             ModelSourceField(
                 repo: repoBinding,
                 placeholder: "mflux-community/ideogram-4-mflux-bf16",
@@ -106,40 +83,11 @@ extension ModelDefaultsView {
         }
     }
 
-    private func ideogramCanvasSection() -> some View {
-        Section {
-            DimensionSliderRow(label: "Width", value: ideogramDefault(\.width, default: 1024))
-            DimensionSliderRow(label: "Height", value: ideogramDefault(\.height, default: 1024))
-        } header: {
-            Text("Canvas")
-        } footer: {
-            Text("Default image size for new Ideogram 4 jobs.")
-        }
-    }
-
     private func ideogramResetSection() -> some View {
         resetSection(name: "Ideogram 4") { resetIdeogramDefaults() }
     }
 
-    /// A binding to one of Ideogram's Settings → Models defaults, `defaultValue` when unset.
-    private func ideogramDefault(_ field: WritableKeyPath<ModelDefaults, Int?>, default defaultValue: Int) -> Binding<Int> {
-        Binding(
-            get: { settings.defaults(for: .ideogram4)[keyPath: field] ?? defaultValue },
-            set: { value in
-                var defaults = settings.defaults(for: .ideogram4)
-                defaults[keyPath: field] = value
-                settings.updateDefaults(defaults, for: .ideogram4)
-            }
-        )
-    }
-
     private func resetIdeogramDefaults() {
-        settings.ideogram4Preset = .normal
-        var defaults = settings.defaults(for: .ideogram4)
-        defaults.quantize = nil
-        defaults.width = nil
-        defaults.height = nil
-        settings.updateDefaults(defaults, for: .ideogram4)
         settings.ideogram4ModelRepoOverride = nil
         settings.ideogram4LowRam = false
         settings.ideogram4StrictValidation = false

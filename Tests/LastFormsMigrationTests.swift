@@ -130,18 +130,8 @@ struct LastFormsMigrationTests {
         #expect(forms.qwen21?.prompt == "q")
     }
 
-    /// Settings → Models → Ideogram's defaults start from what it showed before:
-    /// the old global last-used values.
-    @Test func ideogramDefaultsStartFromTheOldGlobals() {
-        let defaults = globals.ideogramDefaults
-        #expect(defaults?.width == 512)
-        #expect(defaults?.height == 768)
-        #expect(defaults?.quantize == 4)
-        #expect(LegacyGlobalForms().ideogramDefaults == nil)
-    }
-
     /// A profile made after the upgrade has no old keys, so the frozen globals
-    /// must not seed it: its forms start from the Settings → Models defaults.
+    /// must not seed it: its forms start from the models' built-in values.
     @Test func aNewProfileStartsFromTheDefaults() {
         let forms = AppSettings.ProfileStored().resolvedLastForms(globals: globals)
         #expect(forms.flux.width == nil)
@@ -180,23 +170,16 @@ struct LastFormsMigrationTests {
         #expect(saved.lastIdeogramQuantize == 4)
     }
 
-    @Test func ideogramDefaultsAreSeededFromTheOldGlobals() throws {
-        let settings = try settings()
-        #expect(settings.ideogram4Preset == .turbo)
-        #expect(settings.defaults(for: .ideogram4).width == 512)
-        #expect(settings.defaults(for: .ideogram4).height == 768)
-        #expect(settings.defaults(for: .ideogram4).quantize == 4)
-        #expect(settings.storedSnapshot().modelDefaults?[FluxModelVariant.ideogram4.rawValue]?.width == 512)
-    }
-
-    /// Once Ideogram has defaults of its own, the old globals no longer touch them.
-    @Test func savedIdeogramDefaultsAreKept() throws {
+    /// Settings ▸ Models no longer holds starting values (HIG-W9-01): an old file's
+    /// are dropped, its configuration is kept, and an entry left empty goes.
+    @Test func oldStartingValuesInSettingsAreDropped() throws {
         let settings = try settings("""
-        {"lastIdeogramWidth": 512, "lastIdeogramPreset": "V4_TURBO_12", "ideogram4Preset": "V4_QUALITY_48",
-         "modelDefaults": {"ideogram4": {"width": 640}}}
+        {"modelDefaults": {"ideogram4": {"width": 640, "quantize": 4},
+                           "krea2": {"steps": 20, "lowRam": true, "modelRepoOverride": "org/k"}}}
         """)
-        #expect(settings.ideogram4Preset == .quality)
-        #expect(settings.defaults(for: .ideogram4).width == 640)
+        #expect(settings.modelDefaults[FluxModelVariant.ideogram4.rawValue] == nil)
+        #expect(settings.defaults(for: .krea2) == ModelDefaults(lowRam: true, modelRepoOverride: "org/k"))
+        #expect(settings.resolvedDefaults(for: .krea2).steps == FluxModelVariant.krea2.defaultSteps)
     }
 
     /// Opening two old profiles, one after the other, migrates both with the globals.
@@ -212,15 +195,15 @@ struct LastFormsMigrationTests {
         #expect(settings.lastForms.krea2 == nil)
     }
 
-    /// A family with nothing saved starts from Settings → Models; a saved value wins.
+    /// A family with nothing saved starts from its model's built-in values; a saved value wins.
     @Test func eachFormFallsBackToItsDefaults() throws {
         let settings = try settings()
         let library = LoraLibraryStore()
         let ideogram = Ideogram4ParamsPanelState()
         ideogram.applyDefaults(settings: settings, library: library)
-        #expect(ideogram.preset == .turbo)
-        #expect(ideogram.width == 512)
-        #expect(ideogram.quantize == 4)
+        #expect(ideogram.preset == .normal)
+        #expect(ideogram.width == settings.resolvedDefaults(for: .ideogram4).width)
+        #expect(ideogram.quantize == 8)
         settings.lastForms.ideogram4.width = 900
         ideogram.applyDefaults(settings: settings, library: library)
         #expect(ideogram.width == 900)

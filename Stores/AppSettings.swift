@@ -1,41 +1,42 @@
 // swiftlint:disable file_length
 import Foundation
 
-// MARK: - Per-model defaults
+// MARK: - Per-model configuration
 
+/// What Settings ▸ Models keeps for one model: configuration, not form values.
+/// A form's starting values (steps, guidance, precision, size) live in code, per
+/// model, and the profile's last-used form takes over once it is saved
+/// (HIG-W9-01). Older settings files also hold `steps`, `guidance`, `quantize`,
+/// `negativePrompt`, `width` and `height` here; decoding ignores them and the
+/// next save drops them.
 struct ModelDefaults: Codable, Equatable {
-    struct Resolved {
+    /// A model's starting values, with its configuration.
+    struct Resolved: Equatable {
         let steps: Int
         let guidance: Double
         let quantize: Int
         let lowRam: Bool
-        let negativePrompt: String
         let width: Int
         let height: Int
         let modelRepoOverride: String?
     }
 
-    var steps: Int?
-    var guidance: Double?
-    var quantize: Int?
     var lowRam: Bool?
-    var negativePrompt: String?
-    var width: Int?
-    var height: Int?
     var modelRepoOverride: String? // HF repo ID or local path; replaces the mflux default when set
 }
 
 extension ModelDefaults {
-    /// Resolves all values, using global fallbacks for width/height.
-    func resolved(for model: FluxModelVariant) -> Resolved {
-        Resolved(
-            steps: model.clampedSteps(steps ?? model.defaultSteps),
-            guidance: model.isDistilled ? 1.0 : (guidance ?? model.defaultGuidance),
-            quantize: quantize ?? model.recommendedQuantize,
+    /// `model`'s starting values from the catalog, sized to `megapixels` at 1:1 (the
+    /// aspect presets' target), with this configuration.
+    func resolved(for model: FluxModelVariant, megapixels: Double) -> Resolved {
+        let size = model.dimensionConstraints.dimensions(ratio: 1, megapixels: megapixels)
+        return Resolved(
+            steps: model.clampedSteps(model.defaultSteps),
+            guidance: model.isDistilled ? 1.0 : model.defaultGuidance,
+            quantize: model.recommendedQuantize,
             lowRam: lowRam ?? false,
-            negativePrompt: model.supportsNegativePrompt ? (negativePrompt ?? "") : "",
-            width: width ?? 1024,
-            height: height ?? 1024,
+            width: size.width,
+            height: size.height,
             modelRepoOverride: modelRepoOverride.flatMap { $0.isEmpty ? nil : $0 }
         )
     }
@@ -62,8 +63,9 @@ class AppSettings {
         /// DMG only: the Custom Python override (spec §3). Absent until the
         /// first launch of 0.16.0 migrates `mfluxBinaryDir` into it.
         var customPython: String?
+        /// Read-only legacy key: Settings ▸ Generation's "Default model", which only
+        /// ever chose the first launch's model. Read as a fallback for `lastModel`.
         var defaultModel: FluxModelVariant?
-        var defaultWidth: Int?; var defaultHeight: Int?
         var defaultLoras: [LoraEntry]?
         var mlxCacheLimitGB: Double?; var hfHome: String?; var mfluxCacheDir: String?
         var hfOffline: Bool?; var logFontSize: Double?
@@ -87,9 +89,6 @@ class AppSettings {
         var lastIdeogramWidth: Int?
         var lastIdeogramHeight: Int?
         var lastIdeogramQuantize: Int?
-        /// Settings → Models → Ideogram's default preset. Its size and precision
-        /// are in `modelDefaults`, as every family's are.
-        var ideogram4Preset: Ideogram4Preset?
         var ideogram4LowRam: Bool?
         var ideogram4StrictValidation: Bool?
         var ideogram4CfgEnd: Double?
@@ -136,8 +135,6 @@ class AppSettings {
 
         init() {}
         init(
-            defaultModel: FluxModelVariant,
-            defaultWidth: Int, defaultHeight: Int,
             defaultLoras: [LoraEntry],
             mlxCacheLimitGB: Double, hfHome: String, mfluxCacheDir: String,
             hfOffline: Bool, logFontSize: Double,
@@ -149,9 +146,6 @@ class AppSettings {
             lastIdeogramPreset: Ideogram4Preset?, lastIdeogramWidth: Int?,
             lastIdeogramHeight: Int?, lastIdeogramQuantize: Int?
         ) {
-            self.defaultModel = defaultModel
-            self.defaultWidth = defaultWidth
-            self.defaultHeight = defaultHeight
             self.defaultLoras = defaultLoras; self.mlxCacheLimitGB = mlxCacheLimitGB
             self.hfHome = hfHome; self.mfluxCacheDir = mfluxCacheDir
             self.hfOffline = hfOffline; self.logFontSize = logFontSize
@@ -212,20 +206,8 @@ class AppSettings {
     /// ``applyLibraryPath(_:)`` are the only writers.
     private(set) var outputDir: String = ""
 
-    var defaultModel: FluxModelVariant {
-        didSet { save() }
-    }
-
     var defaultBoard: String = "" {
         didSet { saveProfile() }
-    }
-
-    var defaultWidth: Int {
-        didSet { save() }
-    }
-
-    var defaultHeight: Int {
-        didSet { save() }
     }
 
     /// Legacy pre-library default list. Kept only so ``drainLegacyDefaultLoras()``
@@ -333,11 +315,6 @@ class AppSettings {
             save()
             refreshSessionAccess()
         }
-    }
-
-    /// Settings → Models → Ideogram's default preset.
-    var ideogram4Preset: Ideogram4Preset {
-        didSet { save() }
     }
 
     /// Repo ID or path last entered for the picker's `Custom…` entry. Persisted
@@ -641,12 +618,7 @@ class AppSettings {
 
     /// Settings from `s`, the decoded settings.json. Tests pass their own.
     init(stored s: Stored) {
-        let model = s.defaultModel ?? .flux2Klein9B
-
         customPythonPath = Self.customPython(migrating: s); customPythonMigrationUnsaved = s.customPython == nil && s.mfluxBinaryDir != nil
-        defaultModel = model
-        defaultWidth = s.defaultWidth ?? 1024
-        defaultHeight = s.defaultHeight ?? 1024
         legacyDefaultLoras = s.defaultLoras ?? []
         mlxCacheLimitGB = s.mlxCacheLimitGB ?? 0
         hfHome = s.hfHome ?? ""
@@ -661,12 +633,8 @@ class AppSettings {
             ideogramHeight: s.lastIdeogramHeight, ideogramQuantize: s.lastIdeogramQuantize
         )
         legacyGlobalForms = legacy
-        var defaults = s.modelDefaults ?? [:]
-        // Ideogram's Settings → Models defaults start from the values that form edited until now.
-        if defaults[FluxModelVariant.ideogram4.rawValue] == nil, let seeded = legacy.ideogramDefaults {
-            defaults[FluxModelVariant.ideogram4.rawValue] = seeded
-        }
-        modelDefaults = defaults
+        // Entries that held only the old starting values decode empty: drop them.
+        modelDefaults = (s.modelDefaults ?? [:]).filter { $0.value != ModelDefaults() }
         lastModel = s.lastModel ?? s.defaultModel ?? .flux2Klein9B
         batchShortcutPreset = s.batchShortcutPreset ?? 3
         batchShortcutCustomCount = (s.batchShortcutCustomCount ?? 25).clamped(to: Self.batchShortcutCustomRange)
@@ -674,7 +642,6 @@ class AppSettings {
         rapidTargetMegapixels = DimensionConstraints.clampMegapixels(s.rapidTargetMegapixels ?? 0.25)
         gemmaModelPath = s.gemmaModelPath ?? "mlx-community/gemma-3-12b-it-4bit"
         ideogram4ModelRepoOverride = s.ideogram4ModelRepoOverride
-        ideogram4Preset = s.ideogram4Preset ?? s.lastIdeogramPreset ?? .normal
         lastCustomModelRepo = s.lastCustomModelRepo ?? ""
         lastCustomBaseModel = s.lastCustomBaseModel ?? .flux2Klein9B
         comfyURL = s.comfyURL ?? ""
@@ -784,8 +751,10 @@ class AppSettings {
         modelDefaults[model.rawValue] ?? ModelDefaults()
     }
 
+    /// `model`'s starting values from the catalog, at the aspect presets' megapixel
+    /// target, with its Settings ▸ Models configuration.
     func resolvedDefaults(for model: FluxModelVariant) -> ModelDefaults.Resolved {
-        defaults(for: model).resolved(for: model)
+        defaults(for: model).resolved(for: model, megapixels: targetMegapixels)
     }
 
     func updateDefaults(_ d: ModelDefaults, for model: FluxModelVariant) {
@@ -911,8 +880,6 @@ class AppSettings {
     /// settings.json's contents as of now, frozen legacy keys included.
     func storedSnapshot() -> Stored {
         var s = Stored(
-            defaultModel: defaultModel,
-            defaultWidth: defaultWidth, defaultHeight: defaultHeight,
             defaultLoras: legacyDefaultLoras,
             mlxCacheLimitGB: mlxCacheLimitGB, hfHome: hfHome,
             mfluxCacheDir: mfluxCacheDir, hfOffline: hfOffline,
@@ -932,7 +899,6 @@ class AppSettings {
         s.customPython = customPythonPath
         s.targetMegapixels = targetMegapixels
         s.rapidTargetMegapixels = rapidTargetMegapixels
-        s.ideogram4Preset = ideogram4Preset
         s.ideogram4LowRam = ideogram4LowRam
         s.ideogram4StrictValidation = ideogram4StrictValidation
         s.ideogram4CfgEnd = ideogram4CfgEnd

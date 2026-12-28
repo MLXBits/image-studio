@@ -171,15 +171,9 @@ struct ModelDefaultsView: View {
     }
 
     private var modelHeader: some View {
-        let quantize: Int
-        let typeLabel: String
-        if selectedModel.isIdeogram4 {
-            quantize = settings.defaults(for: .ideogram4).quantize ?? 8
-            typeLabel = "Preset-based"
-        } else {
-            quantize = settings.defaults(for: selectedModel).quantize ?? selectedModel.recommendedQuantize
-            typeLabel = selectedModel.isStepDistilled ? "Distilled" : "Base model"
-        }
+        // The estimate is for the precision a new form starts at; the panel shows its own.
+        let quantize = selectedModel.recommendedQuantize
+        let typeLabel = selectedModel.isIdeogram4 ? "Preset-based" : (selectedModel.isStepDistilled ? "Distilled" : "Base model")
         let vramGB = selectedModel.approximateRAMGB(quantize: quantize, settings: settings)
         let quantLabel = quantize == 0 ? selectedModel.baseWeightLabel : "Q\(quantize)"
         let fit = RAMFit.of(ramGB: vramGB, physicalGB: RAMFit.physicalGB)
@@ -215,7 +209,7 @@ struct ModelDefaultsView: View {
                 // card; the BF16 one is not.
                 Text("""
                 Q8 and Q4 are gated — accept access on each repo, then set your \(Terms.huggingFace) token in \
-                \(SettingsPath.text(.advanced)). \
+                \(SettingsPath.text(.downloads)). \
                 Q8: [mflux-community/ideogram-4-mflux-q8](https://huggingface.co/mflux-community/ideogram-4-mflux-q8). \
                 Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4).
                 """)
@@ -223,17 +217,24 @@ struct ModelDefaultsView: View {
                 .foregroundStyle(.secondary)
                 .tint(.accentColor)
                 .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(
-                    "Overrides global defaults when this model is selected."
-                        + " The memory estimate above reflects your current quantize setting."
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             }
+            startingValuesNote
         }
         .padding()
+    }
+
+    /// Where a form's starting values went (HIG-W9-01): the panel keeps them, and a
+    /// menu command puts them back.
+    private var startingValuesNote: some View {
+        Text(
+            """
+            Steps, guidance, precision and size are set in the parameters, which remember your \
+            last values. Generate ▸ Reset Parameters to Model Defaults puts them back.
+            """
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Opens the Models window on the selected row; downloads and removal live there.
@@ -250,9 +251,9 @@ struct ModelDefaultsView: View {
     private func formBody(_ kind: FormKind) -> some View {
         switch kind {
         case let .fluxComfy(model):
-            fluxComfyFormContent(model: model, defaults: settings.defaults(for: model), models: comfyModels)
+            fluxComfyFormContent(model: model, models: comfyModels)
         case let .flux(model):
-            formContent(model: model, defaults: settings.defaults(for: model))
+            formContent(model: model)
         case .ideogram4:
             ideogram4FormContent()
         case .krea2:

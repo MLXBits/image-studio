@@ -2,9 +2,9 @@ import SwiftUI
 
 // MARK: - Krea 2 per-model form body
 //
-// Krea 2 Turbo is text-to-image with CFG. It exposes only the controls the dev
-// `mflux-generate-krea2` CLI backstops: steps, guidance, quantize, canvas,
-// model source, low-RAM streaming, and LoRAs.
+// Krea 2 Turbo is text-to-image with CFG. Its form holds the backend, the
+// ComfyUI files, the model source and low-RAM streaming; steps, guidance,
+// precision and size are the panel's.
 
 extension ModelDefaultsView {
     /// The ComfyUI template's own file names, shown until the server's are picked.
@@ -15,7 +15,6 @@ extension ModelDefaultsView {
 
     func krea2FormContent(models: ComfyModelStore) -> some View {
         let model = FluxModelVariant.krea2
-        let d = settings.defaults(for: model)
         return Form {
             comfyBackendPicker(family: .krea2)
 
@@ -28,19 +27,12 @@ extension ModelDefaultsView {
                 }
             }
 
-            Section {
-                if (settings.comfyBackendEnabled[ModelFamily.krea2.id] ?? false) == false {
-                    stepsPicker(model: model, current: d.steps)
-                    guidancePicker(model: model, current: d.guidance)
-                    quantizePicker(model: model, current: d.quantize)
-                    modelRepoField(model: model, current: d.modelRepoOverride)
-                    lowRamToggle(model: model, current: d.lowRam)
-                } else {
-                    comfyPerJobNote(panel: "Krea 2")
-                }
+            // A server without a URL or a model file still runs jobs here, so the local rows stay.
+            if !settings.runsOnComfy(model) {
+                localRunSection(model: model)
+            } else {
+                comfyRunsRemotelyNote()
             }
-
-            canvasSection(model: model, defaults: d)
             resetSection(model: model)
         }
         .formStyle(.grouped)

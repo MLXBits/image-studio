@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The "Prompt LLM" settings section, shared by both Gemma-powered features —
+/// The Prompt Assistant settings section, shared by both Gemma-powered features —
 /// Ideogram 4 caption generation and the Scenario Generator (Flux/Krea 2 prompt
 /// panels). Chooses between running Gemma locally (the bundled `mlx_lm`) and an
 /// OpenAI-compatible HTTP endpoint (e.g. LM Studio), and lets the user test the
-/// endpoint and pick a model from the list it serves (loaded automatically). Rendered inside the Advanced tab's `Form`.
+/// endpoint and pick a model from the list it serves (loaded automatically). The
+/// whole of Settings ▸ Prompt Assistant (HIG-W9-03).
 struct PromptLLMSettingsView: View {
     /// State of the "Test Connection" probe against the endpoint.
     private enum ConnectionPhase { case idle, testing, ok(Int), failed(String) }
@@ -42,7 +43,7 @@ struct PromptLLMSettingsView: View {
             // switch — the endpoint-only Top P / Top K stay in `remoteFields`.
             temperatureField(s)
         } header: {
-            Text("Prompt LLM")
+            Text("Language Model")
         } footer: {
             Text(
                 "Powers the Scenario Generator in the Flux and Krea 2 prompt panels, "

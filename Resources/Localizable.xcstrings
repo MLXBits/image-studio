@@ -374,6 +374,28 @@
         }
       }
     },
+    "%lld LoRAs for %@, at their current strengths." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld LoRA for %2$@, at its current strength."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld LoRAs for %2$@, at their current strengths."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld model files found." : {
 
     },
@@ -651,6 +673,9 @@
     "Add LoRA" : {
 
     },
+    "Add LoRAs to the list first" : {
+
+    },
     "Add reference image" : {
 
     },
@@ -711,9 +736,6 @@
     "API key (optional)" : {
 
     },
-    "Applied automatically when this model is selected" : {
-
-    },
     "Applies guidance (CFG) only for this share of the steps, then finishes the rest faster without it. Guidance shapes mostly the early steps, so 60% usually looks the same as full guidance and saves about 40% of the extra work. 100% is Off: it applies guidance on every step." : {
       "comment" : "Info text for the CFG truncation setting"
     },
@@ -760,12 +782,6 @@
 
     },
     "Batches use random seeds: clear the fixed seed first" : {
-
-    },
-    "BF16" : {
-
-    },
-    "BF16, Q8 and Q4 each download their own mflux-community repo the first time they're used." : {
 
     },
     "Bounding Boxes" : {
@@ -818,9 +834,6 @@
 
     },
     "Candidate" : {
-
-    },
-    "Canvas" : {
 
     },
     "Canvas Presets" : {
@@ -1017,6 +1030,9 @@
 
     },
     "Continue Downloading" : {
+
+    },
+    "Converted weights folder" : {
 
     },
     "Copied" : {
@@ -1249,50 +1265,13 @@
     "Default" : {
 
     },
-    "Default %@ for %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Default %1$@ for %2$@"
-          }
-        }
-      }
-    },
     "Default folder" : {
-
-    },
-    "Default guidance for %@" : {
-
-    },
-    "Default guidance value" : {
-
-    },
-    "Default image size for new Ideogram 4 jobs." : {
 
     },
     "Default LoRA — auto-apply to every new %@ generation" : {
 
     },
-    "Default low RAM mode for %@" : {
-
-    },
-    "Default model" : {
-
-    },
-    "Default negative prompt for %@" : {
-
-    },
-    "Default preset" : {
-
-    },
     "Default quality" : {
-
-    },
-    "Default quantization for %@" : {
-
-    },
-    "Default steps for %@" : {
 
     },
     "Default strength" : {
@@ -1407,6 +1386,9 @@
     "Downloading… %@" : {
 
     },
+    "Downloads" : {
+      "comment" : "Settings tab"
+    },
     "Downloads on first upscale" : {
 
     },
@@ -1434,6 +1416,9 @@
     "e.g. 42 137 8001" : {
 
     },
+    "e.g. Film portrait" : {
+
+    },
     "e.g. Headshots, editorial, social media" : {
 
     },
@@ -1459,6 +1444,9 @@
 
     },
     "Edit Library LoRA" : {
+
+    },
+    "Edit Library…" : {
 
     },
     "Edit Stack" : {
@@ -1531,9 +1519,6 @@
     "Estimated from previous runs at a similar pixel count." : {
 
     },
-    "Every feature is free." : {
-
-    },
     "Every model's completed, failed, and cancelled jobs leave the queue. Saved images stay in the gallery." : {
 
     },
@@ -1595,9 +1580,6 @@
 
     },
     "Fix the folder name to generate." : {
-
-    },
-    "Fixed at 1.0 (distilled)" : {
 
     },
     "Fixed Seed" : {
@@ -1861,6 +1843,9 @@
     "Insert a composition layout" : {
 
     },
+    "Inside the app (default)" : {
+
+    },
     "Invent details for" : {
 
     },
@@ -1937,6 +1922,9 @@
     "Krea 2 Turbo" : {
 
     },
+    "Language Model" : {
+
+    },
     "Larger gallery thumbnails" : {
 
     },
@@ -1956,6 +1944,9 @@
 
     },
     "Lens" : {
+
+    },
+    "Library folder" : {
 
     },
     "Library Folder" : {
@@ -2009,6 +2000,9 @@
     "Log font size value" : {
 
     },
+    "Logs" : {
+
+    },
     "LoRA Library" : {
 
     },
@@ -2019,6 +2013,9 @@
       "comment" : "Settings tab"
     },
     "Low RAM mode" : {
+
+    },
+    "Low RAM mode for %@" : {
 
     },
     "Make Select" : {
@@ -2105,6 +2102,9 @@
     },
     "Models download into the app's own storage. To keep them on another drive, choose a folder. You can change this later in %@." : {
       "comment" : "First-run models folder step. The argument is a Settings path."
+    },
+    "Models folder" : {
+
     },
     "Models in %@, and older copies in %@" : {
       "localizations" : {
@@ -2254,9 +2254,6 @@
 
     },
     "Needed only for Upsample prompt. Both %@ models share it." : {
-
-    },
-    "Negative Prompt" : {
 
     },
     "Negative Template" : {
@@ -2462,6 +2459,9 @@
     "Oldest First" : {
 
     },
+    "On This Mac" : {
+
+    },
     "One notification follows the queue while the app is in the background. It plays a sound when every job has finished, and at the first failure. The Dock icon shows the queue's progress either way." : {
 
     },
@@ -2647,13 +2647,13 @@
     "Prompt" : {
       "comment" : "Copy Info submenu: copies the prompt"
     },
+    "Prompt Assistant" : {
+      "comment" : "Settings tab"
+    },
     "Prompt History" : {
 
     },
     "Prompt History…" : {
-
-    },
-    "Prompt LLM" : {
 
     },
     "Prompt upsampler" : {
@@ -2671,12 +2671,6 @@
     "Python can't run, so nothing can generate. See the message below." : {
 
     },
-    "Q4" : {
-
-    },
-    "Q8" : {
-
-    },
     "Q8 and Q4 are gated — accept access on each repo, then set your %@ token in %@. Q8: [mflux-community/ideogram-4-mflux-q8](https://huggingface.co/mflux-community/ideogram-4-mflux-q8). Q4: [mflux-community/ideogram-4-mflux-q4](https://huggingface.co/mflux-community/ideogram-4-mflux-q4)." : {
       "localizations" : {
         "en" : {
@@ -2686,9 +2680,6 @@
           }
         }
       }
-    },
-    "Quantization" : {
-
     },
     "Quantize" : {
 
@@ -3130,6 +3121,12 @@
     "Reset %@ to its defaults?" : {
 
     },
+    "Reset Parameters" : {
+      "comment" : "Edit ▸ Undo action name for Reset Parameters to Model Defaults"
+    },
+    "Reset Parameters to Model Defaults" : {
+
+    },
     "Reset the caption?" : {
 
     },
@@ -3190,11 +3187,26 @@
     "Run this job again" : {
 
     },
+    "Runs on the server, so Low RAM mode doesn't apply." : {
+
+    },
+    "Runs on the server, so the model source and Low RAM mode don't apply." : {
+
+    },
     "Save" : {
+
+    },
+    "Save as Stack" : {
+
+    },
+    "Save as Stack…" : {
 
     },
     "Save the image to a file, then drag it here or click Choose." : {
       "comment" : "Paste failed: the next step"
+    },
+    "Save the list's LoRAs and strengths as a stack" : {
+
     },
     "Saved stacks drop it, unless another library entry uses the same file. The file on disk is not deleted." : {
 
@@ -3455,10 +3467,7 @@
     "Steps" : {
 
     },
-    "Steps, guidance, and LoRAs are sent to the server per job from the %@ parameters — they don't apply on the mflux side here." : {
-
-    },
-    "Steps, guidance, quantize, low RAM, and canvas size are configured per-model in the Models tab." : {
+    "Steps, guidance, precision and size are set in the parameters, which remember your last values. Generate ▸ Reset Parameters to Model Defaults puts them back." : {
 
     },
     "Stop" : {
@@ -3504,9 +3513,6 @@
 
     },
     "Subfolder name for organizing generated images" : {
-
-    },
-    "Support" : {
 
     },
     "Support MLXBits Image Studio" : {
@@ -3594,9 +3600,6 @@
           }
         }
       }
-    },
-    "The defaults on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
-
     },
     "The disk is full." : {
       "comment" : "Failure notification: the cause"
@@ -3759,6 +3762,17 @@
     "The prompt cites this box as <tag>." : {
 
     },
+    "The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a %@ token in %@. BF16 is not gated." : {
+      "comment" : "Models window note for Ideogram 4. The first value is Hugging Face; the second a Settings path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The Q8 and Q4 repos are gated on Hugging Face. Accept access on each repo page, then set a %1$@ token in %2$@. BF16 is not gated."
+          }
+        }
+      }
+    },
     "The queue works until you quit or switch profiles, but changes since the last save won't be there next time." : {
       "comment" : "Alert message after a failed queue save"
     },
@@ -3787,6 +3801,9 @@
 
     },
     "The server's prompt enhancer rewrites the prompt before encoding. Slower." : {
+
+    },
+    "The settings on this page go back to the built-in values for %@. The backend choice and other models keep their settings." : {
 
     },
     "The tip didn't go through. Try again later." : {
@@ -3850,9 +3867,6 @@
 
     },
     "Type or paste a hex color (e.g. 1A2B3C)" : {
-
-    },
-    "UI" : {
 
     },
     "Undo" : {

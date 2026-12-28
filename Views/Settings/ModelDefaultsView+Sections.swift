@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Shared form sections
 //
-// The sections several per-model forms show the same way: the canvas, the
-// reset button, guidance, and the ComfyUI model files.
+// The sections several per-model forms show the same way: the local run, the
+// reset button, and the ComfyUI model files.
 
 /// One ComfyUI model's three server files, or the placeholders a form shows for them.
 struct ComfyModelFiles {
@@ -13,8 +13,6 @@ struct ComfyModelFiles {
 }
 
 extension ModelDefaultsView {
-    static let canvasFallbackNote = "Falls back to the global default size in Generation if not overridden here."
-
     /// The footer under a ComfyUI family's server files, with `extra` as its middle sentence.
     static func comfyFilesFooterText(_ extra: String? = nil) -> String {
         [
@@ -24,15 +22,19 @@ extension ModelDefaultsView {
         ].compactMap(\.self).joined(separator: " ")
     }
 
-    /// The width and height overrides.
-    func canvasSection(model: FluxModelVariant, defaults d: ModelDefaults, note: String = canvasFallbackNote) -> some View {
-        Section {
-            widthPicker(model: model, defaults: d)
-            heightPicker(model: model, defaults: d)
+    /// How `model` runs on this Mac: where its weights come from, and Low RAM
+    /// mode. A form's starting values are in code, not here (HIG-W9-01).
+    func localRunSection(model: FluxModelVariant, source: Bool = true, lowRam: Bool = true) -> some View {
+        let d = settings.defaults(for: model)
+        return Section {
+            if source {
+                modelRepoField(model: model, current: d.modelRepoOverride)
+            }
+            if lowRam {
+                lowRamToggle(model: model, current: d.lowRam)
+            }
         } header: {
-            Text("Canvas")
-        } footer: {
-            Text(note)
+            Text("On This Mac")
         }
     }
 
@@ -45,20 +47,6 @@ extension ModelDefaultsView {
 
     func resetSection(name: String, reset: @escaping () -> Void) -> some View {
         ResetDefaultsSection(name: name, reset: reset)
-    }
-
-    /// The guidance slider, or a note where a distilled model fixes it at 1.0.
-    @ViewBuilder
-    func guidanceRow(model: FluxModelVariant, current: Double?) -> some View {
-        if !model.isDistilled {
-            guidancePicker(model: model, current: current)
-        } else {
-            LabeledContent("Guidance") {
-                Text("Fixed at 1.0 (distilled)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
     }
 
     /// The UNet, CLIP and VAE rows. `key` selects the settings slot: the family
@@ -75,15 +63,20 @@ extension ModelDefaultsView {
         Text(Self.comfyFilesFooterText(extra))
     }
 
-    /// Replaces the mflux rows while a family runs on ComfyUI, which takes them per job from the panel.
-    func comfyPerJobNote(panel: String) -> some View {
-        Text(
-            """
-            Steps, guidance, and LoRAs are sent to the server per job from the \(panel) parameters — \
-            they don't apply on the mflux side here.
-            """
-        )
-        .font(.caption).foregroundStyle(.secondary)
+    /// Replaces the local rows while a family runs on ComfyUI.
+    func comfyRunsRemotelyNote(hasModelSource: Bool = true) -> some View {
+        Section {
+            Group {
+                if hasModelSource {
+                    Text("Runs on the server, so the model source and Low RAM mode don't apply.")
+                } else {
+                    Text("Runs on the server, so Low RAM mode doesn't apply.")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
+        } header: {
+            Text("On This Mac")
+        }
     }
 }
 
@@ -104,7 +97,7 @@ private struct ResetDefaultsSection: View {
                     Button("Cancel", role: .cancel) {}
                 } message: {
                     Text("""
-                    The defaults on this page go back to the built-in values for \(name). \
+                    The settings on this page go back to the built-in values for \(name). \
                     The backend choice and other models keep their settings.
                     """)
                 }

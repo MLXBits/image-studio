@@ -38,6 +38,11 @@ final class ParamsPanelState {
     var layout: [Flux3LayoutElement] = []
     /// FLUX 3 layout boxes for Edit.
     var editLayout: [Flux3LayoutElement] = []
+    /// The Flux model `steps` and `guidance` were set on, or nil while the form runs as another
+    /// family (``retune(settings:)``).
+    @ObservationIgnored var tuningModel: FluxModelVariant?
+    /// Other Flux models' last steps and guidance.
+    @ObservationIgnored var shelvedTuning: [FluxModelVariant: FluxTuning] = [:]
 
     /// The list the current mode edits: Edit's or Generate's.
     var activeLayout: [Flux3LayoutElement] {
@@ -116,10 +121,11 @@ final class ParamsPanelState {
 
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore) {
         let m = settings.lastModel
-        let d = settings.resolvedDefaults(for: m)
         model = m
         customModelRepo = settings.lastCustomModelRepo
         customBaseModel = settings.lastCustomBaseModel
+        // A custom checkpoint starts from the model it loads as, as the reset does.
+        let d = settings.resolvedDefaults(for: loadsAs)
         let last = settings.lastForms.flux
         quantize = last.quantize ?? d.quantize
         board = settings.defaultBoard
@@ -127,9 +133,10 @@ final class ParamsPanelState {
         height = last.height ?? d.height
         steps = d.steps
         guidance = d.guidance
+        loadTuning(last.tuning, settings: settings)
         seed = -1
-        lowRam = d.lowRam
-        negativePrompt = d.negativePrompt
+        lowRam = settings.resolvedDefaults(for: m).lowRam
+        negativePrompt = ""
         // Build last-run lookup (safe against duplicate paths). Only include FLUX LoRAs —
         // the last-run list may contain Ideogram entries that the Flux runner must not receive.
         let fluxDefaultLoras = library.defaultLoras(for: .flux)
@@ -158,7 +165,8 @@ final class ParamsPanelState {
         FluxFormState(
             prompt: prompt, loras: loras, width: width, height: height, quantize: quantize,
             upsamplePrompt: upsamplePrompt,
-            layout: layout.isEmpty ? nil : layout, editLayout: editLayout.isEmpty ? nil : editLayout
+            layout: layout.isEmpty ? nil : layout, editLayout: editLayout.isEmpty ? nil : editLayout,
+            tuning: savedTuning
         )
     }
 
@@ -190,15 +198,17 @@ final class ParamsPanelState {
     }
 
     func apply(metadata meta: GenerationMetadata, newSeed: Bool) {
-        model = meta.model
-        customModelRepo = meta.customModelRepo
-        customBaseModel = meta.customBaseModel
+        writeTuning {
+            model = meta.model
+            customModelRepo = meta.customModelRepo
+            customBaseModel = meta.customBaseModel
+            steps = meta.steps
+            guidance = meta.guidance
+        }
         prompt = meta.prompt
         negativePrompt = meta.negativePrompt
         width = meta.width
         height = meta.height
-        steps = meta.steps
-        guidance = meta.guidance
         quantize = meta.quantize
         lowRam = meta.lowRam
         imagePath = meta.imagePath

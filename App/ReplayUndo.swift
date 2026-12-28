@@ -97,6 +97,9 @@ extension ParamsPanelState: @MainActor ReplayUndoableForm {
         var layout: [Flux3LayoutElement]
         var editLayout: [Flux3LayoutElement]
         var seed: Int
+        /// Which model the pair belongs to, and every other model's: a replay files them.
+        var tuningModel: FluxModelVariant?
+        var shelvedTuning: [FluxModelVariant: FluxTuning]
     }
 
     var replayFields: ReplayFields {
@@ -108,19 +111,22 @@ extension ParamsPanelState: @MainActor ReplayUndoableForm {
                 imagePath: imagePath, imageStrength: imageStrength, editImagePaths: editImagePaths,
                 isEditMode: isEditMode, loras: loras, board: board, pidDecode: pidDecode,
                 pidDegradeSigma: pidDegradeSigma, upsamplePrompt: upsamplePrompt,
-                layout: layout, editLayout: editLayout, seed: seed
+                layout: layout, editLayout: editLayout, seed: seed,
+                tuningModel: tuningModel, shelvedTuning: shelvedTuning
             )
         }
         set {
             model = newValue.model
             customModelRepo = newValue.customModelRepo
             customBaseModel = newValue.customBaseModel
+            steps = newValue.steps
+            guidance = newValue.guidance
+            tuningModel = newValue.tuningModel
+            shelvedTuning = newValue.shelvedTuning
             prompt = newValue.prompt
             negativePrompt = newValue.negativePrompt
             width = newValue.width
             height = newValue.height
-            steps = newValue.steps
-            guidance = newValue.guidance
             quantize = newValue.quantize
             lowRam = newValue.lowRam
             imagePath = newValue.imagePath

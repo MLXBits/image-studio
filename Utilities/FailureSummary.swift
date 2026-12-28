@@ -167,7 +167,7 @@ nonisolated enum FailureSummary {
             String(
                 localized: """
                 Some files this run needs aren't downloaded. Download the model in the Models window; \
-                if Offline mode is on in \(SettingsPath.text(.advanced)), turn it off so runs can fetch them. Then retry.
+                if Offline mode is on in \(SettingsPath.text(.downloads)), turn it off so runs can fetch them. Then retry.
                 """,
                 comment: "Failed run: the cause and the next step"
             )
@@ -180,7 +180,7 @@ nonisolated enum FailureSummary {
             String(
                 localized: """
                 Hugging Face has no model by that name that you can see. Check the name, or if the model is \
-                private, add an access token in \(SettingsPath.text(.advanced)).
+                private, add an access token in \(SettingsPath.text(.downloads)).
                 """,
                 comment: "Failed run: the cause and the next step"
             )
@@ -188,7 +188,7 @@ nonisolated enum FailureSummary {
             String(
                 localized: """
                 This model is gated on Hugging Face. Accept its terms on the model page and add an access \
-                token in \(SettingsPath.text(.advanced)), then retry.
+                token in \(SettingsPath.text(.downloads)), then retry.
                 """,
                 comment: "Failed run: the cause and the next step"
             )

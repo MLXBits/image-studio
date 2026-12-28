@@ -8,7 +8,7 @@ enum GemmaChatRunnerError: LocalizedError {
         case let .modelNotFound(path):
             String(
                 localized: """
-                Gemma model not found at \(path). Check the model path in \(SettingsPath.text(.advanced)) \
+                Gemma model not found at \(path). Check the model path in \(SettingsPath.text(.promptAssistant)) \
                 (it powers captions and the Scenario Generator).
                 """,
                 comment: "Error. The arguments are a path and a Settings path."

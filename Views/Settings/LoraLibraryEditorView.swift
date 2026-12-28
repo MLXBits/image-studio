@@ -450,7 +450,8 @@ private struct LoraStackEditSheet: View {
                     showNotes: false,
                     alwaysExpanded: true,
                     modelFamily: family,
-                    library: libraryStore
+                    library: libraryStore,
+                    editsLibrary: false
                 )
                 // Reserve the overlay scrollbar's gutter so it doesn't sit on
                 // top of the strength fields / delete buttons at the right edge.

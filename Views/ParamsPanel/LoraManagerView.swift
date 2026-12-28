@@ -14,12 +14,19 @@ struct LoraManagerView: View {
     /// activated, so the host can insert them into the prompt.
     var onInsertTriggerWords: ((String) -> Void)?
     var onReset: (() -> Void)?
+    /// The picker offers Edit Library… and Save as Stack…; off in Settings, where
+    /// this view edits a stack and the library is a tab away.
+    var editsLibrary: Bool = true
     @AppStorage("lorasSectionExpanded") private var isExpanded: Bool = false
     @State private var showingAdd: Bool = false
     @State private var showingPicker: Bool = false
     @State private var newPath: String = ""
     @State private var editingID: UUID?
+    /// Save as Stack… was pressed: its sheet opens once the popover has closed.
+    @State private var pendingSaveAsStack = false
+    @State private var showingSaveAsStack = false
     @Environment(AppSettings.self) private var settings
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(spacing: 8) {
@@ -29,6 +36,18 @@ struct LoraManagerView: View {
             }
         }
         .sheet(isPresented: $showingAdd) { addLoraSheet }
+        .sheet(isPresented: $showingSaveAsStack) {
+            if let library {
+                SaveLoraStackSheet(loras: loras, family: modelFamily, library: library)
+            }
+        }
+        // A sheet never opens from inside a popover: close it, then present from here (HIG-W4-05).
+        .onChange(of: showingPicker) { _, showing in
+            if !showing, pendingSaveAsStack {
+                pendingSaveAsStack = false
+                showingSaveAsStack = true
+            }
+        }
     }
 
     @ViewBuilder
@@ -178,9 +197,23 @@ struct LoraManagerView: View {
                 addedPaths: Set(loras.map(\.path)),
                 onAddLibrary: { addFromLibrary($0) },
                 onRemoveLibrary: { removeFromList($0) },
-                onApplyStack: { applyStack($0) }
+                onApplyStack: { applyStack($0) },
+                onEditLibrary: editsLibrary ? { editLibrary() } : nil,
+                onSaveAsStack: editsLibrary ? { saveAsStack() } : nil
             )
         }
+    }
+
+    /// Edit Library…: Settings ▸ LoRAs, on this family's library.
+    private func editLibrary() {
+        showingPicker = false
+        SettingsDestination(tab: .loras, loraFamily: modelFamily).open(with: openSettings)
+    }
+
+    /// Save as Stack…: the name sheet follows once the popover has closed.
+    private func saveAsStack() {
+        pendingSaveAsStack = true
+        showingPicker = false
     }
 
     /// Card title: the curated library name when the LoRA is cataloged,
@@ -269,5 +302,54 @@ struct LoraManagerView: View {
     private func move(from: Int, to: Int) {
         guard to >= 0, to < loras.count else { return }
         loras.swapAt(from, to)
+    }
+}
+
+/// Save as Stack…: names the panel's LoRAs as a new stack for its family, with
+/// their strengths and on/off states (HIG-W9-02). Tags and edits stay in
+/// Settings ▸ LoRAs ▸ Stacks.
+private struct SaveLoraStackSheet: View {
+    let loras: [LoraEntry]
+    let family: ModelFamily
+    let library: LoraLibraryStore
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+
+    private var trimmedName: String {
+        name.trimmingCharacters(in: .whitespaces)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Save as Stack").font(.headline)
+
+            VStack(alignment: .leading, spacing: 4) {
+                TextField("Stack name", text: $name, prompt: Text("e.g. Film portrait"))
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(save)
+                Text("\(loras.count) LoRAs for \(family.displayName), at their current strengths.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save") { save() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(trimmedName.isEmpty)
+            }
+        }
+        .padding()
+        .frame(width: 360)
+    }
+
+    private func save() {
+        guard !trimmedName.isEmpty else { return }
+        // Members keep this family's tag so the runner routes them correctly.
+        let members = loras.map { var e = $0; e.modelFamily = family; return e }
+        library.upsert(LoraStack(name: trimmedName, modelFamily: family, loras: members))
+        dismiss()
     }
 }

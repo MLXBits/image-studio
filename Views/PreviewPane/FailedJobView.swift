@@ -89,10 +89,7 @@ struct FailedJobView: View {
                 .buttonStyle(.borderedProminent)
             }
             Button("Add Token in Settings…", systemImage: "key") {
-                openSettings()
-                DispatchQueue.main.async {
-                    NotificationCenter.default.post(name: .openSettingsAdvancedTab, object: nil)
-                }
+                SettingsDestination(tab: .downloads).open(with: openSettings)
             }
             .buttonStyle(.bordered)
         }

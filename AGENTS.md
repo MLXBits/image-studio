@@ -159,8 +159,12 @@ Adding Z-Image touched 24 files. In dependency order:
    `FamilyStoredJob` conformance with its `historyFileName` (a test pins every
    name: it is on disk). The generic store brings `ProfileScopedJobStore` and
    `GenerationJobStore`, which `FamilyQueue<Spec>` (`Runner/FamilyQueue.swift`) needs.
-6. `Stores/AppSettings.swift` — persisted per-family defaults (Settings → Models,
-   global). The last-used form is per profile: a `<Family>FormState` field in
+6. Starting values and the saved form. A form's starting steps, guidance, precision
+   and size come from the catalog through `AppSettings.resolvedDefaults(for:)`;
+   Settings → Models keeps only model source and Low RAM (`ModelDefaults`). Its
+   `startingValues` / `modelStartingValues` pair (`App/ResetParameters.swift`) is
+   what Generate ▸ Reset Parameters to Model Defaults puts back.
+   The last-used form is per profile: a `<Family>FormState` field in
    `LastForms` (`Stores/LastForms.swift`; its key is on disk), the params state's
    `snapshot()` and its line in `FamilyForms.snapshot()`, its restore from
    `settings.lastForms.<family>` in `applyDefaults`, its save in its

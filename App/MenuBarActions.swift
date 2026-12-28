@@ -32,6 +32,9 @@ struct MainWindowActions {
     var toggleFullSize: (() -> Void)?
     /// Nil while every family's seed is random.
     var clearFixedSeed: (() -> Void)?
+    /// Puts the active form's steps, guidance, precision and size back to its
+    /// model's built-in values. Nil when they already match (HIG-W9-01).
+    var resetParameters: (() -> Void)?
     /// Asks before removing every family's finished jobs.
     var removeFinishedJobs: () -> Void
     /// New, Rename or Remove Profile: the window presents the sheet or dialog.

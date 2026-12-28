@@ -21,6 +21,11 @@ struct LoraLibraryPicker: View {
     let onAddLibrary: (LibraryLora) -> Void
     let onRemoveLibrary: (LibraryLora) -> Void
     let onApplyStack: (LoraStack) -> Void
+    /// Opens Settings ▸ LoRAs on this family. Nil where the picker is already in
+    /// Settings (a stack's editor). The panel's way to curate (HIG-W9-02).
+    var onEditLibrary: (() -> Void)?
+    /// Saves the panel's LoRAs as a new stack. Nil, as `onEditLibrary`.
+    var onSaveAsStack: (() -> Void)?
 
     @Environment(AppSettings.self) private var settings
 
@@ -128,9 +133,31 @@ struct LoraLibraryPicker: View {
                     }
                 }
             }
+
+            if onEditLibrary != nil || onSaveAsStack != nil {
+                Spacer(minLength: 0)
+                Divider()
+                footer
+            }
         }
         .padding()
         .frame(width: 460, height: 420)
+    }
+
+    /// Edit Library… and Save as Stack…, so curating needn't start in Settings.
+    /// Both close the popover first: a sheet never opens from a popover.
+    private var footer: some View {
+        HStack {
+            if let onEditLibrary {
+                Button("Edit Library…", action: onEditLibrary)
+            }
+            Spacer()
+            if let onSaveAsStack {
+                Button("Save as Stack…", action: onSaveAsStack)
+                    .disabled(addedPaths.isEmpty)
+                    .help(addedPaths.isEmpty ? Text("Add LoRAs to the list first") : Text("Save the list's LoRAs and strengths as a stack"))
+            }
+        }
     }
 
     private var firstRow: Row? {

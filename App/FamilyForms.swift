@@ -75,6 +75,23 @@ struct FamilyForms {
             form(for: family)?.loras = updated.filter { $0.modelFamily == family }
         }
     }
+
+    /// Follows library entries moved with Locate… in Settings, so no form keeps, or saves
+    /// as a stack, a path the library has repaired.
+    func followMovedLoras(_ moved: [String: String]) {
+        guard !moved.isEmpty else { return }
+        for family in ModelFamily.generative {
+            guard let form = form(for: family) else { continue }
+            let followed = form.loras.map { entry in
+                var entry = entry
+                entry.path = moved[entry.path] ?? entry.path
+                return entry
+            }
+            if followed != form.loras {
+                form.loras = followed
+            }
+        }
+    }
 }
 
 /// What every picker family's params form has, so the window reads the active
@@ -91,8 +108,13 @@ protocol FamilyParamsForm: AnyObject {
     /// in Edit mode. A scenario batch brings its own prompts, so Generate
     /// checks it separately.
     var generateBlock: GenerateBlock? { get }
-    /// Restores the last-used form, else the Settings → Models defaults.
+    /// What Reset Parameters to Model Defaults sets, as the form holds it now
+    /// (`ResetParameters.swift`).
+    var startingValues: ModelStartingValues { get set }
+    /// Restores the last-used form, else the model's built-in starting values.
     func applyDefaults(settings: AppSettings, library: LoraLibraryStore)
+    /// The model's built-in starting values, for the fields this form has.
+    func modelStartingValues(settings: AppSettings) -> ModelStartingValues
 }
 
 extension FamilyParamsForm {

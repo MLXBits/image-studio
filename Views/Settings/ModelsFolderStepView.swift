@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The App Store build's first-run models step (spec §4). It offers the
 /// person's Hugging Face cache when there is one; otherwise models stay in the
-/// app's container, and Settings ▸ Advanced can move them later.
+/// app's container, and Settings ▸ Downloads can move them later.
 struct ModelsFolderStepView: View {
     /// Set once this step is answered, so it's shown on one launch only.
     static let doneKey = "firstRun.modelsFolderStepDone"
@@ -54,7 +54,7 @@ struct ModelsFolderStepView: View {
         existingCache == nil
             ? String(localized: """
             Models download into the app's own storage. To keep them on another drive, choose a folder. \
-            You can change this later in \(SettingsPath.text(.advanced)).
+            You can change this later in \(SettingsPath.text(.downloads)).
             """, comment: "First-run models folder step. The argument is a Settings path.")
             : String(localized: """
             Models you've already downloaded with other tools are reused instead of downloaded again. \

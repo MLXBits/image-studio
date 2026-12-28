@@ -5,7 +5,7 @@ import Foundation
 /// on its own, so a malformed entry costs only that family.
 ///
 /// Krea 2, Z-Image and Qwen keep their nil for "never saved", so their forms
-/// fall back to the Settings → Models defaults. Flux's and Ideogram's states
+/// fall back to the model's built-in starting values. Flux's and Ideogram's states
 /// hold optionals field by field for the same reason.
 struct LastForms: Codable {
     var flux = FluxFormState()
@@ -53,10 +53,14 @@ struct FluxFormState: Codable {
     var upsamplePrompt: Bool?
     var layout: [Flux3LayoutElement]?
     var editLayout: [Flux3LayoutElement]?
+    /// Steps and guidance per model, by `FluxModelVariant` raw value: a distilled 4-step
+    /// model and a 50-step base can't share one pair.
+    var tuning: [String: FluxTuning]?
 
     init(
         prompt: String? = nil, loras: [LoraEntry]? = nil, width: Int? = nil, height: Int? = nil, quantize: Int? = nil,
-        upsamplePrompt: Bool? = nil, layout: [Flux3LayoutElement]? = nil, editLayout: [Flux3LayoutElement]? = nil
+        upsamplePrompt: Bool? = nil, layout: [Flux3LayoutElement]? = nil, editLayout: [Flux3LayoutElement]? = nil,
+        tuning: [String: FluxTuning]? = nil
     ) {
         self.prompt = prompt
         self.loras = loras
@@ -66,6 +70,7 @@ struct FluxFormState: Codable {
         self.upsamplePrompt = upsamplePrompt
         self.layout = layout
         self.editLayout = editLayout
+        self.tuning = tuning
     }
 
     init(from decoder: Decoder) throws {
@@ -78,11 +83,18 @@ struct FluxFormState: Codable {
         upsamplePrompt = try? c.decode(Bool.self, forKey: .upsamplePrompt)
         layout = try? c.decode([Flux3LayoutElement].self, forKey: .layout)
         editLayout = try? c.decode([Flux3LayoutElement].self, forKey: .editLayout)
+        tuning = try? c.decode([String: FluxTuning].self, forKey: .tuning)
     }
 }
 
+/// One Flux model's last steps and guidance.
+struct FluxTuning: Codable, Equatable {
+    var steps: Int
+    var guidance: Double
+}
+
 /// Ideogram 4's last-used form. Its preset, size and precision fall back to the
-/// Settings → Models → Ideogram defaults when unsaved.
+/// model's built-in starting values when unsaved.
 struct Ideogram4FormState: Codable {
     var preset: Ideogram4Preset?
     var width: Int?
@@ -130,11 +142,4 @@ struct LegacyGlobalForms {
     var ideogramWidth: Int?
     var ideogramHeight: Int?
     var ideogramQuantize: Int?
-
-    /// Settings → Models → Ideogram's defaults before any are saved: what that
-    /// form edited until now, or nil when nothing was ever set.
-    var ideogramDefaults: ModelDefaults? {
-        guard ideogramWidth != nil || ideogramHeight != nil || ideogramQuantize != nil else { return nil }
-        return ModelDefaults(quantize: ideogramQuantize, width: ideogramWidth, height: ideogramHeight)
-    }
 }

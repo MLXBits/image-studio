@@ -130,7 +130,7 @@ A large thank-you. Unlocks nothing.
 ### Tip review notes (max 4000)
 
 ```text
-A tip to support the developer. It is a consumable that unlocks no features or content. Open it from the app menu: MLXBits Image Studio ▸ Support MLXBits Image Studio…, or Settings ▸ Advanced ▸ Support. The same window offers all three tips.
+A tip to support the developer. It is a consumable that unlocks no features or content. Open it from the app menu: MLXBits Image Studio ▸ Support MLXBits Image Studio…. The same window offers all three tips.
 ```
 
 ## App Review

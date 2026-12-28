@@ -174,7 +174,7 @@ struct PublishedRepoRouteTests {
     @Test func krea2IsStepDistilledButKeepsItsGuidance() {
         #expect(FluxModelVariant.krea2.isStepDistilled)
         #expect(!FluxModelVariant.krea2.isDistilled)
-        #expect(ModelDefaults(guidance: 3.0).resolved(for: .krea2).guidance == 3.0)
+        #expect(ModelDefaults().resolved(for: .krea2, megapixels: 1).guidance == FluxModelVariant.krea2.defaultGuidance)
         #expect(!FluxModelVariant.zimage.isStepDistilled)
     }
 }
