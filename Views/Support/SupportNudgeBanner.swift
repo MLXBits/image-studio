@@ -16,7 +16,11 @@ struct SupportNudgeBanner: View {
                 Text(SupportNudge.message)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    // Never a fixed vertical size: the window's minimum is measured at a narrow
+                    // width, where the whole message wraps taller than the window (#181).
+                    .lineLimit(2)
+                    // The whole message, when two lines cut it short.
+                    .help(SupportNudge.message)
                 Spacer()
                 Button("No Thanks") { support.retireNudge() }
                     .buttonStyle(.bordered)
