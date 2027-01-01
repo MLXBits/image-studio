@@ -218,7 +218,7 @@ struct ImageMetadataInfo {
     init(seedVR2Job job: SeedVR2Job) {
         self.init(
             upscaleModel: job.modelLabel, scale: job.scale, settings: Self.softnessText(job.softness),
-            seed: job.resolvedSeed ?? job.seed, source: UpscaleSource(forImageAt: job.sourcePath),
+            seed: job.resolvedSeed ?? job.seed, source: job.source,
             width: job.width, height: job.height
         )
         filePath = job.outputPath
@@ -226,7 +226,7 @@ struct ImageMetadataInfo {
         generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
     }
 
-    init(kandinsky meta: KandinskyMetadata, path: String?) {
+    init(kandinsky meta: KandinskyMetadata, path: String) {
         let model = KandinskyModel(rawValue: meta.model) ?? .full
         self.init(
             upscaleModel: "\(Terms.kandinsky) \(model.sizeLabel)", scale: meta.scale,
@@ -239,7 +239,12 @@ struct ImageMetadataInfo {
     }
 
     @MainActor init(kandinskyJob job: KandinskyJob) {
-        self.init(kandinsky: .from(job: job), path: job.outputPath)
+        self.init(
+            upscaleModel: job.modelLabel, scale: job.scale, settings: KandinskyJob.creativityLabel(job.creativity),
+            seed: nil, source: job.source, width: job.width, height: job.height
+        )
+        filePath = job.outputPath
+        log = job.log.isEmpty ? nil : job.log
         generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
     }
 

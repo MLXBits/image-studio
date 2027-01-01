@@ -51,6 +51,15 @@ class UpscaleJob: Identifiable {
         set {} // swiftlint:disable:this unused_setter_value
     }
 
+    /// The generation the source image came from. A finished job's is in its own sidecar,
+    /// which still has it once the source image is moved or deleted.
+    var source: UpscaleSource {
+        if let outputPath, let saved = AnySidecar.read(forImageAt: outputPath) {
+            return UpscaleSource(saved)
+        }
+        return UpscaleSource(forImageAt: sourcePath)
+    }
+
     var progressFraction: Double {
         guard totalSteps > 0 else { return 0 }
         return Double(currentStep) / Double(totalSteps)

@@ -132,6 +132,24 @@ struct KandinskyTests {
         }
     }
 
+    /// The result's own sidecar keeps the prompt once the original is gone.
+    @Test func aFinishedUpscaleShowsItsPromptWithoutTheOriginal() throws {
+        try withFolder { dir in
+            let original = dir.appendingPathComponent("krea2_1.png").path
+            MetadataSidecar.write(Krea2Metadata.from(job: Krea2Job(prompt: "a heron")), for: original)
+            let kandinsky = KandinskyJob(sourcePath: original)
+            kandinsky.outputPath = dir.appendingPathComponent("kandinsky_1.png").path
+            let seedVR2 = SeedVR2Job(sourcePath: original)
+            seedVR2.outputPath = dir.appendingPathComponent("seedvr2_1.png").path
+            try MetadataSidecar.write(KandinskyMetadata.from(job: kandinsky), for: #require(kandinsky.outputPath))
+            try MetadataSidecar.write(SeedVR2Metadata.from(job: seedVR2), for: #require(seedVR2.outputPath))
+            try FileManager.default.removeItem(atPath: dir.appendingPathComponent("krea2_1.json").path)
+
+            #expect(ImageMetadataInfo(kandinskyJob: kandinsky).prompt == "a heron")
+            #expect(ImageMetadataInfo(seedVR2Job: seedVR2).prompt == "a heron")
+        }
+    }
+
     @Test func theSidecarRecordsWhatRan() throws {
         try withFolder { dir in
             let path = dir.appendingPathComponent("kandinsky_1.png").path
