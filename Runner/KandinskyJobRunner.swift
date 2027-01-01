@@ -53,22 +53,32 @@ enum KandinskyRunnerSpec: @MainActor JobRunnerSpec {
     /// never runs locally instead.
     static func comfyGraph(job: KandinskyJob, settings _: AppSettings, client: ComfyUIClient) async throws -> ComfyGraph? {
         guard let size = orientedPixelSize(ofImageAt: job.sourcePath) else {
-            throw ComfyUIError.decodeFailed("could not read the source image at \(job.sourcePath)")
+            throw ComfyUIError.decodeFailed(String(
+                localized: "could not read the source image at \(job.sourcePath)", comment: "Why a Kandinsky upscale on ComfyUI failed"
+            ))
         }
         guard let geometry = ComfyUIClient.kandinskyGeometry(
             sourceWidth: Int(size.width), sourceHeight: Int(size.height), scale: job.scale
         ) else {
-            throw ComfyUIError.executionFailed("ComfyUI needs each side of the result between 64 and 32,768 pixels")
+            throw ComfyUIError.executionFailed(String(
+                localized: "ComfyUI needs each side of the result between 64 and 32,768 pixels",
+                comment: "Why a Kandinsky upscale on ComfyUI failed"
+            ))
         }
         guard try await client.hasNode(ComfyUIClient.kandinskySchedulerNode) else {
-            throw ComfyUIError.executionFailed("the server has no Kandinsky ImageSR nodes — update ComfyUI to 0.50 or later")
+            throw ComfyUIError.executionFailed(String(
+                localized: "the server has no \(Terms.kandinsky) nodes — update ComfyUI to 0.50 or later",
+                comment: "Why a Kandinsky upscale on ComfyUI failed"
+            ))
         }
         let unets = try await client.loaderOptions(nodeClass: "UNETLoader", input: "unet_name")
         let vaes = try await client.loaderOptions(nodeClass: "VAELoader", input: "vae_name")
         guard let files = ComfyUIClient.pickKandinskyFiles(unets: unets, vaes: vaes) else {
             throw ComfyUIError.executionFailed(
-                "no Kandinsky ImageSR 2.0 model on the server — expected Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors in "
-                    + "models/diffusion_models and the FLUX.1 VAE (ae.safetensors) in models/vae"
+                String(localized: """
+                no \(Terms.kandinsky) 2.0 model on the server — expected Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors in \
+                models/diffusion_models and the FLUX.1 VAE (ae.safetensors) in models/vae
+                """, comment: "Why a Kandinsky upscale on ComfyUI failed")
             )
         }
         // The sidecar records what ran: the server's 4B, at its file's precision.

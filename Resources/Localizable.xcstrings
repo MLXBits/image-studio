@@ -565,6 +565,9 @@
     "3×" : {
 
     },
+    "3B" : {
+
+    },
     "3B — fast" : {
 
     },
@@ -574,10 +577,16 @@
     "4×" : {
 
     },
+    "4B" : {
+
+    },
     "4B — quality" : {
 
     },
     "5" : {
+
+    },
+    "7B" : {
 
     },
     "7B — quality" : {
@@ -992,6 +1001,9 @@
     "ComfyUI" : {
 
     },
+    "ComfyUI needs each side of the result between 64 and 32,768 pixels" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
+    },
     "ComfyUI server URL" : {
 
     },
@@ -1124,6 +1136,9 @@
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
     },
+    "could not read the source image at %@" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
+    },
     "Couldn't Add the Image" : {
       "comment" : "Alert title"
     },
@@ -1235,6 +1250,9 @@
     },
     "Creativity" : {
 
+    },
+    "creativity %lld" : {
+      "comment" : "An upscale's Creativity setting, 0 to 8, in a list of its settings"
     },
     "Creativity value" : {
 
@@ -2340,6 +2358,9 @@
     },
     "Next image" : {
 
+    },
+    "no %@ 2.0 model on the server — expected Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors in models/diffusion_models and the FLUX.1 VAE (ae.safetensors) in models/vae" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
     },
     "No elements yet" : {
 
@@ -3843,6 +3864,9 @@
     "The search or filters hide the only image." : {
 
     },
+    "the server has no %@ nodes — update ComfyUI to 0.50 or later" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
+    },
     "The server hit an internal error. Its console, where ComfyUI is running, shows which node or field failed." : {
       "comment" : "ComfyUI failure: where to look"
     },
@@ -4046,6 +4070,9 @@
 
     },
     "Use this checkpoint in the main window" : {
+
+    },
+    "VAE" : {
 
     },
     "Version %@ is available" : {

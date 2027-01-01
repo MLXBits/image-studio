@@ -229,7 +229,8 @@ struct ImageMetadataInfo {
     init(kandinsky meta: KandinskyMetadata, path: String?) {
         let model = KandinskyModel(rawValue: meta.model) ?? .full
         self.init(
-            upscaleModel: "\(Terms.kandinsky) \(model.sizeLabel)", scale: meta.scale, settings: "creativity \(meta.creativity)",
+            upscaleModel: "\(Terms.kandinsky) \(model.sizeLabel)", scale: meta.scale,
+            settings: KandinskyJob.creativityLabel(meta.creativity),
             seed: nil, source: meta.source, width: meta.width, height: meta.height
         )
         filePath = path

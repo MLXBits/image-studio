@@ -30,7 +30,7 @@ final class KandinskyJob: UpscaleJob, Codable {
     }
 
     var displayName: String {
-        "\(modelLabel) · \(scale)× · creativity \(creativity)"
+        "\(modelLabel) · \(scale)× · \(Self.creativityLabel(creativity))"
     }
 
     init(
@@ -67,5 +67,12 @@ final class KandinskyJob: UpscaleJob, Codable {
         try c.encode(creativity, forKey: .creativity)
         try c.encode(isFlash, forKey: .isFlash)
         try encodeRunState(to: encoder)
+    }
+}
+
+extension KandinskyJob {
+    /// "creativity 4", as the queue and the metadata panel list it beside the scale.
+    nonisolated static func creativityLabel(_ creativity: Int) -> String {
+        String(localized: "creativity \(creativity)", comment: "An upscale's Creativity setting, 0 to 8, in a list of its settings")
     }
 }

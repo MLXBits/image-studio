@@ -92,15 +92,15 @@ extension ModelDefaultsView {
     }
 
     /// Which server file a remote upscale at this size would load, from the discovered loader options.
-    private func seedVR2ServerFile(label: String, models: ComfyModelStore, is7B: Bool) -> some View {
+    private func seedVR2ServerFile(label: LocalizedStringResource, models: ComfyModelStore, is7B: Bool) -> some View {
         upscalerServerFile(
             label, file: ComfyUIClient.pickSeedVR2Files(unets: models.unets, vaes: models.vaes, is7B: is7B)?.unet, models: models
         )
     }
 
     /// The server file an upscale would load, or that the server has none once its lists are in.
-    func upscalerServerFile(_ label: String, file: String?, models: ComfyModelStore) -> some View {
-        LabeledContent(label) {
+    func upscalerServerFile(_ label: LocalizedStringResource, file: String?, models: ComfyModelStore) -> some View {
+        LabeledContent {
             if let file {
                 Text(file).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             } else if case .loaded = models.status {
@@ -108,6 +108,8 @@ extension ModelDefaultsView {
             } else {
                 Text("—").font(.caption).foregroundStyle(.secondary)
             }
+        } label: {
+            Text(label)
         }
     }
 }
