@@ -37,6 +37,7 @@ struct ReplayTargetTests {
         case let .zimage(meta): meta.board
         case let .qwen21(meta): meta.board
         case let .seedVR2(meta): meta.board
+        case let .kandinsky(meta): meta.board
         case nil: nil
         }
     }

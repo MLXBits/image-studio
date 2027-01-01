@@ -68,8 +68,8 @@ the Python driver and `Runner/DriverProtocol.swift`.
 
 ## Naming conventions
 
-Six model families, defined in `Models/ModelFamily.swift`: `flux`, `ideogram4`,
-`krea2`, `zimage`, `qwen21`, `seedvr2`. Files follow the family name exactly:
+Seven model families, defined in `Models/ModelFamily.swift`: `flux`, `ideogram4`,
+`krea2`, `zimage`, `qwen21`, `seedvr2`, `kandinsky`. Files follow the family name exactly:
 
 | Concern | Path |
 |---|---|
@@ -88,13 +88,14 @@ Glob for these rather than grepping file contents.
    `FluxJobStore`), its panel state is `Stores/ParamsPanelState.swift`, and its
    views live in `Views/ParamsPanel/`, not `Views/Flux/`. There is no
    `Views/Flux/` directory.
-2. **SeedVR2 has no `Views/SeedVR2/`.** It is an upscale action on an existing
-   image, not a pickable family, so its own UI is
-   `Views/PreviewPane/SeedVR2UpscaleSheet.swift`; its queue and previews are
-   the shared ones.
-   It appears in `ModelFamily` only to get its own `GenerationCoordinator` gate
-   identity (the OOM guard that serializes it against generative runs).
-   `ModelFamily.generative` is the list that excludes it.
+2. **The upscalers, SeedVR2 and Kandinsky ImageSR, have no `Views/<Family>/`.**
+   An upscale is an action on an existing image, not a pickable family, so both
+   share `Views/PreviewPane/UpscaleSheet.swift`, one pane each; their queues and
+   previews are the shared ones. Their jobs subclass `Models/UpscaleJob.swift`, and
+   their stores are `UpscaleJobStore<Job>` (`Stores/UpscaleJobStore.swift`).
+   They appear in `ModelFamily` only to get their own `GenerationCoordinator` gate
+   identity (the OOM guard that serializes them against generative runs).
+   `ModelFamily.upscalers` lists them and `ModelFamily.generative` excludes them.
 3. **Ideogram 4 is much larger than the others.** It has a caption editor and
    uses the bounding-box canvas. The canvas (`BBoxEditorView` plus `+Canvas`,
    `+Gestures`, `+Subviews` extensions, `BBoxGeometry`, `BBoxTemplates`) lives in
@@ -147,7 +148,7 @@ the DMG's Custom Python (mflux tools and the warm driver only). Add new tools to
 Adding Z-Image touched 24 files. In dependency order:
 
 1. `Models/ModelFamily.swift` — add the case; add to `.generative` unless it is
-   an action like SeedVR2.
+   an upscaler, which goes in `.upscalers`.
 2. `Models/<Family>Job.swift` — the job model, conforming to `GeneratedJob`.
 3. `Models/FluxModelCatalog.swift` — model IDs, variants, defaults. Also the variant's
    `guide` (`Models/ModelGuide.swift`; the compiler enforces it) and its section in
@@ -200,9 +201,10 @@ Adding Z-Image touched 24 files. In dependency order:
    every menu and button offering an image as a source reads that one rule.
 10. Metadata and constraints:
     - `Utilities/MetadataSidecar.swift`: the sidecar type, with an optional
-      `family` field, and a `source…` field on `SeedVR2Metadata`.
+      `family` field, and a `source…` field on `UpscaleMetadata` and both
+      upscalers' sidecars.
     - `Utilities/AnySidecar.swift`: a `SidecarFamily` case, the `SidecarMetadata`
-      conformance, and the `decode`, `filed(under:)`, `family` and `SeedVR2Source`
+      conformance, and the `decode`, `filed(under:)`, `family` and `UpscaleSource`
       cases. Also the upscale source in `replayTarget`, which the compiler does not
       check. Never a `legacyFamily` rule: new sidecars are always tagged.
     - `Utilities/GallerySearch.swift` (its `haystack` case) and

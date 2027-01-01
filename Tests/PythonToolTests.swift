@@ -21,6 +21,9 @@ struct PythonToolTests {
 
     @Test func onlyMfluxToolsFollowTheCustomPython() {
         #expect(PythonTool.allCases.filter(\.isMflux)
-            == [.flux2, .flux2Edit, .flux3, .flux3Edit, .ideogram4, .krea2, .zImage, .zImageTurbo, .qwen21Edit, .seedVR2])
+            == [
+                .flux2, .flux2Edit, .flux3, .flux3Edit, .ideogram4, .krea2, .zImage, .zImageTurbo, .qwen21Edit, .seedVR2,
+                .kandinsky,
+            ])
     }
 }

@@ -27,7 +27,7 @@ enum SourceImageInput: Equatable {
             }
         case .krea2, .zimage: .img2img
         case .qwen21: .editReference
-        case .ideogram4, .seedvr2: nil
+        case .ideogram4, .seedvr2, .kandinsky: nil
         }
     }
 

@@ -412,6 +412,39 @@ nonisolated struct SeedVR2Metadata: Codable {
     var sourceQwen21: Qwen21Metadata?
 }
 
+nonisolated struct KandinskyMetadata: Codable {
+    @MainActor static func from(job: KandinskyJob) -> Self {
+        let source = UpscaleSource(forImageAt: job.sourcePath)
+        return Self(
+            sourcePath: job.sourcePath, model: job.model.rawValue, scale: job.scale, creativity: job.creativity,
+            quantize: job.quantize, width: job.width, height: job.height, board: job.board.isEmpty ? nil : job.board,
+            generatedAt: job.completedAt ?? Date(), startedAt: job.startedAt, log: job.log.isEmpty ? nil : job.log,
+            sourceFlux: source.flux, sourceIdeogram4: source.ideogram4, sourceKrea2: source.krea2,
+            sourceZImage: source.zimage, sourceQwen21: source.qwen21
+        )
+    }
+
+    /// The family tag (``SidecarFamily``), set by ``MetadataSidecar/write(_:for:)``.
+    var family: String?
+    var sourcePath: String
+    /// A ``KandinskyModel`` raw value. Always the 4B's for a ComfyUI run.
+    var model: String
+    var scale: Int
+    var creativity: Int
+    var quantize: Int
+    var width: Int
+    var height: Int
+    var board: String?
+    var generatedAt: Date
+    var startedAt: Date?
+    var log: String?
+    var sourceFlux: GenerationMetadata?
+    var sourceIdeogram4: Ideogram4Metadata?
+    var sourceKrea2: Krea2Metadata?
+    var sourceZImage: ZImageMetadata?
+    var sourceQwen21: Qwen21Metadata?
+}
+
 enum MetadataSidecar {
     /// Writes `metadata` as the sidecar of `imagePath`, tagged with its family.
     /// The tag comes from the type, so every sidecar carries the right one.

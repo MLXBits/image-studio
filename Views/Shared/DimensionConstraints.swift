@@ -197,7 +197,7 @@ extension FluxModelVariant {
         case .zimage: .zimage
         case .qwen21: .qwen21
         case .flux: isFlux ? .flux2 : .legacy
-        case .ideogram4, .seedvr2: .legacy
+        case .ideogram4, .seedvr2, .kandinsky: .legacy
         }
     }
 }

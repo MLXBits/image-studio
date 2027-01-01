@@ -114,7 +114,7 @@ enum ModelInventory {
     }
 
     /// The cache folders the Models window accounts for: every model at every precision, plus the
-    /// SeedVR2 and Gemma repos, each only if it exists on disk.
+    /// upscalers' and Gemma repos, each only if it exists on disk.
     static func listedRepoFolders(hubDir: URL, seedVR2Repo: String?, gemmaRepo: String?) -> [URL] {
         let models = FluxModelVariant.allModels.flatMap { model in
             quantOrder.compactMap { model.hubCacheFolder(quantize: $0, hubDir: hubDir) }
@@ -122,7 +122,7 @@ enum ModelInventory {
         let tools = [seedVR2Repo, gemmaRepo].compactMap { $0 }
             .map { ModelDownloadStore.cacheFolder(repo: $0, hubDir: hubDir) }
             .filter { FileManager.default.fileExists(atPath: $0.path) }
-        return models + tools
+        return models + KandinskyModel.cachedFolders(hubDir: hubDir) + tools
     }
 
     /// The old mflux-save copies the runner still loads instead of a hub repo

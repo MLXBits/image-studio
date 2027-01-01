@@ -17,6 +17,7 @@ final class FamilyRegistry {
     let zimage: FamilyQueue<ZImageRunnerSpec>
     let qwen21: FamilyQueue<Qwen21RunnerSpec>
     let seedVR2: FamilyQueue<SeedVR2RunnerSpec>
+    let kandinsky: FamilyQueue<KandinskyRunnerSpec>
 
     /// One queue per family, in ``GenerationCoordinator/runOrder``.
     var all: [any AnyFamilyQueue] {
@@ -55,12 +56,12 @@ final class FamilyRegistry {
     }
 
     private var members: [any RegisteredFamilyQueue] {
-        [flux, ideogram4, krea2, zimage, qwen21, seedVR2]
+        [flux, ideogram4, krea2, zimage, qwen21, seedVR2, kandinsky]
     }
 
     /// Every generative runner gets `driver`: one warm process that keeps a
     /// single model, so a cross-family switch evicts before it loads (see the
-    /// gate). SeedVR2 runs as a CLI and never uses it.
+    /// gate). The upscalers run as a CLI and never use it.
     init(driver: MfluxDriverController) {
         flux = FamilyQueue(store: JobStore(), runner: FluxJobRunner())
         ideogram4 = FamilyQueue(store: Ideogram4JobStore(), runner: Ideogram4JobRunner())
@@ -68,6 +69,7 @@ final class FamilyRegistry {
         zimage = FamilyQueue(store: ZImageJobStore(), runner: ZImageJobRunner())
         qwen21 = FamilyQueue(store: Qwen21JobStore(), runner: Qwen21JobRunner())
         seedVR2 = FamilyQueue(store: SeedVR2JobStore(), runner: SeedVR2JobRunner())
+        kandinsky = FamilyQueue(store: KandinskyJobStore(), runner: KandinskyJobRunner())
         for member in members where ModelFamily.generative.contains(member.family) {
             member.useDriver(driver)
         }

@@ -9,6 +9,7 @@ enum PreviewState {
     case activeZImageJob(ZImageJob)
     case activeQwen21Job(Qwen21Job)
     case activeSeedVR2Job(SeedVR2Job)
+    case activeKandinskyJob(KandinskyJob)
     case galleryItem(GalleryItem)
 
     /// The queue job the preview shows, of whichever family. Nil when idle or
@@ -21,6 +22,7 @@ enum PreviewState {
         case let .activeZImageJob(job): job
         case let .activeQwen21Job(job): job
         case let .activeSeedVR2Job(job): job
+        case let .activeKandinskyJob(job): job
         case .idle, .galleryItem: nil
         }
     }
@@ -152,25 +154,10 @@ struct PreviewPaneView: View {
                     }
 
                 case let .activeSeedVR2Job(job):
-                    jobPreview(job, placeholder: "Upscaling…") {
-                        // Replays the source from the upscale's written sidecar, like its gallery item.
-                        JobCompletedPreviewView(
-                            job: job,
-                            sidecarOf: { job in
-                                job.outputPath
-                                    .flatMap { MetadataSidecar.read(SeedVR2Metadata.self, for: $0) }?
-                                    .replaySidecar
-                            },
-                            infoOf: { ImageMetadataInfo(seedVR2Job: $0) },
-                            onReplay: onReplay,
-                            sourceImage: sourceImage,
-                            onShowFullSize: onShowFullSize,
-                            onUpscale: onUpscale,
-                            logTitle: "Upscale Log"
-                        )
-                    } failed: { message in
-                        FailedJobView(title: "Upscale failed", message: message, log: job.log, onRetry: onRetry)
-                    }
+                    upscalePreview(job) { ImageMetadataInfo(seedVR2Job: $0) }
+
+                case let .activeKandinskyJob(job):
+                    upscalePreview(job) { ImageMetadataInfo(kandinskyJob: $0) }
 
                 case let .galleryItem(item):
                     GalleryItemDetailView(
@@ -309,6 +296,29 @@ struct PreviewPaneView: View {
             onShowFullSize: onShowFullSize,
             onUpscale: onUpscale
         )
+    }
+
+    /// An upscale's preview, whichever upscaler made it. Its completed view replays the
+    /// source from the upscale's written sidecar, like its gallery item.
+    private func upscalePreview<Job: UpscaleStoredJob>(
+        _ job: Job, infoOf: @escaping (Job) -> ImageMetadataInfo
+    ) -> some View {
+        jobPreview(job, placeholder: "Upscaling…") {
+            JobCompletedPreviewView(
+                job: job,
+                sidecarOf: { job in
+                    job.outputPath.flatMap { AnySidecar.read(forImageAt: $0)?.upscale?.replaySidecar }
+                },
+                infoOf: infoOf,
+                onReplay: onReplay,
+                sourceImage: sourceImage,
+                onShowFullSize: onShowFullSize,
+                onUpscale: onUpscale,
+                logTitle: "Upscale Log"
+            )
+        } failed: { message in
+            FailedJobView(title: "Upscale failed", message: message, log: job.log, onRetry: onRetry)
+        }
     }
 
     // MARK: - Escape monitor

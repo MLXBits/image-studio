@@ -41,13 +41,22 @@ struct GalleryItemFamilyTests {
         case .krea2: .krea2(Krea2Metadata.from(job: Krea2Job(prompt: "a")))
         case .zimage: .zimage(ZImageMetadata.from(job: ZImageJob(prompt: "a")))
         case .qwen21: .qwen21(Qwen21Metadata.from(job: Qwen21Job(prompt: "a")))
-        case .seedvr2: nil
+        case .seedvr2, .kandinsky: nil
         }
     }
 
     @Test(arguments: [ModelFamily.flux, .ideogram4, .krea2, .zimage, .qwen21])
     func anUpscaleIsInItsSourcesFamily(family: ModelFamily) {
         #expect(item("seedvr2_1.png", sidecar: upscale(source: generation(of: family))).modelFamily == family)
+    }
+
+    @Test func aKandinskyUpscaleIsInItsSourcesFamily() {
+        var meta = KandinskyMetadata.from(job: KandinskyJob(sourcePath: "/out/a.png"))
+        meta.sourceZImage = ZImageMetadata.from(job: ZImageJob(prompt: "a"))
+        #expect(item("kandinsky_1.png", sidecar: .kandinsky(meta)).modelFamily == .zimage)
+        meta.sourceZImage = nil
+        #expect(item("kandinsky_1.png", sidecar: .kandinsky(meta)).modelFamily == .flux)
+        #expect(item("seedvr2_1.png", sidecar: upscale(source: .kandinsky(meta))).modelFamily == .flux)
     }
 
     /// The first family whose prefix a name starts with claims it, so no prefix

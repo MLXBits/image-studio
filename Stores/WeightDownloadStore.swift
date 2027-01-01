@@ -26,6 +26,7 @@ nonisolated extension HFDownloadSpec: Decodable {
 enum DownloadTarget: Hashable {
     case weights(FluxModelVariant, quantize: Int)
     case seedVR2(is7B: Bool)
+    case kandinsky(KandinskyModel, quantize: Int)
 }
 
 /// Model downloads: an `hf download` of the mflux-community repo a model loads
@@ -259,11 +260,12 @@ final class WeightDownloadStore {
         }
     }
 
-    /// Clears every finished SeedVR2 run, as the Models window leaves its row.
-    func dismissFinishedSeedVR2() {
+    /// Clears every finished run of an upscaler, as the Models window leaves its row.
+    func dismissFinishedUpscalers() {
         for (target, _) in runs {
-            if case .seedVR2 = target {
-                dismiss(target)
+            switch target {
+            case .seedVR2, .kandinsky: dismiss(target)
+            case .weights: break
             }
         }
     }

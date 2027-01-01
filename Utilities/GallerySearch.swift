@@ -31,7 +31,7 @@ nonisolated enum GallerySearch {
         case let .krea2(meta): appendBasics(meta.prompt, meta.seed, meta.loras)
         case let .zimage(meta): appendBasics(meta.prompt, meta.seed, meta.loras)
         case let .qwen21(meta): appendBasics(meta.prompt, meta.seed, meta.loras)
-        case .seedVR2, nil: break
+        case .seedVR2, .kandinsky, nil: break
         }
         return parts.joined(separator: " ").lowercased()
     }

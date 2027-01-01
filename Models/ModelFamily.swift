@@ -16,11 +16,13 @@ nonisolated enum ModelFamily: String, CaseIterable, Codable {
     /// distinct ``GenerationCoordinator`` gate identity (serializes against the
     /// generative families — the OOM guard). Excluded from LoRA/generative UI.
     case seedvr2 = "SeedVR2"
+    /// Kandinsky ImageSR 2.0, the other upscaler (see ``KandinskyJobRunner``).
+    case kandinsky = "Kandinsky ImageSR"
 
-    /// Families the user can pick and generate with (excludes the upscaler).
+    /// Families the user can pick and generate with (excludes the upscalers).
     static let generative: [Self] = [.flux, .ideogram4, .krea2, .zimage, .qwen21]
     /// The actions on an existing image, each with its own queue. Never picked.
-    static let upscalers: [Self] = [.seedvr2]
+    static let upscalers: [Self] = [.seedvr2, .kandinsky]
 
     var isUpscaler: Bool {
         Self.upscalers.contains(self)
@@ -53,6 +55,7 @@ nonisolated extension ModelFamily {
         case .zimage: "zimage"
         case .qwen21: "qwen21"
         case .seedvr2: "seedvr2"
+        case .kandinsky: "kandinsky"
         }
     }
 
@@ -76,6 +79,7 @@ nonisolated extension SidecarFamily {
         case .zimage: .zimage
         case .qwen21: .qwen21
         case .seedvr2: .seedvr2
+        case .kandinsky: .kandinsky
         }
     }
 }

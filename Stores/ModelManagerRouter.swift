@@ -8,6 +8,7 @@ final class ModelManagerRouter {
         case model(FluxModelVariant)
         case custom
         case seedVR2
+        case kandinsky
         case gemma
     }
 
@@ -91,12 +92,13 @@ final class ModelManagerRouter {
 }
 
 extension ModelManagerRouter.Item {
-    /// The entry as stored: "model:<variant>", "custom", "seedVR2" or "gemma".
+    /// The entry as stored: "model:<variant>", "custom", "seedVR2", "kandinsky" or "gemma".
     var storageValue: String {
         switch self {
         case let .model(variant): "model:\(variant.rawValue)"
         case .custom: "custom"
         case .seedVR2: "seedVR2"
+        case .kandinsky: "kandinsky"
         case .gemma: "gemma"
         }
     }
@@ -106,6 +108,7 @@ extension ModelManagerRouter.Item {
         switch storageValue {
         case "custom": self = .custom
         case "seedVR2": self = .seedVR2
+        case "kandinsky": self = .kandinsky
         case "gemma": self = .gemma
         default:
             let prefix = "model:"

@@ -14,21 +14,26 @@ extension ModelDefaultsView {
         case zimage(FluxModelVariant)
         case qwen21
         case seedVR2
+        case kandinsky
 
         /// True for the forms with ComfyUI file pickers, which ask the server
         /// for its files when they open.
         var discoversServerFiles: Bool {
             switch self {
-            case .fluxComfy, .krea2, .qwen21, .seedVR2: true
+            case .fluxComfy, .krea2, .qwen21, .seedVR2, .kandinsky: true
             case .flux, .ideogram4, .zimage: false
             }
         }
 
         init(_ selection: Selection) {
-            guard case let .model(model) = selection else {
-                self = .seedVR2
-                return
+            switch selection {
+            case .seedVR2: self = .seedVR2
+            case .kandinsky: self = .kandinsky
+            case let .model(model): self.init(model)
             }
+        }
+
+        private init(_ model: FluxModelVariant) {
             switch model.family {
             case .flux:
                 let onComfy = FluxModelVariant.builtIn.contains(model) || model.isFlux3
@@ -38,6 +43,7 @@ extension ModelDefaultsView {
             case .zimage: self = .zimage(model)
             case .qwen21: self = .qwen21
             case .seedvr2: self = .seedVR2
+            case .kandinsky: self = .kandinsky
             }
         }
     }

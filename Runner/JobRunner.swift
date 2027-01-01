@@ -454,7 +454,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             return
         }
         // A Custom Python has only the launchers its mflux installed. Edit mode and
-        // SeedVR2 aren't gated by availableModels, so say which one is missing here
+        // the upscalers aren't gated by availableModels, so say which one is missing here
         // rather than let run_tool exit 127 with "no installed tool".
         guard settings.toolchain.hasTool(tool) else {
             let message = String(
@@ -956,7 +956,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
         stopWeightWatch()
         guard ModelDownloadStore.needsFetch(model, offline: settings.hfOffline) else { return }
         let folder = ModelDownloadStore.cacheFolder(repo: model, hubDir: settings.hfHubDir)
-        let known = FluxModelVariant.publishedSizeBytes(repo: model)
+        let known = FluxModelVariant.publishedSizeBytes(repo: model) ?? KandinskyModel.publishedSizeBytes(repo: model)
         weightWatch = Task { [weak self] in
             let status = { await Task.detached(priority: .utility) { ModelDownloadStore.blobStatus(in: folder) }.value }
             var lastBytes = await status().bytes

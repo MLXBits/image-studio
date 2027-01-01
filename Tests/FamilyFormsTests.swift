@@ -16,9 +16,9 @@ struct FamilyFormsTests {
         #expect(forms.form(for: .qwen21) === forms.qwen21)
     }
 
-    /// SeedVR2 is an upscale action, never the picked family, so it has no form.
-    @Test func seedVR2HasNoForm() {
-        #expect(forms.form(for: .seedvr2) == nil)
+    /// An upscaler is an action, never the picked family, so it has no form.
+    @Test func anUpscalerHasNoForm() {
+        #expect(ModelFamily.upscalers.allSatisfy { forms.form(for: $0) == nil })
     }
 
     @Test func allIsEveryGenerativeFamilysFormInOrder() {

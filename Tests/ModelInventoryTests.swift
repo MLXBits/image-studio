@@ -112,9 +112,13 @@ struct ModelInventoryTests {
         let gemmaFolder = ModelDownloadStore.cacheFolder(repo: "org/gemma", hubDir: hub)
         try fm.createDirectory(at: kreaFolder, withIntermediateDirectories: true)
         try fm.createDirectory(at: gemmaFolder, withIntermediateDirectories: true)
+        let kandinsky = KandinskyModel.flash.publishedRepoID(quantize: 4)
+        let kandinskyFolder = ModelDownloadStore.cacheFolder(repo: kandinsky, hubDir: hub)
+        try fm.createDirectory(at: kandinskyFolder, withIntermediateDirectories: true)
         let listed = ModelInventory.listedRepoFolders(hubDir: hub, seedVR2Repo: "numz/SeedVR2_comfyUI", gemmaRepo: "org/gemma")
-        #expect(Set(listed) == [kreaFolder, gemmaFolder])
-        #expect(listed.count == 2)
+        #expect(Set(listed) == [kreaFolder, gemmaFolder, kandinskyFolder])
+        #expect(listed.count == 3)
+        #expect(HFCacheVerdictStore.requests(hubDir: hub).first { $0.repo == kandinsky }?.family == "kandinsky-flash")
     }
 
     /// A model the runner loads from an old mflux-save copy shows as cached, so its

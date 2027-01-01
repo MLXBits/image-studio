@@ -3,7 +3,7 @@ import Foundation
 /// The family a sidecar belongs to, as the `family` tag every sidecar carries
 /// from this build on. The raw values are written to disk: never change one.
 nonisolated enum SidecarFamily: String, CaseIterable {
-    case flux, ideogram4, krea2, zimage, qwen21, seedvr2
+    case flux, ideogram4, krea2, zimage, qwen21, seedvr2, kandinsky
 }
 
 /// The JSON metadata a family writes beside each image it saves.
@@ -40,6 +40,10 @@ nonisolated extension SeedVR2Metadata: UpscaleMetadata {
     static let sidecarFamily = SidecarFamily.seedvr2
 }
 
+nonisolated extension KandinskyMetadata: UpscaleMetadata {
+    static let sidecarFamily = SidecarFamily.kandinsky
+}
+
 /// One image's sidecar, read once and classified as the family that wrote it.
 /// The gallery and an upscale both use this, so they always agree.
 nonisolated enum AnySidecar {
@@ -49,6 +53,7 @@ nonisolated enum AnySidecar {
     case zimage(ZImageMetadata)
     case qwen21(Qwen21Metadata)
     case seedVR2(SeedVR2Metadata)
+    case kandinsky(KandinskyMetadata)
 
     /// Reads and classifies the sidecar beside `imagePath`. Nil when there is
     /// none, or when it does not decode as its family.
@@ -81,6 +86,7 @@ nonisolated enum AnySidecar {
         case .zimage: MetadataSidecar.decode(ZImageMetadata.self, from: data).map(zimage)
         case .qwen21: MetadataSidecar.decode(Qwen21Metadata.self, from: data).map(qwen21)
         case .seedvr2: MetadataSidecar.decode(SeedVR2Metadata.self, from: data).map(seedVR2)
+        case .kandinsky: MetadataSidecar.decode(KandinskyMetadata.self, from: data).map(kandinsky)
         }
     }
 
@@ -121,6 +127,7 @@ nonisolated extension AnySidecar {
         case .zimage: .zimage
         case .qwen21: .qwen21
         case .seedVR2: .seedvr2
+        case .kandinsky: .kandinsky
         }
     }
 
@@ -137,6 +144,7 @@ nonisolated extension AnySidecar {
         switch self {
         case .flux, .ideogram4, .krea2, .zimage, .qwen21: nil
         case let .seedVR2(meta): meta
+        case let .kandinsky(meta): meta
         }
     }
 
@@ -149,6 +157,7 @@ nonisolated extension AnySidecar {
         case let .zimage(meta): .zimage(meta.filed(under: board))
         case let .qwen21(meta): .qwen21(meta.filed(under: board))
         case let .seedVR2(meta): .seedVR2(meta.filed(under: board))
+        case let .kandinsky(meta): .kandinsky(meta.filed(under: board))
         }
     }
 }
@@ -231,6 +240,7 @@ nonisolated extension UpscaleSource {
         case let .zimage(meta): self.init(zimage: meta)
         case let .qwen21(meta): self.init(qwen21: meta)
         case let .seedVR2(prior): self = prior.source
+        case let .kandinsky(prior): self = prior.source
         case nil: self.init()
         }
     }

@@ -61,7 +61,7 @@ struct ParamsPanelView: View {
                         params: forms.qwen21,
                         clipboardHasImage: clipboardMonitor.hasImage
                     )
-                case .seedvr2:
+                case .seedvr2, .kandinsky:
                     EmptyView() // upscaler has no params panel — driven by the Upscale sheet
                 }
             }

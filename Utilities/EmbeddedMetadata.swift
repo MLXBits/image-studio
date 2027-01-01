@@ -101,7 +101,7 @@ nonisolated extension EmbeddedMetadata {
         }
         let edits = (sidecar["editImagePaths"] as? [Any]) ?? []
         let tookImage = nonEmpty("imagePath") || !edits.isEmpty || nonEmpty("sourcePath")
-            || (sidecar["family"] as? String) == "seedvr2"
+            || (sidecar["family"] as? String).flatMap(SidecarFamily.init)?.modelFamily.isUpscaler == true
         return tookImage ? .compositeWithTrainedAlgorithmicMedia : .trainedAlgorithmicMedia
     }
 }

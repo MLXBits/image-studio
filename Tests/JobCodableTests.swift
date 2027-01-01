@@ -221,6 +221,24 @@ struct JobCodableTests {
         #expect(job.width == 0 && job.height == 0 && job.totalSteps == 0)
     }
 
+    // MARK: - Kandinsky
+
+    @Test func kandinskyKeepsEveryPersistedField() throws {
+        let job = KandinskyJob(
+            id: Self.id, sourcePath: "/out/src.png", scale: 1, creativity: 7, isFlash: true,
+            quantize: 0, board: "Up", width: 2048, height: 3072, createdAt: Self.created
+        )
+        finish(job)
+
+        let decoded = try roundTrip(job)
+
+        #expect(decoded.id == Self.id && decoded.createdAt == Self.created)
+        #expect(decoded.sourcePath == "/out/src.png" && decoded.board == "Up")
+        #expect(decoded.scale == 1 && decoded.creativity == 7 && decoded.isFlash && decoded.quantize == 0)
+        #expect(decoded.width == 2048 && decoded.height == 3072)
+        expectRunState(decoded)
+    }
+
     // MARK: - Krea 2
 
     @Test func krea2KeepsEveryPersistedField() throws {
@@ -321,6 +339,9 @@ struct JobCodableTests {
         ]))
         #expect(try encodedKeys(SeedVR2Job(sourcePath: "/s.png")) == Self.runStateKeys.union([
             "id", "sourcePath", "scale", "softness", "is7B", "quantize", "seed", "board", "width", "height",
+        ]))
+        #expect(try encodedKeys(KandinskyJob(sourcePath: "/s.png")) == Self.runStateKeys.union([
+            "id", "sourcePath", "scale", "creativity", "isFlash", "quantize", "board", "width", "height",
         ]))
     }
 

@@ -17,7 +17,7 @@ struct GenerateAction {
         case .krea2: forms.krea2.prompt
         case .zimage: forms.zimage.prompt
         case .qwen21: forms.qwen21.prompt
-        case .ideogram4, .seedvr2: nil
+        case .ideogram4, .seedvr2, .kandinsky: nil
         }
     }
 
@@ -62,7 +62,7 @@ struct GenerateAction {
         case .krea2: return generateKrea2(count: count, scenarioPrompts: scenarioPrompts)
         case .zimage: return generateZImage(count: count, scenarioPrompts: scenarioPrompts)
         case .qwen21: return generateQwen21(count: count, scenarioPrompts: scenarioPrompts)
-        case .seedvr2: return nil // upscaler — never the picker-selected family; started via startUpscale
+        case .seedvr2, .kandinsky: return nil // upscalers — never the picker-selected family; started via startUpscale
         }
     }
 

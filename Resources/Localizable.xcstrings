@@ -553,6 +553,9 @@
     "1 box" : {
 
     },
+    "1× Enhance" : {
+
+    },
     "2×" : {
 
     },
@@ -569,6 +572,9 @@
 
     },
     "4×" : {
+
+    },
+    "4B — quality" : {
 
     },
     "5" : {
@@ -782,6 +788,9 @@
 
     },
     "Batches use random seeds: clear the fixed seed first" : {
+
+    },
+    "BF16" : {
 
     },
     "Bounding Boxes" : {
@@ -1224,6 +1233,12 @@
     "Create" : {
 
     },
+    "Creativity" : {
+
+    },
+    "Creativity value" : {
+
+    },
     "Custom" : {
 
     },
@@ -1297,6 +1312,16 @@
     },
     "Delete Template" : {
       "comment" : "Undo action name: a style template"
+    },
+    "Delete the %@ %@ weights?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete the %1$@ %2$@ weights?"
+          }
+        }
+      }
     },
     "Delete the %@ weights for %@?" : {
       "localizations" : {
@@ -1491,6 +1516,12 @@
     "Enable PiD" : {
 
     },
+    "Enhance" : {
+
+    },
+    "Enhance %lld" : {
+
+    },
     "Enhance prompt" : {
 
     },
@@ -1601,6 +1632,9 @@
 
     },
     "Flag the candidate as pick" : {
+
+    },
+    "Flash 2B — fast" : {
 
     },
     "FLUX.2" : {
@@ -1813,6 +1847,9 @@
     "Image action · 3B/7B · BF16/Q8/Q4" : {
 
     },
+    "Image action · 4B/Flash 2B · BF16/Q8/Q4" : {
+
+    },
     "Image Files" : {
 
     },
@@ -2016,6 +2053,9 @@
 
     },
     "Low RAM mode for %@" : {
+
+    },
+    "Lower stays closer to the original; higher invents more detail." : {
 
     },
     "Make Select" : {
@@ -2617,6 +2657,9 @@
     "Positive Template" : {
 
     },
+    "Precision" : {
+
+    },
     "Preset" : {
 
     },
@@ -3185,6 +3228,12 @@
 
     },
     "Run this job again" : {
+
+    },
+    "Runs on ComfyUI (4B)" : {
+
+    },
+    "Runs on ComfyUI's built-in Kandinsky ImageSR nodes (ComfyUI 0.50 or later), with model files picked from the server. Scale and creativity carry over unchanged. The server runs the 4B only, and its file sets the precision." : {
 
     },
     "Runs on the server, so Low RAM mode doesn't apply." : {
@@ -3920,7 +3969,7 @@
     "Upscale %lld" : {
 
     },
-    "Upscale all selected images with SeedVR2" : {
+    "Upscale all selected images" : {
 
     },
     "Upscale Defaults" : {
@@ -3932,11 +3981,14 @@
     "Upscale Log" : {
 
     },
-    "Upscale with SeedVR2" : {
-
-    },
     "Upscale…" : {
       "comment" : "Image menus: opens the upscale sheet"
+    },
+    "Upscaler" : {
+
+    },
+    "Upscales an existing image 2× or 4×, or adds detail at the same size. 4B is sharper; Flash 2B is faster and smaller." : {
+      "comment" : "Models window: what the Kandinsky ImageSR upscaler does"
     },
     "Upscaling…" : {
 

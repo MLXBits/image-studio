@@ -239,6 +239,8 @@ struct SidecarClassificationTests {
         #expect(try tag("q.png") { MetadataSidecar.write(Qwen21Metadata.from(job: Qwen21Job(prompt: "q")), for: $0) } == "qwen21")
         #expect(try tag("s.png") { MetadataSidecar.write(SeedVR2Metadata.from(job: SeedVR2Job(sourcePath: "/s.png")), for: $0) } ==
             "seedvr2")
+        #expect(try tag("n.png") { MetadataSidecar.write(KandinskyMetadata.from(job: KandinskyJob(sourcePath: "/s.png")), for: $0) } ==
+            "kandinsky")
     }
 
     /// The writer sets the tag from the sidecar's type, over any value already

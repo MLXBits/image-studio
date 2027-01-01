@@ -1,14 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// Sheet for configuring a SeedVR2 upscale of one or more existing images. SeedVR2
-/// is prompt-free super-resolution, so the only inputs are scale factor, softness,
-/// model size (3B/7B), and quantize. Presented from the "Upscale…" action in the
-/// preview pane / gallery detail; a gallery multi-selection passes every selected
-/// image, and the chosen settings apply to all of them. On confirm it hands the
-/// fully-built ``SeedVR2Job``s back to ``ContentView`` for enqueueing and remembers
-/// the choices as defaults.
-struct SeedVR2UpscaleSheet: View {
+/// Sheet for upscaling one or more existing images with SeedVR2 or Kandinsky ImageSR.
+/// It opens on the upscaler used last. Each one keeps its own settings, remembered on
+/// confirm, and switching between them keeps both panes' edits. Presented from the
+/// "Upscale…" action; a gallery multi-selection passes every selected image, and the
+/// chosen settings apply to all of them. On confirm it hands the built jobs back to
+/// ``ContentView`` for enqueueing.
+struct UpscaleSheet: View {
     /// One image to upscale, paired with the gallery board its result should land in.
     struct Source: Identifiable {
         let id = UUID()
@@ -16,11 +15,18 @@ struct SeedVR2UpscaleSheet: View {
         let board: String
     }
 
+    /// The confirmed jobs, for the chosen upscaler's queue.
+    enum Jobs {
+        case seedVR2([SeedVR2Job])
+        case kandinsky([KandinskyJob])
+    }
+
     let sources: [Source]
     let settings: AppSettings
-    let onConfirm: ([SeedVR2Job]) -> Void
+    let onConfirm: (Jobs) -> Void
     let onCancel: () -> Void
 
+    @State private var upscaler: ModelFamily
     @State private var scale: Int
     @State private var softness: Double
     @State private var is7B: Bool
@@ -28,6 +34,10 @@ struct SeedVR2UpscaleSheet: View {
     /// -1 = random seed each run; otherwise a fixed integer seed (matches the
     /// generation param forms' seed convention).
     @State private var seed: Int = -1
+    @State private var kandinskyScale: Int
+    @State private var kandinskyCreativity: Int
+    @State private var kandinskyUseFlash: Bool
+    @State private var kandinskyQuantize: Int
     @State private var sourceSize: CGSize?
 
     var body: some View {
@@ -37,7 +47,7 @@ struct SeedVR2UpscaleSheet: View {
                     .font(.title2)
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Upscale with SeedVR2").font(.headline)
+                    Text("Upscale").font(.headline)
                     Text(subtitle)
                         .font(.caption).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
@@ -48,11 +58,20 @@ struct SeedVR2UpscaleSheet: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 18) {
-                scaleRow
-                softnessRow
-                modelRow
-                quantizeRow
-                seedRow
+                Picker("Upscaler", selection: $upscaler) {
+                    ForEach(ModelFamily.upscalers, id: \.self) { Text($0.displayName).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                if upscaler == .kandinsky {
+                    kandinskyRows
+                } else {
+                    scaleRow
+                    softnessRow
+                    modelRow
+                    quantizeRow
+                    seedRow
+                }
             }
             .padding(20)
 
@@ -62,7 +81,7 @@ struct SeedVR2UpscaleSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { onCancel() }
                     .keyboardShortcut(.cancelAction)
-                Button(isBatch ? "Upscale \(sources.count)" : "Upscale") { confirm() }
+                Button(confirmTitle) { confirm() }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
             }
@@ -74,15 +93,19 @@ struct SeedVR2UpscaleSheet: View {
 
     // MARK: - Rows
 
+    private var scaleHeading: some View {
+        HStack {
+            Text("Scale").font(.subheadline).fontWeight(.medium)
+            Spacer()
+            Text(resultDimsLabel)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+    }
+
     private var scaleRow: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Scale").font(.subheadline).fontWeight(.medium)
-                Spacer()
-                Text(resultDimsLabel)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
+            scaleHeading
             Picker("Scale", selection: $scale) {
                 Text("2×").tag(2)
                 Text("3×").tag(3)
@@ -154,7 +177,41 @@ struct SeedVR2UpscaleSheet: View {
         }
     }
 
+    /// Model and precision are this Mac's: the server runs the 4B at its file's precision.
+    @ViewBuilder private var kandinskyRows: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            scaleHeading
+            KandinskyScalePicker(scale: $kandinskyScale).pickerStyle(.segmented).labelsHidden()
+        }
+        KandinskyCreativitySlider(creativity: $kandinskyCreativity, headingFont: .subheadline.weight(.medium))
+        if settings.upscalesOnComfy(.kandinsky) {
+            Label("Runs on ComfyUI (4B)", systemImage: "server.rack")
+                .font(.caption).foregroundStyle(.secondary)
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Model").font(.subheadline).fontWeight(.medium)
+                KandinskyModelPicker(isFlash: $kandinskyUseFlash).pickerStyle(.segmented).labelsHidden()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Precision").font(.subheadline).fontWeight(.medium)
+                KandinskyPrecisionPicker(quantize: $kandinskyQuantize).pickerStyle(.segmented).labelsHidden()
+            }
+        }
+    }
+
     // MARK: - Helpers
+
+    private var chosenScale: Int {
+        upscaler == .kandinsky ? kandinskyScale : scale
+    }
+
+    /// "Enhance" at 1×, which adds detail without enlarging.
+    private var confirmTitle: LocalizedStringKey {
+        if chosenScale == 1 {
+            return isBatch ? "Enhance \(sources.count)" : "Enhance"
+        }
+        return isBatch ? "Upscale \(sources.count)" : "Upscale"
+    }
 
     private var isBatch: Bool {
         sources.count > 1
@@ -175,25 +232,30 @@ struct SeedVR2UpscaleSheet: View {
             return "\(sources.count) images"
         }
         guard let size = sourceSize else { return "" }
-        let w = Int(size.width) * scale
-        let h = Int(size.height) * scale
+        let w = Int(size.width) * chosenScale
+        let h = Int(size.height) * chosenScale
         return "\(Int(size.width))×\(Int(size.height)) → \(w)×\(h)"
     }
 
     init(
         sources: [Source],
         settings: AppSettings,
-        onConfirm: @escaping ([SeedVR2Job]) -> Void,
+        onConfirm: @escaping (Jobs) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.sources = sources
         self.settings = settings
         self.onConfirm = onConfirm
         self.onCancel = onCancel
+        _upscaler = State(initialValue: settings.lastUpscaler)
         _scale = State(initialValue: [2, 3, 4].contains(settings.seedVR2Scale) ? settings.seedVR2Scale : 2)
         _softness = State(initialValue: settings.seedVR2Softness)
         _is7B = State(initialValue: settings.seedVR2Use7B)
         _quantize = State(initialValue: settings.seedVR2Quantize)
+        _kandinskyScale = State(initialValue: [1, 2, 4].contains(settings.kandinskyScale) ? settings.kandinskyScale : 2)
+        _kandinskyCreativity = State(initialValue: settings.kandinskyCreativity)
+        _kandinskyUseFlash = State(initialValue: settings.kandinskyUseFlash)
+        _kandinskyQuantize = State(initialValue: settings.kandinskyQuantize)
     }
 
     private func loadSourceSize() {
@@ -208,30 +270,44 @@ struct SeedVR2UpscaleSheet: View {
     private func confirm() {
         // A half-typed softness or seed commits before it is read.
         PendingFieldCommit.flushAndEndEditing()
-        // Remember the choices as defaults for next time.
+        settings.lastUpscaler = upscaler
+        onConfirm(upscaler == .kandinsky ? .kandinsky(kandinskyJobs()) : .seedVR2(seedVR2Jobs()))
+    }
+
+    /// Remembers the choices as defaults, then builds one job per source. A fixed seed
+    /// applies to every image; seed -1 lets the runner pick a fresh one per job.
+    private func seedVR2Jobs() -> [SeedVR2Job] {
         settings.seedVR2Scale = scale
         settings.seedVR2Softness = softness
         settings.seedVR2Use7B = is7B
         settings.seedVR2Quantize = quantize
-
-        // One job per source, all sharing the chosen settings. A fixed seed applies
-        // to every image; seed -1 lets the runner pick a fresh random seed per job.
-        let jobs = sources.map { source -> SeedVR2Job in
-            let size = orientedPixelSize(ofImageAt: source.path)
-            let outW = size.map { Int($0.width) * scale } ?? 0
-            let outH = size.map { Int($0.height) * scale } ?? 0
+        return sources.map { source in
+            let size = outputSize(of: source)
             return SeedVR2Job(
-                sourcePath: source.path,
-                scale: scale,
-                softness: softness,
-                is7B: is7B,
-                quantize: quantize,
-                seed: seed,
-                board: source.board,
-                width: outW,
-                height: outH
+                sourcePath: source.path, scale: scale, softness: softness, is7B: is7B, quantize: quantize,
+                seed: seed, board: source.board, width: size.width, height: size.height
             )
         }
-        onConfirm(jobs)
+    }
+
+    private func kandinskyJobs() -> [KandinskyJob] {
+        settings.kandinskyScale = kandinskyScale
+        settings.kandinskyCreativity = kandinskyCreativity
+        settings.kandinskyUseFlash = kandinskyUseFlash
+        settings.kandinskyQuantize = kandinskyQuantize
+        return sources.map { source in
+            let size = outputSize(of: source)
+            return KandinskyJob(
+                sourcePath: source.path, scale: kandinskyScale, creativity: kandinskyCreativity,
+                isFlash: kandinskyUseFlash, quantize: kandinskyQuantize, board: source.board,
+                width: size.width, height: size.height
+            )
+        }
+    }
+
+    /// The source's pixels × the chosen scale; zero when the image can't be read.
+    private func outputSize(of source: Source) -> (width: Int, height: Int) {
+        guard let size = orientedPixelSize(ofImageAt: source.path) else { return (0, 0) }
+        return (Int(size.width) * chosenScale, Int(size.height) * chosenScale)
     }
 }

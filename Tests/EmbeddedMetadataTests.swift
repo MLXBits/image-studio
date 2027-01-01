@@ -54,6 +54,7 @@ struct EmbeddedMetadataTests {
         #expect(EmbeddedMetadata.sourceType(of: ["editImagePaths": ["/a.png"]]) == .compositeWithTrainedAlgorithmicMedia)
         #expect(EmbeddedMetadata.sourceType(of: ["sourcePath": "/a.png"]) == .compositeWithTrainedAlgorithmicMedia)
         #expect(EmbeddedMetadata.sourceType(of: ["family": "seedvr2"]) == .compositeWithTrainedAlgorithmicMedia)
+        #expect(EmbeddedMetadata.sourceType(of: ["family": "kandinsky"]) == .compositeWithTrainedAlgorithmicMedia)
     }
 
     @Test func settingsOffKeepsOnlyProvenance() throws {

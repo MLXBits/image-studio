@@ -11,7 +11,7 @@ struct ModelFamilyDisplayNameTests {
         #expect(ModelFamily.flux.id == "flux.2")
     }
 
-    @Test(arguments: [ModelFamily.ideogram4, .krea2, .zimage, .qwen21, .seedvr2])
+    @Test(arguments: [ModelFamily.ideogram4, .krea2, .zimage, .qwen21, .seedvr2, .kandinsky])
     func otherFamiliesShowTheirRawValue(family: ModelFamily) {
         #expect(family.displayName == family.rawValue)
     }

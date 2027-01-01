@@ -41,6 +41,7 @@ struct ModelManagerView: View {
                 }
                 Section("Tools") {
                     toolRow("SeedVR2", chips: seedVR2Chips).tag(ModelManagerRouter.Item.seedVR2)
+                    toolRow(Terms.kandinsky, chips: kandinskyChips).tag(ModelManagerRouter.Item.kandinsky)
                     toolRow("Gemma", chips: gemmaCached ? ["✓"] : []).tag(ModelManagerRouter.Item.gemma)
                 }
             }
@@ -89,8 +90,8 @@ struct ModelManagerView: View {
         .onChange(of: router.selection) { old, _ in
             if case let .model(previous)? = old {
                 weightDownloads.dismissFinished(previous)
-            } else if case .seedVR2? = old {
-                weightDownloads.dismissFinishedSeedVR2()
+            } else if old == .seedVR2 || old == .kandinsky {
+                weightDownloads.dismissFinishedUpscalers()
             }
         }
     }
@@ -100,6 +101,7 @@ struct ModelManagerView: View {
         case let .model(model): ModelManagerDetailView(model: model).id(model)
         case .custom: CustomModelDetailView()
         case .seedVR2: SeedVR2DetailView(specs: seedVR2Specs, loading: seedVR2Probing)
+        case .kandinsky: KandinskyDetailView()
         case .gemma: GemmaDetailView()
         case nil: ContentUnavailableView("Select a Model", systemImage: "square.stack.3d.down.right")
         }
@@ -110,6 +112,15 @@ struct ModelManagerView: View {
             let cached = seedVR2Specs?[size.name].map { ModelInventory.isCached($0, hubDir: settings.hfHubDir) } ?? false
             return cached ? size.label : nil
         }
+    }
+
+    /// The sizes on disk, at any precision.
+    private var kandinskyChips: [String] {
+        _ = weightDownloads.revision
+        return KandinskyModel.allCases.filter { model in
+            KandinskyModel.quantizeLevels.contains { model.isOnDisk(quantize: $0, hubDir: settings.hfHubDir) }
+        }
+        .map(\.sizeLabel)
     }
 
     private var diskKey: String {

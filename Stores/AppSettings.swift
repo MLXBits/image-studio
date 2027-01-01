@@ -112,6 +112,13 @@ class AppSettings {
         var seedVR2Quantize: Int?
         var seedVR2Scale: Int?
         var seedVR2Softness: Double?
+        /// The last upscaler used, as its `ModelFamily.id`. A string, so a name this build
+        /// doesn't know can't fail the whole file.
+        var lastUpscaler: String?
+        var kandinskyUseFlash: Bool?
+        var kandinskyQuantize: Int?
+        var kandinskyScale: Int?
+        var kandinskyCreativity: Int?
         /// Warm-model driver
         var keepModelWarm: Bool?
         var warmIdleMinutes: Int?
@@ -396,6 +403,33 @@ class AppSettings {
         didSet { save() }
     }
 
+    // MARK: - Kandinsky ImageSR upscale defaults
+
+    /// The upscaler the Upscale sheet opens on: the last one used.
+    var lastUpscaler: ModelFamily {
+        didSet { save() }
+    }
+
+    /// Flash 2B (fast) instead of the 4B (quality), on this Mac.
+    var kandinskyUseFlash: Bool {
+        didSet { save() }
+    }
+
+    /// 0 is BF16; else 8 or 4.
+    var kandinskyQuantize: Int {
+        didSet { save() }
+    }
+
+    /// 1, 2 or 4.
+    var kandinskyScale: Int {
+        didSet { save() }
+    }
+
+    /// 0–8: how much new detail an upscale invents.
+    var kandinskyCreativity: Int {
+        didSet { save() }
+    }
+
     /// Stream Ideogram 4 transformer blocks from disk to reduce peak memory.
     var ideogram4LowRam: Bool {
         didSet { save() }
@@ -674,6 +708,11 @@ class AppSettings {
         seedVR2Quantize = s.seedVR2Quantize ?? 8
         seedVR2Scale = s.seedVR2Scale ?? 2
         seedVR2Softness = s.seedVR2Softness ?? 0.0
+        lastUpscaler = ModelFamily.upscalers.first { $0.id == s.lastUpscaler } ?? .seedvr2
+        kandinskyUseFlash = s.kandinskyUseFlash ?? false
+        kandinskyQuantize = s.kandinskyQuantize ?? 8
+        kandinskyScale = s.kandinskyScale ?? 2
+        kandinskyCreativity = s.kandinskyCreativity ?? 4
         ideogram4LowRam = s.ideogram4LowRam ?? false
         ideogram4StrictValidation = s.ideogram4StrictValidation ?? false
         ideogram4CfgEnd = s.ideogram4CfgEnd
@@ -915,6 +954,11 @@ class AppSettings {
         s.seedVR2Quantize = seedVR2Quantize
         s.seedVR2Scale = seedVR2Scale
         s.seedVR2Softness = seedVR2Softness
+        s.lastUpscaler = lastUpscaler.id
+        s.kandinskyUseFlash = kandinskyUseFlash
+        s.kandinskyQuantize = kandinskyQuantize
+        s.kandinskyScale = kandinskyScale
+        s.kandinskyCreativity = kandinskyCreativity
         s.keepModelWarm = keepModelWarm
         s.warmIdleMinutes = warmIdleMinutes
         s.warmTextEncoderPolicy = warmTextEncoderPolicy

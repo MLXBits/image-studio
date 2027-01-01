@@ -34,6 +34,7 @@ Your support helps keep my apps and other content free.
 - **Qwen-Image 2.1 Turbo** — 8-step text-to-image and instruction editing with up to ten reference images, with LoRA
 - **Ideogram 4** — structured-caption generation with a regional bounding-box layout editor and Gemma-assisted caption authoring
 - **SeedVR2 upscaling** — diffusion super-resolution at 2×, 3× or 4× from an **Upscale…** action on any image
+- **Kandinsky ImageSR 2.0 upscaling** — one-step upscaler in the same Upscale sheet, at 2× or 4×, or 1× to add detail at the same size, with a Creativity control; 4B and Flash 2B locally, 4B on ComfyUI
 - **Warm-model engine** — keeps the model loaded between generations, eliminating reload time on consecutive runs
 - **Scenario generator** — turn a rough outline into finished prompts with a local LLM (no API key, no network round-trip)
 - **Step-by-step live preview** — watch the image denoise in real time

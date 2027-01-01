@@ -226,11 +226,27 @@ struct ImageMetadataInfo {
         generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
     }
 
+    init(kandinsky meta: KandinskyMetadata, path: String?) {
+        let model = KandinskyModel(rawValue: meta.model) ?? .full
+        self.init(
+            upscaleModel: "\(Terms.kandinsky) \(model.sizeLabel)", scale: meta.scale, settings: "creativity \(meta.creativity)",
+            seed: nil, source: meta.source, width: meta.width, height: meta.height
+        )
+        filePath = path
+        log = meta.log
+        generationTime = Self.elapsed(from: meta.startedAt, to: meta.generatedAt)
+    }
+
+    @MainActor init(kandinskyJob job: KandinskyJob) {
+        self.init(kandinsky: .from(job: job), path: job.outputPath)
+        generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
+    }
+
     /// An upscale, source-forward: the original prompt, LoRAs and recipe (it's the same
     /// image, just larger), with the upscale noted in the model line. A source that
     /// carried no sidecar shows the upscale's own `settings` instead.
     private init(
-        upscaleModel: String, scale: Int, settings: String, seed upscaleSeed: Int, source: UpscaleSource, width: Int, height: Int
+        upscaleModel: String, scale: Int, settings: String, seed upscaleSeed: Int?, source: UpscaleSource, width: Int, height: Int
     ) {
         self.width = width
         self.height = height
@@ -332,6 +348,7 @@ extension ImageMetadataInfo {
         case let .zimage(meta): ImageMetadataInfo(zimage: meta, path: path)
         case let .qwen21(meta): ImageMetadataInfo(qwen21: meta, path: path)
         case let .seedVR2(meta): ImageMetadataInfo(seedVR2: meta, path: path)
+        case let .kandinsky(meta): ImageMetadataInfo(kandinsky: meta, path: path)
         case nil: ImageMetadataInfo(path: path)
         }
     }

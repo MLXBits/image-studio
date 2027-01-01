@@ -16,6 +16,7 @@ struct ModelDefaultsFormKindTests {
         #expect(Kind(.model(.zimage)) == .zimage(.zimage))
         #expect(Kind(.model(.qwen21Turbo)) == .qwen21)
         #expect(Kind(.seedVR2) == .seedVR2)
+        #expect(Kind(.kandinsky) == .kandinsky)
     }
 
     /// FLUX.2 and FLUX 3 run on ComfyUI too, so they get the form with the server's file pickers.
@@ -39,6 +40,7 @@ struct ModelDefaultsFormKindTests {
         #expect(Kind(.model(.krea2)).discoversServerFiles)
         #expect(Kind(.model(.qwen21Turbo)).discoversServerFiles)
         #expect(Kind(.seedVR2).discoversServerFiles)
+        #expect(Kind(.kandinsky).discoversServerFiles)
         #expect(Kind(.model(.flux3Klein)).discoversServerFiles)
         #expect(!Kind(.model(.custom)).discoversServerFiles)
         #expect(!Kind(.model(.ideogram4)).discoversServerFiles)

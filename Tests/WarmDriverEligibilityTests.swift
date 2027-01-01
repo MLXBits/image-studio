@@ -57,7 +57,7 @@ struct WarmDriverEligibilityTests {
         case .ideogram4: request(Ideogram4RunnerSpec.self, job: Ideogram4Job(loras: loras))?.fingerprint
         case .krea2: request(Krea2RunnerSpec.self, job: Krea2Job(prompt: "a panda", loras: loras))?.fingerprint
         case .qwen21: request(Qwen21RunnerSpec.self, job: Qwen21Job(prompt: "a panda", loras: loras))?.fingerprint
-        case .seedvr2: nil
+        case .seedvr2, .kandinsky: nil
         }
     }
 }

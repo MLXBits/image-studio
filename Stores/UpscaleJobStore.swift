@@ -44,7 +44,12 @@ final class UpscaleJobStore<Job: UpscaleStoredJob>: @MainActor ProfileScopedJobS
 extension UpscaleJobStore: @MainActor GenerationJobStore {}
 
 typealias SeedVR2JobStore = UpscaleJobStore<SeedVR2Job>
+typealias KandinskyJobStore = UpscaleJobStore<KandinskyJob>
 
 extension SeedVR2Job: @MainActor UpscaleStoredJob {
     static let historyFileName = "seedvr2-jobs.json"
+}
+
+extension KandinskyJob: @MainActor UpscaleStoredJob {
+    static let historyFileName = "kandinsky-jobs.json"
 }

@@ -1,6 +1,12 @@
 import Foundation
 
 extension AppSettings {
+    /// `upscaler`'s jobs run on ComfyUI, as the runner decides it: its backend is set to
+    /// ComfyUI and there is a server. Its graph picks the files from the server's lists.
+    func upscalesOnComfy(_ upscaler: ModelFamily) -> Bool {
+        comfyBackendEnabled[upscaler.id] == true && !comfyURL.trimmed().isEmpty
+    }
+
     /// The UNet, CLIP and VAE filenames set under `key` (a family's id, or a FLUX.2 variant's raw
     /// value), or nil when any of the three is unset.
     func comfyFiles(key: String) -> [String]? {
@@ -22,8 +28,8 @@ extension AppSettings {
                 && comfyFiles(key: variant.rawValue) != nil
         case .krea2, .qwen21:
             return comfyFiles(key: family.id) != nil
-        case .seedvr2:
-            // Its graph picks the files from the server's lists.
+        case .seedvr2, .kandinsky:
+            // Their graphs pick the files from the server's lists.
             return true
         case .ideogram4, .zimage:
             return false

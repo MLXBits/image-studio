@@ -62,6 +62,10 @@ struct JobAccessPathsTests {
         #expect(SeedVR2RunnerSpec.accessPaths(job: SeedVR2Job(sourcePath: "/Lib/a.png")) == ["/Lib/a.png"])
     }
 
+    @Test func kandinskyReadsItsSource() {
+        #expect(KandinskyRunnerSpec.accessPaths(job: KandinskyJob(sourcePath: "/Lib/a.png")) == ["/Lib/a.png"])
+    }
+
     @Test func repoIDsAreLeftOut() {
         let job = FluxJob(model: .custom, customModelRepo: "org/model", loras: [LoraEntry(path: "org/lora")])
         #expect(FluxRunnerSpec.accessPaths(job: job).isEmpty)
