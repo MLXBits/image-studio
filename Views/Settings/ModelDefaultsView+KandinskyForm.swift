@@ -13,11 +13,10 @@ extension ModelDefaultsView {
                 comfyBackendPicker(family: .kandinsky)
 
                 if remote {
-                    let files = ComfyUIClient.pickKandinskyFiles(unets: models.unets, vaes: models.vaes)
                     Section {
                         comfyServerRow(models: models)
-                        upscalerServerFile("4B", file: files?.unet, models: models)
-                        upscalerServerFile("VAE", file: files?.vae, models: models)
+                        upscalerServerFile("4B", file: ComfyUIClient.pickKandinskyUNet(from: models.unets), models: models)
+                        upscalerServerFile("VAE", file: ComfyUIClient.pickKandinskyVAE(from: models.vaes), models: models)
                     } footer: {
                         Text("""
                         Runs on ComfyUI's built-in Kandinsky ImageSR nodes (ComfyUI 0.50 or later), with model files \

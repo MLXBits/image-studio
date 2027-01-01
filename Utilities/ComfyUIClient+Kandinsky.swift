@@ -47,20 +47,21 @@ extension ComfyUIClient {
         return KandinskyGeometry(width: width, height: height, tileWidth: tile(width), tileHeight: tile(height))
     }
 
-    /// Picks the 4B and its VAE from the server's loader options. A file ComfyUI's own loader reads spells "ImageSR" as
-    /// one word; the ComfyUI-KandinskySR custom node's `kandinsky_image_sr_…` files are another format, and its video
-    /// ones another model. Prefers int8; skips Flash and the pruned model, which aren't the 4B. The VAE is FLUX.1's,
-    /// never FLUX.2's. Nil when either is missing.
-    static func pickKandinskyFiles(unets: [String], vaes: [String]) -> (unet: String, vae: String)? {
+    /// Picks the 4B from the server's UNet list. A file ComfyUI's own loader reads spells "ImageSR" as one word; the
+    /// ComfyUI-KandinskySR custom node's `kandinsky_image_sr_…` files are another format, and its video ones another
+    /// model. Prefers int8; skips Flash and the pruned model, which aren't the 4B.
+    static func pickKandinskyUNet(from unets: [String]) -> String? {
         let candidates = unets.filter {
             let name = fileStem($0)
             return name.contains("kandinsky") && name.contains("imagesr") && !name.contains("flash") && !name.contains("prune")
         }
-        guard let unet = candidates.first(where: { fileStem($0).contains("int8") }) ?? candidates.first,
-              let vae = vaes.first(where: { fileStem($0) == "ae" })
-              ?? vaes.first(where: { fileStem($0).contains("flux1") || fileStem($0).contains("flux.1") })
-        else { return nil }
-        return (unet, vae)
+        return candidates.first { fileStem($0).contains("int8") } ?? candidates.first
+    }
+
+    /// Picks FLUX.1's VAE from the server's list, never FLUX.2's.
+    static func pickKandinskyVAE(from vaes: [String]) -> String? {
+        vaes.first { fileStem($0) == "ae" }
+            ?? vaes.first { fileStem($0).contains("flux1") || fileStem($0).contains("flux.1") }
     }
 
     /// The file's name without its folder or extension, lowercased. Windows servers list paths with backslashes.

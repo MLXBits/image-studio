@@ -23,7 +23,7 @@ struct ComfyKandinskyGeometryTests {
     }
 }
 
-@Suite("pickKandinskyFiles")
+@Suite("Kandinsky server files")
 struct ComfyKandinskyFilePickTests {
     private static let vaes = [
         "full_encoder_small_decoder.safetensors", "flux2-vae.safetensors", "ae.safetensors",
@@ -38,7 +38,9 @@ struct ComfyKandinskyFilePickTests {
     ]
 
     private func pick(_ unets: [String], vaes: [String] = Self.vaes) -> [String]? {
-        ComfyUIClient.pickKandinskyFiles(unets: unets, vaes: vaes).map { [$0.unet, $0.vae] }
+        guard let unet = ComfyUIClient.pickKandinskyUNet(from: unets), let vae = ComfyUIClient.pickKandinskyVAE(from: vaes)
+        else { return nil }
+        return [unet, vae]
     }
 
     @Test func prefersInt8AndTheFlux1VAE() {

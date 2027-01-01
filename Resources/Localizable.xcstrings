@@ -2359,11 +2359,14 @@
     "Next image" : {
 
     },
-    "no %@ 2.0 model on the server — expected Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors in models/diffusion_models and the FLUX.1 VAE (ae.safetensors) in models/vae" : {
+    "no %@ 2.0 model on the server — expected Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors in models/diffusion_models" : {
       "comment" : "Why a Kandinsky upscale on ComfyUI failed"
     },
     "No elements yet" : {
 
+    },
+    "no FLUX.1 VAE on the server — expected ae.safetensors in models/vae" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
     },
     "No folder selected" : {
 

@@ -73,25 +73,31 @@ enum KandinskyRunnerSpec: @MainActor JobRunnerSpec {
         }
         let unets = try await client.loaderOptions(nodeClass: "UNETLoader", input: "unet_name")
         let vaes = try await client.loaderOptions(nodeClass: "VAELoader", input: "vae_name")
-        guard let files = ComfyUIClient.pickKandinskyFiles(unets: unets, vaes: vaes) else {
+        guard let unet = ComfyUIClient.pickKandinskyUNet(from: unets) else {
             throw ComfyUIError.executionFailed(
                 String(localized: """
                 no \(Terms.kandinsky) 2.0 model on the server — expected Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors in \
-                models/diffusion_models and the FLUX.1 VAE (ae.safetensors) in models/vae
+                models/diffusion_models
                 """, comment: "Why a Kandinsky upscale on ComfyUI failed")
             )
         }
+        guard let vae = ComfyUIClient.pickKandinskyVAE(from: vaes) else {
+            throw ComfyUIError.executionFailed(String(
+                localized: "no FLUX.1 VAE on the server — expected ae.safetensors in models/vae",
+                comment: "Why a Kandinsky upscale on ComfyUI failed"
+            ))
+        }
         // The sidecar records what ran: the server's 4B, at its file's precision.
         job.isFlash = false
-        job.quantize = files.unet.lowercased().contains("int8") ? 8 : 0
+        job.quantize = unet.lowercased().contains("int8") ? 8 : 0
 
         job.statusLine = "Uploading source to ComfyUI…"
         let imageName = try await client.uploadImage(localPath: job.sourcePath)
-        job.log += "ComfyUI: \(files.unet) · \(geometry.width)×\(geometry.height)\n"
+        job.log += "ComfyUI: \(unet) · \(geometry.width)×\(geometry.height)\n"
 
         let graph = client.buildKandinskyWorkflow(ComfyUIClient.KandinskyWorkflowInput(
             imageName: imageName, geometry: geometry, scale: job.scale, creativity: job.creativity,
-            unetName: files.unet, vaeName: files.vae, saveSubfolder: family.id
+            unetName: unet, vaeName: vae, saveSubfolder: family.id
         ))
         return ComfyGraph(totalNodes: graph.count, totalSteps: 1) { _ in graph }
     }
