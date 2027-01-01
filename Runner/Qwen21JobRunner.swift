@@ -235,7 +235,7 @@ enum Qwen21RunnerSpec: @MainActor JobRunnerSpec {
     }
 
     static func buildArgs(job: Qwen21Job, ctx: JobRunContext, settings: AppSettings) -> [String] {
-        // --base-model on every run: mflux 0.24.0 has no alias for the `qwen-image-2-1-turbo`
+        // --base-model on every run: mflux before 0.25 has no alias for the `qwen-image-2-1-turbo`
         // repo names (added after it, in mflux #937) and silently runs them on the base
         // model's 40-step config. The variant's mflux ID is the Turbo registry key.
         var args = ["--model", model(job: job), "--base-model", FluxModelVariant.qwen21Turbo.mfluxModelID]

@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// Qwen-Image 2.1 Turbo loads the published mflux-community repo for each
-/// precision on the CLI and the warm driver alike, always with `--base-model` (mflux 0.24.0 otherwise runs these repo
+/// precision on the CLI and the warm driver alike, always with `--base-model` (mflux before 0.25 otherwise runs these repo
 /// names on the base model's 40-step config), and sizes an edit from its
 /// references unless the job asks for a size.
 @MainActor

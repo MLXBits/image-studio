@@ -317,7 +317,7 @@ enum FluxModelVariant: String, CaseIterable, Codable, Hashable {
     /// The mflux-community repo this model loads at `quantize` (0 = BF16, 8, 4), passed to mflux
     /// as `--model` with no `--quantize`. These are mflux-save uploads: ungated, only the files
     /// mflux reads, and already quantized, so a Q4 run never downloads or loads the BF16 weights.
-    /// mflux 0.24.0 infers each one's config from the name, except FLUX 3 (``baseModelKey``).
+    /// mflux infers each one's config from the name, except FLUX 3 (``baseModelKey``).
     /// Nil for `custom`, or a level the app doesn't offer.
     func publishedRepoID(quantize: Int) -> String? {
         guard let stem = communityRepoStem else { return nil }

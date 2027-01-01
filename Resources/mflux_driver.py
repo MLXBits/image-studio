@@ -419,7 +419,7 @@ def _construct_model(req):
         from mflux.models.qwen21.variants.edit.qwen_image_21_edit import QwenImage21Edit
 
         # The CLI's resolution for a repo or path: weights from it, config from the
-        # named base (the app always sends one; mflux 0.24.0 has no alias for the
+        # named base (the app always sends one; mflux before 0.25 has no alias for the
         # published Turbo repos and would otherwise pick the base model's config).
         config = ConfigResolution.resolve_restricted(
             req["model"],
