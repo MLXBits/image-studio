@@ -4,7 +4,7 @@ import Testing
 
 /// Which family a sidecar belongs to, as ``AnySidecar/classify(data:fileName:)``
 /// works it out for both the gallery (``AnySidecar/read(forImageAt:)``) and a SeedVR2 upscale
-/// (``SeedVR2Metadata/resolveSource(for:)``).
+/// (``UpscaleSource/init(forImageAt:)``).
 ///
 /// The fixtures are the oldest sidecars each family wrote: the required fields
 /// only. Fields added later are optional, so these must keep decoding.
@@ -79,7 +79,7 @@ struct SidecarClassificationTests {
         found.flatMap { Family(rawValue: $0.family.rawValue) }.map { [$0] } ?? []
     }
 
-    private static func families(_ source: SeedVR2Source) -> [Family] {
+    private static func families(_ source: UpscaleSource) -> [Family] {
         let present: [(Family, Bool)] = [
             (.flux, source.flux != nil), (.ideogram4, source.ideogram4 != nil), (.krea2, source.krea2 != nil),
             (.zimage, source.zimage != nil), (.qwen21, source.qwen21 != nil),
@@ -109,7 +109,7 @@ struct SidecarClassificationTests {
     private func resolve(_ fileName: String, _ json: String?) throws -> [Family] {
         let path = try image(fileName, sidecar: json)
         defer { try? FileManager.default.removeItem(atPath: (path as NSString).deletingLastPathComponent) }
-        return Self.families(SeedVR2Metadata.resolveSource(for: path))
+        return Self.families(UpscaleSource(forImageAt: path))
     }
 
     // MARK: - Untagged sidecars (the legacy fallback)

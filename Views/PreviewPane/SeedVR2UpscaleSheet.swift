@@ -200,7 +200,7 @@ struct SeedVR2UpscaleSheet: View {
         // Only the single-image case shows source→result dimensions in the header.
         guard !isBatch, let path = sources.first?.path else { return }
         Task.detached(priority: .userInitiated) {
-            let size = seedVR2PixelSize(ofImageAt: path)
+            let size = orientedPixelSize(ofImageAt: path)
             await MainActor.run { sourceSize = size }
         }
     }
@@ -217,7 +217,7 @@ struct SeedVR2UpscaleSheet: View {
         // One job per source, all sharing the chosen settings. A fixed seed applies
         // to every image; seed -1 lets the runner pick a fresh random seed per job.
         let jobs = sources.map { source -> SeedVR2Job in
-            let size = seedVR2PixelSize(ofImageAt: source.path)
+            let size = orientedPixelSize(ofImageAt: source.path)
             let outW = size.map { Int($0.width) * scale } ?? 0
             let outH = size.map { Int($0.height) * scale } ?? 0
             return SeedVR2Job(

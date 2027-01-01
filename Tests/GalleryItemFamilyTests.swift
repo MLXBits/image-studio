@@ -15,7 +15,7 @@ struct GalleryItemFamilyTests {
 
     private func upscale(sourcePath: String = "", source: AnySidecar? = nil) -> AnySidecar {
         var meta = SeedVR2Metadata.from(job: SeedVR2Job(sourcePath: sourcePath))
-        let found = SeedVR2Source(source)
+        let found = UpscaleSource(source)
         meta.sourceFlux = found.flux
         meta.sourceIdeogram4 = found.ideogram4
         meta.sourceKrea2 = found.krea2

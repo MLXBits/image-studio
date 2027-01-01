@@ -240,9 +240,9 @@ struct Qwen21RouteTests {
         meta.seed = 7
         MetadataSidecar.write(meta, for: source)
 
-        let resolved = SeedVR2Metadata.resolveSource(for: source)
+        let resolved = UpscaleSource(forImageAt: source)
         #expect(resolved.qwen21?.prompt == "a fox in snow")
-        let fields = try #require(SeedVR2DisplayFields(source: resolved))
+        let fields = try #require(UpscaleDisplayFields(source: resolved))
         #expect(fields.sourceModel == "Qwen Image 2.1 Turbo")
         #expect(fields.seed == 7 && fields.width == 1344 && fields.height == 768)
     }
@@ -253,7 +253,7 @@ struct Qwen21RouteTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let source = dir.appendingPathComponent("portrait.png").path
         MetadataSidecar.write(Qwen21Metadata.from(job: Qwen21Job(prompt: "renamed")), for: source)
-        let resolved = SeedVR2Metadata.resolveSource(for: source)
+        let resolved = UpscaleSource(forImageAt: source)
         #expect(resolved.qwen21?.prompt == "renamed")
         #expect(resolved.krea2 == nil && resolved.zimage == nil && resolved.flux == nil)
     }

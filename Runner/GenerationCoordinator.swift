@@ -15,10 +15,10 @@ import Foundation
 @MainActor
 final class GenerationCoordinator {
     /// The order the queues run in when jobs wait in more than one: generative
-    /// families first, SeedVR2 upscales last. Each family drains its queue before
+    /// families first, upscales last. Each family drains its queue before
     /// the next starts, so a mixed queue loads each model once. Not FIFO across
     /// families: a job waits behind any earlier family's, however late those came.
-    static let runOrder: [ModelFamily] = ModelFamily.generative + [.seedvr2]
+    static let runOrder: [ModelFamily] = ModelFamily.generative + ModelFamily.upscalers
 
     /// The family whose queue to start once every queue is idle: the first, in
     /// ``runOrder``, with a waiting job. Nil when nothing waits.

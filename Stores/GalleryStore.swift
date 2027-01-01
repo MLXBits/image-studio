@@ -37,17 +37,17 @@ struct GalleryItem: Identifiable, Equatable {
 
     /// Which model family produced this image, used to filter the gallery to the
     /// picked model: the family its file name says (``ModelFamily/galleryFilePrefix``),
-    /// else Flux. A SeedVR2 upscale isn't a picker family, so it takes its source's
+    /// else Flux. An upscale isn't a picker family, so it takes its source's
     /// family, and sits in the same filtered view and board as the image it was made from.
     nonisolated var modelFamily: ModelFamily {
         let name = filename.lowercased()
-        guard let upscalePrefix = ModelFamily.seedvr2.galleryFilePrefix, name.hasPrefix(upscalePrefix) else {
+        guard ModelFamily.upscalers.contains(where: { $0.galleryFilePrefix.map(name.hasPrefix) == true }) else {
             return ModelFamily(galleryFileName: name)
         }
         // Prefer the source the sidecar carries: definitive, and right even for an
         // upscale of an upscale, whose source file is itself "seedvr2_…".
-        guard case let .seedVR2(upscale) = sidecar else { return .flux }
-        if let source = AnySidecar.seedVR2(upscale).replayTarget {
+        guard let upscale = sidecar?.upscale else { return .flux }
+        if let source = upscale.source.generation {
             return source.family.modelFamily
         }
         // A sidecar from before upscales carried their source: the source's file name.
