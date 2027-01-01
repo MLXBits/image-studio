@@ -8,7 +8,7 @@ import SwiftUI
 private struct QueueRowActions<Store: ProfileScopedJobStore>: ViewModifier where Store.PersistedJob: QueueListedJob {
     let job: Store.PersistedJob
     let store: Store
-    /// Nil for a family whose jobs cannot be copied (SeedVR2 upscales).
+    /// Nil for a family whose jobs cannot be copied (upscales).
     let duplicate: (() -> Void)?
     /// The drawer's cancel, for a waiting or running job; nil for a finished one.
     let cancel: (() -> Void)?
@@ -62,7 +62,7 @@ private struct QueueRowActions<Store: ProfileScopedJobStore>: ViewModifier where
 
 extension View {
     /// The queue row menu. `duplicate` is nil for a family whose jobs cannot be
-    /// copied (SeedVR2); see ``FamilyQueueDrawerView``'s two initializers. `cancel`
+    /// copied (upscales); see ``FamilyQueueDrawerView``'s two initializers. `cancel`
     /// is the drawer's, for a waiting or running job.
     func queueRowActions<Store: ProfileScopedJobStore>(
         _ job: Store.PersistedJob,

@@ -27,6 +27,15 @@ enum DownloadTarget: Hashable {
     case weights(FluxModelVariant, quantize: Int)
     case seedVR2(is7B: Bool)
     case kandinsky(KandinskyModel, quantize: Int)
+
+    /// The family whose row in the Models window shows it, for an upscaler's.
+    var upscaler: ModelFamily? {
+        switch self {
+        case .weights: nil
+        case .seedVR2: .seedvr2
+        case .kandinsky: .kandinsky
+        }
+    }
 }
 
 /// Model downloads: an `hf download` of the mflux-community repo a model loads
@@ -260,13 +269,10 @@ final class WeightDownloadStore {
         }
     }
 
-    /// Clears every finished run of an upscaler, as the Models window leaves its row.
-    func dismissFinishedUpscalers() {
-        for (target, _) in runs {
-            switch target {
-            case .seedVR2, .kandinsky: dismiss(target)
-            case .weights: break
-            }
+    /// Clears every finished run of `upscaler`, as the Models window leaves its row.
+    func dismissFinished(upscaler: ModelFamily) {
+        for target in runs.keys where target.upscaler == upscaler {
+            dismiss(target)
         }
     }
 

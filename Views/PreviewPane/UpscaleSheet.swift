@@ -295,11 +295,13 @@ struct UpscaleSheet: View {
         settings.kandinskyCreativity = kandinskyCreativity
         settings.kandinskyUseFlash = kandinskyUseFlash
         settings.kandinskyQuantize = kandinskyQuantize
+        // ComfyUI runs the 4B only.
+        let isFlash = kandinskyUseFlash && !settings.upscalesOnComfy(.kandinsky)
         return sources.map { source in
             let size = outputSize(of: source)
             return KandinskyJob(
                 sourcePath: source.path, scale: kandinskyScale, creativity: kandinskyCreativity,
-                isFlash: kandinskyUseFlash, quantize: kandinskyQuantize, board: source.board,
+                isFlash: isFlash, quantize: kandinskyQuantize, board: source.board,
                 width: size.width, height: size.height
             )
         }

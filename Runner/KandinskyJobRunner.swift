@@ -14,6 +14,7 @@ enum KandinskyRunnerSpec: @MainActor JobRunnerSpec {
     static let stepwiseSubdir = "stepwise-kandinsky"
     static let outputPrefix = "kandinsky"
     static let encodingLabel = "Upscaling"
+    static let launchLabel = encodingLabel
 
     static func preview(_ job: KandinskyJob) -> PreviewState {
         .activeKandinskyJob(job)
@@ -27,9 +28,9 @@ enum KandinskyRunnerSpec: @MainActor JobRunnerSpec {
         [job.sourcePath].filter(FileAccessPath.isLocal)
     }
 
-    /// Accept the tool's own bar whatever its step count (one step).
+    /// None: the tool draws its one-step bar only once every tile is done, and leaves it at 0/1.
     static func acceptsProgressTotal(_: Int, job _: KandinskyJob) -> Bool {
-        true
+        false
     }
 
     static func timingModelKey(job: KandinskyJob) -> String {
@@ -57,7 +58,7 @@ enum KandinskyRunnerSpec: @MainActor JobRunnerSpec {
         guard let geometry = ComfyUIClient.kandinskyGeometry(
             sourceWidth: Int(size.width), sourceHeight: Int(size.height), scale: job.scale
         ) else {
-            throw ComfyUIError.executionFailed("the image is too small for ComfyUI: each side needs 64 pixels after scaling")
+            throw ComfyUIError.executionFailed("ComfyUI needs each side of the result between 64 and 32,768 pixels")
         }
         guard try await client.hasNode(ComfyUIClient.kandinskySchedulerNode) else {
             throw ComfyUIError.executionFailed("the server has no Kandinsky ImageSR nodes — update ComfyUI to 0.50 or later")
@@ -70,8 +71,9 @@ enum KandinskyRunnerSpec: @MainActor JobRunnerSpec {
                     + "models/diffusion_models and the FLUX.1 VAE (ae.safetensors) in models/vae"
             )
         }
-        // The server has no Flash or local precision, so the sidecar records what ran.
+        // The sidecar records what ran: the server's 4B, at its file's precision.
         job.isFlash = false
+        job.quantize = files.unet.lowercased().contains("int8") ? 8 : 0
 
         job.statusLine = "Uploading source to ComfyUI…"
         let imageName = try await client.uploadImage(localPath: job.sourcePath)

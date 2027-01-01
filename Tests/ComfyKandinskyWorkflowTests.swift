@@ -18,6 +18,8 @@ struct ComfyKandinskyGeometryTests {
     @Test func aSideUnderTheNodesMinimumHasNone() {
         #expect(ComfyUIClient.kandinskyGeometry(sourceWidth: 63, sourceHeight: 500, scale: 1) == nil)
         #expect(ComfyUIClient.kandinskyGeometry(sourceWidth: 32, sourceHeight: 500, scale: 2) != nil)
+        #expect(ComfyUIClient.kandinskyGeometry(sourceWidth: 8192, sourceHeight: 500, scale: 4) != nil)
+        #expect(ComfyUIClient.kandinskyGeometry(sourceWidth: 8193, sourceHeight: 500, scale: 4) == nil)
     }
 }
 

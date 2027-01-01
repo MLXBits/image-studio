@@ -278,7 +278,7 @@ struct ModelDefaultsView: View {
         }
     }
 
-    /// Trigger ComfyUI model discovery when a remote-capable form (Krea 2, SeedVR2) appears, but only if some family is in
+    /// Trigger ComfyUI model discovery when a remote-capable form (Krea 2, an upscaler) appears, but only if some family is in
     /// remote mode with a URL set and lists haven't already loaded for that exact server. This is what populates the pickers
     /// on first open (the `.onChange` handlers alone never fire unless a value actually changes).
     private func ensureComfyDiscovery() async {

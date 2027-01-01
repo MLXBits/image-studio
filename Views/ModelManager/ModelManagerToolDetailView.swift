@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Models window's pane for SeedVR2, the upscaler: one download per size.
+/// The Models window's pane for the SeedVR2 upscaler: one download per size.
 struct SeedVR2DetailView: View {
     struct Size {
         let label: String

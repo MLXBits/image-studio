@@ -64,6 +64,8 @@ protocol JobRunnerSpec {
     static var outputPrefix: String { get }
     /// Stage-marker text inserted into the log when the first denoise step appears.
     static var encodingLabel: String { get }
+    /// What the job says from its launch until its step bar appears. Default: "Loading model".
+    static var launchLabel: String { get }
 
     /// The preview pane's state while it shows `job`.
     static func preview(_ job: Job) -> PreviewState
@@ -107,6 +109,10 @@ protocol JobRunnerSpec {
 }
 
 extension JobRunnerSpec {
+    static var launchLabel: String {
+        "Loading model"
+    }
+
     static func makePromptFile(job _: Job) -> URL? {
         nil
     }
@@ -536,8 +542,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
         }
 
         let jobStartTime = Date()
-        job.log += "▸ Loading model...\n"
-        job.statusLine = "Loading model…"
+        job.log += "▸ \(Spec.launchLabel)...\n"
+        job.statusLine = "\(Spec.launchLabel)…"
 
         do { try process.run() } catch {
             finishJob(job, status: .failed(error.localizedDescription), stepDir: stepDir)

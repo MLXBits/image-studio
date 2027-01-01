@@ -290,6 +290,20 @@ struct WeightDownloadStoreTests {
         try await waitUntil { store.runs.isEmpty }
     }
 
+    /// A download that failed while another row was shown keeps its message until its own row is left.
+    @Test func leavingAnUpscalersRowKeepsTheOtherUpscalersFailure() async throws {
+        let store = store(FakeTool("exit 1"))
+        let spec = HFDownloadSpec(repo: "org/repo", revision: nil, include: [])
+        let seedVR2 = DownloadTarget.seedVR2(is7B: true)
+        let kandinsky = DownloadTarget.kandinsky(KandinskyModel(isFlash: false), quantize: 8)
+        for target in [seedVR2, kandinsky] {
+            store.start(target, spec: spec, totalBytes: 1, settings: settings())
+        }
+        try await waitUntil { store.runningCount == 0 }
+        store.dismissFinished(upscaler: .kandinsky)
+        #expect(Set(store.runs.keys) == [seedVR2])
+    }
+
     /// The cache folder is the run's, so hf writes where its meter looks.
     @Test func downloadArgsCarryCacheDirRevisionAndIncludes() {
         let hub = URL(fileURLWithPath: "/tmp/hub")

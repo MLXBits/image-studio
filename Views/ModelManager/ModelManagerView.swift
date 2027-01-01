@@ -88,10 +88,11 @@ struct ModelManagerView: View {
         }
         .onDisappear { weightDownloads.dismissFinished() }
         .onChange(of: router.selection) { old, _ in
-            if case let .model(previous)? = old {
-                weightDownloads.dismissFinished(previous)
-            } else if old == .seedVR2 || old == .kandinsky {
-                weightDownloads.dismissFinishedUpscalers()
+            switch old {
+            case let .model(previous): weightDownloads.dismissFinished(previous)
+            case .seedVR2: weightDownloads.dismissFinished(upscaler: .seedvr2)
+            case .kandinsky: weightDownloads.dismissFinished(upscaler: .kandinsky)
+            case .custom, .gemma, nil: break
             }
         }
     }

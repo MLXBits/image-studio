@@ -54,4 +54,4 @@ Known limitation: no on-disk quantized-weights cache — `mflux-save` doesn't su
 
 ### Kandinsky ImageSR 2.0 upscaler
 
-A second upscaler, in its own pane of the Upscale sheet: prompt-free, one step, at 1× (adds detail at the same size), 2× or 4×, with Creativity (0–8) setting how much new detail it invents. Runs `mflux-upscale-kandinsky-imagesr` on the pre-quantized `mflux-community/kandinsky-imagesr-2.0[-flash]-mflux-*` repos (4B or Flash 2B), or the 4B on ComfyUI with the nodes ComfyUI 0.50 ships. Both paths tile at 1024 px with 256 px overlap. The sheet remembers the last upscaler used and each one's settings.
+A second upscaler, in its own pane of the Upscale sheet: prompt-free, one step, at 1× (adds detail at the same size), 2× or 4×, with Creativity (0–8) setting how much new detail it invents. Runs `mflux-upscale-kandinsky-imagesr` on the pre-quantized `mflux-community/kandinsky-imagesr-2.0[-flash]-mflux-*` repos (4B or Flash 2B), or the 4B on ComfyUI with the nodes ComfyUI 0.50 ships. The 4B runs in 1024 px tiles with 256 px overlap on both paths; Flash sees the whole image. The sheet remembers the last upscaler used and each one's settings.

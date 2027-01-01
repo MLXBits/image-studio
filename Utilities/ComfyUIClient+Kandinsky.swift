@@ -32,15 +32,15 @@ extension ComfyUIClient {
     static let kandinskySchedulerNode = "KandinskyImageSRScheduler"
     static let kandinskyTileSize = 1024
     static let kandinskyTileOverlap = 256
-    /// The tile nodes' own minimum.
-    private static let kandinskyMinimumSide = 64
+    /// The sides the tile nodes accept.
+    private static let kandinskySides = 64 ... 32768
 
     /// A tile side is a multiple of 16, whatever the image's: the VAE drops the remainder of any other size, and the
-    /// merge would then put the smaller tile in the wrong place. Nil when a side comes out under the nodes' minimum.
+    /// merge would then put the smaller tile in the wrong place. Nil when the nodes don't accept a side.
     static func kandinskyGeometry(sourceWidth: Int, sourceHeight: Int, scale: Int) -> KandinskyGeometry? {
         let width = sourceWidth * scale
         let height = sourceHeight * scale
-        guard min(width, height) >= kandinskyMinimumSide else { return nil }
+        guard kandinskySides.contains(width), kandinskySides.contains(height) else { return nil }
         func tile(_ side: Int) -> Int {
             min(kandinskyTileSize, side / 16 * 16)
         }
