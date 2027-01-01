@@ -75,24 +75,17 @@ struct KandinskyDetailView: View {
     private func row(_ download: Download, cached: Bool) -> some View {
         let run = weightDownloads.runs[download.target]
         let size = download.model.sizeGB(quantize: download.quantize)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
+        return DownloadRowView(
+            phase: run?.phase, cached: cached, meter: run.map { WeightDownloadStore.meter(for: $0) }, log: run?.log,
+            cancel: { weightDownloads.cancel(download.target) },
+            title: {
                 Text(download.precision).fontWeight(.medium).frame(width: 56, alignment: .leading)
                 Text(Int64(size * 1e9).formatted(.byteCount(style: .file))).foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                DownloadStateView(
-                    phase: run?.phase, cached: cached,
-                    start: { start(download) },
-                    cancel: { weightDownloads.cancel(download.target) },
-                    remove: { removing = download },
-                    meter: run.map { WeightDownloadStore.meter(for: $0) }
-                )
+            },
+            actions: {
+                DownloadStateView(phase: run?.phase, cached: cached, start: { start(download) }, remove: { removing = download })
             }
-            if case let .failed(message)? = run?.phase, let run {
-                DownloadFailureView(message: message, log: run.log)
-            }
-        }
-        .cachedRowHighlight(cached && run?.phase != .running)
+        )
     }
 
     private func start(_ download: Download) {

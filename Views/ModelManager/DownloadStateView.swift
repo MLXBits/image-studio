@@ -1,26 +1,61 @@
 import SwiftUI
 
-/// The trailing half of a Models window download row: progress and Cancel while running,
-/// Failed and Retry after an error, else Delete… or a Download button. A cached row says so
-/// with ``View/cachedRowHighlight(_:)``, not a label.
+/// One download row of the Models window: what it is, then its buttons. While it runs, the
+/// buttons give way to progress and Cancel on a line of their own, so a long readout never
+/// squeezes the row; a failure's message goes there too.
+struct DownloadRowView<Title: View, Actions: View>: View {
+    let phase: WeightDownloadStore.Phase?
+    let cached: Bool
+    let meter: DownloadMeter?
+    /// The failed run's log, when there is one to show.
+    let log: String?
+    let cancel: () -> Void
+    @ViewBuilder let title: Title
+    /// Hidden while the download runs. Usually a ``DownloadStateView``.
+    @ViewBuilder let actions: Actions
+
+    private var isRunning: Bool {
+        phase == .running
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                title
+                Spacer(minLength: 8)
+                if !isRunning {
+                    actions
+                }
+            }
+            if isRunning, let meter {
+                // Set off from the title above and centred in the pane.
+                DownloadRunningView(meter: meter, cancel: cancel)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 6)
+            }
+            if case let .failed(message)? = phase {
+                DownloadFailureView(message: message, log: log)
+            }
+        }
+        .cachedRowHighlight(cached && !isRunning)
+    }
+}
+
+/// The buttons of a ``DownloadRowView``: Failed and Retry after an error, else Delete… or a
+/// Download button. A cached row says so with ``View/cachedRowHighlight(_:)``, not a label.
 struct DownloadStateView: View {
     let phase: WeightDownloadStore.Phase?
     let cached: Bool
     let start: () -> Void
-    let cancel: () -> Void
     /// nil leaves a cached row without a Delete… button.
     let remove: (() -> Void)?
-    /// What a running download shows; nil for a row that shows it elsewhere.
-    let meter: DownloadMeter?
     /// False greys out Download, e.g. while HF offline mode would make it do nothing.
     var canStart = true
 
     var body: some View {
         switch phase {
         case .running:
-            if let meter {
-                DownloadRunningView(meter: meter, cancel: cancel)
-            }
+            EmptyView()
 
         case .failed:
             StatusLabel("Failed", role: .error)
