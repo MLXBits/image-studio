@@ -17,7 +17,7 @@ import Foundation
 @Observable
 final class HFCacheVerdictStore {
     /// One cache folder to ask about: the repo ID its `models--org--name`
-    /// spells, and the ``ModelFamily/id`` whose loader decides.
+    /// spells, and the probe key whose loader decides.
     nonisolated struct Request: Equatable, Sendable {
         let folder: URL
         let repo: String
@@ -42,6 +42,15 @@ final class HFCacheVerdictStore {
                       let repo = repoID(cacheFolder: folder.lastPathComponent),
                       !requests.contains(where: { $0.folder == folder }) else { continue }
                 requests.append(Request(folder: folder, repo: repo, family: model.probeKey))
+            }
+        }
+        for model in KandinskyModel.allCases {
+            for quantize in KandinskyModel.quantizeLevels {
+                let repo = model.publishedRepoID(quantize: quantize)
+                let folder = ModelDownloadStore.cacheFolder(repo: repo, hubDir: hubDir)
+                if FileManager.default.fileExists(atPath: folder.path) {
+                    requests.append(Request(folder: folder, repo: repo, family: model.probeKey))
+                }
             }
         }
         return requests

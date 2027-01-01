@@ -7,9 +7,10 @@ import SwiftUI
 // AppSettings scalar fields that seed the Upscale sheet (`seedVR2*`).
 
 extension ModelDefaultsView {
-    private var seedVR2Header: some View {
+    /// The heading of an upscaler's form.
+    func upscalerHeader(_ upscaler: ModelFamily) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("SeedVR2").font(.headline)
+            Text(upscaler.displayName).font(.headline)
             Label("Diffusion upscaler", systemImage: "arrow.up.left.and.arrow.down.right")
                 .font(.caption).foregroundStyle(.secondary)
             Text(
@@ -25,7 +26,7 @@ extension ModelDefaultsView {
     func seedVR2FormContent(models: ComfyModelStore) -> some View {
         @Bindable var settings = settings
         return VStack(alignment: .leading, spacing: 0) {
-            seedVR2Header
+            upscalerHeader(.seedvr2)
             Divider()
             seedVR2Form(settings: settings, models: models)
         }
@@ -91,15 +92,24 @@ extension ModelDefaultsView {
     }
 
     /// Which server file a remote upscale at this size would load, from the discovered loader options.
-    private func seedVR2ServerFile(label: String, models: ComfyModelStore, is7B: Bool) -> some View {
-        LabeledContent(label) {
-            if let files = ComfyUIClient.pickSeedVR2Files(unets: models.unets, vaes: models.vaes, is7B: is7B) {
-                Text(files.unet).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+    private func seedVR2ServerFile(label: LocalizedStringResource, models: ComfyModelStore, is7B: Bool) -> some View {
+        upscalerServerFile(
+            label, file: ComfyUIClient.pickSeedVR2Files(unets: models.unets, vaes: models.vaes, is7B: is7B)?.unet, models: models
+        )
+    }
+
+    /// The server file an upscale would load, or that the server has none once its lists are in.
+    func upscalerServerFile(_ label: LocalizedStringResource, file: String?, models: ComfyModelStore) -> some View {
+        LabeledContent {
+            if let file {
+                Text(file).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             } else if case .loaded = models.status {
                 StatusLabel("Not found on server", role: .error)
             } else {
                 Text("—").font(.caption).foregroundStyle(.secondary)
             }
+        } label: {
+            Text(label)
         }
     }
 }

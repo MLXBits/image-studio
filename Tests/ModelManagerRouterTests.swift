@@ -34,7 +34,7 @@ struct ModelManagerRouterTests {
 
     @Test func everyEntryRoundTrips() {
         let items = FluxModelVariant.allCases.map { ModelManagerRouter.item(for: $0) }
-            + [ModelManagerRouter.Item.custom, .seedVR2, .gemma]
+            + [ModelManagerRouter.Item.custom, .seedVR2, .kandinsky, .gemma]
         for item in items {
             #expect(ModelManagerRouter.Item(storageValue: item.storageValue) == item)
         }

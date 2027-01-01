@@ -52,7 +52,7 @@ extension ReplayAction {
         case .krea2: capture(forms.krea2)
         case .zimage: capture(forms.zimage)
         case .qwen21: capture(forms.qwen21)
-        case .seedVR2: nil
+        case .seedVR2, .kandinsky: nil
         }
     }
 

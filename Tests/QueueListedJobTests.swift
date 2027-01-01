@@ -29,6 +29,7 @@ struct QueueListedJobTests {
     @Test func anUpscaleIsTitledByItsSourceFile() {
         #expect(SeedVR2Job(sourcePath: "/out/2026/cat_1.png").queueTitle == "cat_1.png")
         #expect(SeedVR2Job(sourcePath: "").queueTitle == "(upscale)")
+        #expect(KandinskyJob(sourcePath: "/out/2026/cat_1.png").queueTitle == "cat_1.png")
     }
 
     @Test func anEmptyPromptHasAPlaceholderTitle() {
@@ -74,6 +75,8 @@ struct QueueListedJobTests {
         let upscale = SeedVR2Job(sourcePath: "/s.png")
         #expect(PreviewState.activeKrea2Job(krea).previewedJob === krea)
         #expect(PreviewState.activeSeedVR2Job(upscale).previewedJob === upscale)
+        let enhance = KandinskyJob(sourcePath: "/s.png", scale: 1)
+        #expect(PreviewState.activeKandinskyJob(enhance).previewedJob === enhance)
         #expect(PreviewState.idle.previewedJob == nil)
     }
 }

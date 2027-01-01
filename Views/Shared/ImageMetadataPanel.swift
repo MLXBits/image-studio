@@ -242,7 +242,7 @@ struct ImageMetadataPanel: View {
             if let fn = onUpscale {
                 Button { fn() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                     .buttonStyle(.bordered)
-                    .help("Upscale with SeedVR2")
+                    .help("Upscale")
                     .accessibilityLabel("Upscale")
             }
             if let fn = onRevealInFinder {

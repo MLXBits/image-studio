@@ -33,7 +33,7 @@ struct FamilyForms {
         return paths
     }
 
-    /// `family`'s form, or nil for SeedVR2, which is never picked.
+    /// `family`'s form, or nil for an upscaler, which is never picked.
     func form(for family: ModelFamily) -> (any FamilyParamsForm)? {
         switch family {
         case .flux: flux
@@ -41,7 +41,7 @@ struct FamilyForms {
         case .krea2: krea2
         case .zimage: zimage
         case .qwen21: qwen21
-        case .seedvr2: nil
+        case .seedvr2, .kandinsky: nil
         }
     }
 

@@ -66,6 +66,10 @@ FAMILIES = {
     ),
     "z_image/weights/z_image_weight_definition.py": ("ZImageWeightDefinition", "", '["vae/*.safetensors"]'),
     "qwen21/weights/qwen_image21_weight_definition.py": ("QwenImage21WeightDefinition", "", '["vae/*.safetensors"]'),
+    # Both Kandinsky sizes share one module too.
+    "kandinsky_imagesr/weights/kandinsky_imagesr_weight_definition.py": (
+        ["KandinskyImageSRWeightDefinition", "KandinskyImageSRFlashWeightDefinition"], "", '["vae/*.safetensors"]'
+    ),
 }
 
 MODEL_CONFIG = """

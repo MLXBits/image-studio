@@ -16,9 +16,18 @@ nonisolated enum ModelFamily: String, CaseIterable, Codable {
     /// distinct ``GenerationCoordinator`` gate identity (serializes against the
     /// generative families — the OOM guard). Excluded from LoRA/generative UI.
     case seedvr2 = "SeedVR2"
+    /// Kandinsky ImageSR 2.0, the other upscaler (see ``KandinskyJobRunner``).
+    case kandinsky = "Kandinsky ImageSR"
 
-    /// Families the user can pick and generate with (excludes the upscaler).
+    /// Families the user can pick and generate with (excludes the upscalers).
     static let generative: [Self] = [.flux, .ideogram4, .krea2, .zimage, .qwen21]
+    /// The actions on an existing image, each with its own queue. Never picked.
+    static let upscalers: [Self] = [.seedvr2, .kandinsky]
+
+    var isUpscaler: Bool {
+        Self.upscalers.contains(self)
+    }
+
     /// Stable, machine-safe identifier for use as a persisted-dictionary key (the
     /// `rawValue`s above are human display strings and contain spaces). The ComfyUI
     /// checkpoint store is keyed by this so the settings UI and the runner agree.
@@ -46,6 +55,7 @@ nonisolated extension ModelFamily {
         case .zimage: "zimage"
         case .qwen21: "qwen21"
         case .seedvr2: "seedvr2"
+        case .kandinsky: "kandinsky"
         }
     }
 
@@ -53,7 +63,7 @@ nonisolated extension ModelFamily {
     /// upscale's family is its source's (``GalleryItem/modelFamily``), not this.
     init(galleryFileName name: String) {
         let claimed = Self.allCases.first { family in
-            family != .seedvr2 && family.galleryFilePrefix.map { name.hasPrefix($0) } == true
+            !family.isUpscaler && family.galleryFilePrefix.map { name.hasPrefix($0) } == true
         }
         self = claimed ?? .flux
     }
@@ -69,6 +79,7 @@ nonisolated extension SidecarFamily {
         case .zimage: .zimage
         case .qwen21: .qwen21
         case .seedvr2: .seedvr2
+        case .kandinsky: .kandinsky
         }
     }
 }

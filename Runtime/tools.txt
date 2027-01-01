@@ -11,6 +11,7 @@ mflux-generate-z-image
 mflux-generate-z-image-turbo
 mflux-generate-qwen-2.1-edit
 mflux-upscale-seedvr2
+mflux-upscale-kandinsky-imagesr
 hf
 mlx_lm.generate
 mlx_vlm.generate

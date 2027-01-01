@@ -13,12 +13,12 @@ struct ContentView: View {
         let height: Int
     }
 
-    /// One or more source images awaiting the SeedVR2 Upscale sheet. Holds more than
+    /// One or more source images awaiting the Upscale sheet. Holds more than
     /// one when the user upscales a gallery multi-selection; the sheet's chosen
     /// settings apply to every source.
     private struct UpscaleTarget: Identifiable {
         let id = UUID()
-        let sources: [SeedVR2UpscaleSheet.Source]
+        let sources: [UpscaleSheet.Source]
     }
 
     /// Below this window width the residency pills drop their text into their tooltips.
@@ -69,7 +69,7 @@ struct ContentView: View {
     @AppStorage(ModelsFolderStepView.doneKey) private var modelsFolderStepDone = false
     /// The Models window opens once, when the first-run sheet closes.
     @AppStorage("firstRun.modelManagerShown") private var modelManagerShown = false
-    /// Set when the user picks "Upscale…" on an image — presents the SeedVR2 sheet.
+    /// Set when the user picks "Upscale…" on an image — presents the Upscale sheet.
     @State private var upscaleTarget: UpscaleTarget?
     @State private var forms = FamilyForms()
     /// Model-picker handlers whose next reset to defaults must be skipped,
@@ -202,7 +202,7 @@ struct ContentView: View {
     /// Nil for Ideogram 4, whose caption editor has no generator.
     private var scenarioPrompt: Binding<String>? {
         switch params.modelFamily {
-        case .flux, .seedvr2: Binding { params.prompt } set: { params.prompt = $0 }
+        case .flux, .seedvr2, .kandinsky: Binding { params.prompt } set: { params.prompt = $0 }
         case .krea2: Binding { krea2Params.prompt } set: { krea2Params.prompt = $0 }
         case .zimage: Binding { zimageParams.prompt } set: { zimageParams.prompt = $0 }
         case .qwen21: Binding { qwen21Params.prompt } set: { qwen21Params.prompt = $0 }
@@ -748,7 +748,7 @@ struct ContentView: View {
             }
         }
         .sheet(item: $upscaleTarget) { target in
-            SeedVR2UpscaleSheet(
+            UpscaleSheet(
                 sources: target.sources,
                 settings: settings,
                 onConfirm: { jobs in
@@ -956,46 +956,45 @@ struct ContentView: View {
         settings.runsOnComfy(currentSelection.variant)
     }
 
-    /// Whether the queue inspector should show the SeedVR2 upscale queue. True while an
-    /// upscale is running or when the preview is showing an upscale job — the two
-    /// moments a user opens the queue expecting to find their upscale. Since SeedVR2
-    /// is never the picker-selected `modelFamily`, this is the only way its jobs
-    /// surface in the drawer.
-    private var showSeedVR2Queue: Bool {
-        if families.seedVR2.isRunning {
-            return true
-        }
+    /// The upscaler whose queue the inspector shows instead of the picked family's: the
+    /// one the preview shows a job of, else the one running. An upscaler is never the
+    /// picked family, so without this its jobs wouldn't surface in the drawer.
+    private var shownUpscaler: ModelFamily? {
         if case .activeSeedVR2Job = previewState {
-            return true
+            return .seedvr2
         }
-        return false
+        if case .activeKandinskyJob = previewState {
+            return .kandinsky
+        }
+        if families.seedVR2.isRunning {
+            return .seedvr2
+        }
+        return families.kandinsky.isRunning ? .kandinsky : nil
     }
 
     private var queueInspector: some View {
         // Show the queue for the active model family. Each family has its own
         // store, so the drawer follows the picker (or a notification's family).
         Group {
-            if queueFamily == .seedvr2 || (queueFamily == nil && showSeedVR2Queue) {
-                // SeedVR2 isn't a picker-selected family, so key off the running
-                // upscale / previewed upscale instead of `params.modelFamily`;
-                // otherwise upscale jobs never appear in the queue drawer.
+            switch queueFamily ?? shownUpscaler ?? params.modelFamily {
+            case .ideogram4:
+                FamilyQueueDrawerView(families.ideogram4, selectedJob: previewSelection(Ideogram4RunnerSpec.self))
+            case .krea2:
+                FamilyQueueDrawerView(families.krea2, selectedJob: previewSelection(Krea2RunnerSpec.self))
+            case .qwen21:
+                FamilyQueueDrawerView(families.qwen21, selectedJob: previewSelection(Qwen21RunnerSpec.self))
+            case .zimage:
+                FamilyQueueDrawerView(families.zimage, selectedJob: previewSelection(ZImageRunnerSpec.self))
+            case .seedvr2:
                 FamilyQueueDrawerView(
                     families.seedVR2, selectedJobWithoutDuplicate: previewSelection(SeedVR2RunnerSpec.self)
                 )
-            } else {
-                switch queueFamily ?? params.modelFamily {
-                case .ideogram4:
-                    FamilyQueueDrawerView(families.ideogram4, selectedJob: previewSelection(Ideogram4RunnerSpec.self))
-                case .krea2:
-                    FamilyQueueDrawerView(families.krea2, selectedJob: previewSelection(Krea2RunnerSpec.self))
-                case .qwen21:
-                    FamilyQueueDrawerView(families.qwen21, selectedJob: previewSelection(Qwen21RunnerSpec.self))
-                case .zimage:
-                    FamilyQueueDrawerView(families.zimage, selectedJob: previewSelection(ZImageRunnerSpec.self))
-                case .flux, .seedvr2:
-                    // SeedVR2 is never the picker family; it is handled above.
-                    FamilyQueueDrawerView(families.flux, selectedJob: previewSelection(FluxRunnerSpec.self))
-                }
+            case .kandinsky:
+                FamilyQueueDrawerView(
+                    families.kandinsky, selectedJobWithoutDuplicate: previewSelection(KandinskyRunnerSpec.self)
+                )
+            case .flux:
+                FamilyQueueDrawerView(families.flux, selectedJob: previewSelection(FluxRunnerSpec.self))
             }
         }
         // The panes' background, not the inspector's darker default.
@@ -1246,7 +1245,7 @@ struct ContentView: View {
             qwen21Params.editReferenceOverflow = EditReferenceOverflow(
                 before: before, after: qwen21Params.editImagePaths, offered: paths.count, leftOut: leftOut
             )
-        case .ideogram4, .seedvr2:
+        case .ideogram4, .seedvr2, .kandinsky:
             break
         }
     }
@@ -1446,12 +1445,12 @@ struct ContentView: View {
         previewState = queues.activePreview
     }
 
-    // MARK: - SeedVR2 upscale
+    // MARK: - Upscale
 
     /// Opens the Upscale sheet for `paths`, resolving each image's board from its
     /// gallery folder. Multiple paths (a gallery multi-selection) share one setup.
     private func promptUpscale(paths: [String]) {
-        let sources = paths.map { SeedVR2UpscaleSheet.Source(path: $0, board: boardForPath($0)) }
+        let sources = paths.map { UpscaleSheet.Source(path: $0, board: boardForPath($0)) }
         guard !sources.isEmpty else { return }
         upscaleTarget = UpscaleTarget(sources: sources)
     }
@@ -1459,16 +1458,23 @@ struct ContentView: View {
     /// Enqueues one or more upscale jobs and starts the runner (gate-serialized against
     /// the generative families), flipping the preview to the first active upscale when
     /// idle. Batch jobs queue behind it and run one at a time.
-    private func startUpscale(_ jobs: [SeedVR2Job]) {
+    private func startUpscale(_ jobs: UpscaleSheet.Jobs) {
+        switch jobs {
+        case let .seedVR2(jobs): startUpscale(jobs, on: families.seedVR2)
+        case let .kandinsky(jobs): startUpscale(jobs, on: families.kandinsky)
+        }
+    }
+
+    private func startUpscale<Spec: JobRunnerSpec>(_ jobs: [Spec.Job], on family: FamilyQueue<Spec>) {
         guard !jobs.isEmpty else { return }
         if !queues.isAnyRunning {
             // Free any warm generative model before the upscale spawns its own process
             // (holding both risks OOM). When not idle, the hand-off ejects it.
             driverController.eject(reason: "model_switch")
         }
-        if queues.enqueue(jobs, on: families.seedVR2), let first = jobs.first {
+        if queues.enqueue(jobs, on: family), let first = jobs.first {
             selectedGalleryItem = nil
-            previewState = SeedVR2RunnerSpec.preview(first)
+            previewState = Spec.preview(first)
         }
     }
 

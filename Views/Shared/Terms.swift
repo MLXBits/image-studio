@@ -7,6 +7,7 @@ import Foundation
 nonisolated enum Terms {
     static let huggingFace = "Hugging Face"
     static let flux3 = "FLUX.3"
+    static let kandinsky = "Kandinsky ImageSR"
 }
 
 /// A pointer into Settings, written "Settings ▸ Advanced ▸ Python". The tab's name

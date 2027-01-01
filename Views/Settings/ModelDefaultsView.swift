@@ -6,11 +6,12 @@ import SwiftUI
 /// builders in `ModelDefaultsView+Fields`; both reach `settings` (internal here)
 /// and the shared helpers. Downloads and removal live in the Models window.
 struct ModelDefaultsView: View {
-    /// Sidebar selection: a generative FLUX/Ideogram/Krea model, or the SeedVR2
+    /// Sidebar selection: a generative FLUX/Ideogram/Krea model, or an
     /// upscaler (which isn't a ``FluxModelVariant``).
     enum Selection: Hashable {
         case model(FluxModelVariant)
         case seedVR2
+        case kandinsky
     }
 
     @Environment(AppSettings.self) var settings
@@ -19,7 +20,7 @@ struct ModelDefaultsView: View {
     @State private var selection: Selection = .model(.builtIn[0])
 
     /// The selected FLUX model, or the first built-in as a placeholder while the
-    /// SeedVR2 row is selected (its form doesn't read this).
+    /// upscaler's row is selected (its form doesn't read this).
     private var selectedModel: FluxModelVariant {
         if case let .model(model) = selection {
             return model
@@ -143,6 +144,13 @@ struct ModelDefaultsView: View {
                 }
                 .padding(.vertical, 2)
                 .tag(Selection.seedVR2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Terms.kandinsky).font(.callout)
+                    Text("Image action · 4B/Flash 2B · BF16/Q8/Q4")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 2)
+                .tag(Selection.kandinsky)
             }
         }
         .listStyle(.sidebar)
@@ -154,7 +162,7 @@ struct ModelDefaultsView: View {
         let kind = FormKind(selection)
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if kind == .seedVR2 {
+                if kind == .seedVR2 || kind == .kandinsky {
                     manageDownloadsButton.padding([.horizontal, .top])
                 } else {
                     modelHeader
@@ -242,6 +250,7 @@ struct ModelDefaultsView: View {
         Button("Manage Downloads…") {
             switch selection {
             case .seedVR2: router.show(.seedVR2, open: openWindow)
+            case .kandinsky: router.show(.kandinsky, open: openWindow)
             case let .model(model): router.show(.model(model), open: openWindow)
             }
         }
@@ -264,10 +273,12 @@ struct ModelDefaultsView: View {
             qwen21FormContent(models: comfyModels)
         case .seedVR2:
             seedVR2FormContent(models: comfyModels)
+        case .kandinsky:
+            kandinskyFormContent(models: comfyModels)
         }
     }
 
-    /// Trigger ComfyUI model discovery when a remote-capable form (Krea 2, SeedVR2) appears, but only if some family is in
+    /// Trigger ComfyUI model discovery when a remote-capable form (Krea 2, an upscaler) appears, but only if some family is in
     /// remote mode with a URL set and lists haven't already loaded for that exact server. This is what populates the pickers
     /// on first open (the `.onChange` handlers alone never fire unless a value actually changes).
     private func ensureComfyDiscovery() async {

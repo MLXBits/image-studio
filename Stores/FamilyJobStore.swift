@@ -9,7 +9,8 @@ protocol FamilyStoredJob: SeedSplittableJob, QueueListedJob, Codable {
 
 /// One family's generation queue, persisted per profile. Persistence and queue
 /// operations come from the ``ProfileScopedJobStore`` extensions, so a family
-/// supplies only its job type. SeedVR2, which has no seed fan-out, keeps its own.
+/// supplies only its job type. The upscalers, which have no seed fan-out, use
+/// ``UpscaleJobStore``.
 @Observable
 @MainActor
 final class FamilyJobStore<Job: FamilyStoredJob>: @MainActor ProfileScopedJobStore {

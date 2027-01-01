@@ -259,11 +259,11 @@ nonisolated struct ZImageMetadata: Codable {
     }
 }
 
-// MARK: - SeedVR2 metadata
+// MARK: - Upscale metadata
 
 /// The pre-upscale generation metadata resolved from a source image's sidecar.
 /// Exactly one family is non-nil (or all nil when the source carried no sidecar).
-nonisolated struct SeedVR2Source {
+nonisolated struct UpscaleSource {
     var flux: GenerationMetadata?
     var ideogram4: Ideogram4Metadata?
     var krea2: Krea2Metadata?
@@ -271,10 +271,10 @@ nonisolated struct SeedVR2Source {
     var qwen21: Qwen21Metadata?
 }
 
-/// Source-forward display fields for a SeedVR2 upscale, derived from the source
+/// Source-forward display fields for an upscale, derived from the source
 /// generation metadata folded into its sidecar. Failable: nil when the source
 /// carried no sidecar, so callers fall back to showing the upscale parameters.
-nonisolated struct SeedVR2DisplayFields {
+nonisolated struct UpscaleDisplayFields {
     var prompt: String
     var negativePrompt: String
     var sourceModel: String
@@ -285,7 +285,7 @@ nonisolated struct SeedVR2DisplayFields {
     var width: Int
     var height: Int
 
-    init?(source: SeedVR2Source) {
+    init?(source: UpscaleSource) {
         if let s = source.flux {
             prompt = s.prompt
             negativePrompt = s.negativePrompt
@@ -342,9 +342,29 @@ nonisolated struct SeedVR2DisplayFields {
     }
 }
 
+/// The sidecar of an upscale, whichever upscaler made it: the source image's own
+/// settings travel in it, so the upscale keeps its prompt and replays like its source.
+/// Exactly one `source…` field is non-nil, or none for a source that carried no sidecar.
+nonisolated protocol UpscaleMetadata: SidecarMetadata {
+    var sourcePath: String { get }
+    var sourceFlux: GenerationMetadata? { get }
+    var sourceIdeogram4: Ideogram4Metadata? { get }
+    var sourceKrea2: Krea2Metadata? { get }
+    var sourceZImage: ZImageMetadata? { get }
+    var sourceQwen21: Qwen21Metadata? { get }
+}
+
+nonisolated extension UpscaleMetadata {
+    var source: UpscaleSource {
+        UpscaleSource(
+            flux: sourceFlux, ideogram4: sourceIdeogram4, krea2: sourceKrea2, zimage: sourceZImage, qwen21: sourceQwen21
+        )
+    }
+}
+
 nonisolated struct SeedVR2Metadata: Codable {
     @MainActor static func from(job: SeedVR2Job) -> Self {
-        let source = resolveSource(for: job.sourcePath)
+        let source = UpscaleSource(forImageAt: job.sourcePath)
         return Self(
             sourcePath: job.sourcePath,
             model: job.is7B ? "seedvr2-7b" : "seedvr2-3b",
@@ -366,13 +386,6 @@ nonisolated struct SeedVR2Metadata: Codable {
         )
     }
 
-    /// Reads the source image's sidecar so the upscale can stand on its own once the
-    /// original is deleted. If the source is itself an upscale, its own source is
-    /// carried forward (``SeedVR2Source/init(_:)``).
-    nonisolated static func resolveSource(for sourcePath: String) -> SeedVR2Source {
-        SeedVR2Source(AnySidecar.read(forImageAt: sourcePath))
-    }
-
     /// The family tag (``SidecarFamily``), set by ``MetadataSidecar/write(_:for:)``.
     /// `nil` in sidecars written before the tag.
     var family: String?
@@ -392,6 +405,39 @@ nonisolated struct SeedVR2Metadata: Codable {
     // Source (pre-upscale) generation metadata, captured at write time. Exactly one
     // is non-nil (or all nil for a source that carried no sidecar). Lets the upscale
     // display the original prompt/loras and replay via Apply-Settings/Remix.
+    var sourceFlux: GenerationMetadata?
+    var sourceIdeogram4: Ideogram4Metadata?
+    var sourceKrea2: Krea2Metadata?
+    var sourceZImage: ZImageMetadata?
+    var sourceQwen21: Qwen21Metadata?
+}
+
+nonisolated struct KandinskyMetadata: Codable {
+    @MainActor static func from(job: KandinskyJob) -> Self {
+        let source = UpscaleSource(forImageAt: job.sourcePath)
+        return Self(
+            sourcePath: job.sourcePath, model: job.model.rawValue, scale: job.scale, creativity: job.creativity,
+            quantize: job.quantize, width: job.width, height: job.height, board: job.board.isEmpty ? nil : job.board,
+            generatedAt: job.completedAt ?? Date(), startedAt: job.startedAt, log: job.log.isEmpty ? nil : job.log,
+            sourceFlux: source.flux, sourceIdeogram4: source.ideogram4, sourceKrea2: source.krea2,
+            sourceZImage: source.zimage, sourceQwen21: source.qwen21
+        )
+    }
+
+    /// The family tag (``SidecarFamily``), set by ``MetadataSidecar/write(_:for:)``.
+    var family: String?
+    var sourcePath: String
+    /// A ``KandinskyModel`` raw value. Always the 4B's for a ComfyUI run.
+    var model: String
+    var scale: Int
+    var creativity: Int
+    var quantize: Int
+    var width: Int
+    var height: Int
+    var board: String?
+    var generatedAt: Date
+    var startedAt: Date?
+    var log: String?
     var sourceFlux: GenerationMetadata?
     var sourceIdeogram4: Ideogram4Metadata?
     var sourceKrea2: Krea2Metadata?

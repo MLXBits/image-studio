@@ -234,7 +234,7 @@ extension ComfyUIClient {
 
     /// Human phase label for the running node, e.g. "Denoising". Read from the node's
     /// `class_type`: the bundled templates use numeric ids ("75:64"), so the id alone
-    /// says nothing. The named ids of the built-in SeedVR2 graph are the fallback when
+    /// says nothing. The named ids of the built-in upscale graphs are the fallback when
     /// the class is unknown.
     nonisolated static func phaseLabel(nodeID: String?, classType: String?) -> String? {
         if let classType, let label = phaseLabel(classType: classType) {

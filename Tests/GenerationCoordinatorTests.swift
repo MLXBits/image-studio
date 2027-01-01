@@ -54,9 +54,9 @@ struct GenerationCoordinatorTests {
     }
 
     /// Fixed family order, not FIFO: Flux, Ideogram 4, Krea 2, Z-Image, Qwen,
-    /// then SeedVR2 upscales.
+    /// then SeedVR2 and Kandinsky upscales.
     @Test func familiesRunInTheFixedOrder() {
-        #expect(GenerationCoordinator.runOrder == [.flux, .ideogram4, .krea2, .zimage, .qwen21, .seedvr2])
+        #expect(GenerationCoordinator.runOrder == [.flux, .ideogram4, .krea2, .zimage, .qwen21, .seedvr2, .kandinsky])
     }
 
     /// Each family's turn comes only when every earlier family has nothing waiting.

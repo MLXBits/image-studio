@@ -48,7 +48,7 @@ struct ReplayAction {
         case let .qwen21(meta):
             selectFamily(.qwen21Turbo, customRepo: meta.customModelRepo)
             forms.qwen21.apply(metadata: meta, newSeed: newSeed)
-        case .seedVR2:
+        case .seedVR2, .kandinsky:
             return false // `replayTarget` is never an upscale.
         }
         return true

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Models window's pane for SeedVR2, the upscaler: one download per size.
+/// The Models window's pane for the SeedVR2 upscaler: one download per size.
 struct SeedVR2DetailView: View {
     struct Size {
         let label: String
@@ -82,18 +82,19 @@ struct SeedVR2DetailView: View {
     private func sizeRow(_ size: Size, cached: Bool) -> some View {
         let target = DownloadTarget.seedVR2(is7B: size.is7B)
         let run = weightDownloads.runs[target]
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
+        return DownloadRowView(
+            phase: run?.phase, cached: cached, meter: run.map { WeightDownloadStore.meter(for: $0) }, log: run?.log,
+            cancel: { weightDownloads.cancel(target) },
+            title: {
                 Text(size.label).fontWeight(.medium).frame(width: 56, alignment: .leading)
-                Spacer(minLength: 8)
+            },
+            actions: {
                 if let spec = specs?[size.name] {
                     DownloadStateView(
                         phase: run?.phase, cached: cached,
                         start: { weightDownloads.start(target, spec: spec, totalBytes: nil, settings: settings) },
-                        cancel: { weightDownloads.cancel(target) },
                         // Hidden while either size downloads: they share the VAE.
                         remove: isDownloading ? nil : { removing = size },
-                        meter: run.map { WeightDownloadStore.meter(for: $0) },
                         // One size at a time: both land in one folder, so each
                         // bar would count the other's bytes.
                         canStart: !isDownloading
@@ -105,11 +106,7 @@ struct SeedVR2DetailView: View {
                     Text("Downloads on first upscale").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            if case let .failed(message)? = run?.phase, let run {
-                DownloadFailureView(message: message, log: run.log)
-            }
-        }
-        .cachedRowHighlight(cached && run?.phase != .running)
+        )
     }
 }
 
@@ -170,30 +167,29 @@ struct GemmaDetailView: View {
         let hubDir = settings.hfHubDir
         let cached = ModelDownloadStore.hasCachedWeights(repo: repo, hubDir: hubDir)
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                if cached {
-                    Text(ModelDownloadStore.bytesOnDisk(repo: repo, hubDir: hubDir).formatted(.byteCount(style: .file)))
-                        .foregroundStyle(.secondary)
-                } else if phase == nil, let size = modelDownloads.sizes[repo] {
-                    // Its size before the first use fetches it (HIG-W9-14).
-                    Text("\(size.formatted(.byteCount(style: .file))) download").foregroundStyle(.secondary)
+            DownloadRowView(
+                phase: phase, cached: cached, meter: modelDownloads.meter(for: repo), log: nil,
+                cancel: { modelDownloads.cancel(repo) },
+                title: {
+                    if cached {
+                        Text(ModelDownloadStore.bytesOnDisk(repo: repo, hubDir: hubDir).formatted(.byteCount(style: .file)))
+                            .foregroundStyle(.secondary)
+                    } else if let size = modelDownloads.sizes[repo] {
+                        // Its size before the first use fetches it (HIG-W9-14).
+                        Text("\(size.formatted(.byteCount(style: .file))) download").foregroundStyle(.secondary)
+                    }
+                },
+                actions: {
+                    DownloadStateView(
+                        phase: phase, cached: cached, start: start, remove: { confirmingRemove = true }, canStart: !settings.hfOffline
+                    )
                 }
-                Spacer(minLength: 8)
-                DownloadStateView(
-                    phase: phase, cached: cached, start: start,
-                    cancel: { modelDownloads.cancel(repo) },
-                    remove: { confirmingRemove = true },
-                    meter: modelDownloads.meter(for: repo), canStart: !settings.hfOffline
-                )
-            }
+            )
             if settings.hfOffline, !cached, phase == nil {
                 Text("Offline mode is on (\(SettingsPath.text(.downloads)))").font(.caption).foregroundStyle(.secondary)
-            }
-            if case let .failed(message)? = phase {
-                DownloadFailureView(message: message, log: nil)
+                    .padding(.horizontal, 8)
             }
         }
-        .cachedRowHighlight(cached && phase != .running)
         .task(id: repo) {
             if !cached {
                 await modelDownloads.lookUpSize(of: repo, settings: settings)

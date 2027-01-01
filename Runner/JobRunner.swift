@@ -64,6 +64,8 @@ protocol JobRunnerSpec {
     static var outputPrefix: String { get }
     /// Stage-marker text inserted into the log when the first denoise step appears.
     static var encodingLabel: String { get }
+    /// What the job says from its launch until its step bar appears. Default: "Loading model".
+    static var launchLabel: String { get }
 
     /// The preview pane's state while it shows `job`.
     static func preview(_ job: Job) -> PreviewState
@@ -107,6 +109,10 @@ protocol JobRunnerSpec {
 }
 
 extension JobRunnerSpec {
+    static var launchLabel: String {
+        "Loading model"
+    }
+
     static func makePromptFile(job _: Job) -> URL? {
         nil
     }
@@ -454,7 +460,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
             return
         }
         // A Custom Python has only the launchers its mflux installed. Edit mode and
-        // SeedVR2 aren't gated by availableModels, so say which one is missing here
+        // the upscalers aren't gated by availableModels, so say which one is missing here
         // rather than let run_tool exit 127 with "no installed tool".
         guard settings.toolchain.hasTool(tool) else {
             let message = String(
@@ -536,8 +542,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
         }
 
         let jobStartTime = Date()
-        job.log += "▸ Loading model...\n"
-        job.statusLine = "Loading model…"
+        job.log += "▸ \(Spec.launchLabel)...\n"
+        job.statusLine = "\(Spec.launchLabel)…"
 
         do { try process.run() } catch {
             finishJob(job, status: .failed(error.localizedDescription), stepDir: stepDir)
@@ -956,7 +962,7 @@ final class JobRunner<Spec: JobRunnerSpec> {
         stopWeightWatch()
         guard ModelDownloadStore.needsFetch(model, offline: settings.hfOffline) else { return }
         let folder = ModelDownloadStore.cacheFolder(repo: model, hubDir: settings.hfHubDir)
-        let known = FluxModelVariant.publishedSizeBytes(repo: model)
+        let known = FluxModelVariant.publishedSizeBytes(repo: model) ?? KandinskyModel.publishedSizeBytes(repo: model)
         weightWatch = Task { [weak self] in
             let status = { await Task.detached(priority: .utility) { ModelDownloadStore.blobStatus(in: folder) }.value }
             var lastBytes = await status().bytes

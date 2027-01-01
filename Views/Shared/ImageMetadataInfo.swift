@@ -206,63 +206,74 @@ struct ImageMetadataInfo {
     }
 
     init(seedVR2 meta: SeedVR2Metadata, path: String) {
-        let modelLabel = meta.model == "seedvr2-7b" ? "SeedVR2 7B" : "SeedVR2 3B"
-        let upscaleLabel = "\(modelLabel) · \(meta.scale)×"
-        width = meta.width
-        height = meta.height
+        self.init(
+            upscaleModel: meta.model == "seedvr2-7b" ? "SeedVR2 7B" : "SeedVR2 3B", scale: meta.scale,
+            settings: Self.softnessText(meta.softness), seed: meta.seed, source: meta.source, width: meta.width, height: meta.height
+        )
         filePath = path
         log = meta.log
-        // Source-forward: surface the original prompt/loras/recipe (it's the same
-        // image, just larger) with the upscale noted in the model line.
-        if let src = SeedVR2DisplayFields(source: SeedVR2Source(.seedVR2(meta))) {
-            prompt = src.prompt
-            negativePrompt = src.negativePrompt
-            modelName = "\(upscaleLabel) ← \(src.sourceModel)"
-            seed = src.seed
-            steps = src.steps
-            guidance = src.guidance
-            loras = src.loras
-            resolutionNote = "from \(src.width)×\(src.height)"
-        } else {
-            // Pre-inheritance sidecar (or a source that carried none): show the
-            // upscale parameters directly, as before.
-            prompt = "Upscale \(meta.scale)× · softness \(DisplayNumber.text(meta.softness, fractionDigits: 2))"
-            negativePrompt = ""
-            modelName = modelLabel
-            seed = meta.seed
-            steps = 0
-            guidance = 1.0
-            loras = []
-        }
         generationTime = Self.elapsed(from: meta.startedAt, to: meta.generatedAt)
     }
 
     init(seedVR2Job job: SeedVR2Job) {
-        let upscaleLabel = "\(job.modelLabel) · \(job.scale)×"
-        width = job.width
-        height = job.height
+        self.init(
+            upscaleModel: job.modelLabel, scale: job.scale, settings: Self.softnessText(job.softness),
+            seed: job.resolvedSeed ?? job.seed, source: job.source,
+            width: job.width, height: job.height
+        )
         filePath = job.outputPath
         log = job.log.isEmpty ? nil : job.log
-        let source = SeedVR2Metadata.resolveSource(for: job.sourcePath)
-        if let src = SeedVR2DisplayFields(source: source) {
+        generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
+    }
+
+    init(kandinsky meta: KandinskyMetadata, path: String) {
+        let model = KandinskyModel(rawValue: meta.model) ?? .full
+        self.init(
+            upscaleModel: "\(Terms.kandinsky) \(model.sizeLabel)", scale: meta.scale,
+            settings: KandinskyJob.creativityLabel(meta.creativity),
+            seed: nil, source: meta.source, width: meta.width, height: meta.height
+        )
+        filePath = path
+        log = meta.log
+        generationTime = Self.elapsed(from: meta.startedAt, to: meta.generatedAt)
+    }
+
+    @MainActor init(kandinskyJob job: KandinskyJob) {
+        self.init(
+            upscaleModel: job.modelLabel, scale: job.scale, settings: KandinskyJob.creativityLabel(job.creativity),
+            seed: nil, source: job.source, width: job.width, height: job.height
+        )
+        filePath = job.outputPath
+        log = job.log.isEmpty ? nil : job.log
+        generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
+    }
+
+    /// An upscale, source-forward: the original prompt, LoRAs and recipe (it's the same
+    /// image, just larger), with the upscale noted in the model line. A source that
+    /// carried no sidecar shows the upscale's own `settings` instead.
+    private init(
+        upscaleModel: String, scale: Int, settings: String, seed upscaleSeed: Int?, source: UpscaleSource, width: Int, height: Int
+    ) {
+        self.width = width
+        self.height = height
+        if let src = UpscaleDisplayFields(source: source) {
             prompt = src.prompt
             negativePrompt = src.negativePrompt
-            modelName = "\(upscaleLabel) ← \(src.sourceModel)"
+            modelName = "\(upscaleModel) · \(scale)× ← \(src.sourceModel)"
             seed = src.seed
             steps = src.steps
             guidance = src.guidance
             loras = src.loras
             resolutionNote = "from \(src.width)×\(src.height)"
         } else {
-            prompt = "Upscale \(job.scale)× · softness \(DisplayNumber.text(job.softness, fractionDigits: 2))"
+            prompt = "Upscale \(scale)× · \(settings)"
             negativePrompt = ""
-            modelName = job.modelLabel
-            seed = job.resolvedSeed ?? job.seed
+            modelName = upscaleModel
+            seed = upscaleSeed
             steps = 0
             guidance = 1.0
             loras = []
         }
-        generationTime = Self.elapsed(from: job.startedAt, to: job.completedAt)
     }
 
     @MainActor init(qwen21Job job: Qwen21Job) {
@@ -343,6 +354,7 @@ extension ImageMetadataInfo {
         case let .zimage(meta): ImageMetadataInfo(zimage: meta, path: path)
         case let .qwen21(meta): ImageMetadataInfo(qwen21: meta, path: path)
         case let .seedVR2(meta): ImageMetadataInfo(seedVR2: meta, path: path)
+        case let .kandinsky(meta): ImageMetadataInfo(kandinsky: meta, path: path)
         case nil: ImageMetadataInfo(path: path)
         }
     }
@@ -365,6 +377,10 @@ extension ImageMetadataInfo {
 
     /// The most of a prompt ``imageDescription`` reads before it stops.
     static let describedPromptLength = 120
+
+    private static func softnessText(_ softness: Double) -> String {
+        "softness \(DisplayNumber.text(softness, fractionDigits: 2))"
+    }
 
     /// `text` cut at the last word break within `limit` characters, with an
     /// ellipsis; unchanged when it fits.

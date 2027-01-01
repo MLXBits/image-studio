@@ -553,6 +553,9 @@
     "1 box" : {
 
     },
+    "1× Enhance" : {
+
+    },
     "2×" : {
 
     },
@@ -560,6 +563,9 @@
 
     },
     "3×" : {
+
+    },
+    "3B" : {
 
     },
     "3B — fast" : {
@@ -571,7 +577,16 @@
     "4×" : {
 
     },
+    "4B" : {
+
+    },
+    "4B — quality" : {
+
+    },
     "5" : {
+
+    },
+    "7B" : {
 
     },
     "7B — quality" : {
@@ -784,6 +799,9 @@
     "Batches use random seeds: clear the fixed seed first" : {
 
     },
+    "BF16" : {
+
+    },
     "Bounding Boxes" : {
 
     },
@@ -983,6 +1001,9 @@
     "ComfyUI" : {
 
     },
+    "ComfyUI needs each side of the result between 64 and 32,768 pixels" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
+    },
     "ComfyUI server URL" : {
 
     },
@@ -1115,6 +1136,9 @@
     "Copy these settings (everything but the prompt) to the clipboard" : {
 
     },
+    "could not read the source image at %@" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
+    },
     "Couldn't Add the Image" : {
       "comment" : "Alert title"
     },
@@ -1224,6 +1248,15 @@
     "Create" : {
 
     },
+    "Creativity" : {
+
+    },
+    "creativity %lld" : {
+      "comment" : "An upscale's Creativity setting, 0 to 8, in a list of its settings"
+    },
+    "Creativity value" : {
+
+    },
     "Custom" : {
 
     },
@@ -1297,6 +1330,16 @@
     },
     "Delete Template" : {
       "comment" : "Undo action name: a style template"
+    },
+    "Delete the %@ %@ weights?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete the %1$@ %2$@ weights?"
+          }
+        }
+      }
     },
     "Delete the %@ weights for %@?" : {
       "localizations" : {
@@ -1491,6 +1534,12 @@
     "Enable PiD" : {
 
     },
+    "Enhance" : {
+
+    },
+    "Enhance %lld" : {
+
+    },
     "Enhance prompt" : {
 
     },
@@ -1601,6 +1650,9 @@
 
     },
     "Flag the candidate as pick" : {
+
+    },
+    "Flash 2B — fast" : {
 
     },
     "FLUX.2" : {
@@ -1813,6 +1865,9 @@
     "Image action · 3B/7B · BF16/Q8/Q4" : {
 
     },
+    "Image action · 4B/Flash 2B · BF16/Q8/Q4" : {
+
+    },
     "Image Files" : {
 
     },
@@ -2016,6 +2071,9 @@
 
     },
     "Low RAM mode for %@" : {
+
+    },
+    "Lower stays closer to the original; higher invents more detail." : {
 
     },
     "Make Select" : {
@@ -2301,8 +2359,14 @@
     "Next image" : {
 
     },
+    "no %@ 2.0 model on the server — expected Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors in models/diffusion_models" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
+    },
     "No elements yet" : {
 
+    },
+    "no FLUX.1 VAE on the server — expected ae.safetensors in models/vae" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
     },
     "No folder selected" : {
 
@@ -2615,6 +2679,9 @@
 
     },
     "Positive Template" : {
+
+    },
+    "Precision" : {
 
     },
     "Preset" : {
@@ -3185,6 +3252,12 @@
 
     },
     "Run this job again" : {
+
+    },
+    "Runs on ComfyUI (4B)" : {
+
+    },
+    "Runs on ComfyUI's built-in Kandinsky ImageSR nodes (ComfyUI 0.50 or later), with model files picked from the server. Scale and creativity carry over unchanged. The server runs the 4B only, and its file sets the precision." : {
 
     },
     "Runs on the server, so Low RAM mode doesn't apply." : {
@@ -3794,6 +3867,9 @@
     "The search or filters hide the only image." : {
 
     },
+    "the server has no %@ nodes — update ComfyUI to 0.50 or later" : {
+      "comment" : "Why a Kandinsky upscale on ComfyUI failed"
+    },
     "The server hit an internal error. Its console, where ComfyUI is running, shows which node or field failed." : {
       "comment" : "ComfyUI failure: where to look"
     },
@@ -3920,7 +3996,7 @@
     "Upscale %lld" : {
 
     },
-    "Upscale all selected images with SeedVR2" : {
+    "Upscale all selected images" : {
 
     },
     "Upscale Defaults" : {
@@ -3932,11 +4008,14 @@
     "Upscale Log" : {
 
     },
-    "Upscale with SeedVR2" : {
-
-    },
     "Upscale…" : {
       "comment" : "Image menus: opens the upscale sheet"
+    },
+    "Upscaler" : {
+
+    },
+    "Upscales an existing image 2× or 4×, or adds detail at the same size. 4B is sharper; Flash 2B is faster and smaller." : {
+      "comment" : "Models window: what the Kandinsky ImageSR upscaler does"
     },
     "Upscaling…" : {
 
@@ -3994,6 +4073,9 @@
 
     },
     "Use this checkpoint in the main window" : {
+
+    },
+    "VAE" : {
 
     },
     "Version %@ is available" : {

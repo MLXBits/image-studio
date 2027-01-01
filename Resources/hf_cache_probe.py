@@ -44,6 +44,15 @@ DEFINITIONS = {
     "z-image": ("mflux.models.z_image.weights.z_image_weight_definition", "ZImageWeightDefinition"),
     # The edit pipeline's definition: the app runs both modes through mflux-generate-qwen-2.1-edit.
     "qwenimage2.1": ("mflux.models.qwen21.weights.qwen_image21_weight_definition", "QwenImage21WeightDefinition"),
+    # Not ModelFamily ids: the upscaler's two sizes have their own definitions (KandinskyModel.probeKey).
+    "kandinsky": (
+        "mflux.models.kandinsky_imagesr.weights.kandinsky_imagesr_weight_definition",
+        "KandinskyImageSRWeightDefinition",
+    ),
+    "kandinsky-flash": (
+        "mflux.models.kandinsky_imagesr.weights.kandinsky_imagesr_weight_definition",
+        "KandinskyImageSRFlashWeightDefinition",
+    ),
 }
 
 # The weight definition behind each name `--download-spec` answers.

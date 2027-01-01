@@ -5,7 +5,7 @@ A macOS app that runs local image models and keeps what they make in a gallery.
 ## Families and queues
 
 **Family**:
-A kind of image model, with its own parameters, queue and sidecar format. Flux, Ideogram 4, Krea 2, Z-Image and Qwen 2.1 are picked in the params panel. SeedVR2 is the upscale family: it acts on an existing image and is never picked.
+A kind of image model, with its own parameters, queue and sidecar format. Flux, Ideogram 4, Krea 2, Z-Image and Qwen 2.1 are picked in the params panel. SeedVR2 and Kandinsky ImageSR are the upscale families: they act on an existing image and are never picked there.
 _Avoid_: pipeline, model type
 
 **Queue**:

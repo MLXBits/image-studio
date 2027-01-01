@@ -10,21 +10,6 @@ typealias SeedVR2JobRunner = JobRunner<SeedVR2RunnerSpec>
 
 extension SeedVR2Job: @MainActor GeneratedJob {}
 
-extension SeedVR2Job: @MainActor QueueListedJob {
-    /// An upscale has no prompt: its source image's file name.
-    var queueTitle: String {
-        let name = (sourcePath as NSString).lastPathComponent
-        return name.isEmpty ? "(upscale)" : name
-    }
-
-    /// Zero until the runner reports the upscale's steps.
-    var steps: Int {
-        0
-    }
-}
-
-extension SeedVR2JobStore: @MainActor GenerationJobStore {}
-
 enum SeedVR2RunnerSpec: @MainActor JobRunnerSpec {
     typealias Job = SeedVR2Job
     typealias Store = SeedVR2JobStore
@@ -72,7 +57,7 @@ enum SeedVR2RunnerSpec: @MainActor JobRunnerSpec {
     /// so there is nothing to configure beyond the backend segment; a missing model fails the job instead of running it
     /// locally, since remote was asked for.
     static func comfyGraph(job: SeedVR2Job, settings _: AppSettings, client: ComfyUIClient) async throws -> ComfyGraph? {
-        guard let size = seedVR2PixelSize(ofImageAt: job.sourcePath) else {
+        guard let size = orientedPixelSize(ofImageAt: job.sourcePath) else {
             throw ComfyUIError.decodeFailed("could not read the source image at \(job.sourcePath)")
         }
         let unets = try await client.loaderOptions(nodeClass: "UNETLoader", input: "unet_name")

@@ -16,7 +16,7 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
     /// The queue opens with focus on the job list, so with keyboard navigation on
     /// Space never lands on Stop or the trash button first.
     @FocusState private var listFocused: Bool
-    /// The row menu's Duplicate. Nil for SeedVR2, whose upscales cannot be copied.
+    /// The row menu's Duplicate. Nil for an upscaler, whose jobs cannot be copied.
     private let duplicate: (@MainActor (Spec.Store, Spec.Job) -> Void)?
 
     private var store: Spec.Store {
@@ -149,7 +149,7 @@ struct FamilyQueueDrawerView<Spec: JobRunnerSpec>: View
         duplicate = { store, job in store.duplicate(job) }
     }
 
-    /// The drawer for SeedVR2, whose rows have no Duplicate. A separate label,
+    /// The drawer for an upscaler, whose rows have no Duplicate. A separate label,
     /// not an overload: a family that lost its `SeedSplittableJob` conformance
     /// would otherwise build here and lose Duplicate silently.
     init(_ queue: FamilyQueue<Spec>, selectedJobWithoutDuplicate selectedJob: Binding<Spec.Job?>) {

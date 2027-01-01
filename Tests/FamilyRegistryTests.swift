@@ -18,7 +18,7 @@ struct FamilyRegistryTests {
     }
 
     /// One warm driver keeps one model, so every generative family shares it.
-    /// SeedVR2 runs as a CLI and never uses it.
+    /// The upscalers run as a CLI and never use it.
     @Test func generativeRunnersShareTheWarmDriver() {
         let driver = MfluxDriverController(settings: settings)
         let families = registry(driver: driver)
@@ -28,6 +28,7 @@ struct FamilyRegistryTests {
         #expect(families.zimage.runner.driver === driver)
         #expect(families.qwen21.runner.driver === driver)
         #expect(families.seedVR2.runner.driver == nil)
+        #expect(families.kandinsky.runner.driver == nil)
     }
 
     /// A profile switch swaps every queue's jobs, so it needs every store.
@@ -36,6 +37,7 @@ struct FamilyRegistryTests {
         let expected: [AnyObject] = [
             families.flux.store, families.ideogram4.store, families.krea2.store,
             families.zimage.store, families.qwen21.store, families.seedVR2.store,
+            families.kandinsky.store,
         ]
         #expect(families.jobStores.map { ObjectIdentifier($0) } == expected.map { ObjectIdentifier($0) })
     }
@@ -49,6 +51,7 @@ struct FamilyRegistryTests {
         #expect(families.zimage.store.history.fileName == "zimage-jobs.json")
         #expect(families.qwen21.store.history.fileName == "qwen21-jobs.json")
         #expect(families.seedVR2.store.history.fileName == "seedvr2-jobs.json")
+        #expect(families.kandinsky.store.history.fileName == "kandinsky-jobs.json")
     }
 
     /// The support nudge and the finish notifications hear from every runner.
@@ -57,6 +60,7 @@ struct FamilyRegistryTests {
         let expected: [AnyObject] = [
             families.flux.runner, families.ideogram4.runner, families.krea2.runner,
             families.zimage.runner, families.qwen21.runner, families.seedVR2.runner,
+            families.kandinsky.runner,
         ]
         #expect(families.reporters.map { ObjectIdentifier($0) } == expected.map { ObjectIdentifier($0) })
     }

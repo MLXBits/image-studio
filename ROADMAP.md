@@ -51,3 +51,7 @@ precision loads its `mflux-community/z-image-{turbo,base}-mflux-*` repo directly
 Diffusion super-resolution as an **"Upscale…" action** on gallery / preview / thumbnail images (not a model-picker family). Scale-factor sheet (2×/3×/4× with live target-dims), softness, 3B/7B, quantize, and a seed control matching the generation panels. Runs the native-MLX `mflux-upscale-seedvr2` via a 4th `JobRunner` family (CLI path, gate-serialized against the generative families). Outputs inherit their source image's family/board so they sit next to the original in the gallery. Settings → Models → Upscale ▸ SeedVR2 holds the remembered defaults.
 
 Known limitation: no on-disk quantized-weights cache — `mflux-save` doesn't support SeedVR2 upstream (no `save_model`), so each run cold-loads fp16 and quantizes in memory. Revisit with an upstream mflux PR if 7B's per-run load proves too heavy.
+
+### Kandinsky ImageSR 2.0 upscaler
+
+A second upscaler, in its own pane of the Upscale sheet: prompt-free, one step, at 1× (adds detail at the same size), 2× or 4×, with Creativity (0–8) setting how much new detail it invents. Runs `mflux-upscale-kandinsky-imagesr` on the pre-quantized `mflux-community/kandinsky-imagesr-2.0[-flash]-mflux-*` repos (4B or Flash 2B), or the 4B on ComfyUI with the nodes ComfyUI 0.50 ships. The 4B runs in 1024 px tiles with 256 px overlap on both paths; Flash sees the whole image. The sheet remembers the last upscaler used and each one's settings.

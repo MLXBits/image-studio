@@ -624,7 +624,7 @@ struct GenerationGalleryView: View {
                     .frame(minWidth: minWidth, minHeight: IconButtonMetrics.size)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless).help("Upscale all selected images with SeedVR2")
+            .buttonStyle(.borderless).help("Upscale all selected images")
 
             Menu {
                 ForEach(boards, id: \.self) { board in

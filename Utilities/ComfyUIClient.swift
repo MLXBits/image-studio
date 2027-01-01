@@ -86,7 +86,8 @@ final class ComfyUIClient {
     /// the `/history` poll remains the *sole* completion/failure authority — so if the socket drops,
     /// the run still completes and the UI simply degrades to a coarse "Generating…" label.
     ///
-    /// `workflow` is a prebuilt `/prompt` graph (the SeedVR2 builder, or the bundled-template render for Krea 2); `totalSteps` is only used
+    /// `workflow` is a prebuilt `/prompt` graph (an upscaler's builder, or the bundled-template render for Krea 2); `totalSteps` is only
+    /// used
     /// to report
     /// a full progress bar on completion.
     func generate(

@@ -3,7 +3,7 @@ import Foundation
 /// The family a sidecar belongs to, as the `family` tag every sidecar carries
 /// from this build on. The raw values are written to disk: never change one.
 nonisolated enum SidecarFamily: String, CaseIterable {
-    case flux, ideogram4, krea2, zimage, qwen21, seedvr2
+    case flux, ideogram4, krea2, zimage, qwen21, seedvr2, kandinsky
 }
 
 /// The JSON metadata a family writes beside each image it saves.
@@ -36,12 +36,16 @@ nonisolated extension Qwen21Metadata: SidecarMetadata {
     static let sidecarFamily = SidecarFamily.qwen21
 }
 
-nonisolated extension SeedVR2Metadata: SidecarMetadata {
+nonisolated extension SeedVR2Metadata: UpscaleMetadata {
     static let sidecarFamily = SidecarFamily.seedvr2
 }
 
+nonisolated extension KandinskyMetadata: UpscaleMetadata {
+    static let sidecarFamily = SidecarFamily.kandinsky
+}
+
 /// One image's sidecar, read once and classified as the family that wrote it.
-/// The gallery and a SeedVR2 upscale both use this, so they always agree.
+/// The gallery and an upscale both use this, so they always agree.
 nonisolated enum AnySidecar {
     case flux(GenerationMetadata)
     case ideogram4(Ideogram4Metadata)
@@ -49,6 +53,7 @@ nonisolated enum AnySidecar {
     case zimage(ZImageMetadata)
     case qwen21(Qwen21Metadata)
     case seedVR2(SeedVR2Metadata)
+    case kandinsky(KandinskyMetadata)
 
     /// Reads and classifies the sidecar beside `imagePath`. Nil when there is
     /// none, or when it does not decode as its family.
@@ -81,6 +86,7 @@ nonisolated enum AnySidecar {
         case .zimage: MetadataSidecar.decode(ZImageMetadata.self, from: data).map(zimage)
         case .qwen21: MetadataSidecar.decode(Qwen21Metadata.self, from: data).map(qwen21)
         case .seedvr2: MetadataSidecar.decode(SeedVR2Metadata.self, from: data).map(seedVR2)
+        case .kandinsky: MetadataSidecar.decode(KandinskyMetadata.self, from: data).map(kandinsky)
         }
     }
 
@@ -121,6 +127,7 @@ nonisolated extension AnySidecar {
         case .zimage: .zimage
         case .qwen21: .qwen21
         case .seedVR2: .seedvr2
+        case .kandinsky: .kandinsky
         }
     }
 
@@ -128,20 +135,17 @@ nonisolated extension AnySidecar {
     /// of the image it was made from. Nil for an upscale whose sidecar predates
     /// carrying its source.
     var replayTarget: AnySidecar? {
-        guard case let .seedVR2(upscale) = self else { return self }
-        if let meta = upscale.sourceFlux {
-            return .flux(meta)
+        guard let upscale else { return self }
+        return upscale.source.generation
+    }
+
+    /// The sidecar as an upscale's, or nil for a generation's.
+    var upscale: (any UpscaleMetadata)? {
+        switch self {
+        case .flux, .ideogram4, .krea2, .zimage, .qwen21: nil
+        case let .seedVR2(meta): meta
+        case let .kandinsky(meta): meta
         }
-        if let meta = upscale.sourceIdeogram4 {
-            return .ideogram4(meta)
-        }
-        if let meta = upscale.sourceKrea2 {
-            return .krea2(meta)
-        }
-        if let meta = upscale.sourceZImage {
-            return .zimage(meta)
-        }
-        return upscale.sourceQwen21.map(Self.qwen21)
     }
 
     /// This sidecar with its board set to `board`, which nil clears.
@@ -153,6 +157,7 @@ nonisolated extension AnySidecar {
         case let .zimage(meta): .zimage(meta.filed(under: board))
         case let .qwen21(meta): .qwen21(meta.filed(under: board))
         case let .seedVR2(meta): .seedVR2(meta.filed(under: board))
+        case let .kandinsky(meta): .kandinsky(meta.filed(under: board))
         }
     }
 }
@@ -175,12 +180,12 @@ nonisolated extension AnySidecar {
     }
 }
 
-nonisolated extension SeedVR2Metadata {
+nonisolated extension UpscaleMetadata {
     /// What Remix and Apply Settings load for an upscale's completed preview: its
     /// source's settings, filed under the upscale's board, as its gallery item
     /// does. Nil for an upscale whose sidecar predates carrying its source.
     var replaySidecar: AnySidecar? {
-        AnySidecar.seedVR2(self).replay(onBoard: board)
+        source.generation?.replay(onBoard: board)
     }
 }
 
@@ -212,7 +217,19 @@ nonisolated private struct TopLevelKeys: Decodable {
     }
 }
 
-nonisolated extension SeedVR2Source {
+nonisolated extension UpscaleSource {
+    /// The source generation's own sidecar, or nil when it carried none.
+    var generation: AnySidecar? {
+        flux.map(AnySidecar.flux) ?? ideogram4.map(AnySidecar.ideogram4) ?? krea2.map(AnySidecar.krea2)
+            ?? zimage.map(AnySidecar.zimage) ?? qwen21.map(AnySidecar.qwen21)
+    }
+
+    /// Reads the source image's sidecar, so the upscale can stand on its own once the
+    /// original is deleted.
+    init(forImageAt path: String) {
+        self.init(AnySidecar.read(forImageAt: path))
+    }
+
     /// The generation an upscale's source came from. An upscale of an upscale
     /// carries that one's own source forward, one hop, so the recipe survives.
     init(_ sidecar: AnySidecar?) {
@@ -222,11 +239,8 @@ nonisolated extension SeedVR2Source {
         case let .krea2(meta): self.init(krea2: meta)
         case let .zimage(meta): self.init(zimage: meta)
         case let .qwen21(meta): self.init(qwen21: meta)
-        case let .seedVR2(prior):
-            self.init(
-                flux: prior.sourceFlux, ideogram4: prior.sourceIdeogram4, krea2: prior.sourceKrea2,
-                zimage: prior.sourceZImage, qwen21: prior.sourceQwen21
-            )
+        case let .seedVR2(prior): self = prior.source
+        case let .kandinsky(prior): self = prior.source
         case nil: self.init()
         }
     }
