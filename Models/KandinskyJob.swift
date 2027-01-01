@@ -37,7 +37,7 @@ final class KandinskyJob: UpscaleJob, Codable {
         id: UUID = UUID(),
         sourcePath: String,
         scale: Int = 2,
-        creativity: Int = 4,
+        creativity: Int = KandinskyModel.defaultCreativity,
         isFlash: Bool = false,
         quantize: Int = 8,
         board: String = "Default",
@@ -55,7 +55,7 @@ final class KandinskyJob: UpscaleJob, Codable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        creativity = c.lenient(.creativity) ?? 4
+        creativity = c.lenient(.creativity) ?? KandinskyModel.defaultCreativity
         isFlash = c.lenient(.isFlash) ?? false
         try super.init(sharedFrom: decoder)
         try decodeRunState(from: decoder, defaultTotalSteps: 0)

@@ -8,6 +8,8 @@ nonisolated enum KandinskyModel: String, CaseIterable {
 
     /// The precisions in the order the UI lists them (0 is BF16).
     static let quantizeLevels = [0, 8, 4]
+    /// mflux's own default, 0 … 8.
+    static let defaultCreativity = 4
 
     /// The download size of a published repo, in bytes, or nil for any other repo.
     static func publishedSizeBytes(repo: String) -> Int64? {

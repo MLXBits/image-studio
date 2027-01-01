@@ -712,7 +712,7 @@ class AppSettings {
         kandinskyUseFlash = s.kandinskyUseFlash ?? false
         kandinskyQuantize = s.kandinskyQuantize ?? 8
         kandinskyScale = s.kandinskyScale ?? 2
-        kandinskyCreativity = s.kandinskyCreativity ?? 4
+        kandinskyCreativity = s.kandinskyCreativity ?? KandinskyModel.defaultCreativity
         ideogram4LowRam = s.ideogram4LowRam ?? false
         ideogram4StrictValidation = s.ideogram4StrictValidation ?? false
         ideogram4CfgEnd = s.ideogram4CfgEnd

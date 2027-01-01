@@ -43,6 +43,8 @@ struct KandinskyCreativitySlider: View {
     @Binding var creativity: Int
     var headingFont: Font = .body
 
+    private let defaultValue = Double(KandinskyModel.defaultCreativity)
+
     private var value: Binding<Double> {
         Binding { Double(creativity) } set: { creativity = Int($0.rounded()) }
     }
@@ -54,8 +56,19 @@ struct KandinskyCreativitySlider: View {
                 Spacer()
                 SliderValueField(value: value, range: 0 ... 8, step: 1, fractionDigits: 0, label: "Creativity value")
             }
-            Slider(value: value, in: 0 ... 8, step: 1)
-                .accessibilityLabel("Creativity")
+            // Fills from the default, so the bar shows how far the value is from it.
+            Slider(value: value, in: 0 ... 8, step: 1, neutralValue: defaultValue) {
+                Text("Creativity")
+            } tick: { step in
+                if step == defaultValue {
+                    SliderTick(step) {
+                        Text("Default").font(.caption2).foregroundStyle(.secondary)
+                    }
+                } else {
+                    SliderTick(step)
+                }
+            }
+            .labelsHidden()
             Text("Lower stays closer to the original; higher invents more detail.")
                 .font(.caption2).foregroundStyle(.secondary)
         }

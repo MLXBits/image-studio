@@ -39,7 +39,7 @@ extension ModelDefaultsView {
                     settings.kandinskyUseFlash = false
                     settings.kandinskyQuantize = 8
                     settings.kandinskyScale = 2
-                    settings.kandinskyCreativity = 4
+                    settings.kandinskyCreativity = KandinskyModel.defaultCreativity
                 }
             }
             .formStyle(.grouped)
