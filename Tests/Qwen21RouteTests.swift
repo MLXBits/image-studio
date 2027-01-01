@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// Qwen-Image 2.1 Turbo loads the published mflux-community repo for each
-/// precision on the CLI and the warm driver alike, always with `--base-model` (mflux 0.24.0 otherwise runs these repo
+/// precision on the CLI and the warm driver alike, always with `--base-model` (mflux before 0.25 otherwise runs these repo
 /// names on the base model's 40-step config), and sizes an edit from its
 /// references unless the job asks for a size.
 @MainActor
@@ -161,9 +161,9 @@ struct Qwen21RouteTests {
         settings.keepModelWarm = false
         settings.warmTextEncoderPolicy = .auto
         settings.updateDefaults(ModelDefaults(), for: model)
-        #expect(model.approximateRAMGB(quantize: 4, settings: settings) == 10.3) // CLI, the default
+        #expect(model.approximateRAMGB(quantize: 4, settings: settings) == 12.4) // CLI, the default
         settings.keepModelWarm = true
-        #expect(model.approximateRAMGB(quantize: 8, settings: settings) == 24.4) // warm, Automatic keeps the encoder
+        #expect(model.approximateRAMGB(quantize: 8, settings: settings) == 25.5) // warm, Automatic keeps the encoder
         settings.warmTextEncoderPolicy = .evict
         #expect(model.approximateRAMGB(quantize: 0, settings: settings) == 33.2)
         var lowRam = settings.defaults(for: model)

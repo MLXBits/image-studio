@@ -317,7 +317,7 @@ enum FluxModelVariant: String, CaseIterable, Codable, Hashable {
     /// The mflux-community repo this model loads at `quantize` (0 = BF16, 8, 4), passed to mflux
     /// as `--model` with no `--quantize`. These are mflux-save uploads: ungated, only the files
     /// mflux reads, and already quantized, so a Q4 run never downloads or loads the BF16 weights.
-    /// mflux 0.24.0 infers each one's config from the name, except FLUX 3 (``baseModelKey``).
+    /// mflux infers each one's config from the name, except FLUX 3 (``baseModelKey``).
     /// Nil for `custom`, or a level the app doesn't offer.
     func publishedRepoID(quantize: Int) -> String? {
         guard let stem = communityRepoStem else { return nil }
@@ -350,12 +350,13 @@ enum FluxModelVariant: String, CaseIterable, Codable, Hashable {
     func approximateRAMGB(quantize: Int, settings: AppSettings) -> Double {
         // A ComfyUI-routed job runs on the server, so no local peak applies: keep the weight size, as other models do.
         guard isQwen21, !Qwen21RunnerSpec.routesToComfy(settings: settings) else { return approximateSizeGB(quantize: quantize) }
-        // MLX peaks measured 2026-11-15 on mflux 0.24.0: the heavier of a 1024² Generate and a ~1 MP
+        // MLX peaks measured 2027-01-01 on mflux 0.26.0: the heavier of a 1024² Generate and a ~1 MP
         // one-reference Edit at 8 steps. Columns: one-shot CLI (it frees the text encoder before denoising),
-        // warm driver keeping the encoder, warm driver evicting it.
+        // warm driver keeping the encoder, warm driver evicting it. BF16 is from mflux 0.24.0: 0.26's higher peak
+        // is in the decode, which at BF16 stays under these.
         let peaks: [Double] = switch quantize {
-        case 4: [10.3, 16.5, 11.4]
-        case 8: [13.8, 24.4, 18.5]
+        case 4: [12.4, 17.6, 12.5]
+        case 8: [15.9, 25.5, 19.9]
         default: [24.8, 43.3, 33.2]
         }
         // Low-RAM jobs always run on the CLI, which their block streaming only lowers further.

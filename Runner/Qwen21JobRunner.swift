@@ -235,7 +235,7 @@ enum Qwen21RunnerSpec: @MainActor JobRunnerSpec {
     }
 
     static func buildArgs(job: Qwen21Job, ctx: JobRunContext, settings: AppSettings) -> [String] {
-        // --base-model on every run: mflux 0.24.0 has no alias for the `qwen-image-2-1-turbo`
+        // --base-model on every run: mflux before 0.25 has no alias for the `qwen-image-2-1-turbo`
         // repo names (added after it, in mflux #937) and silently runs them on the base
         // model's 40-step config. The variant's mflux ID is the Turbo registry key.
         var args = ["--model", model(job: job), "--base-model", FluxModelVariant.qwen21Turbo.mfluxModelID]
@@ -258,13 +258,14 @@ enum Qwen21RunnerSpec: @MainActor JobRunnerSpec {
             args += ["--lora-paths"] + loras.map(\.path)
             args += ["--lora-scales"] + loras.map { String(format: "%.2f", $0.strength) }
         }
-        // mflux runs this VAE in fp32: untiled, the decode alone needs ~14 GB at 1344x768.
+        // For a Custom Python with mflux before 0.25, whose untiled fp32 decode needs ~14 GB at
+        // 1344x768. Later versions decode in row strips, and log that they ignore the flag.
         args.append(job.lowRam ? "--low-ram" : "--vae-tiling")
         if settings.mlxCacheLimitGB > 0 {
             args += ["--mlx-cache-limit-gb", String(format: "%.1f", settings.mlxCacheLimitGB)]
         }
-        // No stepwise previews: they are noise until step 6 of 8, and mflux decodes each
-        // one untiled in fp32 (~11 GB over the tiled decode's peak at 1344x768).
+        // No stepwise previews: they are noise until step 6 of 8, and each costs a full fp32
+        // decode (before mflux 0.25 an untiled one, ~11 GB over the tiled peak at 1344x768).
         return args
     }
 

@@ -1,20 +1,18 @@
 # Everything the app runs on the bundled Python. After any change, re-lock:
 #   scripts/lock-python-runtime.sh
 # mflux is pinned exactly: a bump is a deliberate app change (new model families,
-# changed CLI flags) and ships with an app release. 0.24.0 resolves the published
-# mflux-community FLUX 3 repos by name (#909) and requires Pillow 13; 0.23.0 added
-# FLUX 3 Image Klein (mflux-generate-flux3[-edit]); Z-Image moved to bf16 in 0.22.0
-# (same-seed output shifts slightly, --float32 restores the old path).
-mflux==0.24.0
+# changed CLI flags) and ships with an app release. 0.26.0 adds the Kandinsky
+# ImageSR 2.0 upscaler (mflux-upscale-kandinsky-imagesr) and requires
+# transformers 5.25 (CVE-2026-145808) and huggingface-hub 2.4. Since 0.25.0 a
+# built-in model name loads its mflux-community repo; the app names repos itself.
+mflux==0.26.0
 # Local Gemma for the Scenario Generator and caption tools.
-mlx-lm>=0.31.3
+mlx-lm>=0.32.2
 # Pinned, not a floor. mlx-vlm 0.6.4 regressed gemma4_unified: its
 # Gemma4UnifiedProcessor always passes video_processor= to transformers'
 # ProcessorMixin, which (with no torchvision installed) rejects it, and mlx-vlm
 # swallows that and reports a misleading "Could not import module
 # 'Gemma4UnifiedProcessor'". Bump once mlx-vlm fixes it.
 mlx-vlm==0.6.3
-# One pin both sides accept: mflux needs >=5.5. transformers 5.13 rejects
-# mlx-lm's AutoTokenizer.register("NewlineTokenizer", …) string argument, so
-# every generate dies with "'str' object has no attribute '__module__'".
-transformers>=5.5,<5.13
+# mflux's floor, repeated so a re-lock can't drift below the security fix.
+transformers>=5.25,<6

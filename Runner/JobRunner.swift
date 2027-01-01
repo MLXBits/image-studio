@@ -322,8 +322,8 @@ final class JobRunner<Spec: JobRunnerSpec> {
             // A process that already exited (a crash still being read out) isn't stopped by this.
             if let process = currentProcess, process.isRunning {
                 if stoppedProcess === process {
-                    // Second press. mflux catches SIGTERM to stop at a step boundary and
-                    // ignores a repeat once a model is loaded, so only SIGKILL gets out.
+                    // Second press. Once a model is loaded, mflux catches SIGTERM to stop at a
+                    // step boundary, and some versions ignore a repeat. SIGKILL always gets out.
                     kill(process.processIdentifier, SIGKILL)
                 } else {
                     stoppedProcess = process
