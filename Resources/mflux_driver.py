@@ -429,8 +429,9 @@ def _construct_model(req):
             base_model=req.get("base_model"),
         )
         model = QwenImage21Edit(model_config=config, model_path=req["model"], **kwargs)
-        # Tiled decode, as the CLI's --vae-tiling: the fp32 VAE otherwise needs ~14 GB
-        # at 1344x768, more than the Q4 weights.
+        # Tiled decode, as the CLI's --vae-tiling, for a Custom Python with mflux before
+        # 0.25: its fp32 VAE otherwise needs ~14 GB at 1344x768, more than the Q4 weights.
+        # Later versions decode in row strips and don't read this.
         model.tiling_config = TilingConfig(vae_decode_tile_size=512)
         return model
     raise RuntimeError(f"unknown family: {family}")

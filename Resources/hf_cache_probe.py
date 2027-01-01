@@ -9,8 +9,7 @@ loader would take the cached snapshot as it is. Only the loader can say that
 (#19): a snapshot holds only the files the family's download patterns ask for,
 not the whole repo, and a repo's index files can be stale upstream. mflux
 follows the cache's links, so both layouts count: real files under
-`models--…/blobs` (huggingface_hub 1.x, the bundled runtime) and links into a
-shared store (huggingface_hub 2.x).
+`models--…/blobs` and links into huggingface_hub's shared blob store.
 
 A family this mflux can't answer for is left out of the result, and the app
 keeps its own size check for those repos.

@@ -14,6 +14,5 @@ mlx-lm>=0.32.2
 # swallows that and reports a misleading "Could not import module
 # 'Gemma4UnifiedProcessor'". Bump once mlx-vlm fixes it.
 mlx-vlm==0.6.3
-# mflux's floor, repeated so a re-lock can't drift below the security fix. Needs
-# mlx-lm >= 0.32.2, whose tokenizer registration works on transformers 5.13+.
+# mflux's floor, repeated so a re-lock can't drift below the security fix.
 transformers>=5.25,<6

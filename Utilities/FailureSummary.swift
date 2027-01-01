@@ -33,7 +33,7 @@ nonisolated enum FailureSummary {
     /// `local_files_only=True`, which mflux passes for tokenizers and LoRAs. Both raise
     /// `OfflineModeIsEnabled` or say "outgoing traffic has been disabled".
     private static let notDownloadedMarkers = ["OfflineModeIsEnabled", "outgoing traffic has been disabled"]
-    /// requests' and httpx's connection errors (huggingface_hub 1.x uses httpx:
+    /// requests' and httpx's connection errors (huggingface_hub uses httpx:
     /// `ConnectError`), and hf_hub_download's own "check your connection".
     private static let networkMarkers = [
         "ConnectionError", "ConnectError", "MaxRetryError", "NameResolutionError", "Failed to resolve",
